@@ -1,13 +1,21 @@
 import { Request } from "express";
 
 /**
- * Express Request augmented with correlation and context metadata
+ * Minimal authenticated principal attached by requireAuth (stateless JWT verification)
  */
 export interface AuthenticatedUser {
-  id: string;
-  email: string;
-  role: string;
-  branchId?: string | null;
+  userId: string;
+  sessionId: string;
+  // Resolved on-demand when authoritative role/branch verification is performed
+  resolved?: {
+    id: string;
+    fullName: string;
+    username: string;
+    email: string | null;
+    role: string;
+    branchId?: string | null;
+    isActive: boolean;
+  };
 }
 
 export interface AppRequest extends Request {

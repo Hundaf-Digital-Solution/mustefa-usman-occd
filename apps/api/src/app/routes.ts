@@ -1,9 +1,51 @@
 import { Router } from "express";
 import { healthRoutes } from "../modules/health/presentation/health.routes.js";
+import { authRoutes } from "../modules/auth/presentation/auth.routes.js";
+import {
+  categoryRoutes,
+  brandRoutes,
+  productsRoutes,
+} from "../modules/products/presentation/products.routes.js";
+import { inventoryRoutes } from "../modules/inventory/presentation/inventory.routes.js";
+import { fleetRoutes } from "../modules/fleet/presentation/fleet.routes.js";
+import {
+  customerRoutes,
+  salesRoutes,
+  paymentRoutes,
+} from "../modules/sales/presentation/sales.routes.js";
+import { financeRoutes } from "../modules/finance/presentation/finance.routes.js";
+import { procurementRoutes } from "../modules/procurement/presentation/procurement.routes.js";
 
 const apiV1Router: Router = Router();
 
 // Mount Health Check endpoint (/api/v1/health)
 apiV1Router.use("/", healthRoutes);
 
+// Mount Authentication & Session endpoints (/api/v1/auth)
+apiV1Router.use("/auth", authRoutes);
+
+// Mount Product Master Data endpoints (/api/v1/categories, /api/v1/brands, /api/v1/products)
+apiV1Router.use("/categories", categoryRoutes);
+apiV1Router.use("/brands", brandRoutes);
+apiV1Router.use("/products", productsRoutes);
+
+// Mount Warehouse Inventory endpoints (/api/v1/inventory)
+apiV1Router.use("/inventory", inventoryRoutes);
+
+// Mount Fleet & Mobile Loading endpoints (/api/v1/fleet)
+apiV1Router.use("/fleet", fleetRoutes);
+
+// Mount Sales & Customer Credit endpoints (/api/v1/customers, /api/v1/sales, /api/v1/payments)
+apiV1Router.use("/customers", customerRoutes);
+apiV1Router.use("/sales", salesRoutes);
+apiV1Router.use("/payments", paymentRoutes);
+
+// Mount Finance & General Ledger endpoints (/api/v1/finance)
+apiV1Router.use("/finance", financeRoutes);
+
+// Mount Procurement, Landed Costing & Inventory Valuation endpoints (/api/v1/procurement)
+apiV1Router.use("/procurement", procurementRoutes);
+
 export const v1Router: Router = apiV1Router;
+
+

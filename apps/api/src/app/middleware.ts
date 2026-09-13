@@ -64,6 +64,22 @@ export function errorHandler(
     return;
   }
 
+  // Handle CORS / CSRF origin rejections
+  if (err.message === "Not allowed by CORS") {
+    res.status(403).json({
+      success: false,
+      error: {
+        code: "FORBIDDEN_CORS_ORIGIN",
+        message: "CSRF / CORS origin validation failed: Origin not allowed",
+      },
+      meta: {
+        timestamp: new Date().toISOString(),
+        correlationId,
+      },
+    });
+    return;
+  }
+
   // Handle Zod Validation Errors
   if (err instanceof ZodError) {
     res.status(400).json({

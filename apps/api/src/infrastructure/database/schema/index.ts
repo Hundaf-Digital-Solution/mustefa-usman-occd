@@ -1,32 +1,47 @@
 /**
  * Centralized Schema Registry for Drizzle ORM
  * 
- * Note: Database tables are organized strictly by business module domain.
- * During Phase 1 initialization, schemas are deliberately stubbed to establish
- * the database connection, migration configuration, and typing foundation.
- * 
- * Future module schemas will be imported and re-exported from this file:
- * - auth.schema.ts
- * - users.schema.ts
- * - roles.schema.ts
- * - branches.schema.ts
- * - products.schema.ts
- * - inventory.schema.ts
- * - vehicles.schema.ts
- * - drivers.schema.ts
- * - customers.schema.ts
- * - sales.schema.ts
- * - payments.schema.ts
- * - credit.schema.ts
- * - reconciliation.schema.ts
- * - reports.schema.ts
- * - audit.schema.ts
+ * Aggregates all business domain tables, constraints, and relationships
+ * for the Mustefa Usman OCCD Modular Monolith persistence layer.
  */
 
-// Foundation schema definition placeholder for Drizzle Kit migration verification
+// Foundation metadata table for migration tracking
 import { pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
 
 export const systemMigrationsTable = pgTable("_system_migrations_meta", {
   id: varchar("id", { length: 64 }).primaryKey(),
   appliedAt: timestamp("applied_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+// Domain Schemas
+export * from "./branches.schema.js";
+export * from "./products.schema.js";
+export * from "./users.schema.js";
+export * from "./auth-sessions.schema.js";
+export * from "./vehicles.schema.js";
+export * from "./drivers.schema.js";
+export * from "./fleet.schema.js";
+export * from "./customers.schema.js";
+export * from "./inventory.schema.js";
+export * from "./sales.schema.js";
+export * from "./payments.schema.js";
+export * from "./document-sequences.schema.js";
+export * from "./idempotency-keys.schema.js";
+
+// Milestone 6: Finance & Accounting Schemas
+export * from "./fiscal-calendar.schema.js";
+export * from "./chart-of-accounts.schema.js";
+export * from "./journals.schema.js";
+export * from "./financial-accounts.schema.js";
+export * from "./payment-allocations.schema.js";
+export * from "./expenses.schema.js";
+export * from "./bank-reconciliations.schema.js";
+export * from "./customer-advances.schema.js";
+
+// Milestone 7: Procurement, Costing & Inventory Valuation Schemas
+export * from "./suppliers.schema.js";
+export * from "./procurement.schema.js";
+export * from "./inventory-valuations.schema.js";
+
+// Relational Mappings
+export * from "./relations.js";

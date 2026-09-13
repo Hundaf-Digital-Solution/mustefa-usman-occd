@@ -1,0 +1,542 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import {
+  X,
+  Truck,
+  User,
+  Plus,
+  Minus,
+  AlertCircle,
+  CreditCard,
+  Search,
+  Receipt,
+  Wine,
+} from "lucide-react";
+import {
+  PAYMENT_METHODS,
+  type PaymentMethod,
+} from "@occd/config";
+import {
+  type CustomerDto,
+  type VehicleBalanceDto,
+  type SaleDto,
+} from "@occd/contracts";
+import { fetchApi } from "@/lib/api-client";
+
+interface DriverSaleModalProps {
+  vehicleBalances: VehicleBalanceDto[];
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess: (sale: SaleDto) => void;
+  accessToken: string | null;
+  branchId?: string | null;
+}
+
+interface CartItem {
+  variantId: string;
+  productName: string;
+  variantName: string;
+  packagingType: string;
+  unitsPerCrate: number;
+  maxUnits: number;
+  crates: number;
+  looseUnits: number;
+  unitPrice: number;
+}
+
+export function DriverSaleModal({
+  vehicleBalances,
+  isOpen,
+  onClose,
+  onSuccess,
+  accessToken,
+  branchId,
+}: DriverSaleModalProps) {
+  const [customers, setCustomers] = useState<CustomerDto[]>([]);
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [selectedCustomerId, setSelectedCustomerId] = useState("");
+  const [loadingCustomers, setLoadingCustomers] = useState(false);
+
+  // Cart
+  const [cart, setCart] = useState<Record<string, CartItem>>({});
+
+  // Payment
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(PAYMENT_METHODS.CASH);
+  const [paidAmount, setPaidAmount] = useState("");
+  const [userEditedPaid, setUserEditedPaid] = useState(false);
+  const [discountAmount, setDiscountAmount] = useState("0.00");
+  const [notes, setNotes] = useState("");
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Load customers for the route branch
+  useEffect(() => {
+    if (!isOpen || !accessToken) return;
+
+    const loadCustomers = async () => {
+      setLoadingCustomers(true);
+      try {
+        const query = branchId ? `?branchId=${branchId}&limit=100` : "?limit=100";
+        const res = await fetchApi<{ data: CustomerDto[] } | CustomerDto[]>(
+          `/customers${query}`,
+          {},
+          accessToken
+        );
+        const list = Array.isArray(res) ? res : "data" in res && Array.isArray(res.data) ? res.data : [];
+        setCustomers(list);
+        if (list.length > 0 && !selectedCustomerId) {
+          setSelectedCustomerId(list[0].id);
+        }
+      } catch (err: unknown) {
+        console.error("Failed to load customers for route:", err);
+      } finally {
+        setLoadingCustomers(false);
+      }
+    };
+
+    loadCustomers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, accessToken, branchId]);
+
+  const selectedCustomer = customers.find((c) => c.id === selectedCustomerId);
+
+  // Cart helpers
+  const handleUpdateItem = (
+    balance: VehicleBalanceDto,
+    cratesDelta: number,
+    looseDelta: number
+  ) => {
+    const existing = cart[balance.variantId] || {
+      variantId: balance.variantId,
+      productName: balance.productName,
+      variantName: balance.variantName,
+      packagingType: balance.packagingType || "RGB",
+      unitsPerCrate: balance.unitsPerCrate || 24,
+      maxUnits: balance.quantityOnHand,
+      crates: 0,
+      looseUnits: 0,
+      unitPrice: 30.0, // Default estimate
+    };
+
+    const newCrates = Math.max(0, existing.crates + cratesDelta);
+    const newLoose = Math.max(0, existing.looseUnits + looseDelta);
+    const totalUnits = newCrates * existing.unitsPerCrate + newLoose;
+
+    if (totalUnits > existing.maxUnits) {
+      setError(`Cannot exceed available truck stock (${existing.maxUnits} units on hand).`);
+      return;
+    }
+
+    setError(null);
+    if (totalUnits === 0) {
+      const nextCart = { ...cart };
+      delete nextCart[balance.variantId];
+      setCart(nextCart);
+    } else {
+      setCart({
+        ...cart,
+        [balance.variantId]: {
+          ...existing,
+          crates: newCrates,
+          looseUnits: newLoose,
+        },
+      });
+    }
+  };
+
+  const cartList = Object.values(cart);
+  const grossTotal = cartList.reduce((sum, it) => {
+    const units = it.crates * it.unitsPerCrate + it.looseUnits;
+    return sum + units * it.unitPrice;
+  }, 0);
+
+  const discountNum = parseFloat(discountAmount || "0") || 0;
+  const netPayable = Math.max(0, grossTotal - discountNum);
+
+  useEffect(() => {
+    if (!userEditedPaid) {
+      setPaidAmount(netPayable.toFixed(2));
+    }
+  }, [netPayable, userEditedPaid]);
+
+  const paidNum = parseFloat(paidAmount || "0") || 0;
+  const outstandingNum = Math.max(0, netPayable - paidNum);
+
+  // Customer credit validation
+  const customerDebt = parseFloat(selectedCustomer?.currentCreditBalance || "0");
+  const customerLimit = parseFloat(selectedCustomer?.creditLimit || "0");
+  const availableCredit = Math.max(0, customerLimit - customerDebt);
+  const isCreditBreached = outstandingNum > availableCredit && customerLimit > 0;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!accessToken) return;
+
+    if (!selectedCustomerId) {
+      setError("Please select a customer for this delivery.");
+      return;
+    }
+
+    if (cartList.length === 0) {
+      setError("Please add at least one product from your loaded truck.");
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const payload = {
+        customerId: selectedCustomerId,
+        items: cartList.map((it) => ({
+          variantId: it.variantId,
+          quantity: it.crates * it.unitsPerCrate + it.looseUnits,
+        })),
+        discountAmount: discountNum.toFixed(2),
+        paidAmount: paidNum.toFixed(2),
+        paymentMethod,
+        notes: notes.trim() || undefined,
+      };
+
+      const res = await fetchApi<{ data: SaleDto; message: string } | SaleDto>(
+        "/sales/route",
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+        accessToken
+      );
+
+      const created = "data" in res && res.data ? res.data : (res as SaleDto);
+      onSuccess(created);
+      onClose();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to process route sale.";
+      setError(msg);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const filteredCustomers = customers.filter(
+    (c) =>
+      c.name.toLowerCase().includes(customerSearch.toLowerCase()) ||
+      (c.businessName && c.businessName.toLowerCase().includes(customerSearch.toLowerCase())) ||
+      c.phone.includes(customerSearch)
+  );
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
+      <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden my-4 text-white flex flex-col max-h-[92vh]">
+        {/* Touch Header */}
+        <div className="p-4 sm:p-5 bg-slate-950/70 border-b border-slate-800 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-emerald-600 flex items-center justify-center text-white font-bold">
+              <Truck className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="text-sm font-extrabold text-white">Route Sales Terminal</div>
+              <div className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider">
+                Touch-First Delivery Sale
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Scrollable Form Body */}
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 overflow-y-auto space-y-5 text-xs">
+          {error && (
+            <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-2xl text-red-400 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {/* 1. Customer Selector */}
+          <div className="bg-slate-800/40 border border-slate-700/60 rounded-2xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-slate-200 font-bold flex items-center gap-1.5 text-xs">
+                <User className="w-4 h-4 text-emerald-400" />
+                <span>Select Route Customer</span>
+              </label>
+              <div className="relative w-48">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Filter shop or name..."
+                  value={customerSearch}
+                  onChange={(e) => setCustomerSearch(e.target.value)}
+                  className="w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 rounded-lg pl-8 pr-2 py-1 text-[11px] text-white outline-none"
+                />
+              </div>
+            </div>
+
+            <select
+              required
+              value={selectedCustomerId}
+              onChange={(e) => setSelectedCustomerId(e.target.value)}
+              className="w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-xs text-white outline-none font-medium"
+            >
+              <option value="">
+                {loadingCustomers ? "Loading customers..." : "Select customer..."}
+              </option>
+              {filteredCustomers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} {c.businessName ? `(${c.businessName})` : ""} • Debt: ETB{" "}
+                  {parseFloat(c.currentCreditBalance || "0").toFixed(0)} / Limit: ETB{" "}
+                  {parseFloat(c.creditLimit || "0").toFixed(0)}
+                </option>
+              ))}
+            </select>
+
+            {selectedCustomer && (
+              <div className="flex items-center justify-between text-[11px] bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/40">
+                <span className="text-slate-400">
+                  Shop: <strong className="text-white">{selectedCustomer.businessName || "Retail"}</strong>
+                </span>
+                <span className="text-slate-400">
+                  Available Credit:{" "}
+                  <strong className="text-emerald-400 font-mono">
+                    ETB {availableCredit.toFixed(2)}
+                  </strong>
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* 2. Touch Product Picker from Truck Stock */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-slate-200 flex items-center gap-1.5 text-xs">
+                <Wine className="w-4 h-4 text-emerald-400" />
+                <span>Loaded Truck Products ({vehicleBalances.length})</span>
+              </span>
+              <span className="text-[10px] text-slate-400">Tap buttons to adjust crates</span>
+            </div>
+
+            {vehicleBalances.length === 0 ? (
+              <div className="p-6 bg-slate-800/30 border border-slate-700/40 rounded-2xl text-center text-slate-400">
+                No stock loaded on truck.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {vehicleBalances.map((b) => {
+                  const cartItem = cart[b.variantId];
+                  const inCartCrates = cartItem?.crates || 0;
+                  const inCartLoose = cartItem?.looseUnits || 0;
+
+                  return (
+                    <div
+                      key={b.variantId}
+                      className={`p-3.5 rounded-2xl border transition flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
+                        inCartCrates > 0 || inCartLoose > 0
+                          ? "bg-emerald-950/20 border-emerald-500/50"
+                          : "bg-slate-800/40 border-slate-700/60"
+                      }`}
+                    >
+                      <div>
+                        <div className="font-bold text-white text-xs">{b.productName}</div>
+                        <div className="text-[11px] text-slate-400">
+                          {b.variantName} • {b.packagingType || "RGB"} ({b.unitsPerCrate || 24} btl/crate)
+                        </div>
+                        <div className="text-[10px] text-emerald-400 font-mono mt-0.5">
+                          Truck Stock: {b.displayQuantity}
+                        </div>
+                      </div>
+
+                      {/* Touch Controls */}
+                      <div className="flex items-center gap-2 self-end sm:self-center">
+                        <div className="flex items-center bg-slate-800 border border-slate-700 rounded-xl overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateItem(b, -1, 0)}
+                            disabled={inCartCrates <= 0}
+                            className="w-8 h-8 flex items-center justify-center text-slate-300 hover:bg-slate-700 disabled:opacity-30 active:bg-slate-600 transition"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <div className="px-3 text-center font-mono font-bold text-white text-xs min-w-12">
+                            {inCartCrates} Crt
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateItem(b, 1, 0)}
+                            className="w-8 h-8 flex items-center justify-center text-emerald-400 hover:bg-slate-700 active:bg-slate-600 transition"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        {/* Quick Add Buttons */}
+                        <div className="hidden sm:flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateItem(b, 5, 0)}
+                            className="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-300 border border-slate-700"
+                          >
+                            +5
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateItem(b, 10, 0)}
+                            className="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-300 border border-slate-700"
+                          >
+                            +10
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* 3. Payment Mode & Totals */}
+          <div className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-4 space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                <CreditCard className="w-4 h-4 text-emerald-400" />
+                <span>Payment & Checkout</span>
+              </span>
+              <div className="text-right">
+                <span className="text-[10px] text-slate-400">Total Payable:</span>
+                <span className="font-mono font-black text-emerald-400 text-sm ml-2">
+                  ETB {netPayable.toFixed(2)}
+                </span>
+              </div>
+            </div>
+
+            {/* Payment Method Touch Buttons */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {[
+                { id: PAYMENT_METHODS.CASH, label: "Cash" },
+                { id: PAYMENT_METHODS.MOBILE_TRANSFER, label: "Mobile (Telebirr/CBE)" },
+                { id: PAYMENT_METHODS.BANK_TRANSFER, label: "Bank Transfer" },
+              ].map((m) => (
+                <button
+                  type="button"
+                  key={m.id}
+                  onClick={() => setPaymentMethod(m.id as PaymentMethod)}
+                  className={`p-2.5 rounded-xl border text-center font-bold text-xs transition ${
+                    paymentMethod === m.id
+                      ? "bg-emerald-600/20 border-emerald-500 text-emerald-400"
+                      : "bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[11px] text-slate-300 font-medium">
+                    Cash/Payment Received (ETB)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaidAmount(netPayable.toFixed(2));
+                      setUserEditedPaid(false);
+                    }}
+                    className="text-[10px] text-emerald-400 font-bold hover:underline"
+                  >
+                    100% Paid
+                  </button>
+                </div>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={paidAmount}
+                  onChange={(e) => {
+                    setPaidAmount(e.target.value);
+                    setUserEditedPaid(true);
+                  }}
+                  className="w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white outline-none font-mono font-bold"
+                />
+              </div>
+
+              <div className="flex items-center justify-between bg-slate-800/70 p-3 rounded-xl border border-slate-700/50">
+                <span className="text-[11px] text-slate-400">Balance Due (Credit):</span>
+                <span
+                  className={`font-mono font-black text-sm ${
+                    outstandingNum > 0 ? "text-amber-400" : "text-emerald-400"
+                  }`}
+                >
+                  ETB {outstandingNum.toFixed(2)}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <label className="block text-[11px] text-slate-400 font-medium mb-1">
+                  Discount (ETB)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={discountAmount}
+                  onChange={(e) => setDiscountAmount(e.target.value)}
+                  className="w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white outline-none font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-slate-400 font-medium mb-1">
+                  Delivery Notes
+                </label>
+                <input
+                  type="text"
+                  placeholder="Optional notes..."
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white outline-none"
+                />
+              </div>
+            </div>
+
+            {isCreditBreached && (
+              <div className="p-2.5 bg-red-500/15 border border-red-500/30 rounded-xl text-red-400 text-xs flex items-center gap-1.5 font-bold">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>Credit warning: Customer exceeds credit limit.</span>
+              </div>
+            )}
+          </div>
+
+          {/* Submit */}
+          <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-800">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting || cartList.length === 0}
+              className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold transition shadow flex items-center gap-2 text-xs"
+            >
+              <Receipt className="w-4 h-4" />
+              <span>{submitting ? "Processing Delivery Sale..." : "Confirm & Print Receipt"}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

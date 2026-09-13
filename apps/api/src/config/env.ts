@@ -12,7 +12,7 @@ const EnvSchema = z.object({
   DATABASE_URL: z
     .string()
     .url()
-    .default("postgres://occd_user:occd_secure_password@localhost:5432/occd_db"),
+    .default("postgres://occd_user:occd_secure_password@localhost:5435/occd_db"),
   JWT_SECRET: z
     .string()
     .min(32, "JWT_SECRET must be at least 32 characters long for security")

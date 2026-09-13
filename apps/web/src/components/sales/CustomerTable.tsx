@@ -1,0 +1,238 @@
+"use client";
+
+import React, { useState } from "react";
+import {
+  Search,
+  Edit2,
+  DollarSign,
+  AlertTriangle,
+  CheckCircle2,
+  AlertCircle,
+  Plus,
+} from "lucide-react";
+import { type CustomerDto } from "@occd/contracts";
+
+interface CustomerTableProps {
+  customers: CustomerDto[];
+  loading: boolean;
+  onEdit: (customer: CustomerDto) => void;
+  onRecordPayment: (customer: CustomerDto) => void;
+  onNewCustomer: () => void;
+  showBranchColumn?: boolean;
+}
+
+export function CustomerTable({
+  customers,
+  loading,
+  onEdit,
+  onRecordPayment,
+  onNewCustomer,
+  showBranchColumn = false,
+}: CustomerTableProps) {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [creditFilter, setCreditFilter] = useState<"ALL" | "WITH_DEBT" | "NEAR_LIMIT">("ALL");
+
+  const filtered = customers.filter((c) => {
+    const term = searchTerm.toLowerCase();
+    const matchesSearch =
+      c.name.toLowerCase().includes(term) ||
+      (c.businessName && c.businessName.toLowerCase().includes(term)) ||
+      c.phone.includes(term) ||
+      (c.branchName && c.branchName.toLowerCase().includes(term));
+
+    const debt = parseFloat(c.currentCreditBalance || "0");
+    const limit = parseFloat(c.creditLimit || "0");
+
+    let matchesCredit = true;
+    if (creditFilter === "WITH_DEBT") {
+      matchesCredit = debt > 0;
+    } else if (creditFilter === "NEAR_LIMIT") {
+      matchesCredit = limit > 0 && debt >= limit * 0.8;
+    }
+
+    return matchesSearch && matchesCredit;
+  });
+
+  return (
+    <div className="space-y-4">
+      {/* Search & Actions Toolbar */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-900/60 border border-slate-800 p-3.5 rounded-2xl">
+        <div className="relative w-full sm:w-80">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            placeholder="Search customer, shop name, phone..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full bg-slate-800/80 border border-slate-700/80 focus:border-emerald-500 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 outline-none transition"
+          />
+        </div>
+
+        <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+          <select
+            value={creditFilter}
+            onChange={(e) => setCreditFilter(e.target.value as "ALL" | "WITH_DEBT" | "NEAR_LIMIT")}
+            className="bg-slate-800/80 border border-slate-700/80 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white outline-none transition"
+          >
+            <option value="ALL">All Accounts</option>
+            <option value="WITH_DEBT">Accounts With Debt</option>
+            <option value="NEAR_LIMIT">Near / Over Credit Limit</option>
+          </select>
+
+          <button
+            onClick={onNewCustomer}
+            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition shadow flex items-center gap-1.5 shrink-0"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Customer</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Table Card */}
+      <div className="bg-slate-900/60 border border-slate-800 rounded-2xl overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs text-left">
+            <thead>
+              <tr className="border-b border-slate-800 bg-slate-950/40 text-slate-400 font-semibold">
+                <th className="py-3 px-4">Customer & Shop</th>
+                <th className="py-3 px-4">Phone / Contact</th>
+                {showBranchColumn && <th className="py-3 px-4">Branch</th>}
+                <th className="py-3 px-4 text-right">Credit Limit</th>
+                <th className="py-3 px-4 text-right">Current Debt</th>
+                <th className="py-3 px-4 text-right">Available Credit</th>
+                <th className="py-3 px-4 text-center">Credit Risk Status</th>
+                <th className="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/60">
+              {loading ? (
+                <tr>
+                  <td
+                    colSpan={showBranchColumn ? 8 : 7}
+                    className="py-12 text-center text-slate-400 text-xs"
+                  >
+                    Loading customer accounts...
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={showBranchColumn ? 8 : 7}
+                    className="py-12 text-center text-slate-500 text-xs"
+                  >
+                    No customer accounts found matching your query.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((c) => {
+                  const limit = parseFloat(c.creditLimit || "0");
+                  const debt = parseFloat(c.currentCreditBalance || "0");
+                  const available = Math.max(0, limit - debt);
+                  const isOverLimit = debt > limit && limit > 0;
+                  const isHighDebt = limit > 0 && debt >= limit * 0.8;
+
+                  return (
+                    <tr
+                      key={c.id}
+                      className="hover:bg-slate-800/30 transition text-slate-200"
+                    >
+                      <td className="py-3.5 px-4 font-medium">
+                        <div className="font-bold text-white text-sm">{c.name}</div>
+                        {c.businessName && (
+                          <div className="text-xs text-slate-400">{c.businessName}</div>
+                        )}
+                        {c.address && (
+                          <div className="text-[10px] text-slate-500 truncate max-w-xs">
+                            {c.address}
+                          </div>
+                        )}
+                      </td>
+
+                      <td className="py-3.5 px-4">
+                        <div className="font-mono text-slate-300">{c.phone}</div>
+                        {c.alternatePhone && (
+                          <div className="text-[10px] text-slate-500 font-mono">
+                            Alt: {c.alternatePhone}
+                          </div>
+                        )}
+                      </td>
+
+                      {showBranchColumn && (
+                        <td className="py-3.5 px-4">
+                          <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-medium text-[11px]">
+                            {c.branchName || "Regional"}
+                          </span>
+                        </td>
+                      )}
+
+                      <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-300">
+                        ETB {limit.toFixed(2)}
+                      </td>
+
+                      <td className="py-3.5 px-4 text-right font-mono font-black">
+                        <span
+                          className={
+                            debt > 0 ? "text-amber-400" : "text-slate-400"
+                          }
+                        >
+                          ETB {debt.toFixed(2)}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4 text-right font-mono font-bold text-emerald-400">
+                        ETB {available.toFixed(2)}
+                      </td>
+
+                      <td className="py-3.5 px-4 text-center">
+                        {debt === 0 ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400">
+                            <CheckCircle2 className="w-3 h-3" /> Clear
+                          </span>
+                        ) : isOverLimit ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/15 text-red-400">
+                            <AlertCircle className="w-3 h-3" /> Over Limit
+                          </span>
+                        ) : isHighDebt ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400">
+                            <AlertTriangle className="w-3 h-3" /> Near Limit
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-400">
+                            Good Standing
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {debt > 0 && (
+                            <button
+                              onClick={() => onRecordPayment(c)}
+                              title="Record debt payment receipt"
+                              className="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-400 hover:text-white font-bold text-[11px] transition flex items-center gap-1"
+                            >
+                              <DollarSign className="w-3 h-3" />
+                              <span>Settle Debt</span>
+                            </button>
+                          )}
+                          <button
+                            onClick={() => onEdit(c)}
+                            title="Edit customer details & limit"
+                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

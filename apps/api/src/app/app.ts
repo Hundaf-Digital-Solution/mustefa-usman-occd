@@ -1,6 +1,7 @@
 import express, { Express } from "express";
 import cors from "cors";
 import helmet from "helmet";
+import cookieParser from "cookie-parser";
 import { env } from "../config/env.js";
 import { httpLogger } from "../infrastructure/logging/pino-logger.js";
 import {
@@ -15,6 +16,9 @@ export function createApp(): Express {
 
   // Security headers
   app.use(helmet());
+
+  // Cookie parser
+  app.use(cookieParser());
 
   // CORS configuration
   const allowedOrigins = env.CORS_ORIGIN.split(",").map((s) => s.trim());
