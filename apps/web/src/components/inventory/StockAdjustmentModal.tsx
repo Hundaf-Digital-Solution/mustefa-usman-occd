@@ -21,6 +21,7 @@ import {
 
 interface StockAdjustmentModalProps {
   isOpen: boolean;
+  inline?: boolean;
   branchId: string;
   initialBalance?: WarehouseBalanceDto | null;
   onClose: () => void;
@@ -48,6 +49,7 @@ const COMMON_REASONS = [
 
 export function StockAdjustmentModal({
   isOpen,
+  inline = true,
   branchId,
   initialBalance,
   onClose,
@@ -201,30 +203,32 @@ export function StockAdjustmentModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-slate-700/70 rounded-3xl w-full max-w-xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
-        {/* Modal Header */}
-        <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/40">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-400 border border-amber-500/20">
-              <SlidersHorizontal className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-white">Record Stock Adjustment</h3>
-              <p className="text-xs text-slate-400">
-                Adjust warehouse inventory for breakage, audit discrepancy, or returns
-              </p>
-            </div>
+  if (!isOpen) return null;
+
+  const content = (
+    <div className={inline ? "bg-slate-900 border border-amber-500/30 rounded-3xl w-full p-6 sm:p-8 shadow-2xl space-y-5 my-6 relative overflow-hidden transition-all duration-300" : "bg-slate-900 border border-slate-700/70 rounded-3xl w-full max-w-xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]"}>
+      {inline && <div className="absolute top-0 right-0 w-64 h-32 bg-amber-600/10 rounded-full blur-3xl pointer-events-none" />}
+      {/* Modal Header */}
+      <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/40 rounded-t-2xl">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-400 border border-amber-500/20">
+            <SlidersHorizontal className="w-5 h-5" />
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-slate-400 hover:text-white p-1 rounded-lg transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div>
+            <h3 className="text-lg font-bold text-white">Record Stock Adjustment</h3>
+            <p className="text-xs text-slate-400">
+              Adjust warehouse inventory for breakage, audit discrepancy, or returns
+            </p>
+          </div>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="text-slate-400 hover:text-white p-1 rounded-lg transition"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
 
         {/* Modal Content */}
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-5 flex-1">
@@ -483,7 +487,14 @@ export function StockAdjustmentModal({
             <span>Commit Adjustment</span>
           </button>
         </div>
-      </div>
+    </div>
+  );
+
+  return inline ? (
+    content
+  ) : (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+      {content}
     </div>
   );
 }

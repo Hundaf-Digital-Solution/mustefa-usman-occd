@@ -7,6 +7,7 @@ import { type VehicleDto } from "@occd/contracts";
 
 interface RegisterVehicleModalProps {
   isOpen: boolean;
+  inline?: boolean;
   onClose: () => void;
   branchId: string;
   token: string | null;
@@ -15,6 +16,7 @@ interface RegisterVehicleModalProps {
 
 export function RegisterVehicleModal({
   isOpen,
+  inline = true,
   onClose,
   branchId,
   token,
@@ -77,26 +79,28 @@ export function RegisterVehicleModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl">
-        <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
-              <Truck className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-white">Register Fleet Vehicle</h2>
-              <p className="text-xs text-slate-400">Add delivery truck or van to depot</p>
-            </div>
+  if (!isOpen) return null;
+
+  const content = (
+    <div className={inline ? "bg-slate-900 border border-cyan-500/30 rounded-3xl w-full p-6 sm:p-8 shadow-2xl space-y-5 my-6 relative overflow-hidden transition-all duration-300" : "bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl"}>
+      {inline && <div className="absolute top-0 right-0 w-64 h-32 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none" />}
+      <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60 rounded-t-2xl">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
+            <Truck className="w-5 h-5" />
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div>
+            <h2 className="text-base font-bold text-white">Register Fleet Vehicle</h2>
+            <p className="text-xs text-slate-400">Add delivery truck or van to depot</p>
+          </div>
         </div>
+        <button
+          onClick={onClose}
+          className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && (
@@ -184,7 +188,14 @@ export function RegisterVehicleModal({
             </button>
           </div>
         </form>
-      </div>
+    </div>
+  );
+
+  return inline ? (
+    content
+  ) : (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
+      {content}
     </div>
   );
 }

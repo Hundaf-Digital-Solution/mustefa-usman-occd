@@ -7,6 +7,7 @@ import { type VehicleDto, type VehicleBalanceDto } from "@occd/contracts";
 
 interface VehicleStockModalProps {
   isOpen: boolean;
+  inline?: boolean;
   onClose: () => void;
   vehicle: VehicleDto | null;
   token: string | null;
@@ -16,6 +17,7 @@ interface VehicleStockModalProps {
 
 export function VehicleStockModal({
   isOpen,
+  inline = true,
   onClose,
   vehicle,
   token,
@@ -56,14 +58,14 @@ export function VehicleStockModal({
   const totalCratesLoaded = balances.reduce((sum, b) => sum + (b.crates || 0), 0);
   const totalBaseUnits = balances.reduce((sum, b) => sum + (b.quantityOnHand || 0), 0);
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in overflow-y-auto">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl my-8">
-        <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
-              <Boxes className="w-5 h-5" />
-            </div>
+  const content = (
+    <div className={inline ? "bg-slate-900 border border-cyan-500/30 rounded-3xl w-full p-6 sm:p-8 shadow-2xl space-y-6 my-6 relative overflow-hidden transition-all duration-300" : "bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl my-8"}>
+      {inline && <div className="absolute top-0 right-0 w-64 h-32 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none" />}
+      <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
+            <Boxes className="w-5 h-5" />
+          </div>
             <div>
               <h2 className="text-base font-bold text-white">Mobile Inventory on Vehicle</h2>
               <p className="text-xs text-slate-400">
@@ -201,7 +203,14 @@ export function VehicleStockModal({
             </div>
           </div>
         </div>
-      </div>
+    </div>
+  );
+
+  return inline ? (
+    content
+  ) : (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+      {content}
     </div>
   );
 }

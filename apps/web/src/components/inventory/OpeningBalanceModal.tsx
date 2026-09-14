@@ -21,6 +21,7 @@ import {
 
 interface OpeningBalanceModalProps {
   isOpen: boolean;
+  inline?: boolean;
   branchId: string;
   branches?: { id: string; name: string; code: string }[];
   canChangeBranch?: boolean;
@@ -46,6 +47,7 @@ interface OpeningBalanceRow {
 
 export function OpeningBalanceModal({
   isOpen,
+  inline = true,
   branchId: initialBranchId,
   branches = [],
   canChangeBranch = false,
@@ -203,30 +205,32 @@ export function OpeningBalanceModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-slate-700/70 rounded-3xl w-full max-w-3xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
-        {/* Header */}
-        <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/40">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-red-500/10 flex items-center justify-center text-red-400 border border-red-500/20">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-white">Initialize Depot Opening Balance</h3>
-              <p className="text-xs text-slate-400">
-                Baseline starting stock on hand for this regional branch warehouse
-              </p>
-            </div>
+  if (!isOpen) return null;
+
+  const content = (
+    <div className={inline ? "bg-slate-900 border border-red-500/30 rounded-3xl w-full p-6 sm:p-8 shadow-2xl space-y-5 my-6 relative overflow-hidden transition-all duration-300" : "bg-slate-900 border border-slate-700/70 rounded-3xl w-full max-w-3xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]"}>
+      {inline && <div className="absolute top-0 right-0 w-64 h-32 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />}
+      {/* Header */}
+      <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/40 rounded-t-2xl">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-red-500/10 flex items-center justify-center text-red-400 border border-red-500/20">
+            <Sparkles className="w-5 h-5" />
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-slate-400 hover:text-white p-1 rounded-lg transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div>
+            <h3 className="text-lg font-bold text-white">Initialize Depot Opening Balance</h3>
+            <p className="text-xs text-slate-400">
+              Baseline starting stock on hand for this regional branch warehouse
+            </p>
+          </div>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="text-slate-400 hover:text-white p-1 rounded-lg transition"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
 
         {/* Content */}
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-5 flex-1">
@@ -448,7 +452,14 @@ export function OpeningBalanceModal({
             <span>Commit Opening Stock</span>
           </button>
         </div>
-      </div>
+    </div>
+  );
+
+  return inline ? (
+    content
+  ) : (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+      {content}
     </div>
   );
 }

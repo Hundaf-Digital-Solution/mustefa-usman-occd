@@ -6,7 +6,7 @@ import {
   brandRoutes,
   productsRoutes,
 } from "../modules/products/presentation/products.routes.js";
-import { inventoryRoutes } from "../modules/inventory/presentation/inventory.routes.js";
+import { inventoryRoutes, branchesRoutes } from "../modules/inventory/presentation/inventory.routes.js";
 import { fleetRoutes } from "../modules/fleet/presentation/fleet.routes.js";
 import {
   customerRoutes,
@@ -23,6 +23,9 @@ apiV1Router.use("/", healthRoutes);
 
 // Mount Authentication & Session endpoints (/api/v1/auth)
 apiV1Router.use("/auth", authRoutes);
+
+// Mount Regional Branches endpoint (/api/v1/branches)
+apiV1Router.use("/branches", branchesRoutes);
 
 // Mount Product Master Data endpoints (/api/v1/categories, /api/v1/brands, /api/v1/products)
 apiV1Router.use("/categories", categoryRoutes);

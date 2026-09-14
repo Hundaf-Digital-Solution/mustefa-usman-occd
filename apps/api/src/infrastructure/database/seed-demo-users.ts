@@ -1,5 +1,5 @@
 import { db, closeDatabaseConnections } from "./client.js";
-import { branchesTable, usersTable, driversTable, vehiclesTable } from "./schema/index.js";
+import { usersTable, driversTable, vehiclesTable } from "./schema/index.js";
 import { SYSTEM_ROLES } from "@occd/config";
 import { Argon2PasswordHasher } from "../../modules/auth/infrastructure/argon2-password-hasher.js";
 import { eq } from "drizzle-orm";
@@ -104,6 +104,9 @@ async function seedDemoUsers() {
           isActive: true,
         })
         .returning();
+      if (!inserted) {
+        throw new Error(`Failed to insert demo user ${account.username}`);
+      }
       userId = inserted.id;
       console.log(`Created new demo user: ${account.username} (Role: ${account.role})`);
     }
@@ -125,6 +128,7 @@ async function seedDemoUsers() {
             .insert(vehiclesTable)
             .values({
               branchId: robeBranch.id,
+              code: "TRK-01",
               plateNumber: "ET-3-A12345",
               model: "Isuzu NPR 400",
               capacityCrates: 400,
@@ -132,6 +136,10 @@ async function seedDemoUsers() {
             })
             .returning();
           vehicle = newVehicle;
+        }
+
+        if (!vehicle) {
+          throw new Error("Failed to provision demo vehicle for driver");
         }
 
         await db.insert(driversTable).values({

@@ -8,6 +8,7 @@ import { VariantDto, PACKAGING_TYPES } from "@occd/contracts";
 
 interface VariantFormModalProps {
   isOpen: boolean;
+  inline?: boolean;
   productId: string;
   variantToEdit?: VariantDto | null;
   onClose: () => void;
@@ -16,6 +17,7 @@ interface VariantFormModalProps {
 
 export function VariantFormModal({
   isOpen,
+  inline = true,
   productId,
   variantToEdit,
   onClose,
@@ -112,32 +114,34 @@ export function VariantFormModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-amber-500/10 rounded-xl">
-              <Layers className="w-5 h-5 text-amber-400" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-white">
-                {isEditing ? "Edit Packaging Variant" : "Add Packaging Variant / SKU"}
-              </h2>
-              <p className="text-xs text-slate-400">
-                {isEditing
-                  ? `Modifying SKU: ${variantToEdit?.sku}`
-                  : "Defines packaging size, crate conversion factor, and pricing"}
-              </p>
-            </div>
+  if (!isOpen) return null;
+
+  const content = (
+    <div className={inline ? "bg-slate-900 border border-amber-500/30 rounded-3xl w-full p-6 sm:p-8 shadow-2xl space-y-5 my-6 relative overflow-hidden transition-all duration-300" : "bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5"}>
+      {inline && <div className="absolute top-0 right-0 w-64 h-32 bg-amber-600/10 rounded-full blur-3xl pointer-events-none" />}
+      <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-amber-500/10 rounded-xl">
+            <Layers className="w-5 h-5 text-amber-400" />
           </div>
-          <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-white p-1 rounded-lg transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div>
+            <h2 className="text-lg font-bold text-white">
+              {isEditing ? "Edit Packaging Variant" : "Add Packaging Variant / SKU"}
+            </h2>
+            <p className="text-xs text-slate-400">
+              {isEditing
+                ? `Modifying SKU: ${variantToEdit?.sku}`
+                : "Defines packaging size, crate conversion factor, and pricing"}
+            </p>
+          </div>
         </div>
+        <button
+          onClick={onClose}
+          className="text-slate-400 hover:text-white p-1 rounded-lg transition"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
 
         {error && (
           <div className="flex items-center gap-2 p-3 text-xs bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl">
@@ -274,7 +278,14 @@ export function VariantFormModal({
             </button>
           </div>
         </form>
-      </div>
+    </div>
+  );
+
+  return inline ? (
+    content
+  ) : (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+      {content}
     </div>
   );
 }

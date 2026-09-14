@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/lib/auth-context";
 import { SYSTEM_ROLES } from "@occd/config";
 import { fetchApi } from "@/lib/api-client";
@@ -19,8 +20,6 @@ import {
 } from "@occd/contracts";
 import {
   Landmark,
-  LogOut,
-  User,
   LayoutDashboard,
   BookOpen,
   Receipt,
@@ -50,7 +49,7 @@ type FinanceTab =
   | "trial-balance";
 
 export default function FinanceDashboardPage() {
-  const { user, branch, accessToken, logout } = useAuth();
+  const { user, branch, accessToken } = useAuth();
 
   const [activeTab, setActiveTab] = useState<FinanceTab>("overview");
   const [toastMessage, setToastMessage] = useState<{
@@ -428,50 +427,15 @@ export default function FinanceDashboardPage() {
         SYSTEM_ROLES.FINANCE,
       ]}
     >
-      <div className="min-h-screen bg-slate-900 text-white flex flex-col font-sans">
-        {/* Header */}
-        <header className="border-b border-slate-800 bg-slate-950/80 backdrop-blur sticky top-0 z-40 px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-purple-600/30">
-              <Landmark className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-sm font-black tracking-tight text-white flex items-center gap-2">
-                <span>Mustefa Usman OCCD</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-400 font-bold border border-purple-500/30">
-                  Milestone 6
-                </span>
-              </div>
-              <div className="text-[11px] text-purple-400 font-bold uppercase tracking-wider">
-                Finance, Accounting & Banking Command Center
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <div className="hidden sm:flex items-center gap-2 text-xs text-slate-300 bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700/60">
-              <User className="w-3.5 h-3.5 text-purple-400" />
-              <span className="font-semibold">{user?.fullName}</span>
-              <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold">
-                {user?.role} {branch?.name ? `(${branch.name})` : "(All Branches)"}
-              </span>
-            </div>
-
-            <button
-              onClick={() => logout()}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-rose-600 hover:text-white text-slate-300 transition cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Sign Out</span>
-            </button>
-          </div>
-        </header>
-
-        {/* Toast Alert */}
-        {toastMessage && (
-          <div className="fixed top-20 right-6 z-50 animate-in fade-in slide-in-from-top-4 duration-300">
+      <AppShell
+        title="Finance & Accounting"
+        subtitle={`Authoritative General Ledger, treasury cash drawers, expense approvals & financial reports • ${branch?.name || "Enterprise Wide"}`}
+      >
+        <div className="space-y-6">
+          {/* Toast Alert */}
+          {toastMessage && (
             <div
-              className={`px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 border text-xs font-semibold ${
+              className={`p-4 rounded-2xl shadow-2xl flex items-center gap-3 border text-xs font-semibold ${
                 toastMessage.type === "success"
                   ? "bg-emerald-950/90 border-emerald-500/50 text-emerald-300 shadow-emerald-950/50"
                   : "bg-rose-950/90 border-rose-500/50 text-rose-300 shadow-rose-950/50"
@@ -484,67 +448,63 @@ export default function FinanceDashboardPage() {
               )}
               <span>{toastMessage.text}</span>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Navigation Tabs */}
-        <div className="border-b border-slate-800/80 bg-slate-950/40 backdrop-blur px-6 overflow-x-auto">
-          <div className="flex items-center gap-2 max-w-7xl mx-auto py-2">
-            {[
-              { id: "overview", label: "Overview", icon: LayoutDashboard },
-              { id: "accounts", label: "Chart of Accounts", icon: BookOpen, count: accounts.length },
-              { id: "journals", label: "Journals & GL", icon: Receipt, count: journals.length },
-              {
-                id: "financial-accounts",
-                label: "Cash & Banks",
-                icon: Wallet,
-                count: financialAccounts.length,
-              },
-              {
-                id: "expenses",
-                label: "Operating Expenses",
-                icon: Receipt,
-                alertCount: pendingExpensesCount,
-              },
-              { id: "reconciliation", label: "Bank Reconciliation", icon: Landmark },
-              { id: "trial-balance", label: "Trial Balance", icon: Scale },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id as FinanceTab)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
-                    isActive
-                      ? "bg-purple-600 text-white shadow-lg shadow-purple-600/30"
-                      : "text-slate-400 hover:text-white hover:bg-slate-800/60"
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span>{tab.label}</span>
-                  {typeof tab.count === "number" && (
-                    <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                        isActive ? "bg-white/20 text-white" : "bg-slate-800 text-slate-400"
-                      }`}
-                    >
-                      {tab.count}
-                    </span>
-                  )}
-                  {Boolean(tab.alertCount && tab.alertCount > 0) && (
-                    <span className="text-[10px] px-1.5 py-0.2 rounded-full font-mono bg-amber-500 text-black font-extrabold animate-pulse">
-                      {tab.alertCount}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+          {/* Navigation Tabs */}
+          <div className="border-b border-slate-800 pb-3 overflow-x-auto">
+            <div className="flex items-center gap-2 py-1">
+              {[
+                { id: "overview", label: "Overview", icon: LayoutDashboard },
+                { id: "accounts", label: "Chart of Accounts", icon: BookOpen, count: accounts.length },
+                { id: "journals", label: "Journals & GL", icon: Receipt, count: journals.length },
+                {
+                  id: "financial-accounts",
+                  label: "Cash & Banks",
+                  icon: Wallet,
+                  count: financialAccounts.length,
+                },
+                {
+                  id: "expenses",
+                  label: "Operating Expenses",
+                  icon: Receipt,
+                  alertCount: pendingExpensesCount,
+                },
+                { id: "reconciliation", label: "Bank Reconciliation", icon: Landmark },
+                { id: "trial-balance", label: "Trial Balance", icon: Scale },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id as FinanceTab)}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
+                      isActive
+                        ? "bg-purple-600 text-white shadow-lg shadow-purple-600/30"
+                        : "text-slate-400 hover:text-white hover:bg-slate-800/60"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    <span>{tab.label}</span>
+                    {typeof tab.count === "number" && (
+                      <span
+                        className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                          isActive ? "bg-white/20 text-white" : "bg-slate-800 text-slate-400"
+                        }`}
+                      >
+                        {tab.count}
+                      </span>
+                    )}
+                    {Boolean(tab.alertCount && tab.alertCount > 0) && (
+                      <span className="text-[10px] px-1.5 py-0.2 rounded-full font-mono bg-amber-500 text-black font-extrabold animate-pulse">
+                        {tab.alertCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
-
-        {/* Main Content Area */}
-        <main className="flex-1 p-6 sm:p-8 max-w-7xl mx-auto w-full space-y-6">
           {/* TAB 1: OVERVIEW */}
           {activeTab === "overview" && (
             <div className="space-y-6">
@@ -822,8 +782,8 @@ export default function FinanceDashboardPage() {
               onRefresh={loadTrialBalance}
             />
           )}
-        </main>
-      </div>
+        </div>
+      </AppShell>
     </ProtectedRoute>
   );
 }

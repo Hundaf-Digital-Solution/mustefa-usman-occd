@@ -1,0 +1,289 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useAuth } from "@/lib/auth-context";
+import { SYSTEM_ROLES } from "@occd/config";
+import {
+  ShieldCheck,
+  LayoutDashboard,
+  Package,
+  Warehouse,
+  Receipt,
+  Truck,
+  Users,
+  Landmark,
+  LogOut,
+  Menu,
+  X,
+  Building,
+  Sparkles,
+} from "lucide-react";
+
+interface NavItem {
+  name: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  active: boolean;
+  visible?: boolean;
+}
+
+interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
+
+interface AppShellProps {
+  children: React.ReactNode;
+  title?: string;
+  subtitle?: string;
+  actions?: React.ReactNode;
+}
+
+export function AppShell({ children, title, subtitle, actions }: AppShellProps) {
+  const { user, branch, logout } = useAuth();
+  const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const role = user?.role;
+  const isSuperAdmin = role === SYSTEM_ROLES.SUPER_ADMIN;
+  const isBranchAdmin = role === SYSTEM_ROLES.BRANCH_ADMIN;
+  const isFinance = role === SYSTEM_ROLES.FINANCE;
+
+  // Determine base dashboard path
+  const dashboardPath = isSuperAdmin
+    ? "/admin"
+    : isBranchAdmin
+    ? "/branch"
+    : isFinance
+    ? "/finance"
+    : "/driver";
+
+  const navigationGroups: NavGroup[] = [
+    {
+      title: "Operations",
+      items: [
+        {
+          name: "Dashboard",
+          href: dashboardPath,
+          icon: LayoutDashboard,
+          active: pathname === "/admin" || pathname === "/branch",
+          visible: true,
+        },
+      ],
+    },
+    {
+      title: "Commercial & Sales",
+      items: [
+        {
+          name: "Counter POS Sales",
+          href: "/branch/sales",
+          icon: Receipt,
+          active: pathname.startsWith("/branch/sales"),
+          visible: isSuperAdmin || isBranchAdmin,
+        },
+        {
+          name: "Customer Accounts",
+          href: isSuperAdmin ? "/admin/customers" : "/branch/customers",
+          icon: Users,
+          active: pathname.includes("/customers"),
+          visible: isSuperAdmin || isBranchAdmin || isFinance,
+        },
+      ],
+    },
+    {
+      title: "Inventory & Supply",
+      items: [
+        {
+          name: "Warehouse Stock",
+          href: isSuperAdmin ? "/admin/inventory" : "/branch/inventory",
+          icon: Warehouse,
+          active: pathname.includes("/inventory"),
+          visible: isSuperAdmin || isBranchAdmin || isFinance,
+        },
+        {
+          name: "Master Products",
+          href: "/admin/products",
+          icon: Package,
+          active: pathname.startsWith("/admin/products"),
+          visible: isSuperAdmin,
+        },
+      ],
+    },
+    {
+      title: "Logistics & Fleet",
+      items: [
+        {
+          name: "Fleet & Staging",
+          href: isSuperAdmin ? "/admin/fleet" : "/branch/fleet",
+          icon: Truck,
+          active: pathname.includes("/fleet"),
+          visible: isSuperAdmin || isBranchAdmin,
+        },
+      ],
+    },
+    {
+      title: "Finance & Accounts",
+      items: [
+        {
+          name: "General Ledger",
+          href: "/finance",
+          icon: Landmark,
+          active: pathname === "/finance",
+          visible: isSuperAdmin || isFinance,
+        },
+      ],
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col md:flex-row antialiased">
+      {/* Mobile Top Navbar */}
+      <div className="md:hidden flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800 sticky top-0 z-40">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-red-600 flex items-center justify-center text-white font-bold shadow-md shadow-red-900/40">
+            <ShieldCheck className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="text-xs font-black tracking-tight text-white leading-tight">Mustefa Usman OCCD</div>
+            <div className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Soft Drinks ERP</div>
+          </div>
+        </div>
+        <button
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white"
+        >
+          {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
+      </div>
+
+      {/* Persistent Left Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900/95 backdrop-blur-xl border-r border-slate-800/80 flex flex-col transition-transform duration-300 md:static md:translate-x-0 ${
+          mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        {/* Brand Header */}
+        <div className="p-5 border-b border-slate-800/80 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-red-600 to-red-500 flex items-center justify-center text-white font-black shadow-lg shadow-red-900/40">
+            <ShieldCheck className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-sm font-black tracking-tight text-white truncate">Mustefa Usman OCCD</div>
+            <div className="text-[10px] text-red-400 font-bold uppercase tracking-wider flex items-center gap-1">
+              <Sparkles className="w-2.5 h-2.5" /> Distribution ERP
+            </div>
+          </div>
+        </div>
+
+        {/* Navigation List */}
+        <nav className="flex-1 p-4 space-y-6 overflow-y-auto custom-scrollbar">
+          {navigationGroups.map((group) => {
+            const visibleItems = group.items.filter((item) => item.visible !== false);
+            if (visibleItems.length === 0) return null;
+
+            return (
+              <div key={group.title} className="space-y-1">
+                <div className="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                  {group.title}
+                </div>
+                <div className="space-y-1">
+                  {visibleItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.name}
+                        href={item.href}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition group ${
+                          item.active
+                            ? "bg-red-600 text-white shadow-md shadow-red-900/30"
+                            : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/70"
+                        }`}
+                      >
+                        <Icon
+                          className={`w-4 h-4 transition ${
+                            item.active ? "text-white" : "text-slate-400 group-hover:text-red-400"
+                          }`}
+                        />
+                        <span className="truncate">{item.name}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </nav>
+
+        {/* User Profile & Branch Pill */}
+        <div className="p-4 border-t border-slate-800/80 bg-slate-950/40 space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-300">
+              {user?.fullName?.charAt(0) || "U"}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-bold text-white truncate">{user?.fullName || "Active User"}</div>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <span className="text-[9px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 font-bold uppercase tracking-wider">
+                  {user?.role?.replace("_", " ")}
+                </span>
+                <span className="text-[9px] text-slate-400 truncate">
+                  {branch?.name || (isSuperAdmin ? "Cross-Branch" : "Assigned")}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            onClick={() => logout()}
+            className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-red-600 hover:text-white text-slate-300 transition"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Backdrop for mobile drawer */}
+      {mobileMenuOpen && (
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
+        />
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        {/* Top Header Bar */}
+        <header className="h-16 px-6 sm:px-8 border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-3">
+            <div>
+              <h1 className="text-base sm:text-lg font-black text-white tracking-tight leading-tight">
+                {title || "Operations Command Center"}
+              </h1>
+              {subtitle && <p className="text-xs text-slate-400 leading-none mt-0.5">{subtitle}</p>}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {/* Active Branch Scope Pill */}
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-xs">
+              <Building className="w-3.5 h-3.5 text-amber-400" />
+              <span className="text-slate-300 font-medium">Scope:</span>
+              <span className="text-white font-bold">
+                {branch?.name || (isSuperAdmin ? "All Distribution Depots" : "Assigned Depot")}
+              </span>
+            </div>
+
+            {actions && <div className="flex items-center gap-2">{actions}</div>}
+          </div>
+        </header>
+
+        {/* Scrollable Page Canvas */}
+        <main className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6">{children}</main>
+      </div>
+    </div>
+  );
+}

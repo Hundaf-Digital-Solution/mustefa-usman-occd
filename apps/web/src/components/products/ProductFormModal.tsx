@@ -14,6 +14,7 @@ import { CategoryBrandModal } from "./CategoryBrandModal";
 
 interface ProductFormModalProps {
   isOpen: boolean;
+  inline?: boolean;
   productToEdit?: ProductDetailDto | null;
   onClose: () => void;
   onSuccess: () => void;
@@ -21,6 +22,7 @@ interface ProductFormModalProps {
 
 export function ProductFormModal({
   isOpen,
+  inline = true,
   productToEdit,
   onClose,
   onSuccess,
@@ -175,17 +177,18 @@ export function ProductFormModal({
     }
   };
 
-  return (
-    <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-5 my-8">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-red-500/10 rounded-xl">
-                <PackagePlus className="w-5 h-5 text-red-400" />
-              </div>
-              <div>
+  if (!isOpen) return null;
+
+  const content = (
+    <div className={inline ? "bg-slate-900 border border-red-500/30 rounded-3xl w-full p-6 sm:p-8 shadow-2xl space-y-6 my-6 relative overflow-hidden transition-all duration-300" : "bg-slate-900 border border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-5 my-8"}>
+      {inline && <div className="absolute top-0 right-0 w-64 h-32 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />}
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-red-500/10 rounded-xl">
+            <PackagePlus className="w-5 h-5 text-red-400" />
+          </div>
+          <div>
                 <h2 className="text-lg font-bold text-white">
                   {isEditing ? "Edit Master Product" : "Create Master Product"}
                 </h2>
@@ -453,10 +456,20 @@ export function ProductFormModal({
               </button>
             </div>
           </form>
-        </div>
-      </div>
+    </div>
+  );
 
-      {/* Inline Category / Brand Creation Modal */}
+  return (
+    <>
+      {inline ? (
+        content
+      ) : (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
+          {content}
+        </div>
+      )}
+
+      {/* Category / Brand Creation */}
       {catBrandModal && (
         <CategoryBrandModal
           isOpen={Boolean(catBrandModal)}

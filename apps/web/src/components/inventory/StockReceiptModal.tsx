@@ -22,6 +22,7 @@ import {
 
 interface StockReceiptModalProps {
   isOpen: boolean;
+  inline?: boolean;
   branchId: string;
   branches?: { id: string; name: string; code: string }[];
   canChangeBranch?: boolean;
@@ -47,6 +48,7 @@ interface LineItemRow {
 
 export function StockReceiptModal({
   isOpen,
+  inline = true,
   branchId: initialBranchId,
   branches = [],
   canChangeBranch = false,
@@ -216,27 +218,29 @@ export function StockReceiptModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-slate-700/70 rounded-3xl w-full max-w-3xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
-        {/* Header */}
-        <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/40">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 border border-emerald-500/20">
-              <PackageCheck className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-white">Receive Brewery / Factory Stock</h3>
-              <p className="text-xs text-slate-400">
-                Inbound shipment receiving manifest into warehouse depot
-              </p>
-            </div>
+  if (!isOpen) return null;
+
+  const content = (
+    <div className={inline ? "bg-slate-900 border border-emerald-500/30 rounded-3xl w-full p-6 sm:p-8 shadow-2xl space-y-5 my-6 relative overflow-hidden transition-all duration-300" : "bg-slate-900 border border-slate-700/70 rounded-3xl w-full max-w-3xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]"}>
+      {inline && <div className="absolute top-0 right-0 w-64 h-32 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none" />}
+      {/* Header */}
+      <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/40 rounded-t-2xl">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 border border-emerald-500/20">
+            <PackageCheck className="w-5 h-5" />
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-slate-400 hover:text-white p-1 rounded-lg transition"
-          >
+          <div>
+            <h3 className="text-lg font-bold text-white">Receive Brewery / Factory Stock</h3>
+            <p className="text-xs text-slate-400">
+              Inbound shipment receiving manifest into warehouse depot
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="text-slate-400 hover:text-white p-1 rounded-lg transition"
+        >
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -478,7 +482,14 @@ export function StockReceiptModal({
             <span>Accept Inbound Shipment</span>
           </button>
         </div>
-      </div>
+    </div>
+  );
+
+  return inline ? (
+    content
+  ) : (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+      {content}
     </div>
   );
 }

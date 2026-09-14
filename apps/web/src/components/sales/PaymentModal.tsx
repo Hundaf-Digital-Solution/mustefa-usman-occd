@@ -18,6 +18,7 @@ interface PaymentModalProps {
   customer: CustomerDto | null;
   saleId?: string | null;
   isOpen: boolean;
+  inline?: boolean;
   onClose: () => void;
   onSuccess: (payment: PaymentDto) => void;
   accessToken: string | null;
@@ -27,6 +28,7 @@ export function PaymentModal({
   customer,
   saleId,
   isOpen,
+  inline = true,
   onClose,
   onSuccess,
   accessToken,
@@ -88,22 +90,22 @@ export function PaymentModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-lg bg-slate-900 border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden my-8 text-white">
-        {/* Header */}
-        <div className="p-5 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-200">
-            <CreditCard className="w-4 h-4 text-emerald-400" />
-            <span>Record Customer Debt Repayment</span>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
+  const content = (
+    <div className={inline ? "bg-slate-900 border border-emerald-500/30 rounded-3xl w-full p-6 sm:p-8 shadow-2xl space-y-6 my-6 relative overflow-hidden transition-all duration-300 text-white" : "relative w-full max-w-lg bg-slate-900 border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden my-8 text-white"}>
+      {inline && <div className="absolute top-0 right-0 w-64 h-32 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none" />}
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="flex items-center gap-2 text-sm font-bold text-slate-200">
+          <CreditCard className="w-4 h-4 text-emerald-400" />
+          <span>Record Customer Debt Repayment</span>
         </div>
+        <button
+          onClick={onClose}
+          className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
 
         {/* Customer Debt Summary Banner */}
         <div className="p-5 bg-slate-800/40 border-b border-slate-800 space-y-2">
@@ -234,7 +236,14 @@ export function PaymentModal({
             </button>
           </div>
         </form>
-      </div>
+    </div>
+  );
+
+  return inline ? (
+    content
+  ) : (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
+      {content}
     </div>
   );
 }

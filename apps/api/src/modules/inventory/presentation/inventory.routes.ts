@@ -182,11 +182,12 @@ inventoryRouter.post(
   inventoryController.initializeOpeningBalance
 );
 
-inventoryRouter.post(
-  "/opening-balances",
+const branchRouter: Router = Router();
+branchRouter.get(
+  "/",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN),
-  inventoryController.initializeOpeningBalance
+  inventoryController.listBranches
 );
 
+export const branchesRoutes = branchRouter;
 export const inventoryRoutes = inventoryRouter;

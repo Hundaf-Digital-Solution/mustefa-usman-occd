@@ -1,15 +1,12 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import Link from "next/link";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/lib/auth-context";
 import { SYSTEM_ROLES } from "@occd/config";
 import {
-  Users,
-  User,
-  LogOut,
-  ArrowLeft,
+  Plus,
   CheckCircle2,
   AlertCircle,
 } from "lucide-react";
@@ -20,14 +17,15 @@ import { CustomerModal } from "@/components/sales/CustomerModal";
 import { PaymentModal } from "@/components/sales/PaymentModal";
 
 export default function BranchCustomersPage() {
-  const { user, branch, logout, accessToken } = useAuth();
+  const { user, branch, accessToken } = useAuth();
   const branchId = user?.branchId || branch?.id || "";
+  const branchName = branch?.name || "Bale Robe Regional Depot";
 
   const [customers, setCustomers] = useState<CustomerDto[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Modals state
+  // Modals / on-page forms state
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<CustomerDto | null>(null);
 
@@ -66,16 +64,22 @@ export default function BranchCustomersPage() {
   }, [loadCustomers]);
 
   const handleEditCustomer = (customer: CustomerDto) => {
+    setIsPaymentModalOpen(false);
+    setPaymentCustomer(null);
     setEditingCustomer(customer);
     setIsCustomerModalOpen(true);
   };
 
   const handleNewCustomer = () => {
+    setIsPaymentModalOpen(false);
+    setPaymentCustomer(null);
     setEditingCustomer(null);
     setIsCustomerModalOpen(true);
   };
 
   const handleRecordPayment = (customer: CustomerDto) => {
+    setIsCustomerModalOpen(false);
+    setEditingCustomer(null);
     setPaymentCustomer(customer);
     setIsPaymentModalOpen(true);
   };
@@ -89,55 +93,29 @@ export default function BranchCustomersPage() {
     0
   );
 
+  const topActions = (
+    <button
+      type="button"
+      onClick={handleNewCustomer}
+      className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shadow-lg shadow-emerald-600/20 transition transform active:scale-95"
+    >
+      <Plus className="w-3.5 h-3.5" />
+      <span>New Customer</span>
+    </button>
+  );
+
   return (
     <ProtectedRoute allowedRoles={[SYSTEM_ROLES.BRANCH_ADMIN]}>
-      <div className="min-h-screen bg-slate-900 text-white flex flex-col">
-        {/* Header */}
-        <header className="border-b border-slate-800 bg-slate-950/70 backdrop-blur px-6 py-4 flex items-center justify-between sticky top-0 z-30">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/branch"
-              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
-              title="Back to Branch Dashboard"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-            <div className="w-9 h-9 rounded-xl bg-amber-600 flex items-center justify-center text-white font-bold">
-              <Users className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-sm font-extrabold tracking-tight">Mustefa Usman OCCD</div>
-              <div className="text-[11px] text-amber-400 font-bold uppercase tracking-wider">
-                Customer Accounts & Credit Risk
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <div className="hidden sm:flex items-center gap-2 text-xs text-slate-300 bg-slate-800/80 px-3 py-1.5 rounded-lg">
-              <User className="w-3.5 h-3.5 text-slate-400" />
-              <span>{user?.fullName}</span>
-              <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 font-bold">
-                {branch?.name || "Assigned Branch"}
-              </span>
-            </div>
-
-            <button
-              onClick={() => logout()}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-red-600 hover:text-white text-slate-300 transition"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Sign Out</span>
-            </button>
-          </div>
-        </header>
-
-        {/* Content */}
-        <main className="flex-1 p-6 sm:p-10 max-w-7xl mx-auto w-full space-y-6">
+      <AppShell
+        title="Branch Customer Accounts & Credit"
+        subtitle={`Retailers, kiosks, bars & outstanding debt ledger • ${branchName}`}
+        actions={topActions}
+      >
+        <div className="space-y-6">
           {toastMessage && (
             <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl flex items-center gap-3 text-xs text-emerald-400 shadow-lg animate-in fade-in slide-in-from-top-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{toastMessage}</span>
+              <span className="font-semibold">{toastMessage}</span>
             </div>
           )}
 
@@ -146,6 +124,51 @@ export default function BranchCustomersPage() {
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
+          )}
+
+          {/* Embedded Customer Edit/Create Form */}
+          {isCustomerModalOpen && (
+            <CustomerModal
+              isOpen={isCustomerModalOpen}
+              inline={true}
+              customer={editingCustomer}
+              onClose={() => setIsCustomerModalOpen(false)}
+              branchId={branchId}
+              accessToken={accessToken}
+              onSuccess={(c) => {
+                setIsCustomerModalOpen(false);
+                showToast(
+                  editingCustomer
+                    ? `Customer '${c.name}' updated successfully.`
+                    : `Customer '${c.name}' registered successfully.`
+                );
+                loadCustomers();
+              }}
+            />
+          )}
+
+          {/* Embedded Payment Form */}
+          {isPaymentModalOpen && paymentCustomer && (
+            <PaymentModal
+              isOpen={isPaymentModalOpen}
+              inline={true}
+              customer={paymentCustomer}
+              onClose={() => {
+                setIsPaymentModalOpen(false);
+                setPaymentCustomer(null);
+              }}
+              accessToken={accessToken}
+              onSuccess={(payment: PaymentDto) => {
+                setIsPaymentModalOpen(false);
+                setPaymentCustomer(null);
+                showToast(
+                  `Payment receipt '${payment.paymentNumber}' for ETB ${parseFloat(
+                    payment.amount
+                  ).toFixed(2)} recorded successfully.`
+                );
+                loadCustomers();
+              }}
+            />
           )}
 
           {/* KPI Header */}
@@ -183,41 +206,8 @@ export default function BranchCustomersPage() {
             onRecordPayment={handleRecordPayment}
             onNewCustomer={handleNewCustomer}
           />
-
-          {/* Customer Edit/Create Modal */}
-          <CustomerModal
-            isOpen={isCustomerModalOpen}
-            customer={editingCustomer}
-            onClose={() => setIsCustomerModalOpen(false)}
-            branchId={branchId}
-            accessToken={accessToken}
-            onSuccess={(c) => {
-              showToast(
-                editingCustomer
-                  ? `Customer '${c.name}' updated successfully.`
-                  : `Customer '${c.name}' registered successfully.`
-              );
-              loadCustomers();
-            }}
-          />
-
-          {/* Payment Modal */}
-          <PaymentModal
-            isOpen={isPaymentModalOpen}
-            customer={paymentCustomer}
-            onClose={() => setIsPaymentModalOpen(false)}
-            accessToken={accessToken}
-            onSuccess={(payment: PaymentDto) => {
-              showToast(
-                `Payment receipt '${payment.paymentNumber}' for ETB ${parseFloat(
-                  payment.amount
-                ).toFixed(2)} recorded successfully.`
-              );
-              loadCustomers();
-            }}
-          />
-        </main>
-      </div>
+        </div>
+      </AppShell>
     </ProtectedRoute>
   );
 }

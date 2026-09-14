@@ -8,9 +8,11 @@ import { fetchApi } from "@/lib/api-client";
 interface CustomerModalProps {
   customer?: CustomerDto | null;
   isOpen: boolean;
+  inline?: boolean;
   onClose: () => void;
   onSuccess: (customer: CustomerDto) => void;
   branchId?: string; // Pre-selected branch for branch admin
+  branches?: Array<{ id: string; name: string; code: string }>;
   accessToken: string | null;
   canEditBranch?: boolean; // True for super admin
 }
@@ -18,9 +20,11 @@ interface CustomerModalProps {
 export function CustomerModal({
   customer,
   isOpen,
+  inline = true,
   onClose,
   onSuccess,
   branchId: defaultBranchId,
+  branches: initialBranches,
   accessToken,
   canEditBranch = false,
 }: CustomerModalProps) {
@@ -33,7 +37,9 @@ export function CustomerModal({
   const [address, setAddress] = useState("");
   const [creditLimit, setCreditLimit] = useState("0.00");
   const [branchId, setBranchId] = useState(defaultBranchId || "");
-  const [branches, setBranches] = useState<Array<{ id: string; name: string; code: string }>>([]);
+  const [branches, setBranches] = useState<Array<{ id: string; name: string; code: string }>>(
+    initialBranches && initialBranches.length > 0 ? initialBranches : []
+  );
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,21 +60,47 @@ export function CustomerModal({
       setAlternatePhone("");
       setAddress("");
       setCreditLimit("0.00");
-      setBranchId(defaultBranchId || "");
+      setBranchId(defaultBranchId || (branches.length > 0 ? branches[0].id : ""));
     }
     setError(null);
-  }, [customer, defaultBranchId, isOpen]);
+  }, [customer, defaultBranchId, isOpen, branches]);
 
   // Load branches if canEditBranch
   useEffect(() => {
-    if (canEditBranch && accessToken && isOpen) {
-      fetchApi<Array<{ id: string; name: string; code: string }>>("/branches", {}, accessToken)
-        .then((res) => {
-          if (Array.isArray(res)) setBranches(res);
-        })
-        .catch(() => {});
+    if (initialBranches && initialBranches.length > 0) {
+      setBranches(initialBranches);
+      if (!branchId) setBranchId(initialBranches[0].id);
+      return;
     }
-  }, [canEditBranch, accessToken, isOpen]);
+
+    if (canEditBranch && accessToken && isOpen) {
+      const loadBranches = async () => {
+        try {
+          let list: Array<{ id: string; name: string; code: string; isActive?: boolean }> = [];
+          try {
+            list = await fetchApi("/branches", {}, accessToken);
+          } catch {
+            list = await fetchApi("/inventory/branches", {}, accessToken);
+          }
+          if (Array.isArray(list) && list.length > 0) {
+            const active = list.filter((b) => b.isActive !== false);
+            setBranches(active);
+            if (!branchId && active.length > 0) setBranchId(active[0].id);
+          } else {
+            throw new Error("No branches returned");
+          }
+        } catch {
+          const fallback = [
+            { id: "c97926b1-975a-4093-99df-51d5b335e300", name: "Bale Robe Branch", code: "BALE_ROBE" },
+            { id: "5761469b-0be4-497e-ab02-5ecf83a61c32", name: "Ginir Branch", code: "GINIR" },
+          ];
+          setBranches(fallback);
+          if (!branchId) setBranchId(fallback[0].id);
+        }
+      };
+      loadBranches();
+    }
+  }, [canEditBranch, accessToken, isOpen, initialBranches, branchId]);
 
   if (!isOpen) return null;
 
@@ -139,22 +171,24 @@ export function CustomerModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-lg bg-slate-900 border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden my-8 text-white">
-        {/* Header */}
-        <div className="p-5 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-200">
-            <User className="w-4 h-4 text-emerald-400" />
-            <span>{isEditing ? "Edit Customer Details" : "Register New Customer"}</span>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
+  if (!isOpen) return null;
+
+  const content = (
+    <div className={inline ? "bg-slate-900 border border-emerald-500/30 rounded-3xl w-full p-6 sm:p-8 shadow-2xl space-y-5 my-6 relative overflow-hidden transition-all duration-300 text-white" : "relative w-full max-w-lg bg-slate-900 border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden my-8 text-white"}>
+      {inline && <div className="absolute top-0 right-0 w-64 h-32 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none" />}
+      {/* Header */}
+      <div className="p-5 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between rounded-t-2xl">
+        <div className="flex items-center gap-2 text-sm font-bold text-slate-200">
+          <User className="w-4 h-4 text-emerald-400" />
+          <span>{isEditing ? "Edit Customer Details" : "Register New Customer"}</span>
         </div>
+        <button
+          onClick={onClose}
+          className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
@@ -296,7 +330,14 @@ export function CustomerModal({
             </button>
           </div>
         </form>
-      </div>
+    </div>
+  );
+
+  return inline ? (
+    content
+  ) : (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
+      {content}
     </div>
   );
 }

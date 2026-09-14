@@ -1,19 +1,15 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import Link from "next/link";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/lib/auth-context";
 import { SYSTEM_ROLES } from "@occd/config";
 import {
-  Receipt,
-  Building,
-  User,
-  LogOut,
-  ArrowLeft,
   Plus,
   CheckCircle2,
   AlertCircle,
+  Building,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
 import { type SaleDto } from "@occd/contracts";
@@ -22,8 +18,43 @@ import { CounterSaleModal } from "@/components/sales/CounterSaleModal";
 import { ReceiptModal } from "@/components/sales/ReceiptModal";
 
 export default function BranchSalesPage() {
-  const { user, branch, logout, accessToken } = useAuth();
-  const branchId = user?.branchId || branch?.id || "";
+  const { user, branch, accessToken } = useAuth();
+  const isSuperAdmin = user?.role === SYSTEM_ROLES.SUPER_ADMIN;
+
+  const [branches, setBranches] = useState<Array<{ id: string; name: string; code: string }>>([]);
+  const [selectedBranchId, setSelectedBranchId] = useState<string>("");
+
+  // Load branches if Super Admin
+  useEffect(() => {
+    if (!isSuperAdmin || !accessToken) return;
+    async function loadBranches() {
+      try {
+        let branchList: Array<{ id: string; name: string; code: string; isActive?: boolean }> = [];
+        try {
+          branchList = await fetchApi("/branches", {}, accessToken);
+        } catch {
+          branchList = await fetchApi("/inventory/branches", {}, accessToken);
+        }
+        const active = (branchList || []).filter((b) => b.isActive !== false);
+        setBranches(active);
+        if (active.length > 0 && !selectedBranchId) {
+          setSelectedBranchId(active[0].id);
+        }
+      } catch {
+        const fallback = [
+          { id: "c97926b1-975a-4093-99df-51d5b335e300", name: "Bale Robe Branch", code: "BALE_ROBE" },
+          { id: "5761469b-0be4-497e-ab02-5ecf83a61c32", name: "Ginir Branch", code: "GINIR" },
+        ];
+        setBranches(fallback);
+        if (!selectedBranchId) setSelectedBranchId(fallback[0].id);
+      }
+    }
+    loadBranches();
+  }, [isSuperAdmin, accessToken, selectedBranchId]);
+
+  const activeBranchId = isSuperAdmin ? selectedBranchId : (user?.branchId || branch?.id || "");
+  const activeBranch = branches.find((b) => b.id === activeBranchId);
+  const branchName = activeBranch?.name || branch?.name || "Bale Robe Regional Depot";
 
   const [sales, setSales] = useState<SaleDto[]>([]);
   const [loading, setLoading] = useState(false);
@@ -42,12 +73,12 @@ export default function BranchSalesPage() {
   };
 
   const loadSales = useCallback(async () => {
-    if (!accessToken || !branchId) return;
+    if (!accessToken || !activeBranchId) return;
     setLoading(true);
     setError(null);
     try {
       const res = await fetchApi<{ data: SaleDto[] } | SaleDto[]>(
-        `/sales?branchId=${branchId}&limit=100`,
+        `/sales?branchId=${activeBranchId}&limit=100`,
         {},
         accessToken
       );
@@ -59,7 +90,7 @@ export default function BranchSalesPage() {
     } finally {
       setLoading(false);
     }
-  }, [accessToken, branchId]);
+  }, [accessToken, activeBranchId]);
 
   useEffect(() => {
     loadSales();
@@ -83,51 +114,44 @@ export default function BranchSalesPage() {
     0
   );
 
+  const topActions = (
+    <div className="flex items-center gap-3">
+      {isSuperAdmin && branches.length > 0 && (
+        <div className="flex items-center gap-2 bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-1.5">
+          <Building className="w-3.5 h-3.5 text-amber-400" />
+          <select
+            value={selectedBranchId}
+            onChange={(e) => setSelectedBranchId(e.target.value)}
+            className="bg-transparent text-xs text-white font-medium outline-none cursor-pointer"
+          >
+            {branches.map((b) => (
+              <option key={b.id} value={b.id} className="bg-slate-900 text-white">
+                {b.name} ({b.code})
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setIsCounterModalOpen(!isCounterModalOpen)}
+        className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl shadow-lg shadow-amber-500/20 transition transform active:scale-95"
+      >
+        <Plus className="w-3.5 h-3.5" />
+        <span>New Counter Sale</span>
+      </button>
+    </div>
+  );
+
   return (
-    <ProtectedRoute allowedRoles={[SYSTEM_ROLES.BRANCH_ADMIN]}>
-      <div className="min-h-screen bg-slate-900 text-white flex flex-col">
-        {/* Header */}
-        <header className="border-b border-slate-800 bg-slate-950/70 backdrop-blur px-6 py-4 flex items-center justify-between sticky top-0 z-30">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/branch"
-              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
-              title="Back to Branch Dashboard"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-            <div className="w-9 h-9 rounded-xl bg-amber-600 flex items-center justify-center text-white font-bold">
-              <Receipt className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-sm font-extrabold tracking-tight">Mustefa Usman OCCD</div>
-              <div className="text-[11px] text-amber-400 font-bold uppercase tracking-wider">
-                Sales Ledger & Depot Point of Sale
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <div className="hidden sm:flex items-center gap-2 text-xs text-slate-300 bg-slate-800/80 px-3 py-1.5 rounded-lg">
-              <User className="w-3.5 h-3.5 text-slate-400" />
-              <span>{user?.fullName}</span>
-              <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 font-bold">
-                {branch?.name || "Assigned Branch"}
-              </span>
-            </div>
-
-            <button
-              onClick={() => logout()}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-red-600 hover:text-white text-slate-300 transition"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Sign Out</span>
-            </button>
-          </div>
-        </header>
-
-        {/* Main Content */}
-        <main className="flex-1 p-6 sm:p-10 max-w-7xl mx-auto w-full space-y-6">
+    <ProtectedRoute allowedRoles={[SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.SUPER_ADMIN]}>
+      <AppShell
+        title="Depot Counter POS & Sales"
+        subtitle={`Fast walk-in point-of-sale checkout, cash/credit settlement & receipts • ${branchName}`}
+        actions={topActions}
+      >
+        <div className="space-y-6">
           {toastMessage && (
             <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl flex items-center gap-3 text-xs text-emerald-400 shadow-lg animate-in fade-in slide-in-from-top-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -142,51 +166,48 @@ export default function BranchSalesPage() {
             </div>
           )}
 
-          {/* Action Header & KPIs */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-800/50 border border-slate-700/60 rounded-3xl p-6">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 text-xs font-semibold">
-                <Building className="w-3.5 h-3.5" /> {branch?.name || "Branch Depot"} Sales Terminal
-              </div>
-              <h1 className="text-xl font-black">Counter & Mobile Sales Ledger</h1>
-            </div>
+          {/* Embedded On-Page Counter Sale POS Form */}
+          {isCounterModalOpen && activeBranchId && (
+            <CounterSaleModal
+              branchId={activeBranchId}
+              isOpen={isCounterModalOpen}
+              inline={true}
+              onClose={() => setIsCounterModalOpen(false)}
+              accessToken={accessToken}
+              onSuccess={(sale) => {
+                setIsCounterModalOpen(false);
+                showToast(`Sale '${sale.saleNumber}' recorded successfully.`);
+                loadSales();
+                setSelectedSaleForReceipt(sale);
+                setIsReceiptModalOpen(true);
+              }}
+            />
+          )}
 
-            <button
-              onClick={() => setIsCounterModalOpen(true)}
-              className="px-5 py-3 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs transition shadow-lg flex items-center gap-2"
-            >
-              <Plus className="w-4 h-4" />
-              <span>New Counter POS Sale</span>
-            </button>
-          </div>
-
+          {/* KPI Header */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-slate-800/40 border border-slate-700/60 rounded-3xl p-5 space-y-1">
-              <div className="text-xs text-slate-400 font-medium">Total Gross Sales Volume</div>
+              <div className="text-xs text-slate-400 font-medium">Total Depot Revenue</div>
               <div className="text-2xl font-black text-white font-mono">
                 ETB {totalSalesAmount.toFixed(2)}
               </div>
-              <div className="text-[11px] text-slate-500">{sales.length} transactions executed</div>
+              <div className="text-[11px] text-slate-500">{sales.length} completed transactions</div>
             </div>
 
             <div className="bg-slate-800/40 border border-slate-700/60 rounded-3xl p-5 space-y-1">
-              <div className="text-xs text-slate-400 font-medium">Cash / Digital Collections</div>
+              <div className="text-xs text-slate-400 font-medium">Cash Collected at Counter</div>
               <div className="text-2xl font-black text-emerald-400 font-mono">
                 ETB {totalCollected.toFixed(2)}
               </div>
-              <div className="text-[11px] text-emerald-400/80 font-medium">
-                Immediate cash & mobile bank settlements
-              </div>
+              <div className="text-[11px] text-emerald-400/80 font-medium">Settled immediately</div>
             </div>
 
             <div className="bg-slate-800/40 border border-slate-700/60 rounded-3xl p-5 space-y-1">
-              <div className="text-xs text-slate-400 font-medium">Credit Extended (Outstanding)</div>
+              <div className="text-xs text-slate-400 font-medium">Credit / Accounts Receivable</div>
               <div className="text-2xl font-black text-amber-400 font-mono">
                 ETB {totalUnpaid.toFixed(2)}
               </div>
-              <div className="text-[11px] text-amber-400/80 font-medium">
-                Customer debt billed to accounts
-              </div>
+              <div className="text-[11px] text-amber-400/80 font-medium">Outstanding retailer credit</div>
             </div>
           </div>
 
@@ -197,29 +218,17 @@ export default function BranchSalesPage() {
             onViewReceipt={handleViewReceipt}
           />
 
-          {/* Counter POS Modal */}
-          <CounterSaleModal
-            branchId={branchId}
-            isOpen={isCounterModalOpen}
-            onClose={() => setIsCounterModalOpen(false)}
-            accessToken={accessToken}
-            onSuccess={(sale) => {
-              showToast(`Sale '${sale.saleNumber}' completed successfully.`);
-              loadSales();
-              // Immediately show printable receipt
-              setSelectedSaleForReceipt(sale);
-              setIsReceiptModalOpen(true);
-            }}
-          />
-
-          {/* Printable Receipt Modal */}
+          {/* Receipt Print View */}
           <ReceiptModal
-            sale={selectedSaleForReceipt}
             isOpen={isReceiptModalOpen}
-            onClose={() => setIsReceiptModalOpen(false)}
+            onClose={() => {
+              setIsReceiptModalOpen(false);
+              setSelectedSaleForReceipt(null);
+            }}
+            sale={selectedSaleForReceipt}
           />
-        </main>
-      </div>
+        </div>
+      </AppShell>
     </ProtectedRoute>
   );
 }

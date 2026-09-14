@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LoginRequestSchema, LoginRequest } from "@occd/contracts";
 import { useAuth, getRoleRedirectPath } from "@/lib/auth-context";
-import { ShieldCheck, Lock, User, AlertCircle, Loader2, Eye, EyeOff } from "lucide-react";
+import { ShieldCheck, Lock, User, AlertCircle, Loader2, Eye, EyeOff, Sparkles, Building, Landmark, Truck } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,6 +17,7 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginRequest>({
     resolver: zodResolver(LoginRequestSchema),
@@ -36,7 +37,9 @@ export default function LoginPage() {
   const onSubmit = async (data: LoginRequest) => {
     setErrorMessage(null);
     try {
-      const authenticatedUser = await login(data.identifier, data.password);
+      const cleanIdentifier = data.identifier.trim();
+      const cleanPassword = data.password.trim();
+      const authenticatedUser = await login(cleanIdentifier, cleanPassword);
       const targetPath = getRoleRedirectPath(authenticatedUser.role);
       router.push(targetPath);
     } catch (err: unknown) {
@@ -45,39 +48,109 @@ export default function LoginPage() {
     }
   };
 
+  const handleQuickLogin = (identifier: string, pass: string) => {
+    setErrorMessage(null);
+    setValue("identifier", identifier, { shouldValidate: true });
+    setValue("password", pass, { shouldValidate: true });
+    handleSubmit(() => onSubmit({ identifier, password: pass }))();
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 p-4 sm:p-6 text-slate-100">
-      <div className="max-w-md w-full space-y-8 bg-slate-900/80 backdrop-blur-xl border border-slate-800 p-8 sm:p-10 rounded-3xl shadow-2xl relative overflow-hidden">
+      <div className="max-w-md w-full space-y-7 bg-slate-900/90 backdrop-blur-2xl border border-slate-800/80 p-8 sm:p-10 rounded-3xl shadow-2xl relative overflow-hidden">
         {/* Subtle decorative glow */}
-        <div className="absolute -top-24 -right-24 w-48 h-48 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-red-800/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-24 -right-24 w-48 h-48 bg-red-600/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-red-800/15 rounded-full blur-3xl pointer-events-none" />
 
         {/* Brand Header */}
-        <div className="text-center space-y-3">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-red-700 to-red-500 shadow-lg shadow-red-900/40 text-white mb-1">
+        <div className="text-center space-y-2">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-red-600 to-red-500 shadow-lg shadow-red-900/40 text-white mb-1">
             <ShieldCheck className="w-8 h-8" />
           </div>
           <h1 className="text-2xl font-black tracking-tight text-white">
             Mustefa Usman OCCD
           </h1>
           <p className="text-xs uppercase tracking-widest text-slate-400 font-semibold">
-            Distribution & Operations Portal
+            Beverage Distribution & Operations Portal
           </p>
         </div>
 
-        {/* Error Alert */}
+        {/* 1-Click Quick Demo Sign-In Selector */}
+        <div className="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400">
+            <span className="flex items-center gap-1 text-slate-300">
+              <Sparkles className="w-3 h-3 text-red-400" /> Quick 1-Click Demo Login
+            </span>
+            <span className="text-[10px] text-slate-500">Auto-authenticates</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => handleQuickLogin("superadmin", "SuperAdmin123!")}
+              className="flex items-center gap-2 p-2 rounded-xl bg-slate-800/80 hover:bg-red-600/20 hover:border-red-500/50 border border-slate-700/60 text-left transition group"
+            >
+              <ShieldCheck className="w-4 h-4 text-red-400 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-white group-hover:text-red-300 truncate">Super Admin</div>
+                <div className="text-[10px] text-slate-400 truncate">Enterprise scope</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => handleQuickLogin("robe_admin", "RobeAdmin123!")}
+              className="flex items-center gap-2 p-2 rounded-xl bg-slate-800/80 hover:bg-amber-600/20 hover:border-amber-500/50 border border-slate-700/60 text-left transition group"
+            >
+              <Building className="w-4 h-4 text-amber-400 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-white group-hover:text-amber-300 truncate">Bale Robe</div>
+                <div className="text-[10px] text-slate-400 truncate">Branch Depot</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => handleQuickLogin("finance_admin", "FinancePass123!")}
+              className="flex items-center gap-2 p-2 rounded-xl bg-slate-800/80 hover:bg-emerald-600/20 hover:border-emerald-500/50 border border-slate-700/60 text-left transition group"
+            >
+              <Landmark className="w-4 h-4 text-emerald-400 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-white group-hover:text-emerald-300 truncate">Finance</div>
+                <div className="text-[10px] text-slate-400 truncate">Ledger & AP/AR</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => handleQuickLogin("driver_bekele", "DriverPass123!")}
+              className="flex items-center gap-2 p-2 rounded-xl bg-slate-800/80 hover:bg-cyan-600/20 hover:border-cyan-500/50 border border-slate-700/60 text-left transition group"
+            >
+              <Truck className="w-4 h-4 text-cyan-400 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-white group-hover:text-cyan-300 truncate">Driver Bekele</div>
+                <div className="text-[10px] text-slate-400 truncate">Mobile Route POS</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        {/* Error Alert Banner */}
         {errorMessage && (
-          <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-start gap-3 text-red-400 text-xs sm:text-sm animate-shake">
-            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 flex items-start gap-2.5 text-red-400 text-xs transition-all">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span className="leading-relaxed">{errorMessage}</span>
           </div>
         )}
 
-        {/* Login Form */}
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        {/* Manual Login Form */}
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {/* Identifier (Username / Email) */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+          <div className="space-y-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300">
               Username or Email
             </label>
             <div className="relative">
@@ -89,8 +162,9 @@ export default function LoginPage() {
                 autoComplete="username"
                 disabled={isSubmitting}
                 {...register("identifier")}
-                placeholder="e.g. robe_admin or driver_bekele"
-                className="w-full pl-10 pr-4 py-3 bg-slate-950/70 border border-slate-700/80 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition"
+                onChange={() => errorMessage && setErrorMessage(null)}
+                placeholder="e.g. superadmin, robe_admin"
+                className="w-full pl-10 pr-4 py-2.5 bg-slate-950/70 border border-slate-700/80 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition"
               />
             </div>
             {errors.identifier && (
@@ -99,8 +173,8 @@ export default function LoginPage() {
           </div>
 
           {/* Password */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+          <div className="space-y-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300">
               Password
             </label>
             <div className="relative">
@@ -112,8 +186,9 @@ export default function LoginPage() {
                 autoComplete="current-password"
                 disabled={isSubmitting}
                 {...register("password")}
-                placeholder="Enter account password"
-                className="w-full pl-10 pr-11 py-3 bg-slate-950/70 border border-slate-700/80 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition"
+                onChange={() => errorMessage && setErrorMessage(null)}
+                placeholder="Enter password"
+                className="w-full pl-10 pr-11 py-2.5 bg-slate-950/70 border border-slate-700/80 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition"
               />
               <button
                 type="button"
@@ -132,12 +207,12 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 active:scale-[0.99] text-white text-sm font-bold tracking-wide shadow-lg shadow-red-900/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:pointer-events-none"
+            className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 active:scale-[0.99] text-white text-sm font-bold tracking-wide shadow-lg shadow-red-900/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:pointer-events-none"
           >
             {isSubmitting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Verifying Credentials...</span>
+                <span>Authenticating...</span>
               </>
             ) : (
               <span>Sign In to OCCD Portal</span>
@@ -146,9 +221,9 @@ export default function LoginPage() {
         </form>
 
         {/* Security Notice */}
-        <div className="pt-4 border-t border-slate-800 text-center">
+        <div className="pt-2 border-t border-slate-800/80 text-center">
           <p className="text-[11px] text-slate-500">
-            Authorized personnel only. All access attempts are logged and monitored.
+            Authorized personnel only. Multi-branch isolated session active.
           </p>
         </div>
       </div>
