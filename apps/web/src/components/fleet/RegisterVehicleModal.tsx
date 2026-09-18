@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { X, Truck, AlertCircle } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
 import { type VehicleDto } from "@occd/contracts";
+import { STANDARD_VEHICLE_PRESETS } from "@/lib/beverage-catalog-presets";
 
 interface RegisterVehicleModalProps {
   isOpen: boolean;
@@ -22,14 +23,29 @@ export function RegisterVehicleModal({
   token,
   onSuccess,
 }: RegisterVehicleModalProps) {
-  const [code, setCode] = useState("");
+  const [selectedPresetIndex, setSelectedPresetIndex] = useState<string>("0");
+  const [code, setCode] = useState("NPR-01");
   const [plateNumber, setPlateNumber] = useState("");
-  const [model, setModel] = useState("");
-  const [capacityCrates, setCapacityCrates] = useState<number>(200);
+  const [model, setModel] = useState(STANDARD_VEHICLE_PRESETS[0].model);
+  const [capacityCrates, setCapacityCrates] = useState<number>(STANDARD_VEHICLE_PRESETS[0].capacityCrates);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
+
+  const handleSelectPreset = (idxStr: string) => {
+    setSelectedPresetIndex(idxStr);
+    if (idxStr === "CUSTOM") return;
+    const idx = parseInt(idxStr, 10);
+    const preset = STANDARD_VEHICLE_PRESETS[idx];
+    if (!preset) return;
+
+    setModel(preset.model);
+    setCapacityCrates(preset.capacityCrates);
+    if (!code || code.endsWith("-01") || code.startsWith("TRK")) {
+      setCode(`${preset.codePrefix}-01`);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,8 +85,8 @@ export function RegisterVehicleModal({
       onClose();
       setCode("");
       setPlateNumber("");
-      setModel("");
-      setCapacityCrates(200);
+      setModel(STANDARD_VEHICLE_PRESETS[0].model);
+      setCapacityCrates(STANDARD_VEHICLE_PRESETS[0].capacityCrates);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to register vehicle";
       setError(msg);
@@ -140,13 +156,35 @@ export function RegisterVehicleModal({
             </div>
           </div>
 
+          {/* Standard Delivery Vehicle Preset */}
+          <div className="bg-slate-950/60 p-3 rounded-2xl border border-cyan-500/30 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-bold text-cyan-400">
+                ⚡ Delivery Vehicle Model Preset
+              </label>
+              <span className="text-[10px] text-slate-400">Auto-sets crate capacity</span>
+            </div>
+            <select
+              value={selectedPresetIndex}
+              onChange={(e) => handleSelectPreset(e.target.value)}
+              className="w-full bg-slate-900 border border-cyan-500/40 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-white font-medium outline-none transition"
+            >
+              {STANDARD_VEHICLE_PRESETS.map((p, idx) => (
+                <option key={idx} value={String(idx)}>
+                  {p.model} — {p.description}
+                </option>
+              ))}
+              <option value="CUSTOM">Custom / Other Truck Model...</option>
+            </select>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Make & Model
+              Make & Model Description
             </label>
             <input
               type="text"
-              placeholder="e.g. Isuzu NPR 2024 / FSR Turbo"
+              placeholder="e.g. Isuzu NPR 400 (400 Crates)"
               value={model}
               onChange={(e) => setModel(e.target.value)}
               className="w-full bg-slate-800/80 border border-slate-700 focus:border-cyan-500 rounded-2xl px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition"
@@ -154,9 +192,14 @@ export function RegisterVehicleModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Maximum Crate Capacity *
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-semibold text-slate-300">
+                Maximum Crate Capacity *
+              </label>
+              <span className="text-[11px] text-cyan-400 font-mono font-bold">
+                {capacityCrates} crates max
+              </span>
+            </div>
             <input
               type="number"
               min={1}
@@ -164,10 +207,10 @@ export function RegisterVehicleModal({
               value={capacityCrates}
               onChange={(e) => setCapacityCrates(Number(e.target.value))}
               required
-              className="w-full bg-slate-800/80 border border-slate-700 focus:border-cyan-500 rounded-2xl px-4 py-2.5 text-sm text-white outline-none transition"
+              className="w-full bg-slate-800/80 border border-slate-700 focus:border-cyan-500 rounded-2xl px-4 py-2.5 text-sm text-white font-mono font-bold outline-none transition"
             />
             <p className="text-[11px] text-slate-500 mt-1">
-              Dispatch loading checks strictly reject loading manifests exceeding this limit.
+              Dispatch loading checks strictly reject loading manifests exceeding this physical crate limit.
             </p>
           </div>
 

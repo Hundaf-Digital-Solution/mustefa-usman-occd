@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from "vitest";
+import { randomUUID } from "node:crypto";
 import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
@@ -72,7 +73,7 @@ describe("Milestone 6 Slice 8: Operating Expenses & Inter-Account Transfers Inte
     }
 
     const suffix = Date.now().toString().slice(-6);
-    testBranchCode = `EX${suffix.slice(-2)}`;
+    testBranchCode = `EX${randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 
     // 1. Branch
     const [branch] = await db

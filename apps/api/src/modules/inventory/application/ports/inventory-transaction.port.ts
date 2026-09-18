@@ -1,5 +1,6 @@
 import { WarehouseBalanceRepositoryPort } from "./warehouse-balance-repository.port.js";
 import { InventoryMovementRepositoryPort } from "./inventory-movement-repository.port.js";
+import { StockTransferRepositoryPort } from "./stock-transfer-repository.port.js";
 
 /**
  * Transactional Unit of Work holding isolated, transaction-scoped repository instances
@@ -7,6 +8,7 @@ import { InventoryMovementRepositoryPort } from "./inventory-movement-repository
 export interface InventoryUnitOfWork {
   warehouseBalances: WarehouseBalanceRepositoryPort;
   movements: InventoryMovementRepositoryPort;
+  stockTransfers?: StockTransferRepositoryPort;
 }
 
 /**

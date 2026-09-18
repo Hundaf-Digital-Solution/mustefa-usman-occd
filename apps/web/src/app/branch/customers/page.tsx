@@ -7,7 +7,6 @@ import { useAuth } from "@/lib/auth-context";
 import { SYSTEM_ROLES } from "@occd/config";
 import {
   Plus,
-  CheckCircle2,
   AlertCircle,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
@@ -15,9 +14,12 @@ import { type CustomerDto, type PaymentDto } from "@occd/contracts";
 import { CustomerTable } from "@/components/sales/CustomerTable";
 import { CustomerModal } from "@/components/sales/CustomerModal";
 import { PaymentModal } from "@/components/sales/PaymentModal";
+import { CustomerLedgerModal } from "@/components/sales/CustomerLedgerModal";
+import { useToast } from "@/lib/toast-context";
 
 export default function BranchCustomersPage() {
   const { user, branch, accessToken } = useAuth();
+  const toast = useToast();
   const branchId = user?.branchId || branch?.id || "";
   const branchName = branch?.name || "Bale Robe Regional Depot";
 
@@ -32,24 +34,26 @@ export default function BranchCustomersPage() {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [paymentCustomer, setPaymentCustomer] = useState<CustomerDto | null>(null);
 
-  // Toast
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 5000);
-  };
+  const [isLedgerModalOpen, setIsLedgerModalOpen] = useState(false);
+  const [ledgerCustomer, setLedgerCustomer] = useState<CustomerDto | null>(null);
 
   const loadCustomers = useCallback(async () => {
     if (!accessToken || !branchId) return;
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchApi<{ data: CustomerDto[] } | CustomerDto[]>(
+      const res = await fetchApi<{ items: CustomerDto[]; total: number } | CustomerDto[] | { data: CustomerDto[] }>(
         `/customers?branchId=${branchId}&limit=100`,
         {},
         accessToken
       );
-      const list = Array.isArray(res) ? res : "data" in res && Array.isArray(res.data) ? res.data : [];
+      const list = Array.isArray(res)
+        ? res
+        : "items" in res && Array.isArray(res.items)
+        ? res.items
+        : "data" in res && Array.isArray(res.data)
+        ? res.data
+        : [];
       setCustomers(list);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to load customers.";
@@ -84,6 +88,11 @@ export default function BranchCustomersPage() {
     setIsPaymentModalOpen(true);
   };
 
+  const handleViewLedger = (customer: CustomerDto) => {
+    setLedgerCustomer(customer);
+    setIsLedgerModalOpen(true);
+  };
+
   const totalOutstanding = customers.reduce(
     (sum, c) => sum + parseFloat(c.currentCreditBalance || "0"),
     0
@@ -93,7 +102,9 @@ export default function BranchCustomersPage() {
     0
   );
 
-  const topActions = (
+  const isCashier = user?.role === SYSTEM_ROLES.CASHIER;
+
+  const topActions = !isCashier ? (
     <button
       type="button"
       onClick={handleNewCustomer}
@@ -102,23 +113,25 @@ export default function BranchCustomersPage() {
       <Plus className="w-3.5 h-3.5" />
       <span>New Customer</span>
     </button>
-  );
+  ) : null;
 
   return (
-    <ProtectedRoute allowedRoles={[SYSTEM_ROLES.BRANCH_ADMIN]}>
+    <ProtectedRoute
+      allowedRoles={[
+        SYSTEM_ROLES.SUPER_ADMIN,
+        SYSTEM_ROLES.BRANCH_ADMIN,
+        SYSTEM_ROLES.SALES,
+        SYSTEM_ROLES.DRIVER,
+        SYSTEM_ROLES.CASHIER,
+        SYSTEM_ROLES.FINANCE,
+      ]}
+    >
       <AppShell
         title="Branch Customer Accounts & Credit"
         subtitle={`Retailers, kiosks, bars & outstanding debt ledger • ${branchName}`}
         actions={topActions}
       >
         <div className="space-y-6">
-          {toastMessage && (
-            <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl flex items-center gap-3 text-xs text-emerald-400 shadow-lg animate-in fade-in slide-in-from-top-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span className="font-semibold">{toastMessage}</span>
-            </div>
-          )}
-
           {error && (
             <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-2xl flex items-center gap-3 text-xs text-red-400 shadow-lg">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -137,7 +150,7 @@ export default function BranchCustomersPage() {
               accessToken={accessToken}
               onSuccess={(c) => {
                 setIsCustomerModalOpen(false);
-                showToast(
+                toast.success(
                   editingCustomer
                     ? `Customer '${c.name}' updated successfully.`
                     : `Customer '${c.name}' registered successfully.`
@@ -161,7 +174,7 @@ export default function BranchCustomersPage() {
               onSuccess={(payment: PaymentDto) => {
                 setIsPaymentModalOpen(false);
                 setPaymentCustomer(null);
-                showToast(
+                toast.success(
                   `Payment receipt '${payment.paymentNumber}' for ETB ${parseFloat(
                     payment.amount
                   ).toFixed(2)} recorded successfully.`
@@ -202,10 +215,28 @@ export default function BranchCustomersPage() {
           <CustomerTable
             customers={customers}
             loading={loading}
-            onEdit={handleEditCustomer}
+            onEdit={!isCashier ? handleEditCustomer : undefined}
             onRecordPayment={handleRecordPayment}
-            onNewCustomer={handleNewCustomer}
+            onNewCustomer={!isCashier ? handleNewCustomer : undefined}
+            onViewLedger={handleViewLedger}
           />
+
+          {/* Customer Account Ledger & History Statement Modal */}
+          {isLedgerModalOpen && ledgerCustomer && (
+            <CustomerLedgerModal
+              isOpen={isLedgerModalOpen}
+              customer={ledgerCustomer}
+              onClose={() => {
+                setIsLedgerModalOpen(false);
+                setLedgerCustomer(null);
+              }}
+              accessToken={accessToken}
+              onSettleDebt={(cust) => {
+                setIsLedgerModalOpen(false);
+                handleRecordPayment(cust);
+              }}
+            />
+          )}
         </div>
       </AppShell>
     </ProtectedRoute>

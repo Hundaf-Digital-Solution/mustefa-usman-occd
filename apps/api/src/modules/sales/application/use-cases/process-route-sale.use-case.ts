@@ -11,6 +11,7 @@ import { DrizzleVehicleRepository } from "../../../fleet/infrastructure/drizzle-
 import { DrizzleDriverRepository } from "../../../fleet/infrastructure/drizzle-driver.repository.js";
 import { DrizzleVehicleBalanceRepository } from "../../../fleet/infrastructure/drizzle-vehicle-balance.repository.js";
 import { DrizzleInventoryMovementRepository } from "../../../inventory/infrastructure/drizzle-inventory-movement.repository.js";
+import { DrizzleDailyStockSessionRepository } from "../../../fleet/infrastructure/drizzle-daily-stock-session.repository.js";
 import { DrizzleIdempotencyRepository, computeRequestHash } from "../../infrastructure/drizzle-idempotency.repository.js";
 import { Sale } from "../../domain/sale.entity.js";
 import { Payment } from "../../domain/payment.entity.js";
@@ -315,7 +316,11 @@ export class ProcessRouteSaleUseCase {
 
       // Step K: Record Payment Receipt if paidAmount > 0
       const immediatePaid = parseFloat(input.paidAmount ?? "0.00");
+      let resolvedPaymentMethod = (input.paymentMethod as PaymentMethod) ?? "CASH";
       if (immediatePaid > 0.001) {
+        if (resolvedPaymentMethod === "CREDIT") {
+          resolvedPaymentMethod = "CASH";
+        }
         const paymentNumber = await paymentRepo.generateNextPaymentNumber(branch.code, tx);
         const payment = Payment.create({
           paymentNumber,
@@ -324,7 +329,7 @@ export class ProcessRouteSaleUseCase {
           branchId: branch.id,
           receivedByUserId: soldByUserId,
           amount: (input.paidAmount ?? "0.00"),
-          paymentMethod: (input.paymentMethod as PaymentMethod) ?? "CASH",
+          paymentMethod: resolvedPaymentMethod,
           transactionReference: input.transactionReference ?? null,
           notes: `Receipt for route sale ${sale.saleNumber}`,
         });
@@ -345,12 +350,53 @@ export class ProcessRouteSaleUseCase {
             outstandingAmount: sale.outstandingAmount,
             advanceAppliedAmount: advanceApplied.toFixed(2),
             channel: sale.channel,
-            paymentMethod: (input.paymentMethod as PaymentMethod) ?? "CASH",
+            paymentMethod: resolvedPaymentMethod,
             transactionReference: input.transactionReference ?? undefined,
             cogsItems: preparedItems.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
           },
           tx
         );
+      }
+
+      // Step K3: Record sales progress on active Daily Stock Session if present
+      try {
+        const sessionRepo = new DrizzleDailyStockSessionRepository(tx);
+        const activeSession = await sessionRepo.findActiveByVehicleId(vehicle.id);
+        if (activeSession) {
+          const totalSoldUnits = preparedItems.reduce((s, i) => s + i.quantity, 0);
+          const totalSoldCrates = preparedItems.reduce((s, i) => {
+            const v = variantMap.get(i.variantId);
+            const unitsPerCrate = v?.unitsPerCrate || 24;
+            return s + Math.floor(i.quantity / unitsPerCrate);
+          }, 0);
+          const grossSalesRevenueCents = Math.round(parseFloat(sale.netAmount) * 100);
+          const immediatePaidCents = Math.round(immediatePaid * 100);
+
+          const isCash = (input.paymentMethod ?? "CASH") === "CASH";
+          const isBank = (input.paymentMethod ?? "CASH") === "BANK_TRANSFER";
+          const isTelebirr = (input.paymentMethod ?? "CASH") === "MOBILE_TRANSFER";
+
+          // Expected empties from RGB bottles sold
+          const rgbUnitsSold = preparedItems.reduce((s, i) => {
+            const v = variantMap.get(i.variantId);
+            return v?.packagingType === "RGB" ? s + i.quantity : s;
+          }, 0);
+
+          activeSession.recordSalesProgress({
+            soldCrates: totalSoldCrates,
+            soldUnits: totalSoldUnits,
+            salesAmount: grossSalesRevenueCents,
+            expectedEmptiesBottles: rgbUnitsSold,
+            cashCollected: isCash ? immediatePaidCents : 0,
+            bankCollected: isBank ? immediatePaidCents : 0,
+            telebirrCollected: isTelebirr ? immediatePaidCents : 0,
+            itemSales: preparedItems.map((i) => ({ variantId: i.variantId, soldUnits: i.quantity })),
+          });
+
+          await sessionRepo.save(activeSession);
+        }
+      } catch (sessionErr) {
+        console.warn("Could not record sales progress on daily stock session:", sessionErr);
       }
 
       // Step L: Enrich response DTO

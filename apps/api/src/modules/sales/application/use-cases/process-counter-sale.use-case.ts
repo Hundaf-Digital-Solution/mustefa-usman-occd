@@ -239,7 +239,11 @@ export class ProcessCounterSaleUseCase {
 
       // Step K: Record Payment Receipt if paidAmount > 0
       const immediatePaid = parseFloat(input.paidAmount ?? "0.00");
+      let resolvedPaymentMethod = (input.paymentMethod as PaymentMethod) ?? "CASH";
       if (immediatePaid > 0.001) {
+        if (resolvedPaymentMethod === "CREDIT") {
+          resolvedPaymentMethod = "CASH";
+        }
         const paymentNumber = await paymentRepo.generateNextPaymentNumber(branch.code, tx);
         const payment = Payment.create({
           paymentNumber,
@@ -248,7 +252,7 @@ export class ProcessCounterSaleUseCase {
           branchId: branch.id,
           receivedByUserId: soldByUserId,
           amount: (input.paidAmount ?? "0.00"),
-          paymentMethod: (input.paymentMethod as PaymentMethod) ?? "CASH",
+          paymentMethod: resolvedPaymentMethod,
           transactionReference: input.transactionReference ?? null,
           notes: `Receipt for counter sale ${sale.saleNumber}`,
         });
@@ -269,7 +273,7 @@ export class ProcessCounterSaleUseCase {
             outstandingAmount: sale.outstandingAmount,
             advanceAppliedAmount: advanceApplied.toFixed(2),
             channel: sale.channel,
-            paymentMethod: (input.paymentMethod as PaymentMethod) ?? "CASH",
+            paymentMethod: resolvedPaymentMethod,
             transactionReference: input.transactionReference ?? undefined,
             cogsItems: preparedItems.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
           },

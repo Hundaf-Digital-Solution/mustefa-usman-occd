@@ -5,6 +5,7 @@ import {
 } from "../application/ports/inventory-transaction.port.js";
 import { DrizzleWarehouseBalanceRepository } from "./drizzle-warehouse-balance.repository.js";
 import { DrizzleInventoryMovementRepository } from "./drizzle-inventory-movement.repository.js";
+import { DrizzleStockTransferRepository } from "./drizzle-stock-transfer.repository.js";
 
 /**
  * Drizzle ORM implementation of InventoryTransactionPort
@@ -19,6 +20,7 @@ export class DrizzleInventoryTransactionAdapter implements InventoryTransactionP
       const uow: InventoryUnitOfWork = {
         warehouseBalances: new DrizzleWarehouseBalanceRepository(tx),
         movements: new DrizzleInventoryMovementRepository(tx),
+        stockTransfers: new DrizzleStockTransferRepository(tx),
       };
       return await work(uow);
     });

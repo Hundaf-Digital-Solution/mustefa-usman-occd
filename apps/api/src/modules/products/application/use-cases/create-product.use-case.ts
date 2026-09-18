@@ -19,6 +19,11 @@ export interface CreateVariantInputItem {
   packagingType: string;
   unitsPerCrate?: number;
   unitPrice: string | number;
+  supplierProductCode?: string | null;
+  containerVolumeMl?: number | null;
+  isReturnable?: boolean;
+  crateDepositPrice?: string | number | null;
+  bottleDepositPrice?: string | number | null;
   isActive?: boolean;
 }
 
@@ -118,6 +123,11 @@ export class CreateProductUseCase {
           packagingType: v.packagingType,
           unitsPerCrate: v.unitsPerCrate,
           unitPrice: v.unitPrice,
+          supplierProductCode: v.supplierProductCode,
+          containerVolumeMl: v.containerVolumeMl,
+          isReturnable: v.isReturnable,
+          crateDepositPrice: v.crateDepositPrice,
+          bottleDepositPrice: v.bottleDepositPrice,
           isActive: v.isActive,
         });
 

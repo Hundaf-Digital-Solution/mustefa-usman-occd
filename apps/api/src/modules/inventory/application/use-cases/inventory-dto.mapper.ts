@@ -39,6 +39,7 @@ export class InventoryDtoMapper {
       packagingType: variant?.packagingType,
       sizeVolume: variant?.sizeVolume,
       unitsPerCrate: variant?.unitsPerCrate,
+      unitPrice: variant?.unitPrice,
       branchName: branch?.name,
       branchCode: branch?.code,
       updatedAt: entity.updatedAt,

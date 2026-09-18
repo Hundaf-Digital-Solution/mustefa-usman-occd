@@ -277,7 +277,7 @@ export function OpeningBalanceModal({
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Audit notes..."
+                placeholder="e.g. Physical count audit (Coca-Cola, Fanta, Sprite & Ambo Wuha RGB/PET)"
                 className="w-full bg-slate-950/60 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
               />
             </div>

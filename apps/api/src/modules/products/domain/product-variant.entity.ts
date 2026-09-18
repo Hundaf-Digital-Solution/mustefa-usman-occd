@@ -14,6 +14,11 @@ export interface CreateProductVariantProps {
   packagingType: string;
   unitsPerCrate?: number;
   unitPrice: string | number;
+  supplierProductCode?: string | null;
+  containerVolumeMl?: number | null;
+  isReturnable?: boolean;
+  crateDepositPrice?: string | number | null;
+  bottleDepositPrice?: string | number | null;
   isActive?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
@@ -25,6 +30,11 @@ export interface UpdateProductVariantDetailsProps {
   packagingType?: string;
   unitsPerCrate?: number;
   unitPrice?: string | number;
+  supplierProductCode?: string | null;
+  containerVolumeMl?: number | null;
+  isReturnable?: boolean;
+  crateDepositPrice?: string | number | null;
+  bottleDepositPrice?: string | number | null;
 }
 
 /**
@@ -41,6 +51,11 @@ export class ProductVariantEntity {
     private _packagingType: string,
     private _unitsPerCrate: number,
     private _unitPrice: string,
+    private _supplierProductCode: string | null,
+    private _containerVolumeMl: number | null,
+    private _isReturnable: boolean,
+    private _crateDepositPrice: string,
+    private _bottleDepositPrice: string,
     private _isActive: boolean,
     private readonly _createdAt: Date,
     private _updatedAt: Date
@@ -55,6 +70,11 @@ export class ProductVariantEntity {
     const packagingType = props.packagingType?.trim();
     const unitsPerCrate = props.unitsPerCrate !== undefined ? props.unitsPerCrate : 1;
     const normalizedPrice = ProductVariantEntity.normalizePrice(props.unitPrice);
+    const supplierProductCode = props.supplierProductCode?.trim() || null;
+    const containerVolumeMl = props.containerVolumeMl !== undefined && props.containerVolumeMl !== null ? props.containerVolumeMl : null;
+    const isReturnable = props.isReturnable !== undefined ? props.isReturnable : (packagingType === "RGB");
+    const crateDepositPrice = ProductVariantEntity.normalizeDepositPrice(props.crateDepositPrice);
+    const bottleDepositPrice = ProductVariantEntity.normalizeDepositPrice(props.bottleDepositPrice);
     const isActive = props.isActive !== undefined ? props.isActive : true;
     const now = new Date();
 
@@ -64,6 +84,9 @@ export class ProductVariantEntity {
     ProductVariantEntity.validateSizeVolume(sizeVolume);
     ProductVariantEntity.validatePackagingType(packagingType);
     ProductVariantEntity.validateUnitsPerCrate(unitsPerCrate);
+    if (containerVolumeMl !== null && containerVolumeMl <= 0) {
+      throw new ValidationError("Container volume in ml must be positive");
+    }
 
     return new ProductVariantEntity(
       id,
@@ -74,6 +97,11 @@ export class ProductVariantEntity {
       packagingType,
       unitsPerCrate,
       normalizedPrice,
+      supplierProductCode,
+      containerVolumeMl,
+      isReturnable,
+      crateDepositPrice,
+      bottleDepositPrice,
       isActive,
       props.createdAt || now,
       props.updatedAt || now
@@ -90,6 +118,11 @@ export class ProductVariantEntity {
       primitive.packagingType,
       primitive.unitsPerCrate,
       primitive.unitPrice,
+      primitive.supplierProductCode ?? null,
+      primitive.containerVolumeMl ?? null,
+      primitive.isReturnable ?? true,
+      primitive.crateDepositPrice ?? "0.00",
+      primitive.bottleDepositPrice ?? "0.00",
       primitive.isActive,
       primitive.createdAt,
       primitive.updatedAt
@@ -131,6 +164,26 @@ export class ProductVariantEntity {
 
   public get unitPriceAsNumber(): number {
     return parseFloat(this._unitPrice);
+  }
+
+  public get supplierProductCode(): string | null {
+    return this._supplierProductCode;
+  }
+
+  public get containerVolumeMl(): number | null {
+    return this._containerVolumeMl;
+  }
+
+  public get isReturnable(): boolean {
+    return this._isReturnable;
+  }
+
+  public get crateDepositPrice(): string {
+    return this._crateDepositPrice;
+  }
+
+  public get bottleDepositPrice(): string {
+    return this._bottleDepositPrice;
   }
 
   public get isActive(): boolean {
@@ -184,6 +237,29 @@ export class ProductVariantEntity {
       this._unitPrice = ProductVariantEntity.normalizePrice(props.unitPrice);
     }
 
+    if (props.supplierProductCode !== undefined) {
+      this._supplierProductCode = props.supplierProductCode ? props.supplierProductCode.trim() : null;
+    }
+
+    if (props.containerVolumeMl !== undefined) {
+      if (props.containerVolumeMl !== null && props.containerVolumeMl <= 0) {
+        throw new ValidationError("Container volume in ml must be positive");
+      }
+      this._containerVolumeMl = props.containerVolumeMl;
+    }
+
+    if (props.isReturnable !== undefined) {
+      this._isReturnable = props.isReturnable;
+    }
+
+    if (props.crateDepositPrice !== undefined) {
+      this._crateDepositPrice = ProductVariantEntity.normalizeDepositPrice(props.crateDepositPrice);
+    }
+
+    if (props.bottleDepositPrice !== undefined) {
+      this._bottleDepositPrice = ProductVariantEntity.normalizeDepositPrice(props.bottleDepositPrice);
+    }
+
     this._updatedAt = new Date();
   }
 
@@ -197,6 +273,11 @@ export class ProductVariantEntity {
       packagingType: this._packagingType,
       unitsPerCrate: this._unitsPerCrate,
       unitPrice: this._unitPrice,
+      supplierProductCode: this._supplierProductCode,
+      containerVolumeMl: this._containerVolumeMl,
+      isReturnable: this._isReturnable,
+      crateDepositPrice: this._crateDepositPrice,
+      bottleDepositPrice: this._bottleDepositPrice,
       isActive: this._isActive,
       createdAt: this._createdAt,
       updatedAt: this._updatedAt,
@@ -278,6 +359,20 @@ export class ProductVariantEntity {
       throw new ValidationError("Unit price must not be negative");
     }
 
+    return num.toFixed(2);
+  }
+
+  private static normalizeDepositPrice(price?: string | number | null): string {
+    if (price === undefined || price === null || price === "") {
+      return "0.00";
+    }
+    const num = typeof price === "string" ? parseFloat(price) : price;
+    if (isNaN(num)) {
+      throw new ValidationError("Deposit price must be a valid number");
+    }
+    if (num < 0) {
+      throw new ValidationError("Deposit price must not be negative");
+    }
     return num.toFixed(2);
   }
 }

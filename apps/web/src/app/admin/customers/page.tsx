@@ -5,25 +5,31 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/lib/auth-context";
 import { SYSTEM_ROLES } from "@occd/config";
-import {
-  CheckCircle2,
-  AlertCircle,
-  Plus,
-} from "lucide-react";
+import { Plus, ShieldCheck, Edit3, Check, X as CloseIcon, Loader2 } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
 import { type CustomerDto, type PaymentDto } from "@occd/contracts";
 import { CustomerTable } from "@/components/sales/CustomerTable";
 import { CustomerModal } from "@/components/sales/CustomerModal";
 import { PaymentModal } from "@/components/sales/PaymentModal";
+import { CustomerLedgerModal } from "@/components/sales/CustomerLedgerModal";
+import { useBranches } from "@/lib/use-branches";
+
+import { useToast } from "@/lib/toast-context";
 
 export default function AdminCustomersPage() {
   const { accessToken } = useAuth();
+  const { branches } = useBranches();
+  const toast = useToast();
 
   const [customers, setCustomers] = useState<CustomerDto[]>([]);
-  const [branches, setBranches] = useState<Array<{ id: string; name: string; code: string }>>([]);
   const [selectedBranchId, setSelectedBranchId] = useState<string>("ALL");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+
+  // Universal Credit Limit configuration state
+  const [universalCreditLimit, setUniversalCreditLimit] = useState<string>("25000.00");
+  const [isEditingLimit, setIsEditingLimit] = useState<boolean>(false);
+  const [editLimitInput, setEditLimitInput] = useState<string>("25000.00");
+  const [savingLimit, setSavingLimit] = useState<boolean>(false);
 
   // Forms state
   const [isCustomerFormOpen, setIsCustomerFormOpen] = useState(false);
@@ -32,64 +38,94 @@ export default function AdminCustomersPage() {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [paymentCustomer, setPaymentCustomer] = useState<CustomerDto | null>(null);
 
-  // Toast
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 5000);
-  };
+  const [isLedgerModalOpen, setIsLedgerModalOpen] = useState(false);
+  const [ledgerCustomer, setLedgerCustomer] = useState<CustomerDto | null>(null);
 
-  // Load branches
-  useEffect(() => {
+  const loadUniversalLimit = useCallback(async () => {
     if (!accessToken) return;
-    const loadBranches = async () => {
-      try {
-        let list: Array<{ id: string; name: string; code: string; isActive?: boolean }> = [];
-        try {
-          list = await fetchApi("/branches", {}, accessToken);
-        } catch {
-          list = await fetchApi("/inventory/branches", {}, accessToken);
-        }
-        const active = (list || []).filter((b) => b.isActive !== false);
-        setBranches(active);
-      } catch {
-        const fallback = [
-          { id: "c97926b1-975a-4093-99df-51d5b335e300", name: "Bale Robe Branch", code: "BALE_ROBE" },
-          { id: "5761469b-0be4-497e-ab02-5ecf83a61c32", name: "Ginir Branch", code: "GINIR" },
-        ];
-        setBranches(fallback);
+    try {
+      const res = await fetchApi<{ universalCreditLimit: string; updatedAt: string }>(
+        "/settings/credit-limit",
+        {},
+        accessToken
+      );
+      if (res?.universalCreditLimit) {
+        setUniversalCreditLimit(res.universalCreditLimit);
+        setEditLimitInput(res.universalCreditLimit);
       }
-    };
-    loadBranches();
+    } catch {
+      // Fallback
+    }
   }, [accessToken]);
 
   const loadCustomers = useCallback(async () => {
     if (!accessToken) return;
     setLoading(true);
-    setError(null);
     try {
       const endpoint =
         selectedBranchId === "ALL"
           ? "/customers"
           : `/customers?branchId=${selectedBranchId}`;
-      const res = await fetchApi<{ data: CustomerDto[] } | CustomerDto[]>(
+      const res = await fetchApi<{ items: CustomerDto[]; total: number } | CustomerDto[] | { data: CustomerDto[] }>(
         endpoint,
         {},
         accessToken
       );
-      const list = Array.isArray(res) ? res : res.data || [];
+      const list = Array.isArray(res)
+        ? res
+        : "items" in res && Array.isArray((res as { items: CustomerDto[] }).items)
+        ? (res as { items: CustomerDto[] }).items
+        : "data" in res && Array.isArray((res as { data: CustomerDto[] }).data)
+        ? (res as { data: CustomerDto[] }).data
+        : [];
       setCustomers(list);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to load customers.";
-      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
-  }, [accessToken, selectedBranchId]);
+  }, [accessToken, selectedBranchId, toast]);
 
   useEffect(() => {
     loadCustomers();
-  }, [loadCustomers]);
+    loadUniversalLimit();
+  }, [loadCustomers, loadUniversalLimit]);
+
+  const handleSaveUniversalLimit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!accessToken) return;
+    const num = parseFloat(editLimitInput);
+    if (isNaN(num) || num < 0) {
+      toast.error("Please enter a valid non-negative credit amount.");
+      return;
+    }
+    setSavingLimit(true);
+    try {
+      const res = await fetchApi<{ universalCreditLimit: string; updatedAt: string }>(
+        "/settings/credit-limit",
+        {
+          method: "PUT",
+          body: JSON.stringify({ universalCreditLimit: num.toFixed(2) }),
+        },
+        accessToken
+      );
+      setUniversalCreditLimit(res.universalCreditLimit);
+      setEditLimitInput(res.universalCreditLimit);
+      setIsEditingLimit(false);
+      toast.success(
+        `Universal credit limit successfully updated to ETB ${parseFloat(
+          res.universalCreditLimit
+        ).toLocaleString()} across all customer profiles!`
+      );
+      loadCustomers();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to update universal credit limit.";
+      toast.error(msg);
+    } finally {
+      setSavingLimit(false);
+    }
+  };
 
   const handleEditCustomer = (customer: CustomerDto) => {
     setEditingCustomer(customer);
@@ -104,6 +140,11 @@ export default function AdminCustomersPage() {
   const handleRecordPayment = (customer: CustomerDto) => {
     setPaymentCustomer(customer);
     setIsPaymentModalOpen(true);
+  };
+
+  const handleViewLedger = (customer: CustomerDto) => {
+    setLedgerCustomer(customer);
+    setIsLedgerModalOpen(true);
   };
 
   const totalOutstanding = customers.reduce(
@@ -134,19 +175,7 @@ export default function AdminCustomersPage() {
         actions={topActions}
       >
         <div className="space-y-6">
-          {toastMessage && (
-            <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl flex items-center gap-3 text-xs text-emerald-400 shadow-lg animate-in fade-in slide-in-from-top-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{toastMessage}</span>
-            </div>
-          )}
 
-          {error && (
-            <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-2xl flex items-center gap-3 text-xs text-red-400 shadow-lg">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
 
           {/* On-Page Embedded Customer Form Panel */}
           {isCustomerFormOpen && (
@@ -159,35 +188,126 @@ export default function AdminCustomersPage() {
               accessToken={accessToken}
               canEditBranch={true}
               onSuccess={(c) => {
-                showToast(
+                setIsCustomerFormOpen(false);
+                toast.success(
                   editingCustomer
                     ? `Customer '${c.name}' updated successfully.`
-                    : `Customer '${c.name}' registered successfully.`
+                    : `Customer '${c.name}' created successfully.`
                 );
-                setIsCustomerFormOpen(false);
                 loadCustomers();
               }}
             />
           )}
 
-          {/* Payment Modal (if paying open balance) */}
+          {/* Embedded On-Page Payment Form */}
           {isPaymentModalOpen && paymentCustomer && (
             <PaymentModal
               isOpen={isPaymentModalOpen}
+              inline={true}
               customer={paymentCustomer}
-              onClose={() => setIsPaymentModalOpen(false)}
+              onClose={() => {
+                setIsPaymentModalOpen(false);
+                setPaymentCustomer(null);
+              }}
               accessToken={accessToken}
               onSuccess={(payment: PaymentDto) => {
-                showToast(
+                setIsPaymentModalOpen(false);
+                setPaymentCustomer(null);
+                toast.success(
                   `Payment receipt '${payment.paymentNumber}' for ETB ${parseFloat(
                     payment.amount
                   ).toFixed(2)} recorded successfully.`
                 );
-                setIsPaymentModalOpen(false);
                 loadCustomers();
               }}
             />
           )}
+
+          {/* Universal Credit Policy Configuration Card */}
+          <div className="bg-gradient-to-r from-slate-900 via-slate-900/95 to-amber-950/20 border border-amber-500/30 rounded-2xl p-4 sm:p-5 shadow-sm">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0 shadow-inner">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-amber-400">
+                      Company Credit Policy
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold">
+                      Strict Flat Ceiling
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-white mt-0.5">
+                    Universal Customer Credit Limit:{" "}
+                    <span className="font-mono text-emerald-400 font-black text-base">
+                      {parseFloat(universalCreditLimit).toLocaleString()} ETB
+                    </span>
+                  </h3>
+                  <p className="text-[11px] text-slate-400 mt-0.5 max-w-2xl">
+                    Strict flat limit applied to all retail shops across all branches. Drivers and warehouse counter staff can onboard customers and issue credit deliveries up to this ceiling without manual approval.
+                  </p>
+                </div>
+              </div>
+
+              <div className="shrink-0">
+                {isEditingLimit ? (
+                  <form onSubmit={handleSaveUniversalLimit} className="flex items-center gap-2">
+                    <div className="relative">
+                      <input
+                        type="number"
+                        min="0"
+                        step="100"
+                        required
+                        value={editLimitInput}
+                        onChange={(e) => setEditLimitInput(e.target.value)}
+                        className="w-36 bg-slate-950 border border-amber-500/60 rounded-xl px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-amber-400"
+                        placeholder="e.g. 25000"
+                      />
+                      <span className="absolute right-2.5 top-1.5 text-[10px] font-bold text-slate-500">
+                        ETB
+                      </span>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={savingLimit}
+                      className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow transition flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                    >
+                      {savingLimit ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Check className="w-3.5 h-3.5" />
+                      )}
+                      <span>Apply to All</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditLimitInput(universalCreditLimit);
+                        setIsEditingLimit(false);
+                      }}
+                      className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition cursor-pointer"
+                    >
+                      <CloseIcon className="w-4 h-4" />
+                    </button>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditLimitInput(universalCreditLimit);
+                      setIsEditingLimit(true);
+                    }}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 text-xs font-bold transition shadow-sm cursor-pointer"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>Change Universal Limit</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
 
           {/* Branch Filter & KPI Bar */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4">
@@ -232,9 +352,27 @@ export default function AdminCustomersPage() {
               onEdit={handleEditCustomer}
               onRecordPayment={handleRecordPayment}
               onNewCustomer={handleNewCustomer}
+              onViewLedger={handleViewLedger}
               showBranchColumn={true}
             />
           </div>
+
+          {/* Customer Account Ledger & History Statement Modal */}
+          {isLedgerModalOpen && ledgerCustomer && (
+            <CustomerLedgerModal
+              isOpen={isLedgerModalOpen}
+              customer={ledgerCustomer}
+              onClose={() => {
+                setIsLedgerModalOpen(false);
+                setLedgerCustomer(null);
+              }}
+              accessToken={accessToken}
+              onSettleDebt={(cust) => {
+                setIsLedgerModalOpen(false);
+                handleRecordPayment(cust);
+              }}
+            />
+          )}
         </div>
       </AppShell>
     </ProtectedRoute>

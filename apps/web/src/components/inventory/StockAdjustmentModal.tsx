@@ -344,53 +344,99 @@ export function StockAdjustmentModal({
             </div>
 
             {inputMode === "crates" ? (
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">
-                    Crates ({unitsPerCrate} btl/cr)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={crates}
-                    onChange={(e) =>
-                      setCrates(e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value) || 0))
-                    }
-                    placeholder="0"
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-amber-500"
-                  />
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Crates ({unitsPerCrate} btl/cr)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={crates}
+                      onChange={(e) =>
+                        setCrates(e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value) || 0))
+                      }
+                      placeholder="0"
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Loose Bottles (pcs)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={looseUnits}
+                      onChange={(e) =>
+                        setLooseUnits(
+                          e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value) || 0)
+                        )
+                      }
+                      placeholder="0"
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">Loose Bottles (pcs)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={looseUnits}
-                    onChange={(e) =>
-                      setLooseUnits(
-                        e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value) || 0)
-                      )
-                    }
-                    placeholder="0"
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-amber-500"
-                  />
+
+                {/* Quick Increment Taps for Breakage / Counts */}
+                <div className="pt-2 border-t border-slate-800/60 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] text-slate-400 font-semibold">🍾 Quick Breakage (Bottles):</span>
+                    {[1, 2, 3, 6, 12].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => {
+                          setLooseUnits((prev) => (Number(prev) || 0) + n);
+                          setAdjustmentType("ADJUSTMENT_SUBTRACT");
+                        }}
+                        className="px-2 py-0.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/60 text-[10px] font-mono transition active:scale-95"
+                      >
+                        +{n} btl
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] text-slate-400 font-semibold">📦 Crates:</span>
+                    {[1, 5, 10].map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setCrates((prev) => (Number(prev) || 0) + c)}
+                        className="px-2 py-0.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-300 hover:text-white border border-slate-700/60 text-[10px] font-mono font-bold transition active:scale-95"
+                      >
+                        +{c} crt
+                      </button>
+                    ))}
+                    {(Number(crates) > 0 || Number(looseUnits) > 0) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCrates(0);
+                          setLooseUnits(0);
+                        }}
+                        className="px-2 py-0.5 rounded-lg bg-red-950/40 hover:bg-red-900/50 text-red-400 border border-red-800/40 text-[10px] transition"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             ) : (
               <div>
                 <label className="block text-[11px] text-slate-400 mb-1">
-                  Total Bottles / Base Units
+                  Direct Quantity (Bottles / Units)
                 </label>
                 <input
                   type="number"
-                  min="1"
+                  min="0"
                   value={directUnits}
                   onChange={(e) =>
-                    setDirectUnits(
-                      e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value) || 0)
-                    )
+                    setDirectUnits(e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value) || 0))
                   }
-                  placeholder="e.g. 120"
+                  placeholder="0"
                   className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-amber-500"
                 />
               </div>
@@ -410,14 +456,77 @@ export function StockAdjustmentModal({
           </div>
 
           {/* Reason Preset Selection */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Adjustment Reason
-            </label>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-slate-300">
+                Adjustment Reason Preset
+              </label>
+              <span className="text-[10px] text-slate-400">1-click common scenarios</span>
+            </div>
+
+            {/* Quick Reason Pills */}
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setAdjustmentType("ADJUSTMENT_SUBTRACT");
+                  setReason("Breakage during warehouse handling");
+                }}
+                className={`px-2.5 py-1 rounded-xl text-[11px] font-medium border transition active:scale-95 ${
+                  reason === "Breakage during warehouse handling"
+                    ? "bg-red-500/20 text-red-300 border-red-500/50 font-bold"
+                    : "bg-slate-950/40 text-slate-400 border-slate-800 hover:text-white"
+                }`}
+              >
+                🍾 Glass Bottle Breakage
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setReason("Depot physical count audit variance");
+                }}
+                className={`px-2.5 py-1 rounded-xl text-[11px] font-medium border transition active:scale-95 ${
+                  reason === "Depot physical count audit variance"
+                    ? "bg-amber-500/20 text-amber-300 border-amber-500/50 font-bold"
+                    : "bg-slate-950/40 text-slate-400 border-slate-800 hover:text-white"
+                }`}
+              >
+                📋 Physical Audit Variance
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAdjustmentType("ADJUSTMENT_SUBTRACT");
+                  setReason("Crushed or damaged bottle write-off");
+                }}
+                className={`px-2.5 py-1 rounded-xl text-[11px] font-medium border transition active:scale-95 ${
+                  reason === "Crushed or damaged bottle write-off"
+                    ? "bg-red-500/20 text-red-300 border-red-500/50 font-bold"
+                    : "bg-slate-950/40 text-slate-400 border-slate-800 hover:text-white"
+                }`}
+              >
+                📦 Crushed / Damaged Bottle
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAdjustmentType("ADJUSTMENT_ADD");
+                  setReason("Found unrecorded surplus stock");
+                }}
+                className={`px-2.5 py-1 rounded-xl text-[11px] font-medium border transition active:scale-95 ${
+                  reason === "Found unrecorded surplus stock"
+                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 font-bold"
+                    : "bg-slate-950/40 text-slate-400 border-slate-800 hover:text-white"
+                }`}
+              >
+                ➕ Found Surplus Stock
+              </button>
+            </div>
+
             <select
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full bg-slate-950/60 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500/80"
+              className="w-full bg-slate-950/60 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500/80 mt-1"
             >
               {COMMON_REASONS.map((r) => (
                 <option key={r} value={r}>

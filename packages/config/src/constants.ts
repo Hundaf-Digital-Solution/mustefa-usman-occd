@@ -17,7 +17,9 @@ export const INITIAL_BRANCHES = [
 export const SYSTEM_ROLES = {
   SUPER_ADMIN: "SUPER_ADMIN",
   BRANCH_ADMIN: "BRANCH_ADMIN",
+  SALES: "SALES",
   DRIVER: "DRIVER",
+  CASHIER: "CASHIER",
   FINANCE: "FINANCE",
 } as const;
 
@@ -56,6 +58,18 @@ export const STOCK_MOVEMENT_TYPES = {
 
 export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[keyof typeof STOCK_MOVEMENT_TYPES];
 
+export const STOCK_TRANSFER_STATUS = {
+  DRAFT: "DRAFT",
+  REQUESTED: "REQUESTED",
+  APPROVED: "APPROVED",
+  IN_TRANSIT: "IN_TRANSIT",
+  RECEIVED: "RECEIVED",
+  CANCELLED: "CANCELLED",
+} as const;
+
+export type StockTransferStatus =
+  (typeof STOCK_TRANSFER_STATUS)[keyof typeof STOCK_TRANSFER_STATUS];
+
 export const VEHICLE_OPERATION_STATUS = {
   SCHEDULED: "SCHEDULED",
   ACTIVE: "ACTIVE",
@@ -92,6 +106,35 @@ export const VEHICLE_RETURN_TYPE = {
 
 export type VehicleReturnType =
   (typeof VEHICLE_RETURN_TYPE)[keyof typeof VEHICLE_RETURN_TYPE];
+
+export const STOCK_SESSION_STATUS = {
+  OPEN: "OPEN",
+  RECONCILED: "RECONCILED",
+  CLOSED: "CLOSED",
+  CANCELLED: "CANCELLED",
+} as const;
+
+export type StockSessionStatus =
+  (typeof STOCK_SESSION_STATUS)[keyof typeof STOCK_SESSION_STATUS];
+
+export const STOCK_ALLOCATION_STATUS = {
+  REQUESTED: "REQUESTED",
+  APPROVED: "APPROVED",
+  DISPATCHED: "DISPATCHED",
+  REJECTED: "REJECTED",
+  CANCELLED: "CANCELLED",
+} as const;
+
+export type StockAllocationStatus =
+  (typeof STOCK_ALLOCATION_STATUS)[keyof typeof STOCK_ALLOCATION_STATUS];
+
+export const STOCK_ALLOCATION_TYPE = {
+  MORNING_LOAD: "MORNING_LOAD",
+  MIDDAY_TOPUP: "MIDDAY_TOPUP",
+} as const;
+
+export type StockAllocationType =
+  (typeof STOCK_ALLOCATION_TYPE)[keyof typeof STOCK_ALLOCATION_TYPE];
 
 /**
  * ============================================================

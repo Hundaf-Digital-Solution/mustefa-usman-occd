@@ -52,6 +52,7 @@ export class ListVehicleBalancesUseCase {
         packagingType: variant?.packagingType,
         sizeVolume: variant?.sizeVolume,
         unitsPerCrate,
+        unitPrice: variant?.unitPrice,
         updatedAt: b.updatedAt,
       };
     });

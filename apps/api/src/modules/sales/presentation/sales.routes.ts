@@ -27,6 +27,8 @@ import { SalesController } from "./sales.controller.js";
 // Composition Root for Sales & Customer Module
 // ============================================================
 
+import { systemSettingsRepository } from "../../settings/presentation/settings.routes.js";
+
 export const customerRepository = new DrizzleCustomerRepository(db);
 export const saleRepository = new DrizzleSaleRepository(db);
 export const paymentRepository = new DrizzlePaymentRepository(db);
@@ -36,7 +38,8 @@ export const productReadAdapter = new DrizzleProductReadAdapter(db);
 
 export const createCustomerUseCase = new CreateCustomerUseCase(
   customerRepository,
-  branchReadAdapter
+  branchReadAdapter,
+  systemSettingsRepository
 );
 export const updateCustomerUseCase = new UpdateCustomerUseCase(
   customerRepository,
@@ -105,7 +108,13 @@ const customerRouter: Router = Router();
 customerRouter.post(
   "/",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.SALES,
+    SYSTEM_ROLES.DRIVER,
+    SYSTEM_ROLES.CASHIER
+  ),
   salesController.createCustomer
 );
 
@@ -122,7 +131,9 @@ customerRouter.get(
   authMiddleware.requireRole(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.SALES,
     SYSTEM_ROLES.DRIVER,
+    SYSTEM_ROLES.CASHIER,
     SYSTEM_ROLES.FINANCE
   ),
   salesController.getCustomerById
@@ -134,7 +145,9 @@ customerRouter.get(
   authMiddleware.requireRole(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.SALES,
     SYSTEM_ROLES.DRIVER,
+    SYSTEM_ROLES.CASHIER,
     SYSTEM_ROLES.FINANCE
   ),
   salesController.listCustomers
@@ -159,7 +172,11 @@ salesRouter.post(
 salesRouter.post(
   "/counter",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.SUPER_ADMIN),
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.SALES
+  ),
   salesController.processCounterSale
 );
 
@@ -169,7 +186,9 @@ salesRouter.get(
   authMiddleware.requireRole(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.SALES,
     SYSTEM_ROLES.DRIVER,
+    SYSTEM_ROLES.CASHIER,
     SYSTEM_ROLES.FINANCE
   ),
   salesController.getSaleById
@@ -181,7 +200,9 @@ salesRouter.get(
   authMiddleware.requireRole(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.SALES,
     SYSTEM_ROLES.DRIVER,
+    SYSTEM_ROLES.CASHIER,
     SYSTEM_ROLES.FINANCE
   ),
   salesController.listSales
@@ -199,6 +220,7 @@ paymentRouter.post(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.DRIVER,
+    SYSTEM_ROLES.CASHIER,
     SYSTEM_ROLES.FINANCE
   ),
   salesController.recordPayment
@@ -210,6 +232,7 @@ paymentRouter.get(
   authMiddleware.requireRole(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.CASHIER,
     SYSTEM_ROLES.FINANCE
   ),
   salesController.listPayments

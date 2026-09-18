@@ -10,9 +10,9 @@ import {
   Plus,
   PackagePlus,
   CornerDownLeft,
-  CheckCircle2,
   FileText,
   Building,
+  Sunrise,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
 import { type VehicleDto } from "@occd/contracts";
@@ -23,24 +23,29 @@ import { VehicleLoadingModal } from "@/components/fleet/VehicleLoadingModal";
 import { VehicleReturnModal } from "@/components/fleet/VehicleReturnModal";
 import { VehicleStockModal } from "@/components/fleet/VehicleStockModal";
 import { LoadingManifestTable } from "@/components/fleet/LoadingManifestTable";
+import { StartMorningSessionModal } from "@/components/fleet/StartMorningSessionModal";
+import { PendingTopUpsQueue } from "@/components/fleet/PendingTopUpsQueue";
+import { DailyStockSessionsTable } from "@/components/fleet/DailyStockSessionsTable";
 
-interface BranchOption {
-  id: string;
-  name: string;
-  code: string;
-  isActive: boolean;
-}
+import { useBranches } from "@/lib/use-branches";
+import { useToast } from "@/lib/toast-context";
 
 export default function AdminFleetPage() {
   const { accessToken } = useAuth();
+  const { branches, loading: loadingBranches } = useBranches();
+  const { showToast } = useToast();
 
-  // Active subtab: "vehicles" | "manifests"
-  const [activeTab, setActiveTab] = useState<"vehicles" | "manifests">("vehicles");
+  // Active subtab: "vehicles" | "sessions" | "manifests"
+  const [activeTab, setActiveTab] = useState<"vehicles" | "sessions" | "manifests">("vehicles");
 
-  // Branches
-  const [branches, setBranches] = useState<BranchOption[]>([]);
-  const [selectedBranchId, setSelectedBranchId] = useState<string>("");
-  const [loadingBranches, setLoadingBranches] = useState(true);
+  // Selected branch
+  const [selectedBranchId, setSelectedBranchId] = useState<string>(branches[0]?.id || "");
+
+  useEffect(() => {
+    if (!selectedBranchId && branches.length > 0) {
+      setSelectedBranchId(branches[0].id);
+    }
+  }, [branches, selectedBranchId]);
 
   // Vehicles list
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
@@ -62,12 +67,7 @@ export default function AdminFleetPage() {
   const [isStockOpen, setIsStockOpen] = useState(false);
   const [selectedVehicleForStock, setSelectedVehicleForStock] = useState<VehicleDto | null>(null);
 
-  // Toast
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 5000);
-  };
+  const [isStartSessionOpen, setIsStartSessionOpen] = useState(false);
 
   // Close all open forms helper
   const closeAllForms = () => {
@@ -76,42 +76,11 @@ export default function AdminFleetPage() {
     setIsLoadingOpen(false);
     setIsReturnOpen(false);
     setIsStockOpen(false);
+    setIsStartSessionOpen(false);
     setSelectedVehicleForAssign(null);
     setSelectedVehicleForStock(null);
     setTargetVehicleForAction(null);
   };
-
-  // Fetch branches
-  useEffect(() => {
-    const loadBranches = async () => {
-      if (!accessToken) return;
-      setLoadingBranches(true);
-      try {
-        let branchList: BranchOption[] = [];
-        try {
-          branchList = await fetchApi<BranchOption[]>("/branches", {}, accessToken);
-        } catch {
-          branchList = await fetchApi<BranchOption[]>("/inventory/branches", {}, accessToken);
-        }
-        const activeOnly = (branchList || []).filter((b) => b.isActive);
-        setBranches(activeOnly);
-        if (activeOnly.length > 0 && !selectedBranchId) {
-          setSelectedBranchId(activeOnly[0].id);
-        }
-      } catch {
-        const fallback = [
-          { id: "c97926b1-975a-4093-99df-51d5b335e300", name: "Bale Robe Branch", code: "BALE_ROBE", isActive: true },
-          { id: "5761469b-0be4-497e-ab02-5ecf83a61c32", name: "Ginir Branch", code: "GINIR", isActive: true },
-        ];
-        setBranches(fallback);
-        if (!selectedBranchId) setSelectedBranchId(fallback[0].id);
-      } finally {
-        setLoadingBranches(false);
-      }
-    };
-
-    loadBranches();
-  }, [accessToken, selectedBranchId]);
 
   // Fetch vehicles for selected branch
   useEffect(() => {
@@ -139,15 +108,15 @@ export default function AdminFleetPage() {
   const activeBranch = branches.find((b) => b.id === selectedBranchId);
 
   const topActions = (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex items-center gap-2 shrink-0">
       {/* Branch Switcher */}
-      <div className="flex items-center gap-2 bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-1.5">
-        <Building className="w-3.5 h-3.5 text-cyan-400" />
+      <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5 shrink-0">
+        <Building className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
         <select
           value={selectedBranchId}
           onChange={(e) => setSelectedBranchId(e.target.value)}
           disabled={loadingBranches}
-          className="bg-transparent text-xs text-white font-medium outline-none cursor-pointer"
+          className="bg-transparent text-xs text-white font-medium outline-none cursor-pointer max-w-[170px] truncate"
         >
           {branches.map((b) => (
             <option key={b.id} value={b.id} className="bg-slate-900 text-white">
@@ -161,11 +130,24 @@ export default function AdminFleetPage() {
       <button
         type="button"
         onClick={() => {
+          const next = !isStartSessionOpen;
+          closeAllForms();
+          setIsStartSessionOpen(next);
+        }}
+        className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white transition flex items-center gap-1 shrink-0 whitespace-nowrap shadow-sm cursor-pointer"
+      >
+        <Sunrise className="w-3.5 h-3.5" />
+        <span>Open Morning Shift</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
           const next = !isRegisterOpen;
           closeAllForms();
           setIsRegisterOpen(next);
         }}
-        className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 transition flex items-center gap-1.5"
+        className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 transition flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer"
       >
         <Plus className="w-3.5 h-3.5 text-cyan-400" />
         <span>Register Vehicle</span>
@@ -178,7 +160,7 @@ export default function AdminFleetPage() {
           closeAllForms();
           setIsLoadingOpen(next);
         }}
-        className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition flex items-center gap-1.5 shadow-lg shadow-cyan-500/20"
+        className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition flex items-center gap-1 shrink-0 whitespace-nowrap shadow-sm cursor-pointer"
       >
         <PackagePlus className="w-3.5 h-3.5" />
         <span>Dispatch Load</span>
@@ -191,7 +173,7 @@ export default function AdminFleetPage() {
           closeAllForms();
           setIsReturnOpen(next);
         }}
-        className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition flex items-center gap-1.5 shadow-lg shadow-emerald-500/20"
+        className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1 shrink-0 whitespace-nowrap shadow-sm cursor-pointer"
       >
         <CornerDownLeft className="w-3.5 h-3.5" />
         <span>Evening Return</span>
@@ -203,19 +185,27 @@ export default function AdminFleetPage() {
     <ProtectedRoute allowedRoles={[SYSTEM_ROLES.SUPER_ADMIN]}>
       <AppShell
         title="Vehicle Fleet & Mobile Inventory"
-        subtitle={`Depot delivery fleet, loading manifests, driver assignments & evening returns • ${activeBranch ? activeBranch.name : "Regional Depot"}`}
+        subtitle={`Depot delivery fleet, daily stock sessions, mid-day top-ups & evening returns • ${activeBranch ? activeBranch.name : "Regional Depot"}`}
         actions={topActions}
       >
         <div className="space-y-6">
-          {/* Toast Notification */}
-          {toastMessage && (
-            <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 rounded-2xl text-xs flex items-center gap-3 animate-in slide-in-from-top-2 duration-200">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-              <span className="font-semibold">{toastMessage}</span>
-            </div>
+          {/* Embedded On-Page Forms */}
+          {isStartSessionOpen && selectedBranchId && (
+            <StartMorningSessionModal
+              isOpen={isStartSessionOpen}
+              inline={true}
+              onClose={() => setIsStartSessionOpen(false)}
+              branchId={selectedBranchId}
+              token={accessToken}
+              vehicles={vehicles}
+              onSuccess={(session) => {
+                setIsStartSessionOpen(false);
+                triggerRefresh();
+                showToast(`Daily shift session ${session.sessionNumber} opened successfully.`);
+              }}
+            />
           )}
 
-          {/* Embedded On-Page Forms */}
           {isRegisterOpen && selectedBranchId && (
             <RegisterVehicleModal
               isOpen={isRegisterOpen}
@@ -322,7 +312,7 @@ export default function AdminFleetPage() {
           <div className="flex items-center gap-3 border-b border-slate-800 pb-3">
             <button
               onClick={() => setActiveTab("vehicles")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
                 activeTab === "vehicles"
                   ? "bg-cyan-500/10 text-cyan-400 border border-cyan-500/30"
                   : "text-slate-400 hover:text-white hover:bg-slate-800/50"
@@ -333,8 +323,20 @@ export default function AdminFleetPage() {
             </button>
 
             <button
+              onClick={() => setActiveTab("sessions")}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                activeTab === "sessions"
+                  ? "bg-amber-500/10 text-amber-400 border border-amber-500/30"
+                  : "text-slate-400 hover:text-white hover:bg-slate-800/50"
+              }`}
+            >
+              <Sunrise className="w-4 h-4" />
+              <span>Daily Sessions & Top-Ups</span>
+            </button>
+
+            <button
               onClick={() => setActiveTab("manifests")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
                 activeTab === "manifests"
                   ? "bg-cyan-500/10 text-cyan-400 border border-cyan-500/30"
                   : "text-slate-400 hover:text-white hover:bg-slate-800/50"
@@ -371,6 +373,24 @@ export default function AdminFleetPage() {
                 setIsReturnOpen(true);
               }}
             />
+          ) : activeTab === "sessions" ? (
+            <div className="space-y-6">
+              {/* High-visibility Pending Top-Up Queue for Depot Managers */}
+              <PendingTopUpsQueue
+                branchId={selectedBranchId}
+                token={accessToken}
+                refreshKey={refreshKey}
+                onActionComplete={triggerRefresh}
+              />
+
+              {/* Comprehensive Daily Sessions Table */}
+              <DailyStockSessionsTable
+                branchId={selectedBranchId}
+                token={accessToken}
+                refreshKey={refreshKey}
+                onRefreshNeeded={triggerRefresh}
+              />
+            </div>
           ) : (
             <LoadingManifestTable
               branchId={selectedBranchId}

@@ -2,12 +2,14 @@ import { VehiclesQuery, VehicleDto, PaginatedApiResponse } from "@occd/contracts
 import { VehicleRepositoryPort } from "../ports/vehicle-repository.port.js";
 import { DriverRepositoryPort } from "../ports/driver-repository.port.js";
 import { BranchReadPort } from "../../../inventory/application/ports/branch-read.port.js";
+import { UserReadPort } from "../ports/user-read.port.js";
 
 export class ListVehiclesUseCase {
   constructor(
     private readonly vehicleRepo: VehicleRepositoryPort,
     private readonly driverRepo: DriverRepositoryPort,
-    private readonly branchReadPort: BranchReadPort
+    private readonly branchReadPort: BranchReadPort,
+    private readonly userReadPort?: UserReadPort
   ) {}
 
   async execute(query: VehiclesQuery): Promise<PaginatedApiResponse<VehicleDto>> {
@@ -42,6 +44,12 @@ export class ListVehiclesUseCase {
       paginated.items.map(async (v) => {
         const branch = branchMap.get(v.branchId);
         const driver = await this.driverRepo.findByAssignedVehicleId(v.id);
+        let driverName: string | undefined;
+
+        if (driver && this.userReadPort) {
+          const user = await this.userReadPort.getUserById(driver.userId);
+          driverName = user?.fullName;
+        }
 
         return {
           id: v.id,
@@ -55,6 +63,7 @@ export class ListVehiclesUseCase {
           status: v.status,
           isActive: v.isActive,
           assignedDriverId: driver ? driver.id : null,
+          assignedDriverName: driverName,
           createdAt: v.createdAt,
           updatedAt: v.updatedAt,
         };

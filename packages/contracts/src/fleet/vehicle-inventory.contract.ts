@@ -27,6 +27,7 @@ export const VehicleBalanceDtoSchema = z.object({
   packagingType: z.string().optional(),
   sizeVolume: z.string().optional(),
   unitsPerCrate: z.number().int().positive().optional(),
+  unitPrice: z.string().optional(), // Catalog baseline price
   // Vehicle Enrichment
   vehiclePlateNumber: z.string().optional(),
   vehicleCode: z.string().optional(),

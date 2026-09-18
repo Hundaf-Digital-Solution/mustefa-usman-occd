@@ -50,6 +50,34 @@
       "when": 1789301550285,
       "tag": "0006_far_tiger_shark",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1789611309708,
+      "tag": "0007_wet_tattoo",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1789612971834,
+      "tag": "0008_heavy_bloodscream",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1789649999064,
+      "tag": "0009_furry_quentin_quire",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1789688400007,
+      "tag": "0010_mighty_mauler",
+      "breakpoints": true
     }
   ]
 }

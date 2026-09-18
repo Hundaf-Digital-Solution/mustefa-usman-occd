@@ -16,6 +16,16 @@ import {
   inventoryVehicleBalancesTable,
   inventoryMovementsTable,
 } from "./inventory.schema.js";
+import {
+  stockTransfersTable,
+  stockTransferItemsTable,
+} from "./stock-transfers.schema.js";
+import {
+  dailyStockSessionsTable,
+  dailyStockSessionItemsTable,
+  stockAllocationRequestsTable,
+  stockAllocationLinesTable,
+} from "./daily-stock-sessions.schema.js";
 import { salesTable, saleItemsTable } from "./sales.schema.js";
 import { paymentsTable } from "./payments.schema.js";
 import {
@@ -57,6 +67,7 @@ import {
   supplierAdvanceApplicationsTable,
 } from "./procurement.schema.js";
 import { inventoryValuationsTable } from "./inventory-valuations.schema.js";
+import { systemSettingsTable } from "./system-settings.schema.js";
 
 export const branchesRelations = relations(branchesTable, ({ many }) => ({
   users: many(usersTable),
@@ -653,3 +664,165 @@ export const inventoryValuationsRelations = relations(inventoryValuationsTable, 
     references: [productVariantsTable.id],
   }),
 }));
+
+export const stockTransfersRelations = relations(stockTransfersTable, ({ one, many }) => ({
+  sourceBranch: one(branchesTable, {
+    fields: [stockTransfersTable.sourceBranchId],
+    references: [branchesTable.id],
+    relationName: "sourceBranch",
+  }),
+  destinationBranch: one(branchesTable, {
+    fields: [stockTransfersTable.destinationBranchId],
+    references: [branchesTable.id],
+    relationName: "destinationBranch",
+  }),
+  vehicle: one(vehiclesTable, {
+    fields: [stockTransfersTable.vehicleId],
+    references: [vehiclesTable.id],
+  }),
+  driver: one(driversTable, {
+    fields: [stockTransfersTable.driverId],
+    references: [driversTable.id],
+  }),
+  requestedByUser: one(usersTable, {
+    fields: [stockTransfersTable.requestedByUserId],
+    references: [usersTable.id],
+    relationName: "transferRequestedBy",
+  }),
+  approvedByUser: one(usersTable, {
+    fields: [stockTransfersTable.approvedByUserId],
+    references: [usersTable.id],
+    relationName: "transferApprovedBy",
+  }),
+  dispatchedByUser: one(usersTable, {
+    fields: [stockTransfersTable.dispatchedByUserId],
+    references: [usersTable.id],
+    relationName: "transferDispatchedBy",
+  }),
+  receivedByUser: one(usersTable, {
+    fields: [stockTransfersTable.receivedByUserId],
+    references: [usersTable.id],
+    relationName: "transferReceivedBy",
+  }),
+  items: many(stockTransferItemsTable),
+}));
+
+export const stockTransferItemsRelations = relations(stockTransferItemsTable, ({ one }) => ({
+  transfer: one(stockTransfersTable, {
+    fields: [stockTransferItemsTable.transferId],
+    references: [stockTransfersTable.id],
+  }),
+  variant: one(productVariantsTable, {
+    fields: [stockTransferItemsTable.variantId],
+    references: [productVariantsTable.id],
+  }),
+}));
+
+export const dailyStockSessionsRelations = relations(
+  dailyStockSessionsTable,
+  ({ one, many }) => ({
+    branch: one(branchesTable, {
+      fields: [dailyStockSessionsTable.branchId],
+      references: [branchesTable.id],
+    }),
+    vehicle: one(vehiclesTable, {
+      fields: [dailyStockSessionsTable.vehicleId],
+      references: [vehiclesTable.id],
+    }),
+    driver: one(driversTable, {
+      fields: [dailyStockSessionsTable.driverId],
+      references: [driversTable.id],
+    }),
+    openingLoadingDocument: one(vehicleLoadingDocumentsTable, {
+      fields: [dailyStockSessionsTable.openingLoadingDocumentId],
+      references: [vehicleLoadingDocumentsTable.id],
+    }),
+    openedByUser: one(usersTable, {
+      fields: [dailyStockSessionsTable.openedByUserId],
+      references: [usersTable.id],
+      relationName: "sessionOpenedBy",
+    }),
+    closedByUser: one(usersTable, {
+      fields: [dailyStockSessionsTable.closedByUserId],
+      references: [usersTable.id],
+      relationName: "sessionClosedBy",
+    }),
+    items: many(dailyStockSessionItemsTable),
+    allocations: many(stockAllocationRequestsTable),
+  })
+);
+
+export const dailyStockSessionItemsRelations = relations(
+  dailyStockSessionItemsTable,
+  ({ one }) => ({
+    session: one(dailyStockSessionsTable, {
+      fields: [dailyStockSessionItemsTable.sessionId],
+      references: [dailyStockSessionsTable.id],
+    }),
+    variant: one(productVariantsTable, {
+      fields: [dailyStockSessionItemsTable.variantId],
+      references: [productVariantsTable.id],
+    }),
+  })
+);
+
+export const stockAllocationRequestsRelations = relations(
+  stockAllocationRequestsTable,
+  ({ one, many }) => ({
+    session: one(dailyStockSessionsTable, {
+      fields: [stockAllocationRequestsTable.sessionId],
+      references: [dailyStockSessionsTable.id],
+    }),
+    branch: one(branchesTable, {
+      fields: [stockAllocationRequestsTable.branchId],
+      references: [branchesTable.id],
+    }),
+    vehicle: one(vehiclesTable, {
+      fields: [stockAllocationRequestsTable.vehicleId],
+      references: [vehiclesTable.id],
+    }),
+    driver: one(driversTable, {
+      fields: [stockAllocationRequestsTable.driverId],
+      references: [driversTable.id],
+    }),
+    loadingDocument: one(vehicleLoadingDocumentsTable, {
+      fields: [stockAllocationRequestsTable.loadingDocumentId],
+      references: [vehicleLoadingDocumentsTable.id],
+    }),
+    requestedByUser: one(usersTable, {
+      fields: [stockAllocationRequestsTable.requestedByUserId],
+      references: [usersTable.id],
+      relationName: "allocationRequestedBy",
+    }),
+    reviewedByUser: one(usersTable, {
+      fields: [stockAllocationRequestsTable.reviewedByUserId],
+      references: [usersTable.id],
+      relationName: "allocationReviewedBy",
+    }),
+    lines: many(stockAllocationLinesTable),
+  })
+);
+
+export const stockAllocationLinesRelations = relations(
+  stockAllocationLinesTable,
+  ({ one }) => ({
+    request: one(stockAllocationRequestsTable, {
+      fields: [stockAllocationLinesTable.requestId],
+      references: [stockAllocationRequestsTable.id],
+    }),
+    variant: one(productVariantsTable, {
+      fields: [stockAllocationLinesTable.variantId],
+      references: [productVariantsTable.id],
+    }),
+  })
+);
+
+export const systemSettingsRelations = relations(systemSettingsTable, ({ one }) => ({
+  updatedByUser: one(usersTable, {
+    fields: [systemSettingsTable.updatedByUserId],
+    references: [usersTable.id],
+  }),
+}));
+
+
+

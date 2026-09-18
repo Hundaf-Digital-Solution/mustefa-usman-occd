@@ -81,6 +81,11 @@ export const productVariantsTable = pgTable(
     packagingType: varchar("packaging_type", { length: 50 }).notNull(),
     unitsPerCrate: integer("units_per_crate").default(1).notNull(),
     unitPrice: numeric("unit_price", { precision: 12, scale: 2 }).notNull(),
+    supplierProductCode: varchar("supplier_product_code", { length: 50 }),
+    containerVolumeMl: integer("container_volume_ml"),
+    isReturnable: boolean("is_returnable").default(true).notNull(),
+    crateDepositPrice: numeric("crate_deposit_price", { precision: 12, scale: 2 }).default("0.00").notNull(),
+    bottleDepositPrice: numeric("bottle_deposit_price", { precision: 12, scale: 2 }).default("0.00").notNull(),
     isActive: boolean("is_active").default(true).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
@@ -89,6 +94,7 @@ export const productVariantsTable = pgTable(
     index("product_variants_product_idx").on(table.productId),
     index("product_variants_sku_idx").on(table.sku),
     index("product_variants_packaging_idx").on(table.packagingType),
+    index("product_variants_supplier_code_idx").on(table.supplierProductCode),
   ]
 );
 

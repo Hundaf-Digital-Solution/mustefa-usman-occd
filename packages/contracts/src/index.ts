@@ -9,3 +9,7 @@ export * from "./fleet/index.js";
 export * from "./sales/index.js";
 export * from "./finance/index.js";
 export * from "./procurement/procurement.contract.js";
+export * from "./users/users.contract.js";
+export * from "./branches/branches.contract.js";
+export * from "./settings/system-settings.contract.js";
+

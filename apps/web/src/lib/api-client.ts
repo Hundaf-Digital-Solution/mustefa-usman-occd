@@ -13,12 +13,28 @@ export class ApiError extends Error {
   }
 }
 
+export function normalizeEndpoint(endpoint: string): string {
+  if (endpoint.startsWith("http://") || endpoint.startsWith("https://")) {
+    return endpoint;
+  }
+  let clean = endpoint.trim();
+  if (clean.startsWith("/api/v1")) {
+    clean = clean.slice(7);
+  } else if (clean.startsWith("api/v1")) {
+    clean = clean.slice(6);
+  }
+  if (!clean.startsWith("/")) {
+    clean = `/${clean}`;
+  }
+  return `${API_CONFIG.BASE_URL}${clean}`;
+}
+
 export async function fetchApi<T>(
   endpoint: string,
   options: RequestInit = {},
   token?: string | null
 ): Promise<T> {
-  const url = endpoint.startsWith("http") ? endpoint : `${API_CONFIG.BASE_URL}${endpoint}`;
+  const url = normalizeEndpoint(endpoint);
 
   const headers = new Headers(options.headers || {});
   headers.set("Content-Type", "application/json");
@@ -49,7 +65,7 @@ export async function fetchApiWithResponse<T>(
   options: RequestInit = {},
   token?: string | null
 ): Promise<ApiResponse<T>> {
-  const url = endpoint.startsWith("http") ? endpoint : `${API_CONFIG.BASE_URL}${endpoint}`;
+  const url = normalizeEndpoint(endpoint);
 
   const headers = new Headers(options.headers || {});
   headers.set("Content-Type", "application/json");

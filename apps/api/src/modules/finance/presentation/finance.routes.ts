@@ -158,13 +158,13 @@ router.post(
 router.get(
   "/accounts",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
   financeController.listAccounts
 );
 router.get(
   "/accounts/:id",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
   financeController.getAccountById
 );
 
@@ -178,13 +178,13 @@ router.post(
 router.get(
   "/journals",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
   financeController.listJournals
 );
 router.get(
   "/journals/:id",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
   financeController.getJournalById
 );
 router.post(
@@ -204,13 +204,13 @@ router.post(
 router.get(
   "/fiscal-years",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
   financeController.listFiscalYears
 );
 router.get(
   "/fiscal-years/:id",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
   financeController.getFiscalYearById
 );
 router.post(
@@ -242,19 +242,19 @@ router.post(
 router.get(
   "/financial-accounts",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
   financeController.listFinancialAccounts
 );
 router.get(
   "/financial-accounts/:id",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
   financeController.getFinancialAccountById
 );
 router.get(
   "/financial-accounts/:id/transactions",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
   financeController.listTransactions
 );
 
@@ -262,19 +262,19 @@ router.get(
 router.post(
   "/expenses",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
   financeController.createExpense
 );
 router.get(
   "/expenses",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
   financeController.listExpenses
 );
 router.get(
   "/expenses/:id",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
   financeController.getExpenseById
 );
 router.post(
@@ -294,13 +294,13 @@ router.post(
 router.post(
   "/transfers",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
   financeController.createTransfer
 );
 router.get(
   "/transfers",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
   financeController.listTransfers
 );
 
@@ -314,13 +314,13 @@ router.post(
 router.get(
   "/reconciliations",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
   financeController.listReconciliations
 );
 router.get(
   "/reconciliations/:id",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
   financeController.getReconciliationById
 );
 
@@ -328,7 +328,7 @@ router.get(
 router.get(
   "/reports/trial-balance",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
   financeController.getTrialBalance
 );
 

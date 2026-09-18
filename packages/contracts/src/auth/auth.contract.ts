@@ -12,7 +12,9 @@ export const AuthUserDtoSchema = z.object({
   role: z.enum([
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.SALES,
     SYSTEM_ROLES.DRIVER,
+    SYSTEM_ROLES.CASHIER,
     SYSTEM_ROLES.FINANCE,
   ]),
   branchId: z.string().uuid().nullable(),

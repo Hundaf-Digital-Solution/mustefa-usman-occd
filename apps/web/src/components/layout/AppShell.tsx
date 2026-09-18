@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
+import { useTheme } from "@/lib/theme-context";
 import { SYSTEM_ROLES } from "@occd/config";
 import {
   ShieldCheck,
@@ -19,6 +20,10 @@ import {
   X,
   Building,
   Sparkles,
+  Sun,
+  Moon,
+  ArrowRightLeft,
+  UserCheck,
 } from "lucide-react";
 
 interface NavItem {
@@ -43,12 +48,16 @@ interface AppShellProps {
 
 export function AppShell({ children, title, subtitle, actions }: AppShellProps) {
   const { user, branch, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const role = user?.role;
   const isSuperAdmin = role === SYSTEM_ROLES.SUPER_ADMIN;
   const isBranchAdmin = role === SYSTEM_ROLES.BRANCH_ADMIN;
+  const isSales = role === SYSTEM_ROLES.SALES;
+  const isDriver = role === SYSTEM_ROLES.DRIVER;
+  const isCashier = role === SYSTEM_ROLES.CASHIER;
   const isFinance = role === SYSTEM_ROLES.FINANCE;
 
   // Determine base dashboard path
@@ -56,6 +65,10 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
     ? "/admin"
     : isBranchAdmin
     ? "/branch"
+    : isSales
+    ? "/branch/sales"
+    : isCashier
+    ? "/branch/cashier"
     : isFinance
     ? "/finance"
     : "/driver";
@@ -65,10 +78,18 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
       title: "Operations",
       items: [
         {
-          name: "Dashboard",
+          name: isDriver
+            ? "Mobile Fleet Portal"
+            : isSales
+            ? "Counter POS Hub"
+            : isCashier
+            ? "Cashier Verification Desk"
+            : isFinance
+            ? "Finance & Accounts"
+            : "Dashboard",
           href: dashboardPath,
           icon: LayoutDashboard,
-          active: pathname === "/admin" || pathname === "/branch",
+          active: pathname === dashboardPath || (isSuperAdmin && pathname === "/admin") || (isBranchAdmin && pathname === "/branch"),
           visible: true,
         },
       ],
@@ -77,18 +98,18 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
       title: "Commercial & Sales",
       items: [
         {
-          name: "Counter POS Sales",
+          name: isCashier ? "Sales & Driver Invoices" : "Counter POS Sales",
           href: "/branch/sales",
           icon: Receipt,
           active: pathname.startsWith("/branch/sales"),
-          visible: isSuperAdmin || isBranchAdmin,
+          visible: (isSuperAdmin || isBranchAdmin || isFinance || isCashier) && !isSales,
         },
         {
-          name: "Customer Accounts",
+          name: isDriver ? "Route Customers" : isCashier ? "Customer Credit & Debt" : "Customer Accounts",
           href: isSuperAdmin ? "/admin/customers" : "/branch/customers",
           icon: Users,
           active: pathname.includes("/customers"),
-          visible: isSuperAdmin || isBranchAdmin || isFinance,
+          visible: isSuperAdmin || isBranchAdmin || isSales || isDriver || isFinance || isCashier,
         },
       ],
     },
@@ -96,11 +117,18 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
       title: "Inventory & Supply",
       items: [
         {
-          name: "Warehouse Stock",
+          name: isSuperAdmin ? "Enterprise Inventory" : "Warehouse Stock",
           href: isSuperAdmin ? "/admin/inventory" : "/branch/inventory",
           icon: Warehouse,
           active: pathname.includes("/inventory"),
-          visible: isSuperAdmin || isBranchAdmin || isFinance,
+          visible: (isSuperAdmin || isBranchAdmin || isSales || isFinance) && !isCashier,
+        },
+        {
+          name: "Stock Transfers",
+          href: "/admin/transfers",
+          icon: ArrowRightLeft,
+          active: pathname.startsWith("/admin/transfers"),
+          visible: isSuperAdmin,
         },
         {
           name: "Master Products",
@@ -121,26 +149,45 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
           active: pathname.includes("/fleet"),
           visible: isSuperAdmin || isBranchAdmin,
         },
+        {
+          name: "Driver Touch Console",
+          href: "/driver",
+          icon: Truck,
+          active: pathname.startsWith("/driver"),
+          visible: isSuperAdmin && !isDriver,
+        },
       ],
     },
     {
       title: "Finance & Accounts",
       items: [
         {
-          name: "General Ledger",
+          name: "General Ledger & Treasury",
           href: "/finance",
           icon: Landmark,
           active: pathname === "/finance",
-          visible: isSuperAdmin || isFinance,
+          visible: (isSuperAdmin || isBranchAdmin) && !isFinance,
+        },
+      ],
+    },
+    {
+      title: "Organization & Admin",
+      items: [
+        {
+          name: "Staff & Personnel",
+          href: "/admin/users",
+          icon: UserCheck,
+          active: pathname.startsWith("/admin/users"),
+          visible: isSuperAdmin || isBranchAdmin,
         },
       ],
     },
   ];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col md:flex-row antialiased">
+    <div className="h-screen w-screen overflow-hidden bg-slate-950 text-slate-100 flex flex-col md:flex-row antialiased">
       {/* Mobile Top Navbar */}
-      <div className="md:hidden flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800 sticky top-0 z-40">
+      <div className="md:hidden flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800 sticky top-0 z-40 shrink-0">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-red-600 flex items-center justify-center text-white font-bold shadow-md shadow-red-900/40">
             <ShieldCheck className="w-4 h-4" />
@@ -150,34 +197,44 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
             <div className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Soft Drinks ERP</div>
           </div>
         </div>
-        <button
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white"
-        >
-          {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={toggleTheme}
+            className="p-2 rounded-xl bg-slate-800 text-amber-400 hover:text-amber-300"
+            title="Toggle theme"
+          >
+            {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4 text-indigo-400" />}
+          </button>
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white"
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
       </div>
 
-      {/* Persistent Left Sidebar */}
+      {/* Persistent Left Sidebar - FIXED and pinned, never scrolling away */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900/95 backdrop-blur-xl border-r border-slate-800/80 flex flex-col transition-transform duration-300 md:static md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 h-full bg-slate-900/95 backdrop-blur-xl border-r border-slate-800/80 flex flex-col shrink-0 transition-transform duration-300 md:static md:translate-x-0 ${
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         {/* Brand Header */}
-        <div className="p-5 border-b border-slate-800/80 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-red-600 to-red-500 flex items-center justify-center text-white font-black shadow-lg shadow-red-900/40">
+        <div className="p-5 border-b border-slate-800/80 flex items-center gap-3 shrink-0">
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-red-600 to-red-500 flex items-center justify-center text-white font-black shadow-lg shadow-red-900/40 shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <div className="text-sm font-black tracking-tight text-white truncate">Mustefa Usman OCCD</div>
             <div className="text-[10px] text-red-400 font-bold uppercase tracking-wider flex items-center gap-1">
-              <Sparkles className="w-2.5 h-2.5" /> Distribution ERP
+              <Sparkles className="w-2.5 h-2.5" />
+              {isSuperAdmin ? "Super Admin Command" : "Distribution ERP"}
             </div>
           </div>
         </div>
 
-        {/* Navigation List */}
+        {/* Navigation List - Only the navigation items scroll if height is constrained */}
         <nav className="flex-1 p-4 space-y-6 overflow-y-auto custom-scrollbar">
           {navigationGroups.map((group) => {
             const visibleItems = group.items.filter((item) => item.visible !== false);
@@ -218,9 +275,9 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
         </nav>
 
         {/* User Profile & Branch Pill */}
-        <div className="p-4 border-t border-slate-800/80 bg-slate-950/40 space-y-3">
+        <div className="p-4 border-t border-slate-800/80 bg-slate-950/40 space-y-3 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-300">
+            <div className="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-300 shrink-0">
               {user?.fullName?.charAt(0) || "U"}
             </div>
             <div className="min-w-0 flex-1">
@@ -255,35 +312,47 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Top Header Bar */}
-        <header className="h-16 px-6 sm:px-8 border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
+        <header className="h-16 px-6 sm:px-8 border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md flex items-center justify-between shrink-0 gap-4 z-20">
+          <div className="min-w-0 flex items-center gap-3">
             <div>
-              <h1 className="text-base sm:text-lg font-black text-white tracking-tight leading-tight">
+              <h1 className="text-base sm:text-lg font-black text-white tracking-tight leading-tight truncate">
                 {title || "Operations Command Center"}
               </h1>
-              {subtitle && <p className="text-xs text-slate-400 leading-none mt-0.5">{subtitle}</p>}
+              {subtitle && <p className="text-xs text-slate-400 leading-none mt-0.5 truncate hidden sm:block">{subtitle}</p>}
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            {/* Active Branch Scope Pill */}
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-xs">
-              <Building className="w-3.5 h-3.5 text-amber-400" />
-              <span className="text-slate-300 font-medium">Scope:</span>
-              <span className="text-white font-bold">
-                {branch?.name || (isSuperAdmin ? "All Distribution Depots" : "Assigned Depot")}
-              </span>
-            </div>
+          <div className="flex items-center gap-3 shrink-0">
+            {/* Active Branch Scope Pill - Only shown when no action buttons crowd the header */}
+            {!actions && (
+              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-xs">
+                <Building className="w-3.5 h-3.5 text-amber-400" />
+                <span className="text-slate-300 font-medium">Scope:</span>
+                <span className="text-white font-bold">
+                  {branch?.name || (isSuperAdmin ? "All Distribution Depots" : "Assigned Depot")}
+                </span>
+              </div>
+            )}
 
-            {actions && <div className="flex items-center gap-2">{actions}</div>}
+            {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+
+            {/* Light / Dark Mode Switcher */}
+            <button
+              onClick={toggleTheme}
+              title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 text-amber-400 hover:text-amber-300 transition shadow-sm"
+            >
+              {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4 text-indigo-400" />}
+            </button>
           </div>
         </header>
 
-        {/* Scrollable Page Canvas */}
-        <main className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6">{children}</main>
+        {/* Scrollable Page Canvas - ONLY page contents scroll vertically */}
+        <main className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 custom-scrollbar">{children}</main>
       </div>
     </div>
   );
 }
+

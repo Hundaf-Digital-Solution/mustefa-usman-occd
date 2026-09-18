@@ -25,6 +25,16 @@ import {
   ListVehicleBalancesUseCase,
   ListVehicleLoadingsUseCase,
   ListVehicleReturnsUseCase,
+  StartDailyStockSessionUseCase,
+  CloseDailyStockSessionUseCase,
+  ListDailyStockSessionsUseCase,
+  GetDailyStockSessionUseCase,
+  RequestStockAllocationUseCase,
+  ApproveStockAllocationUseCase,
+  RejectStockAllocationUseCase,
+  DispatchStockAllocationUseCase,
+  ListStockAllocationsUseCase,
+  GetStockAllocationUseCase,
 } from "../application/use-cases/index.js";
 import { FleetController } from "./fleet.controller.js";
 
@@ -56,13 +66,15 @@ export const updateVehicleUseCase = new UpdateVehicleUseCase(
 export const getVehicleUseCase = new GetVehicleUseCase(
   vehicleRepository,
   driverRepository,
-  branchReadAdapter
+  branchReadAdapter,
+  userReadAdapter
 );
 
 export const listVehiclesUseCase = new ListVehiclesUseCase(
   vehicleRepository,
   driverRepository,
-  branchReadAdapter
+  branchReadAdapter,
+  userReadAdapter
 );
 
 export const assignDriverUseCase = new AssignDriverUseCase(
@@ -122,6 +134,38 @@ export const listVehicleReturnsUseCase = new ListVehicleReturnsUseCase(
   userReadAdapter
 );
 
+export const startDailyStockSessionUseCase = new StartDailyStockSessionUseCase(
+  db,
+  branchReadAdapter,
+  productReadAdapter
+);
+
+export const closeDailyStockSessionUseCase = new CloseDailyStockSessionUseCase(
+  db,
+  branchReadAdapter,
+  productReadAdapter
+);
+
+export const listDailyStockSessionsUseCase = new ListDailyStockSessionsUseCase(db);
+export const getDailyStockSessionUseCase = new GetDailyStockSessionUseCase(db);
+
+export const requestStockAllocationUseCase = new RequestStockAllocationUseCase(
+  db,
+  branchReadAdapter,
+  productReadAdapter
+);
+
+export const approveStockAllocationUseCase = new ApproveStockAllocationUseCase(db);
+export const rejectStockAllocationUseCase = new RejectStockAllocationUseCase(db);
+export const dispatchStockAllocationUseCase = new DispatchStockAllocationUseCase(
+  db,
+  branchReadAdapter,
+  productReadAdapter
+);
+
+export const listStockAllocationsUseCase = new ListStockAllocationsUseCase(db);
+export const getStockAllocationUseCase = new GetStockAllocationUseCase(db);
+
 export const fleetController = new FleetController(
   registerVehicleUseCase,
   updateVehicleUseCase,
@@ -135,7 +179,17 @@ export const fleetController = new FleetController(
   listVehicleBalancesUseCase,
   listVehicleLoadingsUseCase,
   listVehicleReturnsUseCase,
-  driverRepository
+  driverRepository,
+  startDailyStockSessionUseCase,
+  closeDailyStockSessionUseCase,
+  listDailyStockSessionsUseCase,
+  getDailyStockSessionUseCase,
+  requestStockAllocationUseCase,
+  approveStockAllocationUseCase,
+  rejectStockAllocationUseCase,
+  dispatchStockAllocationUseCase,
+  listStockAllocationsUseCase,
+  getStockAllocationUseCase
 );
 
 // ============================================================
@@ -280,6 +334,126 @@ fleetRouter.get(
     SYSTEM_ROLES.FINANCE
   ),
   fleetController.listReturns
+);
+
+/**
+ * Daily Stock Session Endpoints
+ */
+fleetRouter.post(
+  "/sessions",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.DRIVER,
+    SYSTEM_ROLES.SALES
+  ),
+  authMiddleware.requireBranchAccess((req) => req.body?.branchId),
+  fleetController.startSession
+);
+
+fleetRouter.get(
+  "/sessions",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.DRIVER,
+    SYSTEM_ROLES.SALES,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER
+  ),
+  fleetController.listSessions
+);
+
+fleetRouter.get(
+  "/sessions/:id",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.DRIVER,
+    SYSTEM_ROLES.SALES,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER
+  ),
+  fleetController.getSession
+);
+
+fleetRouter.post(
+  "/sessions/:id/close",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.DRIVER,
+    SYSTEM_ROLES.SALES,
+    SYSTEM_ROLES.CASHIER
+  ),
+  fleetController.closeSession
+);
+
+/**
+ * Mid-Day Top-Up Stock Allocation Endpoints
+ */
+fleetRouter.post(
+  "/allocations",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.DRIVER,
+    SYSTEM_ROLES.SALES
+  ),
+  authMiddleware.requireBranchAccess((req) => req.body?.branchId),
+  fleetController.requestAllocation
+);
+
+fleetRouter.get(
+  "/allocations",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.DRIVER,
+    SYSTEM_ROLES.SALES,
+    SYSTEM_ROLES.FINANCE
+  ),
+  fleetController.listAllocations
+);
+
+fleetRouter.get(
+  "/allocations/:id",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.DRIVER,
+    SYSTEM_ROLES.SALES,
+    SYSTEM_ROLES.FINANCE
+  ),
+  fleetController.getAllocation
+);
+
+fleetRouter.post(
+  "/allocations/:id/approve",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  fleetController.approveAllocation
+);
+
+fleetRouter.post(
+  "/allocations/:id/reject",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  fleetController.rejectAllocation
+);
+
+fleetRouter.post(
+  "/allocations/:id/dispatch",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  fleetController.dispatchAllocation
 );
 
 export const fleetRoutes: Router = fleetRouter;

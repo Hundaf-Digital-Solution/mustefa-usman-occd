@@ -2,13 +2,15 @@ import { VehicleDto } from "@occd/contracts";
 import { VehicleRepositoryPort } from "../ports/vehicle-repository.port.js";
 import { DriverRepositoryPort } from "../ports/driver-repository.port.js";
 import { BranchReadPort } from "../../../inventory/application/ports/branch-read.port.js";
+import { UserReadPort } from "../ports/user-read.port.js";
 import { NotFoundError } from "../../../../shared/errors/app-error.js";
 
 export class GetVehicleUseCase {
   constructor(
     private readonly vehicleRepo: VehicleRepositoryPort,
     private readonly driverRepo: DriverRepositoryPort,
-    private readonly branchReadPort: BranchReadPort
+    private readonly branchReadPort: BranchReadPort,
+    private readonly userReadPort?: UserReadPort
   ) {}
 
   async execute(id: string): Promise<VehicleDto> {
@@ -22,6 +24,12 @@ export class GetVehicleUseCase {
       this.driverRepo.findByAssignedVehicleId(vehicle.id),
     ]);
 
+    let driverName: string | undefined;
+    if (driver && this.userReadPort) {
+      const user = await this.userReadPort.getUserById(driver.userId);
+      driverName = user?.fullName;
+    }
+
     return {
       id: vehicle.id,
       branchId: vehicle.branchId,
@@ -34,6 +42,7 @@ export class GetVehicleUseCase {
       status: vehicle.status,
       isActive: vehicle.isActive,
       assignedDriverId: driver ? driver.id : null,
+      assignedDriverName: driverName,
       createdAt: vehicle.createdAt,
       updatedAt: vehicle.updatedAt,
     };

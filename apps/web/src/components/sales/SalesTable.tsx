@@ -160,22 +160,27 @@ export function SalesTable({
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-1.5 font-medium">
-                          {s.channel === "VEHICLE" ? (
-                            <>
-                              <Truck className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                              <span>Route ({s.vehicleCode || "Truck"})</span>
-                            </>
-                          ) : (
-                            <>
-                              <Building className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        {s.channel === "VEHICLE" ? (
+                          <div className="space-y-1">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/15 text-blue-400 border border-blue-500/20">
+                              <Truck className="w-3 h-3" />
+                              <span>Route ({s.vehiclePlateNumber || s.vehicleCode || "Truck"})</span>
+                            </span>
+                            <div className="text-[11px] text-slate-300 font-medium">
+                              <span className="text-slate-500 text-[10px]">Driver: </span>
+                              <strong className="text-white font-semibold">{s.driverName || s.soldByUserName || "Route Driver"}</strong>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-1">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/20">
+                              <Building className="w-3 h-3" />
                               <span>Counter POS</span>
-                            </>
-                          )}
-                        </div>
-                        {s.soldByUserName && (
-                          <div className="text-[10px] text-slate-500">
-                            By: {s.soldByUserName}
+                            </span>
+                            <div className="text-[11px] text-slate-300 font-medium">
+                              <span className="text-slate-500 text-[10px]">Sales Staff: </span>
+                              <strong className="text-white font-semibold">{s.soldByUserName || "Counter Sales"}</strong>
+                            </div>
                           </div>
                         )}
                       </td>

@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LoginRequestSchema, LoginRequest } from "@occd/contracts";
 import { useAuth, getRoleRedirectPath } from "@/lib/auth-context";
-import { ShieldCheck, Lock, User, AlertCircle, Loader2, Eye, EyeOff, Sparkles, Building, Landmark, Truck } from "lucide-react";
+import { ShieldCheck, Lock, User, AlertCircle, Loader2, Eye, EyeOff, Sparkles, Building, Landmark, Truck, Receipt } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -83,7 +83,7 @@ export default function LoginPage() {
             </span>
             <span className="text-[10px] text-slate-500">Auto-authenticates</span>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             <button
               type="button"
               disabled={isSubmitting}
@@ -93,7 +93,7 @@ export default function LoginPage() {
               <ShieldCheck className="w-4 h-4 text-red-400 shrink-0" />
               <div className="min-w-0">
                 <div className="text-xs font-bold text-white group-hover:text-red-300 truncate">Super Admin</div>
-                <div className="text-[10px] text-slate-400 truncate">Enterprise scope</div>
+                <div className="text-[10px] text-slate-400 truncate">Enterprise Scope</div>
               </div>
             </button>
 
@@ -105,21 +105,21 @@ export default function LoginPage() {
             >
               <Building className="w-4 h-4 text-amber-400 shrink-0" />
               <div className="min-w-0">
-                <div className="text-xs font-bold text-white group-hover:text-amber-300 truncate">Bale Robe</div>
-                <div className="text-[10px] text-slate-400 truncate">Branch Depot</div>
+                <div className="text-xs font-bold text-white group-hover:text-amber-300 truncate">Depot Manager</div>
+                <div className="text-[10px] text-slate-400 truncate">Bale Robe Admin</div>
               </div>
             </button>
 
             <button
               type="button"
               disabled={isSubmitting}
-              onClick={() => handleQuickLogin("finance_admin", "FinancePass123!")}
-              className="flex items-center gap-2 p-2 rounded-xl bg-slate-800/80 hover:bg-emerald-600/20 hover:border-emerald-500/50 border border-slate-700/60 text-left transition group"
+              onClick={() => handleQuickLogin("sales_abebe", "SalesPass123!")}
+              className="flex items-center gap-2 p-2 rounded-xl bg-slate-800/80 hover:bg-orange-600/20 hover:border-orange-500/50 border border-slate-700/60 text-left transition group"
             >
-              <Landmark className="w-4 h-4 text-emerald-400 shrink-0" />
+              <Receipt className="w-4 h-4 text-orange-400 shrink-0" />
               <div className="min-w-0">
-                <div className="text-xs font-bold text-white group-hover:text-emerald-300 truncate">Finance</div>
-                <div className="text-[10px] text-slate-400 truncate">Ledger & AP/AR</div>
+                <div className="text-xs font-bold text-white group-hover:text-orange-300 truncate">Counter Sales</div>
+                <div className="text-[10px] text-slate-400 truncate">Walk-in POS Specialist</div>
               </div>
             </button>
 
@@ -131,8 +131,21 @@ export default function LoginPage() {
             >
               <Truck className="w-4 h-4 text-cyan-400 shrink-0" />
               <div className="min-w-0">
-                <div className="text-xs font-bold text-white group-hover:text-cyan-300 truncate">Driver Bekele</div>
-                <div className="text-[10px] text-slate-400 truncate">Mobile Route POS</div>
+                <div className="text-xs font-bold text-white group-hover:text-cyan-300 truncate">Route Driver</div>
+                <div className="text-[10px] text-slate-400 truncate">Mobile Truck POS</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => handleQuickLogin("cashier_tigist", "CashierPass123!")}
+              className="flex items-center gap-2 p-2 rounded-xl bg-slate-800/80 hover:bg-emerald-600/20 hover:border-emerald-500/50 border border-slate-700/60 text-left transition group col-span-2 sm:col-span-1"
+            >
+              <Landmark className="w-4 h-4 text-emerald-400 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-white group-hover:text-emerald-300 truncate">Cashier & Acct</div>
+                <div className="text-[10px] text-slate-400 truncate">Cash Desk & Ledger</div>
               </div>
             </button>
           </div>
@@ -219,6 +232,32 @@ export default function LoginPage() {
             )}
           </button>
         </form>
+
+        {/* Credentials Cheatsheet */}
+        <div className="bg-slate-950/40 border border-slate-800/80 rounded-2xl p-3 text-[11px] space-y-2">
+          <div className="text-slate-400 font-semibold flex items-center justify-between">
+            <span>Official Demo Credentials</span>
+            <span className="text-[10px] text-slate-500">Bale Robe Depot</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-mono text-[10px]">
+            <div className="bg-slate-900/80 p-1.5 rounded-lg border border-slate-800">
+              <span className="text-orange-400 font-bold block">Counter Sales:</span>
+              <span className="text-slate-300">sales_abebe</span> • <span className="text-slate-400">SalesPass123!</span>
+            </div>
+            <div className="bg-slate-900/80 p-1.5 rounded-lg border border-slate-800">
+              <span className="text-amber-400 font-bold block">Depot Manager:</span>
+              <span className="text-slate-300">robe_admin</span> • <span className="text-slate-400">RobeAdmin123!</span>
+            </div>
+            <div className="bg-slate-900/80 p-1.5 rounded-lg border border-slate-800">
+              <span className="text-cyan-400 font-bold block">Route Driver:</span>
+              <span className="text-slate-300">driver_bekele</span> • <span className="text-slate-400">DriverPass123!</span>
+            </div>
+            <div className="bg-slate-900/80 p-1.5 rounded-lg border border-slate-800">
+              <span className="text-emerald-400 font-bold block">Cashier & Accountant:</span>
+              <span className="text-slate-300">cashier_tigist</span> • <span className="text-slate-400">CashierPass123!</span>
+            </div>
+          </div>
+        </div>
 
         {/* Security Notice */}
         <div className="pt-2 border-t border-slate-800/80 text-center">

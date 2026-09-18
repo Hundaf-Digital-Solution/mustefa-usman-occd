@@ -11,11 +11,21 @@ import {
   VehicleLoadingsQuerySchema,
   RecordVehicleReturnInputSchema,
   VehicleReturnsQuerySchema,
+  StartDailyStockSessionInputSchema,
+  CloseDailyStockSessionInputSchema,
+  ListDailyStockSessionsQuerySchema,
+  RequestStockAllocationInputSchema,
+  ApproveStockAllocationInputSchema,
+  RejectStockAllocationInputSchema,
+  DispatchStockAllocationInputSchema,
+  ListStockAllocationsQuerySchema,
   VehicleDto,
   DriverDto,
   VehicleBalanceDto,
   VehicleLoadingDocumentDto,
   VehicleReturnDocumentDto,
+  DailyStockSessionDto,
+  StockAllocationRequestDto,
   ApiResponse,
 } from "@occd/contracts";
 import { SYSTEM_ROLES } from "@occd/config";
@@ -32,6 +42,16 @@ import {
   ListVehicleBalancesUseCase,
   ListVehicleLoadingsUseCase,
   ListVehicleReturnsUseCase,
+  StartDailyStockSessionUseCase,
+  CloseDailyStockSessionUseCase,
+  ListDailyStockSessionsUseCase,
+  GetDailyStockSessionUseCase,
+  RequestStockAllocationUseCase,
+  ApproveStockAllocationUseCase,
+  RejectStockAllocationUseCase,
+  DispatchStockAllocationUseCase,
+  ListStockAllocationsUseCase,
+  GetStockAllocationUseCase,
 } from "../application/use-cases/index.js";
 import {
   ValidationError,
@@ -54,7 +74,17 @@ export class FleetController {
     private readonly listVehicleBalancesUseCase: ListVehicleBalancesUseCase,
     private readonly listVehicleLoadingsUseCase: ListVehicleLoadingsUseCase,
     private readonly listVehicleReturnsUseCase: ListVehicleReturnsUseCase,
-    private readonly driverRepository?: DriverRepositoryPort
+    private readonly driverRepository?: DriverRepositoryPort,
+    private readonly startDailyStockSessionUseCase?: StartDailyStockSessionUseCase,
+    private readonly closeDailyStockSessionUseCase?: CloseDailyStockSessionUseCase,
+    private readonly listDailyStockSessionsUseCase?: ListDailyStockSessionsUseCase,
+    private readonly getDailyStockSessionUseCase?: GetDailyStockSessionUseCase,
+    private readonly requestStockAllocationUseCase?: RequestStockAllocationUseCase,
+    private readonly approveStockAllocationUseCase?: ApproveStockAllocationUseCase,
+    private readonly rejectStockAllocationUseCase?: RejectStockAllocationUseCase,
+    private readonly dispatchStockAllocationUseCase?: DispatchStockAllocationUseCase,
+    private readonly listStockAllocationsUseCase?: ListStockAllocationsUseCase,
+    private readonly getStockAllocationUseCase?: GetStockAllocationUseCase
   ) {}
 
   /**
@@ -377,7 +407,7 @@ export class FleetController {
     try {
       const parsed = RecordVehicleLoadingInputSchema.parse(req.body);
       const branchId = this.resolveBranchId(req, parsed.branchId);
-      const loadedByUserId = req.user?.resolved?.id;
+      const loadedByUserId = req.user?.resolved?.id || req.user?.userId;
       if (!loadedByUserId) {
         throw new AuthorizationError("Authenticated user ID required to record loading");
       }
@@ -454,7 +484,7 @@ export class FleetController {
     try {
       const parsed = RecordVehicleReturnInputSchema.parse(req.body);
       const branchId = this.resolveBranchId(req, parsed.branchId);
-      const receivedByUserId = req.user?.resolved?.id;
+      const receivedByUserId = req.user?.resolved?.id || req.user?.userId;
       if (!receivedByUserId) {
         throw new AuthorizationError("Authenticated user ID required to record vehicle return");
       }
@@ -535,7 +565,7 @@ export class FleetController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      const userId = req.user?.resolved?.id;
+      const userId = req.user?.resolved?.id || req.user?.userId;
       if (!userId) {
         throw new AuthorizationError("Authenticated user ID required");
       }
@@ -582,6 +612,379 @@ export class FleetController {
           balances,
         },
         message: "Current assigned vehicle and stock retrieved successfully",
+        meta: {
+          timestamp: new Date().toISOString(),
+          correlationId: req.correlationId,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // ============================================================
+  // Daily Stock Session Endpoints
+  // ============================================================
+
+  startSession = async (
+    req: AppRequest,
+    res: Response<ApiResponse<DailyStockSessionDto>>,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!this.startDailyStockSessionUseCase) {
+        throw new NotFoundError("StartDailyStockSessionUseCase not configured");
+      }
+      const parsed = StartDailyStockSessionInputSchema.parse(req.body);
+      const branchId = this.resolveBranchId(req, parsed.branchId);
+      const openedByUserId = req.user?.resolved?.id || req.user?.userId;
+      if (!openedByUserId) {
+        throw new AuthorizationError("Authenticated user ID required to start stock session");
+      }
+
+      const session = await this.startDailyStockSessionUseCase.execute(
+        {
+          ...parsed,
+          branchId,
+        },
+        openedByUserId
+      );
+
+      res.status(201).json({
+        success: true,
+        data: session,
+        message: `Daily stock session ${session.sessionNumber} started successfully`,
+        meta: {
+          timestamp: new Date().toISOString(),
+          correlationId: req.correlationId,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  listSessions = async (
+    req: AppRequest,
+    res: Response<ApiResponse<DailyStockSessionDto[]>>,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!this.listDailyStockSessionsUseCase) {
+        throw new NotFoundError("ListDailyStockSessionsUseCase not configured");
+      }
+      const query = ListDailyStockSessionsQuerySchema.parse(req.query);
+      const user = req.user?.resolved;
+
+      let branchId: string | undefined = query.branchId;
+      if (
+        user &&
+        user.role !== SYSTEM_ROLES.SUPER_ADMIN &&
+        user.role !== SYSTEM_ROLES.FINANCE
+      ) {
+        branchId = this.resolveBranchId(req, query.branchId);
+      }
+
+      const result = await this.listDailyStockSessionsUseCase.execute({
+        ...query,
+        branchId,
+      });
+
+      res.status(200).json({
+        success: true,
+        data: result.items,
+        message: "Daily stock sessions retrieved successfully",
+        meta: {
+          timestamp: new Date().toISOString(),
+          correlationId: req.correlationId,
+          pagination: {
+            page: result.page,
+            limit: result.limit,
+            total: result.total,
+            totalPages: result.totalPages,
+          },
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getSession = async (
+    req: AppRequest,
+    res: Response<ApiResponse<DailyStockSessionDto>>,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!this.getDailyStockSessionUseCase) {
+        throw new NotFoundError("GetDailyStockSessionUseCase not configured");
+      }
+      const id = req.params.id as string;
+      const session = await this.getDailyStockSessionUseCase.execute(id);
+
+      res.status(200).json({
+        success: true,
+        data: session,
+        message: "Daily stock session retrieved successfully",
+        meta: {
+          timestamp: new Date().toISOString(),
+          correlationId: req.correlationId,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  closeSession = async (
+    req: AppRequest,
+    res: Response<ApiResponse<DailyStockSessionDto>>,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!this.closeDailyStockSessionUseCase) {
+        throw new NotFoundError("CloseDailyStockSessionUseCase not configured");
+      }
+      const id = req.params.id as string;
+      const parsed = CloseDailyStockSessionInputSchema.parse(req.body);
+      const closedByUserId = req.user?.resolved?.id || req.user?.userId;
+      if (!closedByUserId) {
+        throw new AuthorizationError("Authenticated user ID required to close stock session");
+      }
+
+      const session = await this.closeDailyStockSessionUseCase.execute(
+        {
+          ...parsed,
+          id,
+        },
+        closedByUserId
+      );
+
+      res.status(200).json({
+        success: true,
+        data: session,
+        message: `Daily stock session ${session.sessionNumber} closed and reconciled successfully`,
+        meta: {
+          timestamp: new Date().toISOString(),
+          correlationId: req.correlationId,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // ============================================================
+  // Mid-Day Top-Up Stock Allocation Endpoints
+  // ============================================================
+
+  requestAllocation = async (
+    req: AppRequest,
+    res: Response<ApiResponse<StockAllocationRequestDto>>,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!this.requestStockAllocationUseCase) {
+        throw new NotFoundError("RequestStockAllocationUseCase not configured");
+      }
+      const parsed = RequestStockAllocationInputSchema.parse(req.body);
+      const requestedByUserId = req.user?.resolved?.id || req.user?.userId;
+      if (!requestedByUserId) {
+        throw new AuthorizationError("Authenticated user ID required to request stock allocation");
+      }
+
+      const allocation = await this.requestStockAllocationUseCase.execute(
+        parsed,
+        requestedByUserId
+      );
+
+      res.status(201).json({
+        success: true,
+        data: allocation,
+        message: `Stock allocation request ${allocation.requestNumber} submitted successfully`,
+        meta: {
+          timestamp: new Date().toISOString(),
+          correlationId: req.correlationId,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  listAllocations = async (
+    req: AppRequest,
+    res: Response<ApiResponse<StockAllocationRequestDto[]>>,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!this.listStockAllocationsUseCase) {
+        throw new NotFoundError("ListStockAllocationsUseCase not configured");
+      }
+      const query = ListStockAllocationsQuerySchema.parse(req.query);
+      const user = req.user?.resolved;
+
+      let branchId: string | undefined = query.branchId;
+      if (
+        user &&
+        user.role !== SYSTEM_ROLES.SUPER_ADMIN &&
+        user.role !== SYSTEM_ROLES.FINANCE
+      ) {
+        branchId = this.resolveBranchId(req, query.branchId);
+      }
+
+      const result = await this.listStockAllocationsUseCase.execute({
+        ...query,
+        branchId,
+      });
+
+      res.status(200).json({
+        success: true,
+        data: result.items,
+        message: "Stock allocation requests retrieved successfully",
+        meta: {
+          timestamp: new Date().toISOString(),
+          correlationId: req.correlationId,
+          pagination: {
+            page: result.page,
+            limit: result.limit,
+            total: result.total,
+            totalPages: result.totalPages,
+          },
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getAllocation = async (
+    req: AppRequest,
+    res: Response<ApiResponse<StockAllocationRequestDto>>,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!this.getStockAllocationUseCase) {
+        throw new NotFoundError("GetStockAllocationUseCase not configured");
+      }
+      const id = req.params.id as string;
+      const allocation = await this.getStockAllocationUseCase.execute(id);
+
+      res.status(200).json({
+        success: true,
+        data: allocation,
+        message: "Stock allocation request retrieved successfully",
+        meta: {
+          timestamp: new Date().toISOString(),
+          correlationId: req.correlationId,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  approveAllocation = async (
+    req: AppRequest,
+    res: Response<ApiResponse<StockAllocationRequestDto>>,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!this.approveStockAllocationUseCase) {
+        throw new NotFoundError("ApproveStockAllocationUseCase not configured");
+      }
+      const id = req.params.id as string;
+      const parsed = ApproveStockAllocationInputSchema.parse(req.body);
+      const reviewedByUserId = req.user?.resolved?.id || req.user?.userId;
+      if (!reviewedByUserId) {
+        throw new AuthorizationError("Authenticated user ID required to review allocation");
+      }
+
+      const allocation = await this.approveStockAllocationUseCase.execute(
+        {
+          ...parsed,
+          id,
+        },
+        reviewedByUserId
+      );
+
+      res.status(200).json({
+        success: true,
+        data: allocation,
+        message: `Stock allocation request ${allocation.requestNumber} approved successfully`,
+        meta: {
+          timestamp: new Date().toISOString(),
+          correlationId: req.correlationId,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  rejectAllocation = async (
+    req: AppRequest,
+    res: Response<ApiResponse<StockAllocationRequestDto>>,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!this.rejectStockAllocationUseCase) {
+        throw new NotFoundError("RejectStockAllocationUseCase not configured");
+      }
+      const id = req.params.id as string;
+      const parsed = RejectStockAllocationInputSchema.parse(req.body);
+      const reviewedByUserId = req.user?.resolved?.id || req.user?.userId;
+      if (!reviewedByUserId) {
+        throw new AuthorizationError("Authenticated user ID required to review allocation");
+      }
+
+      const allocation = await this.rejectStockAllocationUseCase.execute(
+        {
+          ...parsed,
+          id,
+        },
+        reviewedByUserId
+      );
+
+      res.status(200).json({
+        success: true,
+        data: allocation,
+        message: `Stock allocation request ${allocation.requestNumber} rejected`,
+        meta: {
+          timestamp: new Date().toISOString(),
+          correlationId: req.correlationId,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  dispatchAllocation = async (
+    req: AppRequest,
+    res: Response<ApiResponse<StockAllocationRequestDto>>,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!this.dispatchStockAllocationUseCase) {
+        throw new NotFoundError("DispatchStockAllocationUseCase not configured");
+      }
+      const id = req.params.id as string;
+      const parsed = DispatchStockAllocationInputSchema.parse(req.body ?? {});
+      const dispatchedByUserId = req.user?.resolved?.id || req.user?.userId;
+      if (!dispatchedByUserId) {
+        throw new AuthorizationError("Authenticated user ID required to dispatch allocation");
+      }
+
+      const allocation = await this.dispatchStockAllocationUseCase.execute(
+        { ...parsed, id },
+        dispatchedByUserId
+      );
+
+      res.status(200).json({
+        success: true,
+        data: allocation,
+        message: `Stock allocation ${allocation.requestNumber} dispatched to vehicle successfully`,
         meta: {
           timestamp: new Date().toISOString(),
           correlationId: req.correlationId,

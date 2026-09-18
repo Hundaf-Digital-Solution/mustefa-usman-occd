@@ -4,6 +4,7 @@ import { authMiddleware } from "../../auth/presentation/auth.routes.js";
 import { SYSTEM_ROLES } from "@occd/config";
 import { DrizzleWarehouseBalanceRepository } from "../infrastructure/drizzle-warehouse-balance.repository.js";
 import { DrizzleInventoryMovementRepository } from "../infrastructure/drizzle-inventory-movement.repository.js";
+import { DrizzleStockTransferRepository } from "../infrastructure/drizzle-stock-transfer.repository.js";
 import { DrizzleInventoryTransactionAdapter } from "../infrastructure/drizzle-inventory-transaction.adapter.js";
 import { DrizzleBranchReadAdapter } from "../infrastructure/drizzle-branch-read.adapter.js";
 import { DrizzleProductReadAdapter } from "../../products/infrastructure/drizzle-product-read.adapter.js";
@@ -14,6 +15,13 @@ import {
   TransferStockUseCase,
   ListMovementsUseCase,
   InitializeOpeningBalanceUseCase,
+  CreateStockTransferUseCase,
+  ApproveStockTransferUseCase,
+  DispatchStockTransferUseCase,
+  ReceiveStockTransferUseCase,
+  CancelStockTransferUseCase,
+  ListStockTransfersUseCase,
+  GetStockTransferByIdUseCase,
 } from "../application/use-cases/index.js";
 import { InventoryController } from "./inventory.controller.js";
 
@@ -23,6 +31,7 @@ import { InventoryController } from "./inventory.controller.js";
 
 export const warehouseBalanceRepository = new DrizzleWarehouseBalanceRepository(db);
 export const inventoryMovementRepository = new DrizzleInventoryMovementRepository(db);
+export const stockTransferRepository = new DrizzleStockTransferRepository(db);
 export const inventoryTransactionAdapter = new DrizzleInventoryTransactionAdapter(db);
 export const branchReadAdapter = new DrizzleBranchReadAdapter(db);
 export const productReadAdapter = new DrizzleProductReadAdapter(db);
@@ -63,6 +72,42 @@ export const initializeOpeningBalanceUseCase = new InitializeOpeningBalanceUseCa
   branchReadAdapter
 );
 
+export const createStockTransferUseCase = new CreateStockTransferUseCase(
+  stockTransferRepository,
+  productReadAdapter,
+  branchReadAdapter
+);
+
+export const approveStockTransferUseCase = new ApproveStockTransferUseCase(
+  stockTransferRepository
+);
+
+export const dispatchStockTransferUseCase = new DispatchStockTransferUseCase(
+  stockTransferRepository,
+  inventoryTransactionAdapter,
+  productReadAdapter,
+  branchReadAdapter
+);
+
+export const receiveStockTransferUseCase = new ReceiveStockTransferUseCase(
+  stockTransferRepository,
+  inventoryTransactionAdapter,
+  productReadAdapter,
+  branchReadAdapter
+);
+
+export const cancelStockTransferUseCase = new CancelStockTransferUseCase(
+  stockTransferRepository
+);
+
+export const listStockTransfersUseCase = new ListStockTransfersUseCase(
+  stockTransferRepository
+);
+
+export const getStockTransferByIdUseCase = new GetStockTransferByIdUseCase(
+  stockTransferRepository
+);
+
 export const inventoryController = new InventoryController(
   getWarehouseBalancesUseCase,
   recordStockAdjustmentUseCase,
@@ -70,7 +115,14 @@ export const inventoryController = new InventoryController(
   transferStockUseCase,
   listMovementsUseCase,
   initializeOpeningBalanceUseCase,
-  branchReadAdapter
+  branchReadAdapter,
+  createStockTransferUseCase,
+  approveStockTransferUseCase,
+  dispatchStockTransferUseCase,
+  receiveStockTransferUseCase,
+  cancelStockTransferUseCase,
+  listStockTransfersUseCase,
+  getStockTransferByIdUseCase
 );
 
 // ============================================================
@@ -99,7 +151,27 @@ inventoryRouter.get(
   authMiddleware.requireRole(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.SALES,
+    SYSTEM_ROLES.DRIVER,
+    SYSTEM_ROLES.CASHIER
+  ),
+  inventoryController.listBalances
+);
+
+/**
+ * GET /api/v1/inventory/warehouse-balances (alias)
+ */
+inventoryRouter.get(
+  "/warehouse-balances",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.SALES,
+    SYSTEM_ROLES.DRIVER,
+    SYSTEM_ROLES.CASHIER
   ),
   inventoryController.listBalances
 );
@@ -114,7 +186,10 @@ inventoryRouter.get(
   authMiddleware.requireRole(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.SALES,
+    SYSTEM_ROLES.DRIVER,
+    SYSTEM_ROLES.CASHIER
   ),
   inventoryController.getBalanceByVariant
 );
@@ -144,15 +219,113 @@ inventoryRouter.post(
 );
 
 /**
+ * GET /api/v1/inventory/transfers
+ * List inter-branch stock transfers with status and branch filtering
+ */
+inventoryRouter.get(
+  "/transfers",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE
+  ),
+  inventoryController.listStockTransfers
+);
+
+/**
  * POST /api/v1/inventory/transfers
- * Execute inter-branch warehouse inventory transfers
+ * Create or request an inter-branch stock transfer
  */
 inventoryRouter.post(
   "/transfers",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
   authMiddleware.requireBranchAccess((req) => req.body?.sourceBranchId),
+  inventoryController.createStockTransfer
+);
+
+/**
+ * POST /api/v1/inventory/transfers/orders
+ * Explicit endpoint to create workflow transfer orders
+ */
+inventoryRouter.post(
+  "/transfers/orders",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  authMiddleware.requireBranchAccess((req) => req.body?.sourceBranchId),
+  inventoryController.createStockTransfer
+);
+
+/**
+ * POST /api/v1/inventory/transfers/direct
+ * Direct synchronous transfer (fast-path / legacy support)
+ */
+inventoryRouter.post(
+  "/transfers/direct",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  authMiddleware.requireBranchAccess((req) => req.body?.sourceBranchId),
   inventoryController.transferStock
+);
+
+/**
+ * GET /api/v1/inventory/transfers/:id
+ * Retrieve specific stock transfer details with items and tracking
+ */
+inventoryRouter.get(
+  "/transfers/:id",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE
+  ),
+  inventoryController.getStockTransferById
+);
+
+/**
+ * POST /api/v1/inventory/transfers/:id/approve
+ * Approve a requested stock transfer
+ */
+inventoryRouter.post(
+  "/transfers/:id/approve",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  inventoryController.approveStockTransfer
+);
+
+/**
+ * POST /api/v1/inventory/transfers/:id/dispatch
+ * Dispatch stock transfer from source warehouse (stock enters IN_TRANSIT)
+ */
+inventoryRouter.post(
+  "/transfers/:id/dispatch",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  inventoryController.dispatchStockTransfer
+);
+
+/**
+ * POST /api/v1/inventory/transfers/:id/receive
+ * Receive stock transfer at destination branch, adding good units & logging breakage
+ */
+inventoryRouter.post(
+  "/transfers/:id/receive",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  inventoryController.receiveStockTransfer
+);
+
+/**
+ * POST /api/v1/inventory/transfers/:id/cancel
+ * Cancel an un-dispatched stock transfer
+ */
+inventoryRouter.post(
+  "/transfers/:id/cancel",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  inventoryController.cancelStockTransfer
 );
 
 /**
@@ -177,6 +350,13 @@ inventoryRouter.get(
  */
 inventoryRouter.post(
   "/opening-balance",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN),
+  inventoryController.initializeOpeningBalance
+);
+
+inventoryRouter.post(
+  "/opening-balances",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN),
   inventoryController.initializeOpeningBalance

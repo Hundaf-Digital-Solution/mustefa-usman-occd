@@ -3,5 +3,7 @@ export * from "./driver-repository.port.js";
 export * from "./vehicle-balance-repository.port.js";
 export * from "./vehicle-loading-repository.port.js";
 export * from "./vehicle-return-repository.port.js";
+export * from "./daily-stock-session-repository.port.js";
+export * from "./stock-allocation-repository.port.js";
 export * from "./vehicle-read.port.js";
 export * from "./user-read.port.js";

@@ -10,8 +10,8 @@ import {
   Plus,
   PackagePlus,
   CornerDownLeft,
-  CheckCircle2,
   FileText,
+  Sunrise,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
 import { type VehicleDto } from "@occd/contracts";
@@ -22,11 +22,16 @@ import { VehicleLoadingModal } from "@/components/fleet/VehicleLoadingModal";
 import { VehicleReturnModal } from "@/components/fleet/VehicleReturnModal";
 import { VehicleStockModal } from "@/components/fleet/VehicleStockModal";
 import { LoadingManifestTable } from "@/components/fleet/LoadingManifestTable";
+import { StartMorningSessionModal } from "@/components/fleet/StartMorningSessionModal";
+import { PendingTopUpsQueue } from "@/components/fleet/PendingTopUpsQueue";
+import { DailyStockSessionsTable } from "@/components/fleet/DailyStockSessionsTable";
+import { useToast } from "@/lib/toast-context";
 
 export default function BranchFleetPage() {
   const { user, branch, accessToken } = useAuth();
+  const toast = useToast();
 
-  const [activeTab, setActiveTab] = useState<"vehicles" | "manifests">("vehicles");
+  const [activeTab, setActiveTab] = useState<"vehicles" | "sessions" | "manifests">("vehicles");
   const branchId = user?.branchId || branch?.id || "";
   const branchName = branch?.name || "Bale Robe Regional Depot";
 
@@ -39,6 +44,7 @@ export default function BranchFleetPage() {
   const triggerRefresh = () => setRefreshKey((k) => k + 1);
 
   // Embedded on-page panels
+  const [isStartSessionOpen, setIsStartSessionOpen] = useState(false);
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
   const [selectedVehicleForAssign, setSelectedVehicleForAssign] = useState<VehicleDto | null>(null);
@@ -50,14 +56,8 @@ export default function BranchFleetPage() {
   const [isStockOpen, setIsStockOpen] = useState(false);
   const [selectedVehicleForStock, setSelectedVehicleForStock] = useState<VehicleDto | null>(null);
 
-  // Toast
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 5000);
-  };
-
   const closeAllForms = () => {
+    setIsStartSessionOpen(false);
     setIsRegisterOpen(false);
     setIsAssignOpen(false);
     setIsLoadingOpen(false);
@@ -92,7 +92,20 @@ export default function BranchFleetPage() {
   }, [accessToken, branchId, refreshKey]);
 
   const topActions = (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex items-center gap-2 shrink-0">
+      <button
+        type="button"
+        onClick={() => {
+          const next = !isStartSessionOpen;
+          closeAllForms();
+          setIsStartSessionOpen(next);
+        }}
+        className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white transition flex items-center gap-1 shrink-0 whitespace-nowrap shadow-sm cursor-pointer"
+      >
+        <Sunrise className="w-3.5 h-3.5" />
+        <span>Open Morning Shift</span>
+      </button>
+
       <button
         type="button"
         onClick={() => {
@@ -100,7 +113,7 @@ export default function BranchFleetPage() {
           closeAllForms();
           setIsRegisterOpen(next);
         }}
-        className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 transition flex items-center gap-1.5"
+        className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 transition flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer"
       >
         <Plus className="w-3.5 h-3.5 text-blue-400" />
         <span>Register Vehicle</span>
@@ -113,7 +126,7 @@ export default function BranchFleetPage() {
           closeAllForms();
           setIsLoadingOpen(next);
         }}
-        className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition flex items-center gap-1.5 shadow-lg shadow-cyan-500/20"
+        className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition flex items-center gap-1 shrink-0 whitespace-nowrap shadow-sm"
       >
         <PackagePlus className="w-3.5 h-3.5" />
         <span>Dispatch Load</span>
@@ -126,7 +139,7 @@ export default function BranchFleetPage() {
           closeAllForms();
           setIsReturnOpen(next);
         }}
-        className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition flex items-center gap-1.5 shadow-lg shadow-emerald-500/20"
+        className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1 shrink-0 whitespace-nowrap shadow-sm"
       >
         <CornerDownLeft className="w-3.5 h-3.5" />
         <span>Evening Return</span>
@@ -135,22 +148,31 @@ export default function BranchFleetPage() {
   );
 
   return (
-    <ProtectedRoute allowedRoles={[SYSTEM_ROLES.BRANCH_ADMIN]}>
+    <ProtectedRoute allowedRoles={[SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN]}>
       <AppShell
         title="Branch Vehicle Fleet & Loading"
         subtitle={`Depot delivery fleet, loading manifests, driver assignments & evening returns • ${branchName}`}
         actions={topActions}
       >
         <div className="space-y-6">
-          {/* Toast Notification */}
-          {toastMessage && (
-            <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 rounded-2xl text-xs flex items-center gap-3 animate-in slide-in-from-top-2 duration-200">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-              <span className="font-semibold">{toastMessage}</span>
-            </div>
+          {/* Embedded On-Page Forms */}
+          {isStartSessionOpen && branchId && (
+            <StartMorningSessionModal
+              isOpen={isStartSessionOpen}
+              inline={true}
+              onClose={() => setIsStartSessionOpen(false)}
+              branchId={branchId}
+              token={accessToken}
+              vehicles={vehicles}
+              onSuccess={(sess) => {
+                setIsStartSessionOpen(false);
+                setActiveTab("sessions");
+                triggerRefresh();
+                toast.success(`Morning session ${sess.sessionNumber} opened successfully.`);
+              }}
+            />
           )}
 
-          {/* Embedded On-Page Forms */}
           {isRegisterOpen && branchId && (
             <RegisterVehicleModal
               isOpen={isRegisterOpen}
@@ -161,7 +183,7 @@ export default function BranchFleetPage() {
               onSuccess={(newVehicle) => {
                 setIsRegisterOpen(false);
                 triggerRefresh();
-                showToast(`Vehicle ${newVehicle.code} (${newVehicle.plateNumber}) registered successfully.`);
+                toast.success(`Vehicle ${newVehicle.code} (${newVehicle.plateNumber}) registered successfully.`);
               }}
             />
           )}
@@ -182,7 +204,7 @@ export default function BranchFleetPage() {
                 setIsLoadingOpen(false);
                 setTargetVehicleForAction(null);
                 triggerRefresh();
-                showToast(`Loading Manifest ${doc.documentNumber} dispatched successfully.`);
+                toast.success(`Loading Manifest ${doc.documentNumber} dispatched successfully.`);
               }}
             />
           )}
@@ -203,7 +225,7 @@ export default function BranchFleetPage() {
                 setIsReturnOpen(false);
                 setTargetVehicleForAction(null);
                 triggerRefresh();
-                showToast(`Return Reconciliation ${doc.documentNumber} recorded successfully.`);
+                toast.success(`Return Reconciliation ${doc.documentNumber} recorded successfully.`);
               }}
             />
           )}
@@ -223,7 +245,7 @@ export default function BranchFleetPage() {
                 setIsAssignOpen(false);
                 setSelectedVehicleForAssign(null);
                 triggerRefresh();
-                showToast("Driver assignment updated successfully.");
+                toast.success("Driver assignment updated successfully.");
               }}
             />
           )}
@@ -257,7 +279,7 @@ export default function BranchFleetPage() {
           <div className="flex items-center gap-3 border-b border-slate-800 pb-3">
             <button
               onClick={() => setActiveTab("vehicles")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
                 activeTab === "vehicles"
                   ? "bg-blue-500/10 text-blue-400 border border-blue-500/30"
                   : "text-slate-400 hover:text-white hover:bg-slate-800/50"
@@ -268,8 +290,20 @@ export default function BranchFleetPage() {
             </button>
 
             <button
+              onClick={() => setActiveTab("sessions")}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                activeTab === "sessions"
+                  ? "bg-amber-500/10 text-amber-400 border border-amber-500/30"
+                  : "text-slate-400 hover:text-white hover:bg-slate-800/50"
+              }`}
+            >
+              <Sunrise className="w-4 h-4" />
+              <span>Daily Sessions & Top-Ups</span>
+            </button>
+
+            <button
               onClick={() => setActiveTab("manifests")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
                 activeTab === "manifests"
                   ? "bg-blue-500/10 text-blue-400 border border-blue-500/30"
                   : "text-slate-400 hover:text-white hover:bg-slate-800/50"
@@ -306,6 +340,24 @@ export default function BranchFleetPage() {
                 setIsReturnOpen(true);
               }}
             />
+          ) : activeTab === "sessions" ? (
+            <div className="space-y-6">
+              {/* High-visibility Pending Top-Up Queue for Depot Managers */}
+              <PendingTopUpsQueue
+                branchId={branchId}
+                token={accessToken}
+                refreshKey={refreshKey}
+                onActionComplete={triggerRefresh}
+              />
+
+              {/* Comprehensive Daily Sessions Table */}
+              <DailyStockSessionsTable
+                branchId={branchId}
+                token={accessToken}
+                refreshKey={refreshKey}
+                onRefreshNeeded={triggerRefresh}
+              />
+            </div>
           ) : (
             <LoadingManifestTable
               branchId={branchId}

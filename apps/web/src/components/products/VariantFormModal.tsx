@@ -5,6 +5,7 @@ import { X, Layers, AlertCircle, Loader2 } from "lucide-react";
 import { fetchApi, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { VariantDto, PACKAGING_TYPES } from "@occd/contracts";
+import { STANDARD_VARIANT_PRESETS } from "@/lib/beverage-catalog-presets";
 
 interface VariantFormModalProps {
   isOpen: boolean;
@@ -25,12 +26,18 @@ export function VariantFormModal({
 }: VariantFormModalProps) {
   const { accessToken } = useAuth();
 
+  const [selectedPresetId, setSelectedPresetId] = useState<string>("CUSTOM");
   const [sku, setSku] = useState("");
   const [name, setName] = useState("");
   const [sizeVolume, setSizeVolume] = useState("");
   const [packagingType, setPackagingType] = useState<string>("RGB");
   const [unitsPerCrate, setUnitsPerCrate] = useState(24);
   const [unitPrice, setUnitPrice] = useState("");
+  const [supplierProductCode, setSupplierProductCode] = useState("");
+  const [containerVolumeMl, setContainerVolumeMl] = useState<number | string>(300);
+  const [isReturnable, setIsReturnable] = useState(true);
+  const [crateDepositPrice, setCrateDepositPrice] = useState("300.00");
+  const [bottleDepositPrice, setBottleDepositPrice] = useState("10.00");
   const [isActive, setIsActive] = useState(true);
 
   const [loading, setLoading] = useState(false);
@@ -40,24 +47,64 @@ export function VariantFormModal({
 
   useEffect(() => {
     if (variantToEdit) {
+      setSelectedPresetId("CUSTOM");
       setSku(variantToEdit.sku);
       setName(variantToEdit.name);
       setSizeVolume(variantToEdit.sizeVolume);
       setPackagingType(variantToEdit.packagingType);
       setUnitsPerCrate(variantToEdit.unitsPerCrate);
       setUnitPrice(variantToEdit.unitPrice);
+      setSupplierProductCode(variantToEdit.supplierProductCode || "");
+      setContainerVolumeMl(variantToEdit.containerVolumeMl || "");
+      setIsReturnable(variantToEdit.isReturnable ?? (variantToEdit.packagingType === "RGB"));
+      setCrateDepositPrice(variantToEdit.crateDepositPrice || "0.00");
+      setBottleDepositPrice(variantToEdit.bottleDepositPrice || "0.00");
       setIsActive(variantToEdit.isActive);
     } else {
-      setSku("");
-      setName("");
-      setSizeVolume("350ml");
+      setSelectedPresetId("RGB_300");
+      setSku("CC-RGB-300");
+      setName("300ml Returnable Glass Bottle (24 btl/crate)");
+      setSizeVolume("300ml");
       setPackagingType("RGB");
       setUnitsPerCrate(24);
-      setUnitPrice("25.00");
+      setUnitPrice("45.00");
+      setSupplierProductCode("1030");
+      setContainerVolumeMl(300);
+      setIsReturnable(true);
+      setCrateDepositPrice("300.00");
+      setBottleDepositPrice("10.00");
       setIsActive(true);
     }
     setError(null);
   }, [variantToEdit, isOpen]);
+
+  const handleSelectPreset = (presetId: string) => {
+    setSelectedPresetId(presetId);
+    if (presetId === "CUSTOM") return;
+    const preset = STANDARD_VARIANT_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+
+    setPackagingType(preset.packagingType);
+    setSizeVolume(preset.sizeVolume);
+    setUnitsPerCrate(preset.unitsPerCrate);
+    setUnitPrice(preset.unitPrice);
+    setSupplierProductCode(preset.supplierProductCode || "");
+    setContainerVolumeMl(preset.containerVolumeMl || "");
+    setIsReturnable(preset.isReturnable);
+    setCrateDepositPrice(preset.crateDepositPrice);
+    setBottleDepositPrice(preset.bottleDepositPrice);
+    setName(
+      `${preset.sizeVolume} ${
+        preset.packagingType === "RGB" ? "Returnable Glass Bottle" : "PET Plastic"
+      } (${preset.unitsPerCrate} btl/crate)`
+    );
+
+    // Update SKU suffix cleanly
+    if (!isEditing) {
+      const basePrefix = sku.split("-")[0] || "BEV";
+      setSku(`${basePrefix}-${preset.skuCode}`);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -67,19 +114,26 @@ export function VariantFormModal({
     setLoading(true);
 
     try {
+      const payload = {
+        name: name.trim(),
+        sizeVolume: sizeVolume.trim(),
+        packagingType: packagingType.trim(),
+        unitsPerCrate: Number(unitsPerCrate),
+        unitPrice: unitPrice.trim(),
+        supplierProductCode: supplierProductCode.trim() || undefined,
+        containerVolumeMl: containerVolumeMl ? Number(containerVolumeMl) : undefined,
+        isReturnable,
+        crateDepositPrice: isReturnable ? crateDepositPrice.trim() : "0.00",
+        bottleDepositPrice: isReturnable ? bottleDepositPrice.trim() : "0.00",
+        isActive,
+      };
+
       if (isEditing && variantToEdit) {
         await fetchApi(
           `/products/${productId}/variants/${variantToEdit.id}`,
           {
             method: "PUT",
-            body: JSON.stringify({
-              name: name.trim(),
-              sizeVolume: sizeVolume.trim(),
-              packagingType: packagingType.trim(),
-              unitsPerCrate: Number(unitsPerCrate),
-              unitPrice: unitPrice.trim(),
-              isActive,
-            }),
+            body: JSON.stringify(payload),
           },
           accessToken
         );
@@ -90,11 +144,7 @@ export function VariantFormModal({
             method: "POST",
             body: JSON.stringify({
               sku: sku.trim().toUpperCase(),
-              name: name.trim(),
-              sizeVolume: sizeVolume.trim(),
-              packagingType: packagingType.trim(),
-              unitsPerCrate: Number(unitsPerCrate),
-              unitPrice: unitPrice.trim(),
+              ...payload,
             }),
           },
           accessToken
@@ -151,10 +201,33 @@ export function VariantFormModal({
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {!isEditing && (
+            <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-amber-500/30 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-bold text-amber-300">
+                  ⚡ Standard Beverage Package Preset
+                </label>
+                <span className="text-[10px] text-slate-400">Auto-fills size, packaging, crates & price</span>
+              </div>
+              <select
+                value={selectedPresetId}
+                onChange={(e) => handleSelectPreset(e.target.value)}
+                className="w-full bg-slate-900 border border-amber-500/40 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white font-medium outline-none transition"
+              >
+                <option value="CUSTOM">Custom / Other Packaging...</option>
+                {STANDARD_VARIANT_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label} — {p.unitPrice} ETB/unit ({p.cratePrice} ETB/crate)
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1">
-                SKU (e.g. CC-RGB-350)
+                SKU (e.g. CC-RGB-300, AMBO-RGB-500)
               </label>
               <input
                 type="text"
@@ -162,7 +235,7 @@ export function VariantFormModal({
                 disabled={isEditing}
                 value={sku}
                 onChange={(e) => setSku(e.target.value.toUpperCase())}
-                placeholder="CC-RGB-350"
+                placeholder="e.g. CC-RGB-300"
                 className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 disabled:opacity-50"
               />
             </div>
@@ -194,9 +267,90 @@ export function VariantFormModal({
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="350ml Returnable Glass Bottle"
+              placeholder="e.g. 300ml Returnable Glass Bottle (24 btl/crate)"
               className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
             />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">
+                Supplier Product Code (EABSC Invoice Code)
+              </label>
+              <input
+                type="text"
+                value={supplierProductCode}
+                onChange={(e) => setSupplierProductCode(e.target.value)}
+                placeholder="e.g. 1030, 4769, 1021"
+                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 font-mono"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">
+                Container Volume (ml)
+              </label>
+              <input
+                type="number"
+                min={1}
+                value={containerVolumeMl}
+                onChange={(e) => setContainerVolumeMl(e.target.value)}
+                placeholder="e.g. 300, 330, 500"
+                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+              />
+            </div>
+          </div>
+
+          {/* Returnable Packaging & Deposit Fees Section */}
+          <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <label className="text-xs font-bold text-slate-200 block">
+                  Returnable Packaging (RGB)
+                </label>
+                <p className="text-[11px] text-slate-400">
+                  Requires customers to return empty bottles & crates or pay a deposit fee
+                </p>
+              </div>
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isReturnable}
+                  onChange={(e) => setIsReturnable(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <div className="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
+              </label>
+            </div>
+
+            {isReturnable && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800/80">
+                <div>
+                  <label className="block text-[11px] font-semibold text-amber-300 mb-1">
+                    Crate Deposit Fee (ETB)
+                  </label>
+                  <input
+                    type="text"
+                    value={crateDepositPrice}
+                    onChange={(e) => setCrateDepositPrice(e.target.value)}
+                    placeholder="300.00"
+                    className="w-full bg-slate-950 border border-amber-500/40 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-amber-300 mb-1">
+                    Bottle Deposit Fee (ETB)
+                  </label>
+                  <input
+                    type="text"
+                    value={bottleDepositPrice}
+                    onChange={(e) => setBottleDepositPrice(e.target.value)}
+                    placeholder="10.00"
+                    className="w-full bg-slate-950 border border-amber-500/40 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400 font-mono"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -209,7 +363,7 @@ export function VariantFormModal({
                 required
                 value={sizeVolume}
                 onChange={(e) => setSizeVolume(e.target.value)}
-                placeholder="350ml"
+                placeholder="e.g. 300ml, 500ml, 1.5L"
                 className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
               />
             </div>
@@ -237,7 +391,7 @@ export function VariantFormModal({
                 required
                 value={unitPrice}
                 onChange={(e) => setUnitPrice(e.target.value)}
-                placeholder="25.00"
+                placeholder="e.g. 45.00"
                 className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
               />
             </div>

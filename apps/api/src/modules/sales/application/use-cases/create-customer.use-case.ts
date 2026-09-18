@@ -1,13 +1,15 @@
 import { CreateCustomerInput, CustomerDto } from "@occd/contracts";
 import { CustomerRepositoryPort } from "../ports/customer-repository.port.js";
 import { BranchReadPort } from "../../../inventory/application/ports/branch-read.port.js";
+import { SystemSettingsRepositoryPort } from "../../../settings/application/ports/system-settings-repository.port.js";
 import { Customer } from "../../domain/customer.entity.js";
 import { NotFoundError, ConflictError } from "../../../../shared/errors/app-error.js";
 
 export class CreateCustomerUseCase {
   constructor(
     private readonly customerRepo: CustomerRepositoryPort,
-    private readonly branchReadPort: BranchReadPort
+    private readonly branchReadPort: BranchReadPort,
+    private readonly settingsRepo?: SystemSettingsRepositoryPort
   ) {}
 
   async execute(input: CreateCustomerInput): Promise<CustomerDto> {
@@ -25,6 +27,17 @@ export class CreateCustomerUseCase {
       );
     }
 
+    // Resolve universal credit limit
+    let assignedCreditLimit = input.creditLimit ?? "25000.00";
+    if (this.settingsRepo) {
+      try {
+        const setting = await this.settingsRepo.getUniversalCreditLimit();
+        assignedCreditLimit = setting.universalCreditLimit;
+      } catch {
+        // Fallback to input or default
+      }
+    }
+
     const customer = Customer.create({
       branchId: input.branchId,
       name: input.name,
@@ -32,7 +45,7 @@ export class CreateCustomerUseCase {
       phone: input.phone,
       alternatePhone: input.alternatePhone ?? null,
       address: input.address ?? null,
-      creditLimit: input.creditLimit ?? "0.00",
+      creditLimit: assignedCreditLimit,
       isActive: input.isActive ?? true,
     });
 

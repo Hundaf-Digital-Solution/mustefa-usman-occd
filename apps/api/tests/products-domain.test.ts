@@ -477,5 +477,64 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
       expect(variant.unitPrice).toBe("45.00");
       expect(variant.unitsPerCrate).toBe(12);
     });
+
+    it("should support EABSC supplier codes and deposit pricing on variants", () => {
+      const variant = ProductVariantEntity.create({
+        productId: validProductId,
+        sku: "COKE-RGB-300-EABSC",
+        name: "Coca-Cola 300ml RGB 24-Crate",
+        sizeVolume: "300ml",
+        packagingType: PACKAGING_TYPES.RGB,
+        unitsPerCrate: 24,
+        unitPrice: "45.00",
+        supplierProductCode: "1030",
+        containerVolumeMl: 300,
+        isReturnable: true,
+        crateDepositPrice: "300.00",
+        bottleDepositPrice: 10,
+      });
+
+      expect(variant.supplierProductCode).toBe("1030");
+      expect(variant.containerVolumeMl).toBe(300);
+      expect(variant.isReturnable).toBe(true);
+      expect(variant.crateDepositPrice).toBe("300.00");
+      expect(variant.bottleDepositPrice).toBe("10.00");
+
+      variant.updateDetails({
+        supplierProductCode: "1030-REV",
+        crateDepositPrice: "350.00",
+        bottleDepositPrice: "12.50",
+      });
+
+      expect(variant.supplierProductCode).toBe("1030-REV");
+      expect(variant.crateDepositPrice).toBe("350.00");
+      expect(variant.bottleDepositPrice).toBe("12.50");
+    });
+
+    it("should reject non-positive containerVolumeMl", () => {
+      expect(() =>
+        ProductVariantEntity.create({
+          productId: validProductId,
+          sku: "COKE-RGB-ERR",
+          name: "Invalid Volume",
+          sizeVolume: "300ml",
+          packagingType: PACKAGING_TYPES.RGB,
+          unitPrice: "45.00",
+          containerVolumeMl: 0,
+        })
+      ).toThrow(ValidationError);
+
+      expect(() =>
+        ProductVariantEntity.create({
+          productId: validProductId,
+          sku: "COKE-RGB-ERR2",
+          name: "Negative Volume",
+          sizeVolume: "300ml",
+          packagingType: PACKAGING_TYPES.RGB,
+          unitPrice: "45.00",
+          containerVolumeMl: -100,
+        })
+      ).toThrow(ValidationError);
+    });
   });
 });

@@ -73,6 +73,11 @@ export interface ProductVariantPrimitive {
   packagingType: string;
   unitsPerCrate: number;
   unitPrice: string; // Stored as formatted 2-decimal string (e.g. "25.00")
+  supplierProductCode: string | null;
+  containerVolumeMl: number | null;
+  isReturnable: boolean;
+  crateDepositPrice: string;
+  bottleDepositPrice: string;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;

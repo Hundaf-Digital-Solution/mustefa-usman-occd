@@ -109,6 +109,51 @@ export function VehicleLoadingModal({
     });
   };
 
+  const handleQuickAddVariant = (variantId: string, addCrates = 25) => {
+    setItems((prev) => {
+      const existingIdx = prev.findIndex((i) => i.variantId === variantId);
+      if (existingIdx >= 0) {
+        const next = [...prev];
+        next[existingIdx] = {
+          ...next[existingIdx],
+          crates: (Number(next[existingIdx].crates) || 0) + addCrates,
+        };
+        return next;
+      }
+      if (prev.length === 1 && !prev[0].variantId && !prev[0].crates) {
+        return [{ variantId, crates: addCrates, looseUnits: 0 }];
+      }
+      return [...prev, { variantId, crates: addCrates, looseUnits: 0 }];
+    });
+  };
+
+  const handleCrateDelta = (index: number, delta: number) => {
+    setItems((prev) => {
+      const next = [...prev];
+      const cur = Number(next[index].crates) || 0;
+      next[index] = { ...next[index], crates: Math.max(0, cur + delta) };
+      return next;
+    });
+  };
+
+  const autoFillBalancedLoad = () => {
+    if (warehouseBalances.length === 0 || !selectedVehicle) return;
+    const targetCrates = selectedVehicle.capacityCrates || 400;
+    const inStock = warehouseBalances.filter((b) => (b.crates || 0) > 0);
+    if (inStock.length === 0) return;
+    const itemsToPick = inStock.slice(0, 4);
+    const perItem = Math.floor(targetCrates / itemsToPick.length);
+    const newItems = itemsToPick.map((b, idx) => {
+      const cratesToLoad = idx === 0 ? perItem + (targetCrates % itemsToPick.length) : perItem;
+      return {
+        variantId: b.variantId,
+        crates: Math.min(cratesToLoad, b.crates || 0),
+        looseUnits: 0,
+      };
+    });
+    setItems(newItems);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token || !selectedVehicle) return;
@@ -268,19 +313,55 @@ export function VehicleLoadingModal({
 
           {/* Product Items Table */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-semibold text-slate-300">
                 Beverage Products to Dispatch
               </label>
-              <button
-                type="button"
-                onClick={handleAddItem}
-                className="px-3 py-1 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-semibold transition flex items-center gap-1.5"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Product</span>
-              </button>
+              <div className="flex items-center gap-2">
+                {selectedVehicle && warehouseBalances.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={autoFillBalancedLoad}
+                    className="px-2.5 py-1 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30 text-xs font-bold transition active:scale-95"
+                  >
+                    ⚡ Auto-Fill Full Truckload ({selectedVehicle.capacityCrates} Crates)
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleAddItem}
+                  className="px-3 py-1 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-semibold transition flex items-center gap-1.5"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Line</span>
+                </button>
+              </div>
             </div>
+
+            {/* Quick Add Warehouse Stock Chips */}
+            {warehouseBalances.length > 0 && (
+              <div className="p-3 bg-slate-800/40 border border-slate-700/50 rounded-2xl space-y-1.5">
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
+                  ⚡ Quick Add Warehouse In-Stock Crates:
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {warehouseBalances
+                    .filter((b) => (b.crates || 0) > 0)
+                    .slice(0, 6)
+                    .map((b) => (
+                      <button
+                        key={b.variantId}
+                        type="button"
+                        onClick={() => handleQuickAddVariant(b.variantId, 25)}
+                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-cyan-950/40 text-slate-300 hover:text-cyan-300 border border-slate-700/60 text-[10px] font-medium transition active:scale-95 flex items-center gap-1"
+                      >
+                        <Plus className="w-2.5 h-2.5 text-cyan-400" />
+                        <span>{b.productName} ({b.variantSku || b.variantName}) +25 cr</span>
+                      </button>
+                    ))}
+                </div>
+              </div>
+            )}
 
             {loadingBalances ? (
               <div className="py-4 text-center text-xs text-slate-400">
@@ -297,7 +378,7 @@ export function VehicleLoadingModal({
                       key={idx}
                       className="p-3.5 bg-slate-800/60 border border-slate-700/60 rounded-2xl grid grid-cols-12 gap-3 items-center"
                     >
-                      <div className="col-span-12 sm:col-span-6">
+                      <div className="col-span-12 sm:col-span-5">
                         <select
                           value={item.variantId}
                           onChange={(e) => handleItemChange(idx, "variantId", e.target.value)}
@@ -318,21 +399,39 @@ export function VehicleLoadingModal({
                         )}
                       </div>
 
-                      <div className="col-span-5 sm:col-span-2">
+                      <div className="col-span-6 sm:col-span-4">
                         <label className="block text-[10px] text-slate-400 mb-0.5">Crates</label>
-                        <input
-                          type="number"
-                          min={0}
-                          value={item.crates}
-                          onChange={(e) =>
-                            handleItemChange(idx, "crates", Math.max(0, Number(e.target.value)))
-                          }
-                          className="w-full bg-slate-900 border border-slate-700 focus:border-cyan-500 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none"
-                        />
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="number"
+                            min={0}
+                            value={item.crates}
+                            onChange={(e) =>
+                              handleItemChange(idx, "crates", Math.max(0, Number(e.target.value)))
+                            }
+                            className="w-16 bg-slate-900 border border-slate-700 focus:border-cyan-500 rounded-xl px-2 py-1.5 text-xs text-white outline-none font-mono font-bold text-right"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleCrateDelta(idx, 10)}
+                            className="px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-cyan-300 border border-slate-700 active:scale-95 transition"
+                            title="Add 10 crates"
+                          >
+                            +10
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCrateDelta(idx, 50)}
+                            className="px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-cyan-300 border border-slate-700 active:scale-95 transition"
+                            title="Add 50 crates"
+                          >
+                            +50
+                          </button>
+                        </div>
                       </div>
 
-                      <div className="col-span-5 sm:col-span-2">
-                        <label className="block text-[10px] text-slate-400 mb-0.5">Loose Bottles</label>
+                      <div className="col-span-4 sm:col-span-2">
+                        <label className="block text-[10px] text-slate-400 mb-0.5">Loose (pcs)</label>
                         <input
                           type="number"
                           min={0}
@@ -340,11 +439,11 @@ export function VehicleLoadingModal({
                           onChange={(e) =>
                             handleItemChange(idx, "looseUnits", Math.max(0, Number(e.target.value)))
                           }
-                          className="w-full bg-slate-900 border border-slate-700 focus:border-cyan-500 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none"
+                          className="w-full bg-slate-900 border border-slate-700 focus:border-cyan-500 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none font-mono text-right"
                         />
                       </div>
 
-                      <div className="col-span-2 sm:col-span-2 flex justify-end">
+                      <div className="col-span-2 sm:col-span-1 flex justify-end">
                         {items.length > 1 && (
                           <button
                             type="button"

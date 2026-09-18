@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, User, AlertCircle } from "lucide-react";
+import { X, User, AlertCircle, ShieldCheck } from "lucide-react";
 import { type CustomerDto } from "@occd/contracts";
 import { fetchApi } from "@/lib/api-client";
+
+import { CANONICAL_BRANCHES } from "@/lib/use-branches";
 
 interface CustomerModalProps {
   customer?: CustomerDto | null;
@@ -35,14 +37,41 @@ export function CustomerModal({
   const [phone, setPhone] = useState("");
   const [alternatePhone, setAlternatePhone] = useState("");
   const [address, setAddress] = useState("");
-  const [creditLimit, setCreditLimit] = useState("0.00");
-  const [branchId, setBranchId] = useState(defaultBranchId || "");
+  const [creditLimit, setCreditLimit] = useState("25000.00");
+  const [universalCreditLimit, setUniversalCreditLimit] = useState<string>("25000.00");
+  const [branchId, setBranchId] = useState(
+    defaultBranchId || (initialBranches && initialBranches[0]?.id) || CANONICAL_BRANCHES[0].id
+  );
   const [branches, setBranches] = useState<Array<{ id: string; name: string; code: string }>>(
-    initialBranches && initialBranches.length > 0 ? initialBranches : []
+    initialBranches && initialBranches.length > 0 ? initialBranches : CANONICAL_BRANCHES
   );
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Fetch active universal credit limit from settings
+  useEffect(() => {
+    if (accessToken && isOpen) {
+      fetchApi<{ universalCreditLimit: string }>("/settings/credit-limit", {}, accessToken)
+        .then((res) => {
+          if (res && res.universalCreditLimit) {
+            setUniversalCreditLimit(res.universalCreditLimit);
+            if (!customer) {
+              setCreditLimit(res.universalCreditLimit);
+            }
+          }
+        })
+        .catch(() => {});
+    }
+  }, [accessToken, isOpen, customer]);
+
+  // Sync branches from prop whenever parent updates
+  useEffect(() => {
+    if (initialBranches && initialBranches.length > 0) {
+      setBranches(initialBranches);
+      if (!branchId) setBranchId(initialBranches[0].id);
+    }
+  }, [initialBranches, branchId]);
 
   useEffect(() => {
     if (customer) {
@@ -59,20 +88,14 @@ export function CustomerModal({
       setPhone("");
       setAlternatePhone("");
       setAddress("");
-      setCreditLimit("0.00");
-      setBranchId(defaultBranchId || (branches.length > 0 ? branches[0].id : ""));
+      setCreditLimit(universalCreditLimit || "25000.00");
+      setBranchId(defaultBranchId || (branches.length > 0 ? branches[0].id : CANONICAL_BRANCHES[0].id));
     }
     setError(null);
-  }, [customer, defaultBranchId, isOpen, branches]);
+  }, [customer, defaultBranchId, isOpen, branches, universalCreditLimit]);
 
   // Load branches if canEditBranch
   useEffect(() => {
-    if (initialBranches && initialBranches.length > 0) {
-      setBranches(initialBranches);
-      if (!branchId) setBranchId(initialBranches[0].id);
-      return;
-    }
-
     if (canEditBranch && accessToken && isOpen) {
       const loadBranches = async () => {
         try {
@@ -84,23 +107,22 @@ export function CustomerModal({
           }
           if (Array.isArray(list) && list.length > 0) {
             const active = list.filter((b) => b.isActive !== false);
-            setBranches(active);
-            if (!branchId && active.length > 0) setBranchId(active[0].id);
-          } else {
-            throw new Error("No branches returned");
+            if (active.length > 0) {
+              setBranches(active);
+              if (!branchId) setBranchId(active[0].id);
+              return;
+            }
           }
+          setBranches(CANONICAL_BRANCHES);
+          if (!branchId) setBranchId(CANONICAL_BRANCHES[0].id);
         } catch {
-          const fallback = [
-            { id: "c97926b1-975a-4093-99df-51d5b335e300", name: "Bale Robe Branch", code: "BALE_ROBE" },
-            { id: "5761469b-0be4-497e-ab02-5ecf83a61c32", name: "Ginir Branch", code: "GINIR" },
-          ];
-          setBranches(fallback);
-          if (!branchId) setBranchId(fallback[0].id);
+          setBranches(CANONICAL_BRANCHES);
+          if (!branchId) setBranchId(CANONICAL_BRANCHES[0].id);
         }
       };
       loadBranches();
     }
-  }, [canEditBranch, accessToken, isOpen, initialBranches, branchId]);
+  }, [canEditBranch, accessToken, isOpen, branchId]);
 
   if (!isOpen) return null;
 
@@ -125,7 +147,7 @@ export function CustomerModal({
         const res = await fetchApi<{ data: CustomerDto } | CustomerDto>(
           `/customers/${customer.id}`,
           {
-            method: "PUT",
+            method: "PATCH",
             body: JSON.stringify(payload),
           },
           accessToken
@@ -147,7 +169,7 @@ export function CustomerModal({
           phone: phone.trim(),
           alternatePhone: alternatePhone.trim() || null,
           address: address.trim() || null,
-          creditLimit: parseFloat(creditLimit || "0").toFixed(2),
+          creditLimit: parseFloat(universalCreditLimit || "25000.00").toFixed(2),
         };
 
         const res = await fetchApi<{ data: CustomerDto } | CustomerDto>(
@@ -238,13 +260,33 @@ export function CustomerModal({
               <label className="block text-slate-300 font-medium mb-1">
                 Shop / Trade Name
               </label>
-              <input
-                type="text"
-                placeholder="e.g. Bale Grocery & Bar"
-                value={businessName}
-                onChange={(e) => setBusinessName(e.target.value)}
-                className="w-full bg-slate-800/80 border border-slate-700/80 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none transition"
-              />
+              <div className="space-y-1.5">
+                <select
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val && val !== "CUSTOM") {
+                      setBusinessName((prev) => prev ? `${prev} - ${val}` : val);
+                    }
+                  }}
+                  defaultValue=""
+                  className="w-full bg-slate-800/80 border border-slate-700/80 focus:border-emerald-500 rounded-xl px-3 py-1.5 text-[11px] text-emerald-400 outline-none transition"
+                >
+                  <option value="" disabled>⚡ Select Shop / Business Type...</option>
+                  <option value="Kiosk (Suq)">🏪 Neighborhood Kiosk (Suq)</option>
+                  <option value="Grocery & Mini-Market">🛒 Grocery & Mini-Market</option>
+                  <option value="Hotel & Restaurant">🏨 Hotel, Cafe & Restaurant</option>
+                  <option value="Bar & Lounge">🍻 Bar & Lounge</option>
+                  <option value="Sub-Distributor Wholesale">📦 Wholesaler / Sub-Distributor</option>
+                  <option value="CUSTOM">Custom / Other...</option>
+                </select>
+                <input
+                  type="text"
+                  placeholder="e.g. Bale Grocery & Bar"
+                  value={businessName}
+                  onChange={(e) => setBusinessName(e.target.value)}
+                  className="w-full bg-slate-800/80 border border-slate-700/80 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none transition"
+                />
+              </div>
             </div>
           </div>
 
@@ -276,40 +318,55 @@ export function CustomerModal({
 
           <div>
             <label className="block text-slate-300 font-medium mb-1">Physical Delivery Address</label>
-            <input
-              type="text"
-              placeholder="e.g. Bale Robe, Kebele 03, Near Central Market"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              className="w-full bg-slate-800/80 border border-slate-700/80 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none transition"
-            />
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-slate-300 font-medium">
-                Credit Limit (ETB)
-              </label>
-              <span className="text-[10px] text-slate-400">
-                0.00 = Cash on delivery only
-              </span>
-            </div>
-            <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">
-                ETB
-              </span>
+            <div className="space-y-1.5">
+              <select
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val && val !== "CUSTOM") {
+                    setAddress(val);
+                  }
+                }}
+                defaultValue=""
+                className="w-full bg-slate-800/80 border border-slate-700/80 focus:border-emerald-500 rounded-xl px-3 py-1.5 text-[11px] text-emerald-400 outline-none transition"
+              >
+                <option value="" disabled>⚡ Pick Standard Town & Kebele Area...</option>
+                <option value="Bale Robe - Kebele 01 (Central Market)">Bale Robe - Kebele 01 (Central Market)</option>
+                <option value="Bale Robe - Kebele 02 (Near Bus Station)">Bale Robe - Kebele 02 (Near Bus Station)</option>
+                <option value="Bale Robe - Kebele 03 (University Area)">Bale Robe - Kebele 03 (University Area)</option>
+                <option value="Bale Robe - Main Commercial Road">Bale Robe - Main Commercial Road</option>
+                <option value="Ginir - Kebele 01 (Commercial Avenue)">Ginir - Kebele 01 (Commercial Avenue)</option>
+                <option value="Ginir - Kebele 02 (Station Road)">Ginir - Kebele 02 (Station Road)</option>
+                <option value="Ginir - Outer Ring Wholesale District">Ginir - Outer Ring Wholesale District</option>
+                <option value="Goba Town - Central Market">Goba Town - Central Market</option>
+                <option value="CUSTOM">Custom Address...</option>
+              </select>
               <input
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="0.00"
-                value={creditLimit}
-                onChange={(e) => setCreditLimit(e.target.value)}
-                className="w-full bg-slate-800/80 border border-slate-700/80 focus:border-emerald-500 rounded-xl pl-12 pr-4 py-2 text-xs text-white placeholder-slate-500 outline-none transition font-mono font-bold"
+                type="text"
+                placeholder="e.g. Bale Robe, Kebele 03, Near Central Market"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                className="w-full bg-slate-800/80 border border-slate-700/80 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none transition"
               />
             </div>
-            <p className="text-[10px] text-slate-500 mt-1">
-              Limits how much unpaid stock or debt this customer is authorized to take across routes and counter POS.
+          </div>
+
+          {/* Universal Company Credit Limit Card */}
+          <div className="bg-slate-950/60 border border-emerald-500/20 rounded-2xl p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
+                <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                <span>Company Universal Credit Limit</span>
+              </div>
+              <span className="font-mono font-bold text-xs text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-lg border border-emerald-500/20">
+                {Number(isEditing ? creditLimit : universalCreditLimit).toLocaleString(undefined, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}{" "}
+                ETB
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              Under company policy, all customer accounts are strictly flat and automatically protected by the universal credit ceiling configured centrally by Super Admin.
             </p>
           </div>
 

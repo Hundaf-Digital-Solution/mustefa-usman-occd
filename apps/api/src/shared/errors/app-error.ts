@@ -52,6 +52,8 @@ export class AuthorizationError extends AppError {
   }
 }
 
+export class ForbiddenError extends AuthorizationError {}
+
 /**
  * 404 Not Found
  */

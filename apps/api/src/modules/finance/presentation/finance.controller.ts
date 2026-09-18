@@ -169,9 +169,9 @@ export class FinanceController {
       const user = this.getUserInfo(req);
       const query = ListJournalsQuerySchema.parse(req.query);
 
-      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN) {
+      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN || user.role === SYSTEM_ROLES.CASHIER) {
         if (!user.branchId) {
-          throw new AuthorizationError("Branch admin must be assigned to a branch.");
+          throw new AuthorizationError("Branch user must be assigned to a branch.");
         }
         if (query.branchId && query.branchId !== user.branchId) {
           throw new AuthorizationError("Cannot list journals for another branch.");
@@ -234,7 +234,7 @@ export class FinanceController {
       if (!journal) {
         throw new NotFoundError(`Journal entry with ID ${id} not found.`);
       }
-      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN) {
+      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN || user.role === SYSTEM_ROLES.CASHIER) {
         if (journal.branchId && journal.branchId !== user.branchId) {
           throw new AuthorizationError("Cannot view journal entry belonging to another branch.");
         }
@@ -377,9 +377,9 @@ export class FinanceController {
       const user = this.getUserInfo(req);
       const query = ListFinancialAccountsQuerySchema.parse(req.query);
 
-      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN) {
+      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN || user.role === SYSTEM_ROLES.CASHIER) {
         if (!user.branchId) {
-          throw new AuthorizationError("Branch admin must be assigned to a branch.");
+          throw new AuthorizationError("Branch user must be assigned to a branch.");
         }
         if (query.branchId && query.branchId !== user.branchId) {
           throw new AuthorizationError("Cannot list financial accounts for another branch.");
@@ -404,7 +404,7 @@ export class FinanceController {
       const id = this.getParamId(req);
       const result = await this.getFinancialAccountUseCase.execute(id);
 
-      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN) {
+      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN || user.role === SYSTEM_ROLES.CASHIER) {
         if (result.branchId && result.branchId !== user.branchId) {
           throw new AuthorizationError("Cannot access financial account belonging to another branch.");
         }
@@ -445,9 +445,9 @@ export class FinanceController {
       const user = this.getUserInfo(req);
       const input = CreateExpenseInputSchema.parse(req.body);
 
-      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN) {
+      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN || user.role === SYSTEM_ROLES.CASHIER) {
         if (!user.branchId) {
-          throw new AuthorizationError("Branch admin must be assigned to a branch.");
+          throw new AuthorizationError("Branch user must be assigned to a branch.");
         }
         if (input.branchId && input.branchId !== user.branchId) {
           throw new AuthorizationError("Cannot create expense for another branch.");
@@ -511,9 +511,9 @@ export class FinanceController {
       const user = this.getUserInfo(req);
       const query = ListExpensesQuerySchema.parse(req.query);
 
-      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN) {
+      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN || user.role === SYSTEM_ROLES.CASHIER) {
         if (!user.branchId) {
-          throw new AuthorizationError("Branch admin must be assigned to a branch.");
+          throw new AuthorizationError("Branch user must be assigned to a branch.");
         }
         if (query.branchId && query.branchId !== user.branchId) {
           throw new AuthorizationError("Cannot list expenses for another branch.");
@@ -548,7 +548,7 @@ export class FinanceController {
       const id = this.getParamId(req);
       const result = await this.getExpenseUseCase.execute(id);
 
-      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN) {
+      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN || user.role === SYSTEM_ROLES.CASHIER) {
         if (result.branchId !== user.branchId) {
           throw new AuthorizationError("Cannot access expense belonging to another branch.");
         }
@@ -666,9 +666,9 @@ export class FinanceController {
       const asOfDate = (req.query.asOfDate as string) || new Date().toISOString().slice(0, 10);
       let branchId = req.query.branchId as string | undefined;
 
-      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN) {
+      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN || user.role === SYSTEM_ROLES.CASHIER) {
         if (!user.branchId) {
-          throw new AuthorizationError("Branch admin must be assigned to a branch.");
+          throw new AuthorizationError("Branch user must be assigned to a branch.");
         }
         if (branchId && branchId !== user.branchId) {
           throw new AuthorizationError("Cannot request trial balance for another branch.");

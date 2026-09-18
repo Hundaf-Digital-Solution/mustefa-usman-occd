@@ -139,10 +139,93 @@ export function StockTransferModal({
     setLineItems((prev) => prev.filter((_, i) => i !== index));
   };
 
+  // Quick add variant or increment crates
+  const handleQuickAddVariant = (variantId: string, addCrates = 10) => {
+    setLineItems((prev) => {
+      const existingIdx = prev.findIndex((r) => r.variantId === variantId);
+      if (existingIdx >= 0) {
+        const next = [...prev];
+        const currentCrates = Number(next[existingIdx].crates) || 0;
+        next[existingIdx] = {
+          ...next[existingIdx],
+          crates: currentCrates + addCrates,
+        };
+        return next;
+      }
+      // If first row is empty/placeholder with 0 crates, replace it
+      if (prev.length === 1 && (!prev[0].variantId || !prev[0].crates)) {
+        return [{ variantId, crates: addCrates, looseUnits: 0, batchNumber: "" }];
+      }
+      return [...prev, { variantId, crates: addCrates, looseUnits: 0, batchNumber: "" }];
+    });
+  };
+
+  // Quick Load Presets
+  const applyPresetAssortment = (presetType: "FULL_TRUCK" | "FAST_MOVERS" | "PET_MIX") => {
+    if (availableVariants.length === 0) return;
+
+    const findVariantId = (query: string) => {
+      const q = query.toUpperCase();
+      return availableVariants.find(
+        (v) =>
+          v.sku.toUpperCase().includes(q) ||
+          v.productName.toUpperCase().includes(q) ||
+          v.variantName.toUpperCase().includes(q)
+      )?.variantId;
+    };
+
+    const newRows: TransferLineRow[] = [];
+
+    if (presetType === "FULL_TRUCK") {
+      // 400 Crates mix
+      const cc = findVariantId("CC-RGB-300") || findVariantId("COCA");
+      const fanta = findVariantId("FANTA-RGB-300") || findVariantId("FANTA");
+      const sprite = findVariantId("SPRITE-RGB-300") || findVariantId("SPRITE");
+      const ambo = findVariantId("AMBO-RGB-500") || findVariantId("AMBO");
+
+      if (cc) newRows.push({ variantId: cc, crates: 150, looseUnits: 0, batchNumber: "TRK-LOAD" });
+      if (fanta) newRows.push({ variantId: fanta, crates: 100, looseUnits: 0, batchNumber: "TRK-LOAD" });
+      if (sprite) newRows.push({ variantId: sprite, crates: 75, looseUnits: 0, batchNumber: "TRK-LOAD" });
+      if (ambo) newRows.push({ variantId: ambo, crates: 75, looseUnits: 0, batchNumber: "TRK-LOAD" });
+    } else if (presetType === "FAST_MOVERS") {
+      // 200 Crates mix
+      const cc = findVariantId("CC-RGB-300") || findVariantId("COCA");
+      const fanta = findVariantId("FANTA-RGB-300") || findVariantId("FANTA");
+      const ambo = findVariantId("AMBO-RGB-500") || findVariantId("AMBO");
+
+      if (cc) newRows.push({ variantId: cc, crates: 100, looseUnits: 0, batchNumber: "FAST-MOV" });
+      if (fanta) newRows.push({ variantId: fanta, crates: 50, looseUnits: 0, batchNumber: "FAST-MOV" });
+      if (ambo) newRows.push({ variantId: ambo, crates: 50, looseUnits: 0, batchNumber: "FAST-MOV" });
+    } else if (presetType === "PET_MIX") {
+      // 100 Packs PET
+      const pet500 = findVariantId("CC-PET-500") || findVariantId("PET-500");
+      const ambo1L = findVariantId("AMBO-PET-1000") || findVariantId("PET-1L");
+      const pet2L = findVariantId("CC-PET-2000") || findVariantId("PET-2L");
+
+      if (pet500) newRows.push({ variantId: pet500, crates: 40, looseUnits: 0, batchNumber: "PET-PACK" });
+      if (ambo1L) newRows.push({ variantId: ambo1L, crates: 30, looseUnits: 0, batchNumber: "PET-PACK" });
+      if (pet2L) newRows.push({ variantId: pet2L, crates: 30, looseUnits: 0, batchNumber: "PET-PACK" });
+    }
+
+    if (newRows.length > 0) {
+      setLineItems(newRows);
+      setError(null);
+    }
+  };
+
   const handleRowChange = (index: number, field: keyof TransferLineRow, value: unknown) => {
     setLineItems((prev) => {
       const next = [...prev];
       next[index] = { ...next[index], [field]: value };
+      return next;
+    });
+  };
+
+  const handleRowCrateDelta = (index: number, delta: number) => {
+    setLineItems((prev) => {
+      const next = [...prev];
+      const cur = Number(next[index].crates) || 0;
+      next[index] = { ...next[index], crates: Math.max(0, cur + delta) };
       return next;
     });
   };
@@ -325,19 +408,71 @@ export function StockTransferModal({
           </div>
 
           {/* Transfer Line Items Table */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-semibold text-slate-300">
                 Stock Transfer Manifest
               </label>
-              <button
-                type="button"
-                onClick={handleAddRow}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
-              >
-                <Plus className="w-3.5 h-3.5 text-blue-400" />
-                <span>Add Item</span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleAddRow}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
+                >
+                  <Plus className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Add Line</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Assortment Presets */}
+            <div className="p-3 bg-slate-800/40 border border-slate-700/50 rounded-2xl space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-blue-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <span>⚡ Quick Truckload Templates:</span>
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => applyPresetAssortment("FULL_TRUCK")}
+                    className="px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 text-[11px] font-medium transition active:scale-95"
+                  >
+                    🚛 Full Isuzu (400 Crt Mix)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyPresetAssortment("FAST_MOVERS")}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium transition active:scale-95"
+                  >
+                    ⚡ Fast Movers (200 Crt Mix)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyPresetAssortment("PET_MIX")}
+                    className="px-2.5 py-1 rounded-lg bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 text-[11px] font-medium transition active:scale-95"
+                  >
+                    🥤 PET Assortment (100 Packs)
+                  </button>
+                </div>
+              </div>
+
+              {/* Quick Add Beverage Chips */}
+              {availableVariants.length > 0 && (
+                <div className="pt-2 border-t border-slate-800/60 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] text-slate-400 font-semibold mr-1">Quick Add:</span>
+                  {availableVariants.slice(0, 5).map((v) => (
+                    <button
+                      key={v.variantId}
+                      type="button"
+                      onClick={() => handleQuickAddVariant(v.variantId, 25)}
+                      className="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-blue-900/40 text-slate-300 hover:text-white border border-slate-700/60 text-[10px] transition active:scale-95 flex items-center gap-1"
+                    >
+                      <Plus className="w-2.5 h-2.5 text-blue-400" />
+                      <span>{v.variantName || v.sku} (+25 crt)</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="border border-slate-800 rounded-2xl overflow-hidden bg-slate-950/40">
@@ -345,10 +480,10 @@ export function StockTransferModal({
                 <thead>
                   <tr className="border-b border-slate-800 bg-slate-950/80 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                     <th className="py-2.5 px-3">Beverage Variant</th>
-                    <th className="py-2.5 px-2 text-right w-24">Crates</th>
-                    <th className="py-2.5 px-2 text-right w-24">Loose (pcs)</th>
-                    <th className="py-2.5 px-3 w-32">Batch #</th>
-                    <th className="py-2.5 px-2 text-right w-28">Total Bottles</th>
+                    <th className="py-2.5 px-2 text-right w-44">Crates</th>
+                    <th className="py-2.5 px-2 text-right w-20">Loose (pcs)</th>
+                    <th className="py-2.5 px-3 w-28">Batch #</th>
+                    <th className="py-2.5 px-2 text-right w-24">Total Bottles</th>
                     <th className="py-2.5 px-2 text-center w-10"></th>
                   </tr>
                 </thead>
@@ -378,22 +513,42 @@ export function StockTransferModal({
                           </select>
                         </td>
 
-                        {/* Crates */}
+                        {/* Crates with Quick Tap Deltas */}
                         <td className="py-2.5 px-2">
-                          <input
-                            type="number"
-                            min="0"
-                            value={row.crates}
-                            onChange={(e) =>
-                              handleRowChange(
-                                idx,
-                                "crates",
-                                e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value) || 0)
-                              )
-                            }
-                            placeholder="0"
-                            className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-white text-right font-mono focus:outline-none focus:border-blue-500"
-                          />
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="number"
+                              min="0"
+                              value={row.crates}
+                              onChange={(e) =>
+                                handleRowChange(
+                                  idx,
+                                  "crates",
+                                  e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value) || 0)
+                                )
+                              }
+                              placeholder="0"
+                              className="w-16 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-white text-right font-mono focus:outline-none focus:border-blue-500"
+                            />
+                            <div className="flex items-center gap-0.5">
+                              <button
+                                type="button"
+                                onClick={() => handleRowCrateDelta(idx, 10)}
+                                className="px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-blue-300 border border-slate-700/60 active:scale-95 transition"
+                                title="Add 10 crates"
+                              >
+                                +10
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRowCrateDelta(idx, 50)}
+                                className="px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-blue-300 border border-slate-700/60 active:scale-95 transition"
+                                title="Add 50 crates"
+                              >
+                                +50
+                              </button>
+                            </div>
+                          </div>
                         </td>
 
                         {/* Loose */}
@@ -451,9 +606,20 @@ export function StockTransferModal({
 
           {/* Transfer Summary Card */}
           <div className="p-4 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2 text-blue-300 font-semibold">
-              <Boxes className="w-4 h-4 text-blue-400" />
-              <span>Transfer Payload Summary:</span>
+            <div>
+              <div className="flex items-center gap-2 text-blue-300 font-semibold mb-1">
+                <Boxes className="w-4 h-4 text-blue-400" />
+                <span>Transfer Payload Manifest:</span>
+              </div>
+              <div className="text-[11px] text-slate-400">
+                {totalCrates > 0 ? (
+                  <span>
+                    Truck Load: <strong className="text-white">{Math.round((totalCrates / 400) * 100)}%</strong> of standard 400-crate Isuzu truck ({totalCrates}/400 cr)
+                  </span>
+                ) : (
+                  <span>Add items above or tap quick template buttons</span>
+                )}
+              </div>
             </div>
             <div className="flex items-center gap-4 text-right">
               <div>

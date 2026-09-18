@@ -9,15 +9,17 @@ import {
   CheckCircle2,
   AlertCircle,
   Plus,
+  FileText,
 } from "lucide-react";
 import { type CustomerDto } from "@occd/contracts";
 
 interface CustomerTableProps {
   customers: CustomerDto[];
   loading: boolean;
-  onEdit: (customer: CustomerDto) => void;
+  onEdit?: (customer: CustomerDto) => void;
   onRecordPayment: (customer: CustomerDto) => void;
-  onNewCustomer: () => void;
+  onNewCustomer?: () => void;
+  onViewLedger?: (customer: CustomerDto) => void;
   showBranchColumn?: boolean;
 }
 
@@ -27,6 +29,7 @@ export function CustomerTable({
   onEdit,
   onRecordPayment,
   onNewCustomer,
+  onViewLedger,
   showBranchColumn = false,
 }: CustomerTableProps) {
   const [searchTerm, setSearchTerm] = useState("");
@@ -79,13 +82,15 @@ export function CustomerTable({
             <option value="NEAR_LIMIT">Near / Over Credit Limit</option>
           </select>
 
-          <button
-            onClick={onNewCustomer}
-            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition shadow flex items-center gap-1.5 shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Customer</span>
-          </button>
+          {onNewCustomer && (
+            <button
+              onClick={onNewCustomer}
+              className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition shadow flex items-center gap-1.5 shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Customer</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -137,8 +142,16 @@ export function CustomerTable({
                       key={c.id}
                       className="hover:bg-slate-800/30 transition text-slate-200"
                     >
-                      <td className="py-3.5 px-4 font-medium">
-                        <div className="font-bold text-white text-sm">{c.name}</div>
+                      <td
+                        onClick={() => onViewLedger?.(c)}
+                        className="py-3.5 px-4 font-medium cursor-pointer group"
+                      >
+                        <div className="font-bold text-white text-sm group-hover:text-emerald-400 transition flex items-center gap-1.5">
+                          <span>{c.name}</span>
+                          <span className="text-[10px] text-cyan-400 opacity-0 group-hover:opacity-100 transition font-normal">
+                            (View Ledger)
+                          </span>
+                        </div>
                         {c.businessName && (
                           <div className="text-xs text-slate-400">{c.businessName}</div>
                         )}
@@ -206,6 +219,17 @@ export function CustomerTable({
 
                       <td className="py-3.5 px-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          {onViewLedger && (
+                            <button
+                              type="button"
+                              onClick={() => onViewLedger(c)}
+                              title="View sales & payment ledger statement"
+                              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-[11px] transition flex items-center gap-1"
+                            >
+                              <FileText className="w-3 h-3 text-cyan-400" />
+                              <span>Statement</span>
+                            </button>
+                          )}
                           {debt > 0 && (
                             <button
                               onClick={() => onRecordPayment(c)}
@@ -216,13 +240,15 @@ export function CustomerTable({
                               <span>Settle Debt</span>
                             </button>
                           )}
-                          <button
-                            onClick={() => onEdit(c)}
-                            title="Edit customer details & limit"
-                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
+                          {onEdit && (
+                            <button
+                              onClick={() => onEdit(c)}
+                              title="Edit customer details & limit"
+                              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

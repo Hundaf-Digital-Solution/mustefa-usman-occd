@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/lib/auth-context";
@@ -9,35 +9,26 @@ import {
   Warehouse,
   Boxes,
   PackageCheck,
-  ArrowRightLeft,
   SlidersHorizontal,
-  CheckCircle2,
 } from "lucide-react";
-import { fetchApi } from "@/lib/api-client";
 import { type WarehouseBalanceDto } from "@occd/contracts";
 import { WarehouseBalanceTable } from "@/components/inventory/WarehouseBalanceTable";
 import { StockAdjustmentModal } from "@/components/inventory/StockAdjustmentModal";
 import { StockReceiptModal } from "@/components/inventory/StockReceiptModal";
-import { StockTransferModal } from "@/components/inventory/StockTransferModal";
+import { OpeningBalanceModal } from "@/components/inventory/OpeningBalanceModal";
 import { InventoryMovementFeed } from "@/components/inventory/InventoryMovementFeed";
-
-interface BranchOption {
-  id: string;
-  name: string;
-  code: string;
-  isActive: boolean;
-}
+import { useBranches } from "@/lib/use-branches";
+import { useToast } from "@/lib/toast-context";
 
 export default function BranchInventoryPage() {
-  const { user, branch, accessToken } = useAuth();
+  const { user, branch } = useAuth();
+  const { branches } = useBranches();
+  const toast = useToast();
 
-  const userBranchId = branch?.id || user?.branchId || "";
+  const userBranchId = branch?.id || user?.branchId || branches[0]?.id || "";
   const branchName = branch?.name || "Bale Robe Regional Depot";
 
   const [activeTab, setActiveTab] = useState<"balances" | "movements">("balances");
-
-  // Branches list for transfer destination dropdown
-  const [branches, setBranches] = useState<BranchOption[]>([]);
 
   // Refresh trigger
   const [refreshKey, setRefreshKey] = useState(0);
@@ -45,42 +36,17 @@ export default function BranchInventoryPage() {
 
   // Embedded on-page forms state
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
-  const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [isAdjustmentOpen, setIsAdjustmentOpen] = useState(false);
+  const [isOpeningBalanceOpen, setIsOpeningBalanceOpen] = useState(false);
   const [adjustmentTargetBalance, setAdjustmentTargetBalance] =
     useState<WarehouseBalanceDto | null>(null);
 
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const showSuccessToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 5000);
-  };
-
   const closeAllForms = () => {
     setIsReceiptOpen(false);
-    setIsTransferOpen(false);
     setIsAdjustmentOpen(false);
+    setIsOpeningBalanceOpen(false);
     setAdjustmentTargetBalance(null);
   };
-
-  useEffect(() => {
-    const loadBranches = async () => {
-      if (!accessToken) return;
-      try {
-        let branchList: BranchOption[] = [];
-        try {
-          branchList = await fetchApi<BranchOption[]>("/branches", {}, accessToken);
-        } catch {
-          branchList = await fetchApi<BranchOption[]>("/inventory/branches", {}, accessToken);
-        }
-        setBranches((branchList || []).filter((b) => b.isActive));
-      } catch {
-        // Ignored
-      }
-    };
-
-    loadBranches();
-  }, [accessToken]);
 
   const handleAdjustStock = (balance: WarehouseBalanceDto) => {
     closeAllForms();
@@ -89,7 +55,7 @@ export default function BranchInventoryPage() {
   };
 
   const topActions = (
-    <div className="flex flex-wrap items-center gap-2.5">
+    <div className="flex items-center gap-2 shrink-0 flex-nowrap">
       <button
         type="button"
         onClick={() => {
@@ -97,23 +63,10 @@ export default function BranchInventoryPage() {
           closeAllForms();
           setIsReceiptOpen(next);
         }}
-        className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shadow-lg shadow-emerald-600/20 transition transform active:scale-95"
+        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shadow-lg shadow-emerald-600/20 transition transform active:scale-95 whitespace-nowrap"
       >
-        <PackageCheck className="w-4 h-4" />
+        <PackageCheck className="w-3.5 h-3.5" />
         <span>Receive Stock</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => {
-          const next = !isTransferOpen;
-          closeAllForms();
-          setIsTransferOpen(next);
-        }}
-        className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-lg shadow-blue-600/20 transition transform active:scale-95"
-      >
-        <ArrowRightLeft className="w-4 h-4" />
-        <span>Transfer Out</span>
       </button>
 
       <button
@@ -123,29 +76,43 @@ export default function BranchInventoryPage() {
           closeAllForms();
           setIsAdjustmentOpen(next);
         }}
-        className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white rounded-xl shadow-lg shadow-amber-600/20 transition transform active:scale-95"
+        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white rounded-xl shadow-lg shadow-amber-600/20 transition transform active:scale-95 whitespace-nowrap"
       >
-        <SlidersHorizontal className="w-4 h-4" />
+        <SlidersHorizontal className="w-3.5 h-3.5" />
         <span>Adjust Stock</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
+          const next = !isOpeningBalanceOpen;
+          closeAllForms();
+          setIsOpeningBalanceOpen(next);
+        }}
+        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-300 rounded-xl border border-slate-200 dark:border-slate-700/60 transition whitespace-nowrap"
+      >
+        <Boxes className="w-3.5 h-3.5 text-red-500" />
+        <span>Opening Stock</span>
       </button>
     </div>
   );
 
   return (
-    <ProtectedRoute allowedRoles={[SYSTEM_ROLES.BRANCH_ADMIN]}>
+    <ProtectedRoute
+      allowedRoles={[
+        SYSTEM_ROLES.SUPER_ADMIN,
+        SYSTEM_ROLES.BRANCH_ADMIN,
+        SYSTEM_ROLES.SALES,
+        SYSTEM_ROLES.FINANCE,
+      ]}
+    >
       <AppShell
         title="Branch Warehouse Inventory"
         subtitle={`Depot ledger, physical counts, crate math & shipments • ${branchName}`}
         actions={topActions}
       >
         <div className="space-y-6">
-          {/* Success Toast */}
-          {toastMessage && (
-            <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 rounded-2xl text-xs flex items-center gap-3 animate-in slide-in-from-top-2 duration-300">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-              <span className="font-semibold">{toastMessage}</span>
-            </div>
-          )}
+
 
           {/* Embedded On-Page Stock Receipt Form */}
           {isReceiptOpen && userBranchId && (
@@ -159,31 +126,13 @@ export default function BranchInventoryPage() {
               onSuccess={(res) => {
                 setIsReceiptOpen(false);
                 triggerRefresh();
-                showSuccessToast(
+                toast.success(
                   `Receipt recorded: Received ${res.totalUnitsReceived.toLocaleString()} bottles into ${branchName} depot!`
                 );
               }}
             />
           )}
 
-          {/* Embedded On-Page Stock Transfer Form */}
-          {isTransferOpen && userBranchId && (
-            <StockTransferModal
-              isOpen={isTransferOpen}
-              inline={true}
-              defaultSourceBranchId={userBranchId}
-              branches={branches}
-              canChangeSource={false}
-              onClose={() => setIsTransferOpen(false)}
-              onSuccess={(res) => {
-                setIsTransferOpen(false);
-                triggerRefresh();
-                showSuccessToast(
-                  `Transfer dispatched: Transferred ${res.totalUnitsTransferred.toLocaleString()} bottles successfully!`
-                );
-              }}
-            />
-          )}
 
           {/* Embedded On-Page Stock Adjustment Form */}
           {isAdjustmentOpen && userBranchId && (
@@ -200,8 +149,27 @@ export default function BranchInventoryPage() {
                 setIsAdjustmentOpen(false);
                 setAdjustmentTargetBalance(null);
                 triggerRefresh();
-                showSuccessToast(
+                toast.success(
                   `Stock adjustment recorded: Balance updated to ${res.balance.quantityOnHand.toLocaleString()} bottles.`
+                );
+              }}
+            />
+          )}
+
+          {/* Embedded On-Page Opening Balance Form */}
+          {isOpeningBalanceOpen && userBranchId && (
+            <OpeningBalanceModal
+              isOpen={isOpeningBalanceOpen}
+              inline={true}
+              branchId={userBranchId}
+              branches={branches}
+              canChangeBranch={false}
+              onClose={() => setIsOpeningBalanceOpen(false)}
+              onSuccess={(res) => {
+                setIsOpeningBalanceOpen(false);
+                triggerRefresh();
+                toast.success(
+                  `Opening stock initialized: Initialized ${res.itemsCount} beverage variants for ${branchName} depot!`
                 );
               }}
             />

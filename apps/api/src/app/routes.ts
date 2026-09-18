@@ -6,7 +6,9 @@ import {
   brandRoutes,
   productsRoutes,
 } from "../modules/products/presentation/products.routes.js";
-import { inventoryRoutes, branchesRoutes } from "../modules/inventory/presentation/inventory.routes.js";
+import { inventoryRoutes } from "../modules/inventory/presentation/inventory.routes.js";
+import { branchesRoutes } from "../modules/branches/presentation/branches.routes.js";
+import { usersRoutes } from "../modules/users/presentation/users.routes.js";
 import { fleetRoutes } from "../modules/fleet/presentation/fleet.routes.js";
 import {
   customerRoutes,
@@ -15,6 +17,8 @@ import {
 } from "../modules/sales/presentation/sales.routes.js";
 import { financeRoutes } from "../modules/finance/presentation/finance.routes.js";
 import { procurementRoutes } from "../modules/procurement/presentation/procurement.routes.js";
+import { settingsRoutes } from "../modules/settings/presentation/settings.routes.js";
+
 
 const apiV1Router: Router = Router();
 
@@ -26,6 +30,9 @@ apiV1Router.use("/auth", authRoutes);
 
 // Mount Regional Branches endpoint (/api/v1/branches)
 apiV1Router.use("/branches", branchesRoutes);
+
+// Mount Users & Staff Directory endpoints (/api/v1/users)
+apiV1Router.use("/users", usersRoutes);
 
 // Mount Product Master Data endpoints (/api/v1/categories, /api/v1/brands, /api/v1/products)
 apiV1Router.use("/categories", categoryRoutes);
@@ -49,6 +56,10 @@ apiV1Router.use("/finance", financeRoutes);
 // Mount Procurement, Landed Costing & Inventory Valuation endpoints (/api/v1/procurement)
 apiV1Router.use("/procurement", procurementRoutes);
 
+// Mount System Settings & Operational Policies (/api/v1/settings)
+apiV1Router.use("/settings", settingsRoutes);
+
 export const v1Router: Router = apiV1Router;
+
 
 

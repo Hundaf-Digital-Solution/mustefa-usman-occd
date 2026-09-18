@@ -19,6 +19,11 @@ export interface ProductVariantReadModel {
   sizeVolume: string;
   unitsPerCrate: number;
   unitPrice: string; // Formatted 2-decimal catalog baseline price
+  supplierProductCode?: string | null;
+  containerVolumeMl?: number | null;
+  isReturnable?: boolean;
+  crateDepositPrice?: string;
+  bottleDepositPrice?: string;
   isActive: boolean;
 }
 

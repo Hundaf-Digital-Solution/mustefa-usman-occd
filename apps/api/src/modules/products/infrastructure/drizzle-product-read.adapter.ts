@@ -105,6 +105,11 @@ export class DrizzleProductReadAdapter implements ProductReadPort {
         sizeVolume: productVariantsTable.sizeVolume,
         unitsPerCrate: productVariantsTable.unitsPerCrate,
         unitPrice: productVariantsTable.unitPrice,
+        supplierProductCode: productVariantsTable.supplierProductCode,
+        containerVolumeMl: productVariantsTable.containerVolumeMl,
+        isReturnable: productVariantsTable.isReturnable,
+        crateDepositPrice: productVariantsTable.crateDepositPrice,
+        bottleDepositPrice: productVariantsTable.bottleDepositPrice,
         variantActive: productVariantsTable.isActive,
         productActive: productsTable.isActive,
         categoryActive: productCategoriesTable.isActive,
@@ -141,6 +146,11 @@ export class DrizzleProductReadAdapter implements ProductReadPort {
       sizeVolume: r.sizeVolume,
       unitsPerCrate: r.unitsPerCrate,
       unitPrice: r.unitPrice,
+      supplierProductCode: r.supplierProductCode,
+      containerVolumeMl: r.containerVolumeMl,
+      isReturnable: r.isReturnable,
+      crateDepositPrice: r.crateDepositPrice,
+      bottleDepositPrice: r.bottleDepositPrice,
       isActive: true,
     }));
   }
@@ -167,6 +177,11 @@ export class DrizzleProductReadAdapter implements ProductReadPort {
       sizeVolume: row.sizeVolume,
       unitsPerCrate: row.unitsPerCrate,
       unitPrice: row.unitPrice,
+      supplierProductCode: row.supplierProductCode ?? null,
+      containerVolumeMl: row.containerVolumeMl ?? null,
+      isReturnable: row.isReturnable ?? true,
+      crateDepositPrice: row.crateDepositPrice ?? "0.00",
+      bottleDepositPrice: row.bottleDepositPrice ?? "0.00",
       isActive: row.isActive && (product?.isActive ?? true),
     };
   }

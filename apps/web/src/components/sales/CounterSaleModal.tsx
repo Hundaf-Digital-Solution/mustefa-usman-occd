@@ -12,6 +12,9 @@ import {
   Receipt,
   CreditCard,
   Search,
+  CheckCircle2,
+  Clock,
+  Percent,
 } from "lucide-react";
 import {
   PAYMENT_METHODS,
@@ -23,6 +26,7 @@ import {
   type SaleDto,
 } from "@occd/contracts";
 import { fetchApi } from "@/lib/api-client";
+import { CustomerModal } from "./CustomerModal";
 
 interface CounterSaleLineItem {
   variantId: string;
@@ -51,6 +55,7 @@ export function CounterSaleModal({
   const [customers, setCustomers] = useState<CustomerDto[]>([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
   const [customerSearch, setCustomerSearch] = useState<string>("");
+  const [showNewCustomerModal, setShowNewCustomerModal] = useState(false);
 
   const [warehouseBalances, setWarehouseBalances] = useState<WarehouseBalanceDto[]>([]);
   const [loadingInitial, setLoadingInitial] = useState(false);
@@ -62,7 +67,7 @@ export function CounterSaleModal({
   const [discountAmount, setDiscountAmount] = useState("0.00");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(PAYMENT_METHODS.CASH);
   const [paidAmount, setPaidAmount] = useState("");
-  const [userEditedPaid, setUserEditedPaid] = useState(false);
+  const [settlementMode, setSettlementMode] = useState<"FULL_CASH" | "PARTIAL" | "CREDIT">("FULL_CASH");
   const [transactionReference, setTransactionReference] = useState("");
   const [notes, setNotes] = useState("");
 
@@ -90,13 +95,35 @@ export function CounterSaleModal({
           ),
         ]);
 
-        const custList = Array.isArray(custRes) ? custRes : "data" in custRes && Array.isArray(custRes.data) ? custRes.data : [];
-        const balList = Array.isArray(balRes) ? balRes : "data" in balRes && Array.isArray(balRes.data) ? balRes.data : [];
+        const custList = Array.isArray(custRes)
+          ? custRes
+          : "items" in custRes && Array.isArray((custRes as { items: CustomerDto[] }).items)
+          ? (custRes as { items: CustomerDto[] }).items
+          : "data" in custRes && Array.isArray((custRes as { data: CustomerDto[] }).data)
+          ? (custRes as { data: CustomerDto[] }).data
+          : [];
+        const balList = Array.isArray(balRes) ? balRes : "data" in balRes && Array.isArray((balRes as { data: WarehouseBalanceDto[] }).data) ? (balRes as { data: WarehouseBalanceDto[] }).data : [];
 
         setCustomers(custList);
         setWarehouseBalances(balList);
         if (custList.length > 0 && !selectedCustomerId) {
           setSelectedCustomerId(custList[0].id);
+        }
+        if (balList.length > 0) {
+          setItems((prev) => {
+            if (prev.length === 1 && !prev[0].variantId) {
+              const inStock = balList.find((b) => b.quantityOnHand > 0) || balList[0];
+              return [
+                {
+                  variantId: inStock.variantId,
+                  crates: 1,
+                  looseUnits: 0,
+                  unitPrice: (inStock as unknown as { unitPrice?: string }).unitPrice || "",
+                },
+              ];
+            }
+            return prev;
+          });
         }
       } catch (err: unknown) {
         console.error("Failed to load POS data:", err);
@@ -152,12 +179,13 @@ export function CounterSaleModal({
     const totalUnits =
       (Math.max(0, item.crates) || 0) * unitsPerCrate + (Math.max(0, item.looseUnits) || 0);
 
-    // If unitPrice not explicitly typed, fallback to 30.00 default estimate for POS preview
-    const priceNum = parseFloat(item.unitPrice || "30.00") || 30.0;
-    const subtotal = totalUnits * priceNum;
+    const priceNum = item.variantId
+      ? parseFloat(item.unitPrice || balance?.unitPrice || "50.00") || 0
+      : 0;
+    const subtotal = item.variantId ? totalUnits * priceNum : 0;
 
     const onHand = balance?.quantityOnHand || 0;
-    const isExceeded = totalUnits > onHand;
+    const isExceeded = Boolean(item.variantId && totalUnits > onHand);
 
     return {
       ...item,
@@ -174,15 +202,49 @@ export function CounterSaleModal({
   const discountNum = parseFloat(discountAmount || "0") || 0;
   const netPayable = Math.max(0, grossTotal - discountNum);
 
-  // Auto-sync paid amount if user hasn't typed a custom amount
+  // Auto-sync paid amount according to settlement mode
   useEffect(() => {
-    if (!userEditedPaid) {
+    if (settlementMode === "FULL_CASH") {
       setPaidAmount(netPayable.toFixed(2));
+      if (paymentMethod === PAYMENT_METHODS.CREDIT) {
+        setPaymentMethod(PAYMENT_METHODS.CASH);
+      }
+    } else if (settlementMode === "CREDIT") {
+      setPaidAmount("0.00");
+      setPaymentMethod(PAYMENT_METHODS.CREDIT);
     }
-  }, [netPayable, userEditedPaid]);
+  }, [netPayable, settlementMode, paymentMethod]);
 
   const paidNum = parseFloat(paidAmount || "0") || 0;
   const outstandingNum = Math.max(0, netPayable - paidNum);
+
+  const handleSelectSettlementMode = (mode: "FULL_CASH" | "PARTIAL" | "CREDIT") => {
+    setSettlementMode(mode);
+    if (mode === "FULL_CASH") {
+      setPaidAmount(netPayable.toFixed(2));
+      if (paymentMethod === PAYMENT_METHODS.CREDIT) {
+        setPaymentMethod(PAYMENT_METHODS.CASH);
+      }
+    } else if (mode === "CREDIT") {
+      setPaidAmount("0.00");
+      setPaymentMethod(PAYMENT_METHODS.CREDIT);
+    } else if (mode === "PARTIAL") {
+      if (paymentMethod === PAYMENT_METHODS.CREDIT) {
+        setPaymentMethod(PAYMENT_METHODS.CASH);
+      }
+      if (!paidAmount || parseFloat(paidAmount) >= netPayable || parseFloat(paidAmount) <= 0) {
+        setPaidAmount((netPayable / 2).toFixed(2));
+      }
+    }
+  };
+
+  const handlePaymentMethodChange = (method: PaymentMethod) => {
+    setPaymentMethod(method);
+  };
+
+  const handlePaidAmountChange = (val: string) => {
+    setPaidAmount(val);
+  };
 
   // Credit calculation
   const customerDebt = parseFloat(selectedCustomer?.currentCreditBalance || "0");
@@ -212,6 +274,28 @@ export function CounterSaleModal({
       return;
     }
 
+    if (settlementMode === "PARTIAL") {
+      if (paidNum <= 0) {
+        setError(
+          "For partial settlement, upfront payment must be greater than ETB 0.00. Switch to 100% Credit if no payment is collected now."
+        );
+        return;
+      }
+      if (paidNum >= netPayable) {
+        setError(
+          `For partial settlement, upfront payment (ETB ${paidNum.toFixed(2)}) must be less than the net payable (ETB ${netPayable.toFixed(2)}). Switch to Full Payment (100%) mode if the order is fully settled.`
+        );
+        return;
+      }
+    }
+
+    if (isCreditBreached) {
+      setError(
+        `Credit limit exceeded! Customer's remaining credit ceiling is ETB ${availableCredit.toFixed(2)}, but this transaction leaves an outstanding credit balance of ETB ${outstandingNum.toFixed(2)}. Please increase upfront payment to at least ETB ${(netPayable - availableCredit).toFixed(2)}.`
+      );
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
 
@@ -225,8 +309,8 @@ export function CounterSaleModal({
           unitPrice: it.unitPrice.trim() ? parseFloat(it.unitPrice).toFixed(2) : undefined,
         })),
         discountAmount: discountNum.toFixed(2),
-        paidAmount: paidNum.toFixed(2),
-        paymentMethod,
+        paidAmount: settlementMode === "CREDIT" ? "0.00" : paidNum.toFixed(2),
+        paymentMethod: settlementMode === "CREDIT" ? PAYMENT_METHODS.CREDIT : paymentMethod,
         transactionReference: transactionReference.trim() || undefined,
         notes: notes.trim() || undefined,
       };
@@ -294,15 +378,26 @@ export function CounterSaleModal({
                 <span>Customer Account</span>
               </label>
 
-              <div className="relative w-full sm:w-60">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Filter customers..."
-                  value={customerSearch}
-                  onChange={(e) => setCustomerSearch(e.target.value)}
-                  className="w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 rounded-lg pl-8 pr-2 py-1 text-[11px] text-white placeholder-slate-500 outline-none"
-                />
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setShowNewCustomerModal(true)}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 border border-emerald-500/30 text-[11px] font-bold flex items-center gap-1 transition shrink-0"
+                  title="Register new customer for counter sale"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>+ Add Customer</span>
+                </button>
+                <div className="relative w-full sm:w-60">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder="Filter customers..."
+                    value={customerSearch}
+                    onChange={(e) => setCustomerSearch(e.target.value)}
+                    className="w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 rounded-lg pl-8 pr-2 py-1 text-[11px] text-white placeholder-slate-500 outline-none"
+                  />
+                </div>
               </div>
             </div>
 
@@ -326,17 +421,23 @@ export function CounterSaleModal({
               </select>
 
               {selectedCustomer && (
-                <div className="flex items-center justify-between bg-slate-800/60 px-3.5 py-2 rounded-xl border border-slate-700/50">
+                <div className="flex items-center justify-between bg-slate-800/60 px-3.5 py-2.5 rounded-xl border border-slate-700/50 text-xs">
                   <div>
-                    <div className="text-[10px] text-slate-400">Current Debt</div>
+                    <div className="text-[10px] text-slate-400 font-medium">Current Debt</div>
                     <div className="font-mono font-bold text-amber-400">
                       ETB {customerDebt.toFixed(2)}
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-[10px] text-slate-400">Credit Limit</div>
+                  <div>
+                    <div className="text-[10px] text-slate-400 font-medium">Credit Ceiling</div>
                     <div className="font-mono font-bold text-slate-200">
                       ETB {customerLimit.toFixed(2)}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-[10px] text-slate-400 font-medium">Available Credit</div>
+                    <div className={`font-mono font-bold ${availableCredit > 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                      ETB {availableCredit.toFixed(2)}
                     </div>
                   </div>
                 </div>
@@ -360,6 +461,43 @@ export function CounterSaleModal({
                 <span>Add Item</span>
               </button>
             </div>
+
+            {/* Quick Add Chips for Cashiers */}
+            {warehouseBalances.length > 0 && (
+              <div className="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800 flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] text-slate-400 font-semibold mr-1">⚡ Quick Tap (+1 crate):</span>
+                {warehouseBalances.slice(0, 8).map((wb) => (
+                  <button
+                    key={wb.variantId}
+                    type="button"
+                    onClick={() => {
+                      const existingIdx = items.findIndex((i) => i.variantId === wb.variantId);
+                      if (existingIdx >= 0) {
+                        handleUpdateItem(existingIdx, { crates: (items[existingIdx].crates || 0) + 1 });
+                      } else {
+                        const hasEmptyFirstRow = items.length === 1 && !items[0].variantId;
+                        if (hasEmptyFirstRow) {
+                          handleUpdateItem(0, { variantId: wb.variantId, crates: 1, looseUnits: 0, unitPrice: "" });
+                        } else {
+                          setItems((prev) => [
+                            ...prev,
+                            { variantId: wb.variantId, crates: 1, looseUnits: 0, unitPrice: "" },
+                          ]);
+                        }
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800/90 hover:bg-emerald-600 hover:text-white border border-slate-700/70 text-slate-200 transition transform active:scale-95"
+                    title={`Add 1 crate of ${wb.productName} (${wb.variantName})`}
+                  >
+                    <span className="text-emerald-400 font-black">+1cr</span>
+                    <span>{wb.productName?.split(" ")[0]}</span>
+                    <span className="text-[10px] text-slate-400 font-mono">
+                      {wb.packagingType === "RGB" ? "🔴 Glass" : "🔵 PET"}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
 
             <div className="space-y-2.5">
               {computedItems.map((item, idx) => (
@@ -464,9 +602,97 @@ export function CounterSaleModal({
 
           {/* Payment & Settlement Details */}
           <div className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-5 space-y-4">
-            <div className="text-sm font-bold text-slate-200 flex items-center gap-1.5">
-              <CreditCard className="w-4 h-4 text-emerald-400" />
-              <span>Payment & Settlement Breakdown</span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-sm font-bold text-slate-200 flex items-center gap-1.5">
+                <CreditCard className="w-4 h-4 text-emerald-400" />
+                <span>Payment & Settlement Breakdown</span>
+              </div>
+              <span className="text-[11px] text-slate-400">Choose settlement policy</span>
+            </div>
+
+            {/* 3-Way Interactive Settlement Mode Selector */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-1.5 bg-slate-900/90 rounded-2xl border border-slate-700/80">
+              <button
+                type="button"
+                onClick={() => handleSelectSettlementMode("FULL_CASH")}
+                className={`py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                  settlementMode === "FULL_CASH"
+                    ? "bg-emerald-600 text-white shadow-md shadow-emerald-900/40"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+                }`}
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Full Payment (100%)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSelectSettlementMode("PARTIAL")}
+                className={`py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                  settlementMode === "PARTIAL"
+                    ? "bg-amber-600 text-white shadow-md shadow-amber-900/40"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+                }`}
+              >
+                <Percent className="w-3.5 h-3.5" />
+                <span>Partial (Split Cash & Credit)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSelectSettlementMode("CREDIT")}
+                className={`py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                  settlementMode === "CREDIT"
+                    ? "bg-rose-600 text-white shadow-md shadow-rose-900/40"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>100% Credit (On Account)</span>
+              </button>
+            </div>
+
+            {/* Explanatory Policy Banner */}
+            <div className="text-xs p-3 rounded-xl border flex items-center gap-2">
+              {settlementMode === "FULL_CASH" && (
+                <div className="flex items-center gap-2 text-emerald-400">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>
+                    <strong>100% Immediate Settlement:</strong> The entire amount of ETB {netPayable.toFixed(2)} is collected upfront at the checkout counter via{" "}
+                    <strong className="underline">
+                      {paymentMethod === PAYMENT_METHODS.CASH
+                        ? "Cash"
+                        : paymentMethod === PAYMENT_METHODS.MOBILE_TRANSFER
+                        ? "Mobile (Telebirr/CBE)"
+                        : "Bank Transfer"}
+                    </strong>.
+                  </span>
+                </div>
+              )}
+              {settlementMode === "PARTIAL" && (
+                <div className="flex items-center gap-2 text-amber-400">
+                  <Percent className="w-4 h-4 shrink-0" />
+                  <span>
+                    <strong>Partial Settlement:</strong> ETB {paidNum.toFixed(2)} collected upfront via{" "}
+                    <strong className="underline">
+                      {paymentMethod === PAYMENT_METHODS.CASH
+                        ? "Cash"
+                        : paymentMethod === PAYMENT_METHODS.MOBILE_TRANSFER
+                        ? "Mobile (Telebirr/CBE)"
+                        : "Bank Transfer"}
+                    </strong>
+                    ; the remaining balance of <strong>ETB {outstandingNum.toFixed(2)}</strong> will be charged to {selectedCustomer?.name || "the retailer"}&apos;s credit account.
+                  </span>
+                </div>
+              )}
+              {settlementMode === "CREDIT" && (
+                <div className="flex items-center gap-2 text-rose-400">
+                  <Clock className="w-4 h-4 shrink-0" />
+                  <span>
+                    <strong>100% On-Account Credit:</strong> No payment collected now (ETB 0.00). The total order of <strong>ETB {netPayable.toFixed(2)}</strong> will be booked as accounts receivable against {selectedCustomer?.name || "the customer"}.
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -483,42 +709,79 @@ export function CounterSaleModal({
               </div>
 
               <div>
-                <label className="block text-slate-400 font-medium mb-1">Payment Method</label>
-                <select
-                  value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-                  className="w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white outline-none"
-                >
-                  <option value={PAYMENT_METHODS.CASH}>Cash</option>
-                  <option value={PAYMENT_METHODS.MOBILE_TRANSFER}>Mobile (Telebirr/CBE)</option>
-                  <option value={PAYMENT_METHODS.BANK_TRANSFER}>Bank Transfer</option>
-                </select>
+                <label className="block text-slate-400 font-medium mb-1">
+                  {settlementMode === "PARTIAL"
+                    ? "Upfront Payment Method"
+                    : settlementMode === "CREDIT"
+                    ? "Settlement Mode"
+                    : "Payment Method"}
+                </label>
+                {settlementMode === "CREDIT" ? (
+                  <div className="w-full bg-slate-900 border border-rose-500/30 rounded-xl px-3 py-2 text-xs text-rose-400 font-bold flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>Customer Account Credit (On Account)</span>
+                  </div>
+                ) : (
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) => handlePaymentMethodChange(e.target.value as PaymentMethod)}
+                    className="w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white outline-none font-medium"
+                  >
+                    <option value={PAYMENT_METHODS.CASH}>Cash</option>
+                    <option value={PAYMENT_METHODS.MOBILE_TRANSFER}>Mobile (Telebirr/CBE)</option>
+                    <option value={PAYMENT_METHODS.BANK_TRANSFER}>Bank Transfer</option>
+                  </select>
+                )}
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-slate-400 font-medium">Amount Paid (ETB)</label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPaidAmount(netPayable.toFixed(2));
-                      setUserEditedPaid(false);
-                    }}
-                    className="text-[10px] text-emerald-400 font-bold hover:underline"
-                  >
-                    Full Payment
-                  </button>
+                  <label className="text-slate-400 font-medium">Amount Paid Upfront (ETB)</label>
+                  {settlementMode === "PARTIAL" ? (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setPaidAmount((netPayable * 0.25).toFixed(2))}
+                        className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-amber-400 font-bold border border-slate-700 transition"
+                        title="25% upfront"
+                      >
+                        25%
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPaidAmount((netPayable * 0.5).toFixed(2))}
+                        className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-amber-400 font-bold border border-slate-700 transition"
+                        title="50% upfront"
+                      >
+                        50%
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPaidAmount((netPayable * 0.75).toFixed(2))}
+                        className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-amber-400 font-bold border border-slate-700 transition"
+                        title="75% upfront"
+                      >
+                        75%
+                      </button>
+                    </div>
+                  ) : settlementMode === "FULL_CASH" ? (
+                    <span className="text-[10px] text-emerald-400 font-bold">100% Full</span>
+                  ) : (
+                    <span className="text-[10px] text-rose-400 font-bold">0.00 (Credit)</span>
+                  )}
                 </div>
                 <input
                   type="number"
                   step="0.01"
                   min="0"
-                  value={paidAmount}
-                  onChange={(e) => {
-                    setPaidAmount(e.target.value);
-                    setUserEditedPaid(true);
-                  }}
-                  className="w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white outline-none font-mono font-bold"
+                  max={netPayable}
+                  value={settlementMode === "CREDIT" ? "0.00" : paidAmount}
+                  onChange={(e) => handlePaidAmountChange(e.target.value)}
+                  disabled={settlementMode === "CREDIT"}
+                  placeholder="0.00"
+                  className={`w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white outline-none font-mono font-bold ${
+                    settlementMode === "CREDIT" ? "opacity-60 cursor-not-allowed bg-slate-900 text-slate-500" : ""
+                  }`}
                 />
               </div>
             </div>
@@ -528,7 +791,7 @@ export function CounterSaleModal({
                 <label className="block text-slate-400 font-medium mb-1">Transaction Ref / Slip #</label>
                 <input
                   type="text"
-                  placeholder="Optional reference code"
+                  placeholder="e.g. CBE-TX-98432 or Telebirr Ref"
                   value={transactionReference}
                   onChange={(e) => setTransactionReference(e.target.value)}
                   className="w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white outline-none"
@@ -538,7 +801,7 @@ export function CounterSaleModal({
                 <label className="block text-slate-400 font-medium mb-1">Sale Notes</label>
                 <input
                   type="text"
-                  placeholder="Optional order notes..."
+                  placeholder="e.g. Counter pickup of Coca-Cola & Ambo crates"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   className="w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white outline-none"
@@ -555,24 +818,56 @@ export function CounterSaleModal({
                 </span>
               </div>
 
-              <div className="flex items-center gap-2">
-                <span className="text-slate-400 text-xs">Balance Due (Credit):</span>
-                <span
-                  className={`font-mono font-black text-base ${
-                    outstandingNum > 0 ? "text-amber-400" : "text-emerald-400"
-                  }`}
-                >
-                  ETB {outstandingNum.toFixed(2)}
-                </span>
+              <div className="flex items-center gap-4">
+                <div>
+                  <span className="text-slate-400 text-xs">Settled Now:</span>
+                  <span className="font-mono font-bold text-emerald-400 text-sm ml-1.5">
+                    ETB {paidNum.toFixed(2)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-400 text-xs">Balance Due (Credit):</span>
+                  <span
+                    className={`font-mono font-black text-base ml-1.5 ${
+                      outstandingNum > 0 ? "text-amber-400" : "text-emerald-400"
+                    }`}
+                  >
+                    ETB {outstandingNum.toFixed(2)}
+                  </span>
+                </div>
               </div>
             </div>
+
+            {/* Customer Credit Impact Detail */}
+            {selectedCustomer && outstandingNum > 0 && (
+              <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div className="text-slate-400">
+                  Credit Limit: <span className="font-mono text-white font-semibold">ETB {customerLimit.toFixed(2)}</span>
+                </div>
+                <div className="text-slate-400">
+                  Customer Debt: <span className="font-mono text-amber-400 font-semibold">ETB {customerDebt.toFixed(2)}</span> ➔{" "}
+                  <span className="font-mono text-amber-300 font-bold">ETB {(customerDebt + outstandingNum).toFixed(2)}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 mr-1.5">Available After Sale:</span>
+                  <span
+                    className={`font-mono font-bold ${
+                      availableCredit - outstandingNum >= 0 ? "text-emerald-400" : "text-red-400"
+                    }`}
+                  >
+                    ETB {(availableCredit - outstandingNum).toFixed(2)}
+                  </span>
+                </div>
+              </div>
+            )}
 
             {isCreditBreached && (
               <div className="p-3 bg-red-500/15 border border-red-500/30 rounded-xl text-red-400 text-xs flex items-center gap-2 font-bold">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>
                   Credit Limit Warning: Outstanding debt of ETB {outstandingNum.toFixed(2)} will
-                  exceed customer&apos;s available credit limit of ETB {availableCredit.toFixed(2)}.
+                  exceed customer&apos;s available credit limit of ETB {availableCredit.toFixed(2)}. Please collect at least ETB{" "}
+                  {(netPayable - availableCredit).toFixed(2)} upfront.
                 </span>
               </div>
             )}
@@ -599,11 +894,29 @@ export function CounterSaleModal({
     </div>
   );
 
-  return inline ? (
-    content
-  ) : (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto">
-      {content}
-    </div>
+  return (
+    <>
+      {inline ? (
+        content
+      ) : (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto">
+          {content}
+        </div>
+      )}
+      {showNewCustomerModal && (
+        <CustomerModal
+          isOpen={showNewCustomerModal}
+          inline={false}
+          branchId={branchId}
+          accessToken={accessToken}
+          onClose={() => setShowNewCustomerModal(false)}
+          onSuccess={(newCustomer) => {
+            setCustomers((prev) => [newCustomer, ...prev]);
+            setSelectedCustomerId(newCustomer.id);
+            setShowNewCustomerModal(false);
+          }}
+        />
+      )}
+    </>
   );
 }

@@ -114,6 +114,50 @@ export function VehicleReturnModal({
     });
   };
 
+  // 1-Click: Reconcile 100% remaining truck stock as clean saleable return
+  const handleReturnAllSaleable = () => {
+    setItems((prev) =>
+      prev.map((item) => ({
+        ...item,
+        saleableCrates: Math.floor(item.mobileOnHand / item.unitsPerCrate),
+        saleableLoose: item.mobileOnHand % item.unitsPerCrate,
+        damagedLoose: 0,
+      }))
+    );
+    setError(null);
+  };
+
+  const handleReturnItemAll = (index: number) => {
+    setItems((prev) => {
+      const next = [...prev];
+      const it = next[index];
+      next[index] = {
+        ...it,
+        saleableCrates: Math.floor(it.mobileOnHand / it.unitsPerCrate),
+        saleableLoose: it.mobileOnHand % it.unitsPerCrate,
+        damagedLoose: 0,
+      };
+      return next;
+    });
+  };
+
+  const handleBreakageDelta = (index: number, delta: number) => {
+    setItems((prev) => {
+      const next = [...prev];
+      const it = next[index];
+      const currentDamaged = it.damagedLoose || 0;
+      const newDamaged = Math.min(it.mobileOnHand, Math.max(0, currentDamaged + delta));
+      const remainingForSaleable = Math.max(0, it.mobileOnHand - newDamaged);
+      next[index] = {
+        ...it,
+        damagedLoose: newDamaged,
+        saleableCrates: Math.floor(remainingForSaleable / it.unitsPerCrate),
+        saleableLoose: remainingForSaleable % it.unitsPerCrate,
+      };
+      return next;
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token || !selectedVehicle) return;
@@ -273,13 +317,24 @@ export function VehicleReturnModal({
 
           {/* Mobile Stock Inventory Reconciliation List */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-300">
-                Loaded Mobile Stock on Vehicle
-              </label>
-              <span className="text-[11px] text-slate-400">
-                Damaged bottles are written off; saleable stock is credited to warehouse
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <label className="text-xs font-semibold text-slate-300 block">
+                  Loaded Mobile Stock on Vehicle
+                </label>
+                <span className="text-[11px] text-slate-400">
+                  Damaged bottles are written off; saleable stock is credited back to depot warehouse
+                </span>
+              </div>
+              {vehicleBalances.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleReturnAllSaleable}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold transition active:scale-95 flex items-center gap-1.5"
+                >
+                  <span>⚡ Return All Remaining Stock as Saleable</span>
+                </button>
+              )}
             </div>
 
             {loadingBalances ? (
@@ -297,17 +352,24 @@ export function VehicleReturnModal({
                     key={item.variantId}
                     className="p-4 bg-slate-800/50 border border-slate-700/60 rounded-2xl space-y-3"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <div className="text-xs font-bold text-white">{item.productName}</div>
                         <div className="text-[11px] text-slate-400">
                           {item.variantName} ({item.unitsPerCrate} bottles/crate)
                         </div>
                       </div>
-                      <div className="text-right">
+                      <div className="flex items-center gap-2">
                         <span className="text-[11px] px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-400 font-bold">
-                          On Truck: {item.mobileOnHand} units
+                          On Truck: {item.mobileOnHand} units ({Math.floor(item.mobileOnHand / item.unitsPerCrate)} crt, {item.mobileOnHand % item.unitsPerCrate} btl)
                         </span>
+                        <button
+                          type="button"
+                          onClick={() => handleReturnItemAll(idx)}
+                          className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-semibold border border-slate-700 active:scale-95 transition"
+                        >
+                          Return 100%
+                        </button>
                       </div>
                     </div>
 
@@ -323,7 +385,7 @@ export function VehicleReturnModal({
                           onChange={(e) =>
                             handleItemChange(idx, "saleableCrates", Number(e.target.value))
                           }
-                          className="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none"
+                          className="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none font-mono font-bold"
                         />
                       </div>
 
@@ -338,15 +400,30 @@ export function VehicleReturnModal({
                           onChange={(e) =>
                             handleItemChange(idx, "saleableLoose", Number(e.target.value))
                           }
-                          className="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none"
+                          className="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none font-mono"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-semibold text-amber-400 mb-1 flex items-center gap-1">
-                          <AlertTriangle className="w-3 h-3" />
-                          <span>Damaged / Breakage</span>
-                        </label>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-[10px] font-semibold text-amber-400 flex items-center gap-1">
+                            <AlertTriangle className="w-3 h-3" />
+                            <span>Damaged / Breakage</span>
+                          </label>
+                          <div className="flex items-center gap-1">
+                            {[1, 2, 6].map((num) => (
+                              <button
+                                key={num}
+                                type="button"
+                                onClick={() => handleBreakageDelta(idx, num)}
+                                className="px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-[10px] text-amber-300 border border-amber-500/30 active:scale-95 transition"
+                                title={`Add ${num} damaged and adjust saleable`}
+                              >
+                                +{num}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
                         <input
                           type="number"
                           min={0}
@@ -354,7 +431,7 @@ export function VehicleReturnModal({
                           onChange={(e) =>
                             handleItemChange(idx, "damagedLoose", Number(e.target.value))
                           }
-                          className="w-full bg-slate-900 border border-amber-500/40 focus:border-amber-500 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none"
+                          className="w-full bg-slate-900 border border-amber-500/40 focus:border-amber-500 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none font-mono"
                         />
                       </div>
                     </div>

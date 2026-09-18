@@ -64,6 +64,20 @@ export interface InventoryMovementFilterOptions {
 }
 
 /**
+ * Filter options for querying stock transfers
+ */
+export interface StockTransferFilterOptions {
+  sourceBranchId?: string;
+  destinationBranchId?: string;
+  branchId?: string;
+  status?: string;
+  startDate?: Date;
+  endDate?: Date;
+  page?: number;
+  limit?: number;
+}
+
+/**
  * Generic paginated result wrapper for inventory domain queries
  */
 export interface PaginatedResult<T> {

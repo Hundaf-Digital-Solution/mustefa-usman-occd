@@ -147,6 +147,11 @@ export const VariantDtoSchema = z.object({
   packagingType: z.string().min(1).max(50),
   unitsPerCrate: z.number().int().positive(),
   unitPrice: z.string(), // Numeric currency formatted string, e.g. "25.00"
+  supplierProductCode: z.string().nullable().optional(),
+  containerVolumeMl: z.number().int().positive().nullable().optional(),
+  isReturnable: z.boolean().default(true),
+  crateDepositPrice: z.string().default("0.00"),
+  bottleDepositPrice: z.string().default("0.00"),
   isActive: z.boolean(),
   createdAt: z.union([z.date(), z.string()]),
   updatedAt: z.union([z.date(), z.string()]),
@@ -196,6 +201,37 @@ export const CreateVariantInputSchema = z.object({
     .transform((val) => {
       const num = typeof val === "string" ? parseFloat(val) : val;
       return num.toFixed(2);
+    }),
+  supplierProductCode: z
+    .string()
+    .trim()
+    .max(50, "Supplier product code must not exceed 50 characters")
+    .optional()
+    .nullable(),
+  containerVolumeMl: z
+    .number()
+    .int("Container volume must be an integer in ml")
+    .positive("Container volume must be positive")
+    .optional()
+    .nullable(),
+  isReturnable: z.boolean().default(true),
+  crateDepositPrice: z
+    .union([z.string(), z.number()])
+    .optional()
+    .nullable()
+    .transform((val) => {
+      if (val === undefined || val === null || val === "") return "0.00";
+      const num = typeof val === "string" ? parseFloat(val) : val;
+      return isNaN(num) ? "0.00" : num.toFixed(2);
+    }),
+  bottleDepositPrice: z
+    .union([z.string(), z.number()])
+    .optional()
+    .nullable()
+    .transform((val) => {
+      if (val === undefined || val === null || val === "") return "0.00";
+      const num = typeof val === "string" ? parseFloat(val) : val;
+      return isNaN(num) ? "0.00" : num.toFixed(2);
     }),
   isActive: z.boolean().default(true),
 });
@@ -247,6 +283,37 @@ export const UpdateVariantSchema = z.object({
       return num.toFixed(2);
     })
     .optional(),
+  supplierProductCode: z
+    .string()
+    .trim()
+    .max(50, "Supplier product code must not exceed 50 characters")
+    .optional()
+    .nullable(),
+  containerVolumeMl: z
+    .number()
+    .int("Container volume must be an integer in ml")
+    .positive("Container volume must be positive")
+    .optional()
+    .nullable(),
+  isReturnable: z.boolean().optional(),
+  crateDepositPrice: z
+    .union([z.string(), z.number()])
+    .optional()
+    .nullable()
+    .transform((val) => {
+      if (val === undefined || val === null || val === "") return undefined;
+      const num = typeof val === "string" ? parseFloat(val) : val;
+      return isNaN(num) ? undefined : num.toFixed(2);
+    }),
+  bottleDepositPrice: z
+    .union([z.string(), z.number()])
+    .optional()
+    .nullable()
+    .transform((val) => {
+      if (val === undefined || val === null || val === "") return undefined;
+      const num = typeof val === "string" ? parseFloat(val) : val;
+      return isNaN(num) ? undefined : num.toFixed(2);
+    }),
   isActive: z.boolean().optional(),
 });
 

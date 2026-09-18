@@ -4,5 +4,7 @@ export * from "./drizzle-driver.repository.js";
 export * from "./drizzle-vehicle-balance.repository.js";
 export * from "./drizzle-vehicle-loading.repository.js";
 export * from "./drizzle-vehicle-return.repository.js";
+export * from "./drizzle-daily-stock-session.repository.js";
+export * from "./drizzle-stock-allocation.repository.js";
 export * from "./drizzle-vehicle-read.adapter.js";
 export * from "./drizzle-user-read.adapter.js";

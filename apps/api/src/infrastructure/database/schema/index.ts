@@ -23,6 +23,8 @@ export * from "./drivers.schema.js";
 export * from "./fleet.schema.js";
 export * from "./customers.schema.js";
 export * from "./inventory.schema.js";
+export * from "./stock-transfers.schema.js";
+export * from "./daily-stock-sessions.schema.js";
 export * from "./sales.schema.js";
 export * from "./payments.schema.js";
 export * from "./document-sequences.schema.js";
@@ -43,5 +45,9 @@ export * from "./suppliers.schema.js";
 export * from "./procurement.schema.js";
 export * from "./inventory-valuations.schema.js";
 
+// System Configuration & Policies
+export * from "./system-settings.schema.js";
+
 // Relational Mappings
 export * from "./relations.js";
+

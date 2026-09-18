@@ -1,3 +1,473 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-main: #020617;
+    --bg-card: #0f172a;
+    --bg-card-header: #020617;
+    --border-color: #1e293b;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+  }
+
+  html.light,
+  [data-theme="light"] {
+    --bg-main: #f8fafc;
+    --bg-card: #ffffff;
+    --bg-card-header: #f1f5f9;
+    --border-color: #e2e8f0;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+  }
+
+  body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+}
+
+/* ==========================================================================
+   ENTERPRISE LIGHT MODE THEME SYSTEM
+   ========================================================================== */
+
+/* 1. Base App Canvas & Layout Background */
+html.light,
+html.light body,
+html.light .bg-slate-950,
+html.light [class*="bg-slate-950"] {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+/* 2. App Shell Sidebar */
+html.light aside {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 1px 0 3px 0 rgb(0 0 0 / 0.04) !important;
+}
+
+html.light aside .border-b,
+html.light aside .border-t {
+  border-color: #e2e8f0 !important;
+}
+
+/* Sidebar Inactive Navigation Links */
+html.light aside a.text-slate-400 {
+  color: #475569 !important;
+}
+
+html.light aside a.text-slate-400:hover {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+html.light aside a.text-slate-400 svg {
+  color: #64748b !important;
+}
+
+html.light aside a.text-slate-400:hover svg {
+  color: #dc2626 !important;
+}
+
+/* Sidebar Active Navigation Link */
+html.light aside a.bg-red-600 {
+  background-color: #dc2626 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px -2px rgb(220 38 38 / 0.35) !important;
+}
+
+html.light aside a.bg-red-600 * {
+  color: #ffffff !important;
+}
+
+/* Sidebar User Profile Bottom Card */
+html.light aside div[class*="border-t"] {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
+html.light aside div[class*="border-t"] .w-8.h-8 {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+html.light aside div[class*="border-t"] button {
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #475569 !important;
+}
+
+html.light aside div[class*="border-t"] button:hover {
+  background-color: #dc2626 !important;
+  border-color: #dc2626 !important;
+  color: #ffffff !important;
+}
+
+html.light aside div[class*="border-t"] button:hover * {
+  color: #ffffff !important;
+}
+
+/* 3. App Shell Header */
+html.light header {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.05) !important;
+}
+
+html.light header h1 {
+  color: #0f172a !important;
+}
+
+html.light header p {
+  color: #64748b !important;
+}
+
+/* Scope Pill in Header */
+html.light header div[class*="bg-slate-800"] {
+  background-color: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
+  color: #334155 !important;
+}
+
+html.light header div[class*="bg-slate-800"] * {
+  color: #334155 !important;
+}
+
+/* 4. Cards, Containers, and Modals */
+html.light .bg-slate-900,
+html.light [class*="bg-slate-900"],
+html.light [class*="bg-slate-950"],
+html.light [class*="from-slate-9"],
+html.light [class*="from-slate-8"],
+html.light [class*="via-slate-9"],
+html.light [class*="via-slate-8"],
+html.light [class*="to-slate-9"],
+html.light [class*="to-slate-8"],
+html.light [class*="from-purple-950"],
+html.light [class*="to-indigo-950"] {
+  background-image: none !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px -1px rgb(0 0 0 / 0.05) !important;
+}
+
+/* Specific Hero Banner Light Background with subtle executive gradient */
+html.light .rounded-3xl[class*="from-slate-"],
+html.light .rounded-3xl[class*="border-slate-800"],
+html.light .rounded-3xl[class*="border-amber-500"],
+html.light div[class*="shadow-xl"][class*="rounded-3xl"] {
+  background-image: linear-gradient(135deg, #ffffff 0%, #f8fafc 50%, #f1f5f9 100%) !important;
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Secondary Panels, Sub-cards, Wells */
+html.light .bg-slate-800,
+html.light [class*="bg-slate-800"] {
+  background-color: #f1f5f9 !important;
+  color: #1e293b !important;
+  border-color: #e2e8f0 !important;
+}
+
+/* Universal Borders */
+html.light [class*="border-slate-800"],
+html.light [class*="border-slate-700"],
+html.light [class*="divide-slate-800"],
+html.light [class*="divide-slate-700"] {
+  border-color: #e2e8f0 !important;
+}
+
+/* Decorative ambient glows: soft and elegant in light mode */
+html.light .blur-3xl {
+  opacity: 0.3 !important;
+}
+
+/* 5. Tables — Crisp, High-Contrast Light Mode */
+html.light table {
+  background-color: #ffffff !important;
+}
+
+/* Table Header */
+html.light thead,
+html.light thead tr,
+html.light th,
+html.light tr[class*="bg-slate-950"] {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #475569 !important;
+  font-weight: 700 !important;
+}
+
+/* Table Rows */
+html.light tbody tr {
+  background-color: #ffffff !important;
+  border-color: #f1f5f9 !important;
+  color: #1e293b !important;
+}
+
+html.light tbody tr:hover {
+  background-color: #f8fafc !important;
+}
+
+html.light tbody td {
+  border-color: #f1f5f9 !important;
+}
+
+/* Table Footer & Pagination */
+html.light tfoot,
+html.light div[class*="border-t"][class*="bg-slate-950"],
+html.light div[class*="border-t"][class*="bg-slate-900"],
+html.light div[class*="border-t"] {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #64748b !important;
+}
+
+/* 6. Typography & Text Hierarchy */
+html.light h1,
+html.light h2,
+html.light h3,
+html.light h4,
+html.light h5,
+html.light h6 {
+  color: #0f172a !important;
+}
+
+html.light .text-slate-400,
+html.light .text-slate-300 {
+  color: #475569 !important;
+}
+
+html.light .text-slate-500,
+html.light .text-slate-600 {
+  color: #64748b !important;
+}
+
+html.light .text-slate-100,
+html.light .text-slate-200 {
+  color: #0f172a !important;
+}
+
+/* Default text-white converts to dark slate EXCEPT inside colored badges/buttons */
+html.light .text-white {
+  color: #0f172a !important;
+}
+
+/* High-Contrast Accent Colors for Icons, Labels and Badges in Light Mode */
+html.light .text-red-400 {
+  color: #dc2626 !important;
+}
+html.light .text-emerald-400 {
+  color: #059669 !important;
+}
+html.light .text-amber-400 {
+  color: #d97706 !important;
+}
+html.light .text-blue-400 {
+  color: #2563eb !important;
+}
+html.light .text-cyan-400 {
+  color: #0891b2 !important;
+}
+html.light .text-purple-400 {
+  color: #7c3aed !important;
+}
+
+/* 7. Action Buttons & Badges (MUST KEEP BRIGHT WHITE TEXT) */
+html.light .bg-red-600,
+html.light .bg-red-600 *,
+html.light .bg-red-500,
+html.light .bg-red-500 *,
+html.light .bg-emerald-600,
+html.light .bg-emerald-600 *,
+html.light .bg-emerald-500,
+html.light .bg-emerald-500 *,
+html.light .bg-blue-600,
+html.light .bg-blue-600 *,
+html.light .bg-blue-500,
+html.light .bg-blue-500 *,
+html.light .bg-amber-600,
+html.light .bg-amber-600 *,
+html.light .bg-cyan-600,
+html.light .bg-cyan-600 *,
+html.light .bg-purple-600,
+html.light .bg-purple-600 *,
+html.light [class*="bg-red-600"] *,
+html.light [class*="bg-emerald-600"] *,
+html.light [class*="bg-blue-600"] * {
+  color: #ffffff !important;
+}
+
+/* Neutral Buttons (Refresh, Pagination, Secondary) */
+html.light button[class*="bg-slate-950"],
+html.light button[class*="bg-slate-800"] {
+  background-color: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+html.light button[class*="bg-slate-950"]:hover,
+html.light button[class*="bg-slate-800"]:hover,
+html.light .hover\:bg-slate-800:hover,
+html.light .hover\:bg-slate-700:hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+/* 8. Tab Switchers & Segmented Controls */
+/* Depot Selector & View Switcher pill bars */
+html.light div[class*="flex"][class*="bg-slate-950"] {
+  background-color: #f1f5f9 !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+/* Active Segment in Tab Switcher */
+html.light div[class*="flex"][class*="bg-slate-950"] button.bg-slate-800 {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08) !important;
+}
+
+html.light div[class*="flex"][class*="bg-slate-950"] button.bg-slate-800 * {
+  color: #0f172a !important;
+}
+
+/* Inactive Segment */
+html.light div[class*="flex"][class*="bg-slate-950"] button.text-slate-400 {
+  color: #64748b !important;
+}
+
+html.light div[class*="flex"][class*="bg-slate-950"] button.text-slate-400:hover {
+  color: #0f172a !important;
+  background-color: #e2e8f0 !important;
+}
+
+/* Active Depot (Red Pill) */
+html.light div[class*="flex"][class*="bg-slate-950"] button.bg-red-600 {
+  background-color: #dc2626 !important;
+  color: #ffffff !important;
+}
+
+html.light div[class*="flex"][class*="bg-slate-950"] button.bg-red-600 * {
+  color: #ffffff !important;
+}
+
+/* 9. Form Inputs & Selects */
+html.light input,
+html.light select,
+html.light textarea {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+html.light input:focus,
+html.light select:focus,
+html.light textarea:focus {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 1px #dc2626 !important;
+  outline: none !important;
+}
+
+html.light input::placeholder,
+html.light textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* 10. Status Badges & Chips */
+html.light [class*="bg-emerald-500/10"] {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+  color: #047857 !important;
+}
+
+html.light [class*="bg-emerald-500/10"] * {
+  color: #047857 !important;
+}
+
+html.light [class*="bg-blue-500/10"] {
+  background-color: #eff6ff !important;
+  border-color: #bfdbfe !important;
+  color: #1d4ed8 !important;
+}
+
+html.light [class*="bg-blue-500/10"] * {
+  color: #1d4ed8 !important;
+}
+
+html.light [class*="bg-amber-500/10"],
+html.light [class*="bg-amber-500/20"] {
+  background-color: #fffbeb !important;
+  border-color: #fde68a !important;
+  color: #b45309 !important;
+}
+
+html.light [class*="bg-amber-500/10"] *,
+html.light [class*="bg-amber-500/20"] * {
+  color: #b45309 !important;
+}
+
+html.light [class*="bg-red-500/10"],
+html.light [class*="bg-red-500/20"] {
+  background-color: #fef2f2 !important;
+  border-color: #fecaca !important;
+  color: #b91c1c !important;
+}
+
+html.light [class*="bg-red-500/10"] *,
+html.light [class*="bg-red-500/20"] * {
+  color: #b91c1c !important;
+}
+
+html.light [class*="bg-teal-500/10"] {
+  background-color: #f0fdfa !important;
+  border-color: #99f6e4 !important;
+  color: #0f766e !important;
+}
+
+html.light [class*="bg-teal-500/10"] * {
+  color: #0f766e !important;
+}
+
+html.light [class*="bg-orange-500/10"] {
+  background-color: #fff7ed !important;
+  border-color: #fed7aa !important;
+  color: #c2410c !important;
+}
+
+html.light [class*="bg-orange-500/10"] * {
+  color: #c2410c !important;
+}
+
+/* 11. Custom Modern Scrollbars */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 9999px;
+}
+
+html.light .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+html.light .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
