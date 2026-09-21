@@ -75,6 +75,10 @@ export function DriverSaleModal({
   const [discountAmount, setDiscountAmount] = useState("0.00");
   const [notes, setNotes] = useState("");
 
+  // Bottle & Empties Return: FULL_EXCHANGE | PARTIAL | BOTTLE_CREDIT
+  const [bottleReturnMode, setBottleReturnMode] = useState<"FULL_EXCHANGE" | "PARTIAL" | "BOTTLE_CREDIT">("FULL_EXCHANGE");
+  const [returnedEmptiesCrates, setReturnedEmptiesCrates] = useState<number>(0);
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -223,6 +227,25 @@ export function DriverSaleModal({
   const paidNum = parseFloat(paidAmount || "0") || 0;
   const outstandingNum = Math.max(0, netPayable - paidNum);
 
+  // Returnable Glass Bottle (RGB) Crates Calculation
+  const totalRgbCrates = cartList.reduce((sum, it) => {
+    const isRgb =
+      it.packagingType === "RGB" ||
+      !it.packagingType ||
+      it.packagingType?.toLowerCase().includes("bottle") ||
+      it.packagingType?.toLowerCase().includes("glass");
+    return isRgb ? sum + (it.crates || 0) : sum;
+  }, 0);
+
+  const effectiveReturnedCrates =
+    bottleReturnMode === "FULL_EXCHANGE"
+      ? totalRgbCrates
+      : bottleReturnMode === "BOTTLE_CREDIT"
+      ? 0
+      : Math.min(totalRgbCrates, Math.max(0, returnedEmptiesCrates));
+
+  const bottleCreditCrates = Math.max(0, totalRgbCrates - effectiveReturnedCrates);
+
   const handleSelectSettlementMode = (mode: "CASH" | "TRANSFER" | "CREDIT" | "PARTIAL") => {
     setSettlementMode(mode);
     setError(null);
@@ -290,6 +313,11 @@ export function DriverSaleModal({
     setSubmitting(true);
     setError(null);
 
+    const bottleTag = totalRgbCrates > 0
+      ? `[BOTTLE: ${bottleReturnMode} | Returned: ${effectiveReturnedCrates} crt | Bottle Credit: ${bottleCreditCrates} crt]`
+      : "";
+    const combinedNotes = [bottleTag, notes.trim()].filter(Boolean).join(" • ");
+
     try {
       const payload = {
         customerId: selectedCustomerId,
@@ -301,7 +329,7 @@ export function DriverSaleModal({
         paidAmount: settlementMode === "CREDIT" ? "0.00" : paidNum.toFixed(2),
         paymentMethod: settlementMode === "CREDIT" ? PAYMENT_METHODS.CREDIT : paymentMethod,
         transactionReference: transactionReference.trim() || undefined,
-        notes: notes.trim() || undefined,
+        notes: combinedNotes.trim() || undefined,
       };
 
       const res = await fetchApi<{ data: SaleDto; message: string } | SaleDto>(
@@ -534,6 +562,139 @@ export function DriverSaleModal({
               </div>
             )}
           </div>
+
+          {/* 2.5 Bottle & Empties Return Section (የጠርሙስ ቅበላ) */}
+          {totalRgbCrates > 0 && (
+            <div className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-4 sm:p-5 space-y-3.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold">
+                    <Wine className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-white flex items-center gap-2">
+                      <span>Bottle & Crate Return</span>
+                      <span className="text-[10px] text-cyan-400 font-mono font-normal">
+                        ({totalRgbCrates} Crates Glass Bottles)
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-slate-400">
+                      Empty bottle swap status for this customer stop
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right font-mono">
+                  <span className="text-[10px] text-slate-400 block">Empties Expected:</span>
+                  <span className="text-xs font-bold text-cyan-300">{totalRgbCrates} Crates</span>
+                </div>
+              </div>
+
+              {/* 3-Way Bottle Return Mode Buttons */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-1.5 bg-slate-900/90 rounded-2xl border border-slate-700/80">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBottleReturnMode("FULL_EXCHANGE");
+                    setReturnedEmptiesCrates(totalRgbCrates);
+                  }}
+                  className={`py-2 px-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                    bottleReturnMode === "FULL_EXCHANGE"
+                      ? "bg-emerald-600 text-white shadow-md shadow-emerald-950/40"
+                      : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+                  }`}
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Full Exchange (1-to-1)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBottleReturnMode("PARTIAL");
+                    if (returnedEmptiesCrates === 0 || returnedEmptiesCrates >= totalRgbCrates) {
+                      setReturnedEmptiesCrates(Math.floor(totalRgbCrates / 2));
+                    }
+                  }}
+                  className={`py-2 px-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                    bottleReturnMode === "PARTIAL"
+                      ? "bg-amber-600 text-white shadow-md shadow-amber-950/40"
+                      : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+                  }`}
+                >
+                  <Percent className="w-3.5 h-3.5" />
+                  <span>Partial Exchange</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBottleReturnMode("BOTTLE_CREDIT");
+                    setReturnedEmptiesCrates(0);
+                  }}
+                  className={`py-2 px-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                    bottleReturnMode === "BOTTLE_CREDIT"
+                      ? "bg-rose-600 text-white shadow-md shadow-rose-950/40"
+                      : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+                  }`}
+                >
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>Bottle Credit (No Empties)</span>
+                </button>
+              </div>
+
+              {/* Dynamic Status / Input */}
+              {bottleReturnMode === "FULL_EXCHANGE" && (
+                <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 font-medium">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Customer swapped all <strong>{totalRgbCrates} empty crates</strong>. 0 bottle debt.</span>
+                  </div>
+                  <span className="font-mono font-bold text-[11px] px-2 py-0.5 rounded bg-emerald-500/20">
+                    100% Swapped
+                  </span>
+                </div>
+              )}
+
+              {bottleReturnMode === "PARTIAL" && (
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-2">
+                  <div className="flex items-center justify-between gap-4">
+                    <label className="text-xs text-amber-300 font-medium">
+                      Empty crates collected on route:
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min="0"
+                        max={totalRgbCrates}
+                        value={returnedEmptiesCrates}
+                        onChange={(e) => setReturnedEmptiesCrates(Math.max(0, Math.min(totalRgbCrates, parseInt(e.target.value) || 0)))}
+                        className="w-20 bg-slate-900 border border-amber-500/50 focus:border-amber-400 rounded-lg px-2.5 py-1 text-right text-xs font-mono font-bold text-white outline-none"
+                      />
+                      <span className="text-xs text-slate-400">/ {totalRgbCrates} Crt</span>
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-amber-400/90 flex items-center justify-between border-t border-amber-500/20 pt-1.5">
+                    <span>Owed by customer:</span>
+                    <span className="font-mono font-bold text-rose-400">
+                      +{bottleCreditCrates} crates added to Customer Bottle Credit
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {bottleReturnMode === "BOTTLE_CREDIT" && (
+                <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 font-medium">
+                    <AlertCircle className="w-3.5 h-3.5" />
+                    <span>Drinks delivered without empty bottles. Entire delivery is on <strong>Bottle Credit</strong>.</span>
+                  </div>
+                  <span className="font-mono font-bold text-[11px] px-2 py-0.5 rounded bg-rose-500/20">
+                    +{totalRgbCrates} Crates Owed
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* 3. Payment & Settlement Breakdown */}
           <div className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-4 space-y-3.5">

@@ -144,8 +144,8 @@ export default function LoginPage() {
             >
               <Landmark className="w-4 h-4 text-emerald-400 shrink-0" />
               <div className="min-w-0">
-                <div className="text-xs font-bold text-white group-hover:text-emerald-300 truncate">Cashier & Acct</div>
-                <div className="text-[10px] text-slate-400 truncate">Cash Desk & Ledger</div>
+                <div className="text-xs font-bold text-white group-hover:text-emerald-300 truncate">Cashier Tigist</div>
+                <div className="text-[10px] text-slate-400 truncate">Cashier Verification Desk</div>
               </div>
             </button>
           </div>

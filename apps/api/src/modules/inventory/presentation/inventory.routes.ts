@@ -153,7 +153,6 @@ inventoryRouter.get(
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.FINANCE,
     SYSTEM_ROLES.SALES,
-    SYSTEM_ROLES.DRIVER,
     SYSTEM_ROLES.CASHIER
   ),
   inventoryController.listBalances
@@ -170,7 +169,6 @@ inventoryRouter.get(
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.FINANCE,
     SYSTEM_ROLES.SALES,
-    SYSTEM_ROLES.DRIVER,
     SYSTEM_ROLES.CASHIER
   ),
   inventoryController.listBalances
@@ -188,7 +186,6 @@ inventoryRouter.get(
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.FINANCE,
     SYSTEM_ROLES.SALES,
-    SYSTEM_ROLES.DRIVER,
     SYSTEM_ROLES.CASHIER
   ),
   inventoryController.getBalanceByVariant

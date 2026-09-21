@@ -78,7 +78,8 @@ export const getSaleUseCase = new GetSaleUseCase(
 export const listSalesUseCase = new ListSalesUseCase(
   saleRepository,
   customerRepository,
-  branchReadAdapter
+  branchReadAdapter,
+  productReadAdapter
 );
 export const listPaymentsUseCase = new ListPaymentsUseCase(
   paymentRepository,

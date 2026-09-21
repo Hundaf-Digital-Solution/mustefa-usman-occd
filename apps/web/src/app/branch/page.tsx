@@ -20,6 +20,7 @@ import {
   Users,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
+import { MorningShiftOpeningPanel } from "@/components/admin/MorningShiftOpeningPanel";
 
 interface BranchStats {
   totalCrates: number;
@@ -141,36 +142,50 @@ export default function BranchDashboardPage() {
                   {branchName} Operations Hub
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  Operating with regional tenant isolation. All warehouse stock receipts, truck load staging, retailer credit limits, and walk-in counter sales strictly bind to this depot.
+                  Operating with regional tenant isolation. All warehouse stock receipts, staff allocations, retailer credit limits, and cashier handovers strictly bind to this depot.
                 </p>
               </div>
 
-              {/* Fast POS & Loading Trigger */}
-              <div className="flex flex-wrap gap-3 shrink-0">
+              {/* Daily Operations Stations Trigger */}
+              <div className="flex flex-wrap gap-2.5 shrink-0">
+                <Link
+                  href="/branch/fleet"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 border border-slate-700 text-xs font-bold transition active:scale-95"
+                >
+                  <Boxes className="w-4 h-4 text-blue-400" />
+                  <span>Daily Stock & Dispatch</span>
+                </Link>
                 <Link
                   href="/branch/sales"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow-lg shadow-amber-500/20 transition active:scale-95"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow-md shadow-amber-500/20 transition active:scale-95"
                 >
                   <Receipt className="w-4 h-4" />
-                  <span>Counter POS Terminal</span>
+                  <span>Counter POS Hub</span>
+                </Link>
+                <Link
+                  href="/driver"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 text-xs font-bold transition active:scale-95"
+                >
+                  <Truck className="w-4 h-4 text-indigo-400" />
+                  <span>Driver Route Console</span>
                 </Link>
                 <Link
                   href="/branch/cashier"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-lg shadow-emerald-600/20 transition active:scale-95"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition active:scale-95"
                 >
                   <ShieldCheck className="w-4 h-4" />
-                  <span>Oversee Cashier Desk</span>
-                </Link>
-                <Link
-                  href="/branch/fleet"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition active:scale-95"
-                >
-                  <Truck className="w-4 h-4 text-blue-400" />
-                  <span>Morning Truck Staging</span>
+                  <span>Cashier Desk</span>
                 </Link>
               </div>
             </div>
           </div>
+
+          {/* Daily Operations Shift & Staff Stock Handover Panel */}
+          <MorningShiftOpeningPanel
+            branchName={branchName}
+            branchId={activeBranchId}
+            onShiftOpened={loadBranchData}
+          />
 
           {/* Live Depot KPI Metric Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

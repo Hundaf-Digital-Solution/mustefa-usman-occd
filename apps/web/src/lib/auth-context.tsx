@@ -16,6 +16,7 @@ export function getRoleRedirectPath(role: SystemRole | string): string {
     case SYSTEM_ROLES.DRIVER:
       return "/driver";
     case SYSTEM_ROLES.CASHIER:
+      return "/branch/cashier";
     case SYSTEM_ROLES.FINANCE:
       return "/finance";
     default:

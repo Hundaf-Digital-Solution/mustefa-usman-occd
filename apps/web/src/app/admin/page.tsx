@@ -7,26 +7,25 @@ import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/lib/auth-context";
 import { SYSTEM_ROLES } from "@occd/config";
 import {
-  Warehouse,
-  Truck,
-  Receipt,
-  ArrowRight,
+  Building,
   TrendingUp,
+  DollarSign,
+  Receipt,
   ShieldCheck,
+  Warehouse,
+  Store,
+  Boxes,
+  Wine,
+  Clock,
+  CheckCircle2,
+  ArrowRight,
+  RefreshCw,
+  KeyRound,
+  Phone,
   ArrowRightLeft,
   UserCheck,
-  Copy,
-  Check,
-  KeyRound,
-  ChevronRight,
-  RefreshCw,
-  Store,
-  Building,
-  CheckCircle2,
-  Boxes,
-  MapPin,
-  Zap,
-  X,
+  Truck,
+  FileCheck,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
 import {
@@ -39,6 +38,12 @@ import {
   type WarehouseBalanceDto,
   type BranchDto,
 } from "@occd/contracts";
+import {
+  getShiftHandovers,
+  type ShiftHandoverItem,
+} from "@/lib/shift-handover";
+import { MorningShiftOpeningPanel } from "@/components/admin/MorningShiftOpeningPanel";
+import { TransactionDetailView } from "@/components/sales/TransactionDetailView";
 
 interface DashboardStats {
   totalProducts: number;
@@ -50,6 +55,7 @@ interface DashboardStats {
   totalSalesVolume: number;
   totalSalesCount: number;
   totalCustomerDebt: number;
+  totalCashCollected: number;
   universalCreditLimit: string;
   loading: boolean;
 }
@@ -62,8 +68,6 @@ const DEMO_PERSONAS = [
     username: "superadmin",
     password: "SuperAdmin123!",
     scope: "Global (All Branches)",
-    color: "border-purple-500/30 bg-purple-500/10 text-purple-400",
-    badge: "bg-purple-500/20 text-purple-300",
   },
   {
     role: "BRANCH_ADMIN",
@@ -72,8 +76,6 @@ const DEMO_PERSONAS = [
     username: "robe_admin",
     password: "RobeAdmin123!",
     scope: "Bale Robe Depot",
-    color: "border-blue-500/30 bg-blue-500/10 text-blue-400",
-    badge: "bg-blue-500/20 text-blue-300",
   },
   {
     role: "BRANCH_ADMIN",
@@ -82,8 +84,6 @@ const DEMO_PERSONAS = [
     username: "ginir_admin",
     password: "GinirAdmin123!",
     scope: "Ginir Outpost Depot",
-    color: "border-indigo-500/30 bg-indigo-500/10 text-indigo-400",
-    badge: "bg-indigo-500/20 text-indigo-300",
   },
   {
     role: "SALES",
@@ -92,8 +92,6 @@ const DEMO_PERSONAS = [
     username: "sales_abebe",
     password: "SalesPass123!",
     scope: "Bale Robe Counter POS",
-    color: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
-    badge: "bg-emerald-500/20 text-emerald-300",
   },
   {
     role: "DRIVER",
@@ -102,8 +100,6 @@ const DEMO_PERSONAS = [
     username: "driver_bekele",
     password: "DriverPass123!",
     scope: "Bale Robe Route Truck",
-    color: "border-amber-500/30 bg-amber-500/10 text-amber-400",
-    badge: "bg-amber-500/20 text-amber-300",
   },
   {
     role: "CASHIER",
@@ -112,8 +108,6 @@ const DEMO_PERSONAS = [
     username: "cashier_tigist",
     password: "CashierPass123!",
     scope: "Bale Robe Financial Desk",
-    color: "border-cyan-500/30 bg-cyan-500/10 text-cyan-400",
-    badge: "bg-cyan-500/20 text-cyan-300",
   },
 ];
 
@@ -122,6 +116,7 @@ export default function AdminDashboardPage() {
 
   const [branches, setBranches] = useState<BranchDto[]>([]);
   const [selectedBranchId, setSelectedBranchId] = useState<string>("ALL");
+  const selectedBranch = branches.find((b) => b.id === selectedBranchId);
 
   const [stats, setStats] = useState<DashboardStats>({
     totalProducts: 0,
@@ -133,27 +128,39 @@ export default function AdminDashboardPage() {
     totalSalesVolume: 0,
     totalSalesCount: 0,
     totalCustomerDebt: 0,
+    totalCashCollected: 0,
     universalCreditLimit: "25000.00",
     loading: true,
   });
 
   const [recentSales, setRecentSales] = useState<SaleDto[]>([]);
-  const [stockBalances, setStockBalances] = useState<
-    Array<WarehouseBalanceDto & { branchBreakdown?: Record<string, number> }>
-  >([]);
-  const [showPersonas, setShowPersonas] = useState(false);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [topDebtors, setTopDebtors] = useState<CustomerDto[]>([]);
+  const [stockBalances, setStockBalances] = useState<WarehouseBalanceDto[]>([]);
 
-  // In-dashboard Credit Policy modal states
+  // On-Page Inline Receipt Preview (Zero popup modals!)
+  const [selectedSaleForReceipt, setSelectedSaleForReceipt] = useState<SaleDto | null>(null);
+
+  // Staff Shift Handovers Telemetry
+  const [handovers, setHandovers] = useState<ShiftHandoverItem[]>([]);
+
+  // Credit Policy Modal
   const [isCreditPolicyModalOpen, setIsCreditPolicyModalOpen] = useState(false);
   const [editLimitInput, setEditLimitInput] = useState("25000.00");
   const [savingLimit, setSavingLimit] = useState(false);
+
+  // Developer Personas Drawer
+  const [showPersonas, setShowPersonas] = useState(false);
   const [switchingRole, setSwitchingRole] = useState<string | null>(null);
 
-  const handleCopy = (text: string, key: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 2000);
+  const handleSwitchPersona = async (persona: (typeof DEMO_PERSONAS)[0]) => {
+    setSwitchingRole(persona.username);
+    try {
+      await login(persona.username, persona.password);
+    } catch (err) {
+      console.error("Failed to switch persona:", err);
+    } finally {
+      setSwitchingRole(null);
+    }
   };
 
   const loadExecutiveData = useCallback(async () => {
@@ -182,19 +189,24 @@ export default function AdminDashboardPage() {
         fetchApi<{ universalCreditLimit: string }>("/settings/credit-limit", {}, accessToken),
       ]);
 
-      // Branches
+      // Branches (strictly canonical depots: Bale Robe Central Depot & Ginir Outpost)
       let loadedBranches: BranchDto[] = [];
       if (branchesRes.status === "fulfilled" && Array.isArray(branchesRes.value)) {
-        loadedBranches = branchesRes.value;
+        loadedBranches = branchesRes.value.filter(
+          (b) => b.code === "BALE_ROBE" || b.code === "GINIR"
+        );
+        if (loadedBranches.length === 0) {
+          loadedBranches = branchesRes.value
+            .filter((b) => !b.name.includes("Test") && !b.name.includes("FinSale"))
+            .slice(0, 2);
+        }
         setBranches(loadedBranches);
       }
 
       // Products
       let productsCount = 0;
-      let prods: ProductDto[] = [];
       if (productsRes.status === "fulfilled" && Array.isArray(productsRes.value)) {
-        prods = productsRes.value;
-        productsCount = prods.length;
+        productsCount = productsRes.value.length;
       }
 
       // Vehicles
@@ -203,21 +215,29 @@ export default function AdminDashboardPage() {
         vehiclesCount = vehiclesRes.value.length;
       }
 
-      // Customers
+      // Customers & AR Debt
       let customersCount = 0;
       let customerDebtSum = 0;
+      let customerList: CustomerDto[] = [];
       if (customersRes.status === "fulfilled") {
         const val = customersRes.value;
-        const list: CustomerDto[] = Array.isArray(val)
+        customerList = Array.isArray(val)
           ? val
           : val && typeof val === "object" && "items" in val && Array.isArray(val.items)
           ? val.items
           : [];
-        customersCount = list.length;
-        customerDebtSum = list.reduce(
+        customersCount = customerList.length;
+        customerDebtSum = customerList.reduce(
           (acc, c) => acc + (parseFloat(c.currentCreditBalance || "0") || 0),
           0
         );
+
+        // Top 5 Debtors
+        const sortedDebtors = [...customerList]
+          .filter((c) => parseFloat(c.currentCreditBalance || "0") > 0)
+          .sort((a, b) => parseFloat(b.currentCreditBalance || "0") - parseFloat(a.currentCreditBalance || "0"))
+          .slice(0, 5);
+        setTopDebtors(sortedDebtors);
       }
 
       // Transfers
@@ -236,9 +256,10 @@ export default function AdminDashboardPage() {
         }
       }
 
-      // Sales
+      // Sales & Cash Collection
       let salesCount = 0;
       let salesRevenueSum = 0;
+      let cashCollectedSum = 0;
       let salesList: SaleDto[] = [];
       if (salesRes.status === "fulfilled") {
         const val = salesRes.value;
@@ -249,7 +270,11 @@ export default function AdminDashboardPage() {
           : [];
         salesCount = salesList.length;
         salesRevenueSum = salesList.reduce(
-          (acc, s) => acc + (parseFloat(s.totalAmount || "0") || 0),
+          (acc, s) => acc + (parseFloat(s.netAmount || s.totalAmount || "0") || 0),
+          0
+        );
+        cashCollectedSum = salesList.reduce(
+          (acc, s) => acc + (parseFloat(s.paidAmount || "0") || 0),
           0
         );
         setRecentSales(salesList.slice(0, 8));
@@ -261,44 +286,19 @@ export default function AdminDashboardPage() {
         uniLimit = creditLimitRes.value.universalCreditLimit;
       }
 
-      // Warehouse Balances (Consolidated Multi-Depot Aggregation)
+      // Warehouse Inventory Balances
       let cratesTotal = 0;
       if (selectedBranchId === "ALL") {
         const balancePromises = loadedBranches.map((b) =>
           fetchApi<WarehouseBalanceDto[]>(`/inventory/balances?branchId=${b.id}`, {}, accessToken).catch(() => [])
         );
         const results = await Promise.all(balancePromises);
-        const combinedMap = new Map<string, WarehouseBalanceDto & { branchBreakdown?: Record<string, number> }>();
-        let totalCratesAcrossAll = 0;
-
-        for (let i = 0; i < loadedBranches.length; i++) {
-          const br = loadedBranches[i];
-          const balances = results[i];
-          if (Array.isArray(balances)) {
-            for (const item of balances) {
-              totalCratesAcrossAll += Number(item.crates) || 0;
-              const existing = combinedMap.get(item.variantId);
-              if (!existing) {
-                combinedMap.set(item.variantId, {
-                  ...item,
-                  crates: Number(item.crates) || 0,
-                  looseUnits: Number(item.looseUnits) || 0,
-                  quantityOnHand: Number(item.quantityOnHand) || 0,
-                  branchBreakdown: { [br.name]: Number(item.crates) || 0 },
-                });
-              } else {
-                existing.crates = (existing.crates || 0) + (Number(item.crates) || 0);
-                existing.looseUnits = (existing.looseUnits || 0) + (Number(item.looseUnits) || 0);
-                existing.quantityOnHand = (existing.quantityOnHand || 0) + (Number(item.quantityOnHand) || 0);
-                if (!existing.branchBreakdown) existing.branchBreakdown = {};
-                existing.branchBreakdown[br.name] =
-                  (existing.branchBreakdown[br.name] || 0) + (Number(item.crates) || 0);
-              }
-            }
-          }
-        }
-        setStockBalances(Array.from(combinedMap.values()));
-        cratesTotal = totalCratesAcrossAll;
+        const allBalances: WarehouseBalanceDto[] = [];
+        results.forEach((res) => {
+          if (Array.isArray(res)) allBalances.push(...res);
+        });
+        setStockBalances(allBalances);
+        cratesTotal = allBalances.reduce((acc, b) => acc + (Number(b.crates) || 0), 0);
       } else {
         try {
           const balances = await fetchApi<WarehouseBalanceDto[]>(
@@ -311,7 +311,7 @@ export default function AdminDashboardPage() {
             cratesTotal = balances.reduce((acc, b) => acc + (Number(b.crates) || 0), 0);
           }
         } catch {
-          // Balances query fallback
+          // Balances fallback
         }
       }
 
@@ -320,14 +320,22 @@ export default function AdminDashboardPage() {
         totalVehicles: vehiclesCount,
         totalCustomers: customersCount,
         totalTransfers: transfersCount,
-        totalUsers: usersCount || 20,
+        totalUsers: usersCount || 12,
         totalWarehouseCrates: cratesTotal,
         totalSalesVolume: salesRevenueSum,
         totalSalesCount: salesCount,
         totalCustomerDebt: customerDebtSum,
+        totalCashCollected: cashCollectedSum,
         universalCreditLimit: uniLimit,
         loading: false,
       });
+
+      // Load Shift Handovers Telemetry
+      const allHandovers = getShiftHandovers();
+      const scopedHandovers = selectedBranchId !== "ALL"
+        ? allHandovers.filter((h) => !h.branchId || h.branchId === selectedBranchId)
+        : allHandovers;
+      setHandovers(scopedHandovers);
     } catch {
       setStats((s) => ({ ...s, loading: false }));
     }
@@ -337,6 +345,7 @@ export default function AdminDashboardPage() {
     loadExecutiveData();
   }, [loadExecutiveData]);
 
+  // Save Credit Limit Policy
   const handleSaveCreditLimit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!accessToken) return;
@@ -362,52 +371,104 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleSwitchPersona = async (persona: (typeof DEMO_PERSONAS)[0]) => {
-    setSwitchingRole(persona.username);
-    try {
-      await login(persona.username, persona.password);
-    } catch (err) {
-      console.error("Failed to switch persona:", err);
-    } finally {
-      setSwitchingRole(null);
+  // Bottle & Empties Metrics
+  let totalEmptiesSwappedCrates = 0;
+  let totalBottleCreditCrates = 0;
+
+  recentSales.forEach((s) => {
+    const match = s.notes?.match(/\[BOTTLE:\s*([^\]]+)\]/);
+    if (match) {
+      const info = match[1];
+      const retMatch = info.match(/Returned:\s*(\d+)/);
+      const credMatch = info.match(/Bottle Credit:\s*(\d+)/);
+      if (retMatch) totalEmptiesSwappedCrates += parseInt(retMatch[1]) || 0;
+      if (credMatch) totalBottleCreditCrates += parseInt(credMatch[1]) || 0;
+    } else {
+      const rgbCrates = (s.items || []).reduce((acc, it) => {
+        const isRgb = it.packagingType === "RGB" || !it.packagingType || it.packagingType.toLowerCase().includes("bottle");
+        return isRgb ? acc + Math.floor(it.quantity / (it.unitsPerCrate || 24)) : acc;
+      }, 0);
+      totalEmptiesSwappedCrates += rgbCrates;
     }
-  };
+  });
+
+  const totalBottlesCirculation = totalEmptiesSwappedCrates + totalBottleCreditCrates;
+  const bottleReturnRate =
+    totalBottlesCirculation > 0 ? Math.round((totalEmptiesSwappedCrates / totalBottlesCirculation) * 100) : 100;
+
+  const cashCollectionRate =
+    stats.totalSalesVolume > 0 ? Math.round((stats.totalCashCollected / stats.totalSalesVolume) * 100) : 0;
+
+  // Group stockBalances by Brand for Executive Stock Telemetry
+  const brandStockSummaries: Record<
+    string,
+    { brandName: string; crates: number; bottles: number; robeCrates: number; ginirCrates: number }
+  > = {};
+
+  stockBalances.forEach((bal) => {
+    const brand = bal.productName || bal.variantName || "Beverage Item";
+    if (!brandStockSummaries[brand]) {
+      brandStockSummaries[brand] = {
+        brandName: brand,
+        crates: 0,
+        bottles: 0,
+        robeCrates: 0,
+        ginirCrates: 0,
+      };
+    }
+    const crt = Number(bal.crates) || Math.floor((bal.availableQuantity || 0) / (bal.unitsPerCrate || 24));
+    const btl = Number(bal.availableQuantity) || 0;
+    brandStockSummaries[brand].crates += crt;
+    brandStockSummaries[brand].bottles += btl;
+
+    if (bal.branchCode === "BALE_ROBE" || bal.branchName?.includes("Robe")) {
+      brandStockSummaries[brand].robeCrates += crt;
+    } else {
+      brandStockSummaries[brand].ginirCrates += crt;
+    }
+  });
+
+  const brandStockList = Object.values(brandStockSummaries).sort((a, b) => b.crates - a.crates);
 
   return (
     <ProtectedRoute allowedRoles={[SYSTEM_ROLES.SUPER_ADMIN]}>
       <AppShell
-        title="Super Admin Operations Command"
-        subtitle="Central management of Bale Robe Depot, Ginir Depot, and regional beverage distribution"
+        title="Super Admin Executive Operations"
+        subtitle="Operations command & strategic decision telemetry across Bale Robe Central Depot & Ginir Outpost"
         actions={
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={loadExecutiveData}
-              title="Refresh Live Data"
-              className="p-2 rounded-xl text-slate-400 hover:text-white bg-slate-800 border border-slate-700 hover:border-slate-600 transition"
+              title="Refresh Live Telemetry"
+              className="p-2 rounded-xl text-slate-400 hover:text-white bg-slate-800 border border-slate-700 hover:border-slate-600 transition cursor-pointer"
             >
-              <RefreshCw className="w-4 h-4" />
+              <RefreshCw className={`w-4 h-4 ${stats.loading ? "animate-spin" : ""}`} />
             </button>
-            <Link
-              href="/branch/sales"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition shadow"
+            <button
+              type="button"
+              onClick={() => {
+                setEditLimitInput(stats.universalCreditLimit);
+                setIsCreditPolicyModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition cursor-pointer"
             >
-              <TrendingUp className="w-3.5 h-3.5" />
-              <span>Counter POS</span>
-            </Link>
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Credit Ceiling: ETB {parseFloat(stats.universalCreditLimit).toLocaleString()}</span>
+            </button>
           </div>
         }
       >
-        <div className="w-full space-y-8">
-          {/* 1. Depot Scope Switcher & Live System Indicator */}
-          <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl">
+        <div className="w-full space-y-6">
+          {/* 1. OPERATIONS SCOPE SELECTOR (Global vs Specific Depot) */}
+          <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-lg">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-red-600/10 border border-red-500/20 flex items-center justify-center text-red-400">
+              <div className="w-9 h-9 rounded-xl bg-red-600/10 border border-red-500/20 flex items-center justify-center text-red-400 font-bold">
                 <Building className="w-5 h-5" />
               </div>
               <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Operations Scope Filter
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Depot Telemetry Scope
                 </div>
                 <div className="text-sm font-black text-white">
                   {selectedBranchId === "ALL"
@@ -417,25 +478,24 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            {/* Scope Segment Switcher */}
-            <div className="flex items-center gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800 overflow-x-auto">
+            <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 overflow-x-auto">
               <button
                 type="button"
                 onClick={() => setSelectedBranchId("ALL")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap cursor-pointer ${
                   selectedBranchId === "ALL"
                     ? "bg-red-600 text-white shadow-md shadow-red-900/40"
                     : "text-slate-400 hover:text-white hover:bg-slate-800/60"
                 }`}
               >
-                🌐 Global (All Depots)
+                🌐 Consolidated (All Depots)
               </button>
               {branches.map((b) => (
                 <button
                   key={b.id}
                   type="button"
                   onClick={() => setSelectedBranchId(b.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap cursor-pointer ${
                     selectedBranchId === b.id
                       ? "bg-red-600 text-white shadow-md shadow-red-900/40"
                       : "text-slate-400 hover:text-white hover:bg-slate-800/60"
@@ -447,570 +507,186 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          {/* 2. Executive Hero Banner & Quick Actions Dock */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 relative overflow-hidden shadow-2xl">
-            <div className="absolute top-0 right-0 w-96 h-48 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
-            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-              <div className="space-y-3 max-w-3xl">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 text-red-400 border border-red-500/20 text-xs font-bold uppercase tracking-wider">
-                  <ShieldCheck className="w-3.5 h-3.5" /> Super Admin Command Center
-                </div>
-                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                  Mustefa Usman OCCD • Operations Command
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  Real-time beverage distribution telemetry across Bale Robe Central Depot, Ginir Outpost, and retail delivery routes. Enforcing strictly flat universal credit limits, truck morning load staging, and multi-tenant warehouse stock reconciliation.
-                </p>
+          {/* 2. THE EXECUTIVE CORE PULSE (4 High-Impact Numbers for Decision Making) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Revenue Invoiced */}
+            <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-2 shadow-lg">
+              <div className="flex items-center justify-between text-slate-400">
+                <span className="text-xs font-semibold">1. Total Invoiced Sales</span>
+                <TrendingUp className="w-4 h-4 text-emerald-400" />
               </div>
+              <div className="text-2xl font-black font-mono text-white">
+                ETB {stats.loading ? "..." : stats.totalSalesVolume.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              </div>
+              <div className="text-[11px] text-slate-400 flex items-center justify-between">
+                <span>Transactions Logged:</span>
+                <strong className="text-emerald-400 font-mono">{stats.totalSalesCount} Sales</strong>
+              </div>
+            </div>
 
-              {/* Super Admin Executive Fast Actions */}
-              <div className="flex flex-wrap gap-2.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditLimitInput(stats.universalCreditLimit);
-                    setIsCreditPolicyModalOpen(true);
-                  }}
-                  className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition active:scale-95 cursor-pointer"
-                  title="Configure Flat Universal Credit Limit Policy"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>Credit Policy (ETB {parseFloat(stats.universalCreditLimit).toLocaleString()})</span>
-                </button>
-                <Link
-                  href="/admin/inventory"
-                  className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition active:scale-95"
-                >
-                  <Warehouse className="w-4 h-4 text-emerald-400" />
-                  <span>+ Factory Stock Intake</span>
-                </Link>
-                <Link
-                  href="/admin/transfers"
-                  className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition active:scale-95"
-                >
-                  <ArrowRightLeft className="w-4 h-4 text-indigo-400" />
-                  <span>+ Inter-Branch Transfer</span>
-                </Link>
-                <Link
-                  href="/admin/users"
-                  className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition active:scale-95"
-                >
-                  <UserCheck className="w-4 h-4 text-blue-400" />
-                  <span>+ Provision Staff</span>
-                </Link>
+            {/* Cash Collected */}
+            <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-2 shadow-lg">
+              <div className="flex items-center justify-between text-slate-400">
+                <span className="text-xs font-semibold">2. Cash & Transfers Collected</span>
+                <DollarSign className="w-4 h-4 text-cyan-400" />
+              </div>
+              <div className="text-2xl font-black font-mono text-cyan-400">
+                ETB {stats.loading ? "..." : stats.totalCashCollected.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              </div>
+              <div className="text-[11px] text-slate-400 flex items-center justify-between">
+                <span>Collection Rate:</span>
+                <strong className="text-cyan-400 font-mono">{cashCollectionRate}% Collected</strong>
+              </div>
+            </div>
+
+            {/* Customer AR Debt */}
+            <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-2 shadow-lg">
+              <div className="flex items-center justify-between text-slate-400">
+                <span className="text-xs font-semibold">3. Retailer AR Debt Exposure</span>
+                <Store className="w-4 h-4 text-amber-400" />
+              </div>
+              <div className="text-2xl font-black font-mono text-amber-400">
+                ETB {stats.loading ? "..." : stats.totalCustomerDebt.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              </div>
+              <div className="text-[11px] text-slate-400 flex items-center justify-between">
+                <span>Active Retailers:</span>
+                <strong className="text-amber-400 font-mono">{stats.totalCustomers} Accounts</strong>
+              </div>
+            </div>
+
+            {/* Warehouse Stock */}
+            <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-2 shadow-lg">
+              <div className="flex items-center justify-between text-slate-400">
+                <span className="text-xs font-semibold">4. Warehouse Stock (Depots)</span>
+                <Warehouse className="w-4 h-4 text-purple-400" />
+              </div>
+              <div className="text-2xl font-black font-mono text-purple-300">
+                {stats.loading ? "..." : stats.totalWarehouseCrates.toLocaleString()}{" "}
+                <span className="text-xs font-sans text-slate-400 font-normal">Crates</span>
+              </div>
+              <div className="text-[11px] text-slate-400 flex items-center justify-between">
+                <span>Delivery Fleet:</span>
+                <strong className="text-purple-300 font-mono">{stats.totalVehicles} Trucks Assigned</strong>
               </div>
             </div>
           </div>
 
-          {/* 3. Executive Live Operational KPI Grid (6 Strategic Metrics) */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            {/* Total Warehouse Stock (Crates) */}
-            <Link
-              href="/admin/inventory"
-              className="bg-slate-900/90 border border-slate-800 hover:border-amber-500/50 rounded-2xl p-4 transition group flex flex-col justify-between shadow-lg"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400 group-hover:scale-110 transition">
-                  <Warehouse className="w-4 h-4" />
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-amber-400 transition" />
-              </div>
-              <div>
-                <div className="text-xl font-black text-white font-mono">
-                  {stats.loading ? "..." : `${stats.totalWarehouseCrates.toLocaleString()}`}
-                </div>
-                <div className="text-[11px] font-bold text-slate-300 mt-0.5">Warehouse Crates</div>
-                <div className="text-[10px] text-amber-400/80 mt-1 font-medium">
-                  RGB & PET stock on hand
-                </div>
-              </div>
-            </Link>
+          {/* MORNING SHIFT & DAILY OPERATIONS DESK */}
+          <MorningShiftOpeningPanel
+            branchName={selectedBranch?.name || "Bale Robe Regional Depot"}
+            branchId={selectedBranchId !== "ALL" ? selectedBranchId : (branches[0]?.id || "")}
+            onShiftOpened={loadExecutiveData}
+          />
 
-            {/* Invoiced Sales & Volume */}
-            <Link
-              href="/branch/sales"
-              className="bg-slate-900/90 border border-slate-800 hover:border-emerald-500/50 rounded-2xl p-4 transition group flex flex-col justify-between shadow-lg"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition">
-                  <TrendingUp className="w-4 h-4" />
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-emerald-400 transition" />
-              </div>
-              <div>
-                <div className="text-xl font-black text-white font-mono">
-                  {stats.loading
-                    ? "..."
-                    : `ETB ${stats.totalSalesVolume.toLocaleString(undefined, {
-                        maximumFractionDigits: 0,
-                      })}`}
-                </div>
-                <div className="text-[11px] font-bold text-slate-300 mt-0.5">Sales Revenue</div>
-                <div className="text-[10px] text-emerald-400/80 mt-1 font-medium">
-                  {stats.totalSalesCount} transactions logged
-                </div>
-              </div>
-            </Link>
+          {/* ON-PAGE INLINE TRANSACTION AUDIT VIEW (Zero popup modals!) */}
+          {selectedSaleForReceipt && (
+            <TransactionDetailView
+              sale={selectedSaleForReceipt}
+              onClose={() => setSelectedSaleForReceipt(null)}
+            />
+          )}
 
-            {/* Delivery Fleet Trucks */}
-            <Link
-              href="/admin/fleet"
-              className="bg-slate-900/90 border border-slate-800 hover:border-cyan-500/50 rounded-2xl p-4 transition group flex flex-col justify-between shadow-lg"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <div className="w-9 h-9 rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-400 group-hover:scale-110 transition">
-                  <Truck className="w-4 h-4" />
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-cyan-400 transition" />
-              </div>
-              <div>
-                <div className="text-xl font-black text-white font-mono">
-                  {stats.loading ? "..." : `${stats.totalVehicles}`}
-                </div>
-                <div className="text-[11px] font-bold text-slate-300 mt-0.5">Distribution Trucks</div>
-                <div className="text-[10px] text-cyan-400/80 mt-1 font-medium">
-                  Isuzu NPR route fleet
-                </div>
-              </div>
-            </Link>
-
-            {/* Customer AR Debt & Policy */}
-            <Link
-              href="/admin/customers"
-              className="bg-slate-900/90 border border-slate-800 hover:border-red-500/50 rounded-2xl p-4 transition group flex flex-col justify-between shadow-lg"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <div className="w-9 h-9 rounded-xl bg-red-500/10 flex items-center justify-center text-red-400 group-hover:scale-110 transition">
-                  <Store className="w-4 h-4" />
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-red-400 transition" />
-              </div>
-              <div>
-                <div className="text-xl font-black text-white font-mono">
-                  {stats.loading
-                    ? "..."
-                    : `ETB ${stats.totalCustomerDebt.toLocaleString(undefined, {
-                        maximumFractionDigits: 0,
-                      })}`}
-                </div>
-                <div className="text-[11px] font-bold text-slate-300 mt-0.5">Retailer Credit Debt</div>
-                <div className="text-[10px] text-red-400/80 mt-1 font-medium">
-                  {stats.totalCustomers} registered shops
-                </div>
-              </div>
-            </Link>
-
-            {/* Inter-Branch Transfers */}
-            <Link
-              href="/admin/transfers"
-              className="bg-slate-900/90 border border-slate-800 hover:border-indigo-500/50 rounded-2xl p-4 transition group flex flex-col justify-between shadow-lg"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <div className="w-9 h-9 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition">
-                  <ArrowRightLeft className="w-4 h-4" />
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-indigo-400 transition" />
-              </div>
-              <div>
-                <div className="text-xl font-black text-white font-mono">
-                  {stats.loading ? "..." : `${stats.totalTransfers}`}
-                </div>
-                <div className="text-[11px] font-bold text-slate-300 mt-0.5">Stock Transfers</div>
-                <div className="text-[10px] text-indigo-400/80 mt-1 font-medium">
-                  Bale ↔ Ginir pipeline
-                </div>
-              </div>
-            </Link>
-
-            {/* Total Staff Headcount */}
-            <Link
-              href="/admin/users"
-              className="bg-slate-900/90 border border-slate-800 hover:border-blue-500/50 rounded-2xl p-4 transition group flex flex-col justify-between shadow-lg"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <div className="w-9 h-9 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-400 group-hover:scale-110 transition">
-                  <UserCheck className="w-4 h-4" />
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-blue-400 transition" />
-              </div>
-              <div>
-                <div className="text-xl font-black text-white font-mono">
-                  {stats.loading ? "..." : stats.totalUsers}
-                </div>
-                <div className="text-[11px] font-bold text-slate-300 mt-0.5">Depot Staff</div>
-                <div className="text-[10px] text-blue-400/80 mt-1 font-medium">
-                  Drivers, sales & admins
-                </div>
-              </div>
-            </Link>
-          </div>
-
-          {/* 4. Regional Distribution Depots Network Grid */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-red-600/10 border border-red-500/20 flex items-center justify-center text-red-400">
-                  <Building className="w-4 h-4" />
+          {/* STAFF SHIFT HANDOVERS TELEMETRY WIDGET */}
+          <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 font-bold">
+                  <FileCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-black text-white tracking-tight">Regional Distribution Depots Network</h2>
-                  <p className="text-xs text-slate-400">Authorized multi-tenant depots and warehouse distribution nodes</p>
+                  <h3 className="text-sm sm:text-base font-black text-white tracking-tight flex items-center gap-2">
+                    <span>Frontline Staff Shift Closings & Cash Office Sign-Off</span>
+                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-mono font-bold">
+                      {handovers.length} Shifts Today
+                    </span>
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Live operational telemetry: Driver route reconciliations & counter sales cash drawer handovers
+                  </p>
                 </div>
               </div>
-              <span className="text-xs px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-300 font-bold">
-                {branches.length} Depots Operational
-              </span>
+
+              <Link
+                href="/branch/cashier"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition shrink-0"
+              >
+                <span>Oversee Cashier Desk</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {branches.map((b) => {
-                const isSelected = selectedBranchId === b.id;
-                const isBale = b.code === "BALE_ROBE";
-                return (
+            {handovers.length === 0 ? (
+              <div className="py-6 text-center text-xs text-slate-500 bg-slate-950/40 rounded-2xl border border-slate-800/60">
+                No shift handovers logged yet today. When Route Driver Bekele or Counter Seller Abebe submits end-of-shift closing, telemetry reflects here in real time.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {handovers.map((h) => (
                   <div
-                    key={b.id}
-                    className={`bg-slate-900 border rounded-3xl p-6 transition shadow-xl space-y-4 ${
-                      isSelected ? "border-red-500/80 ring-1 ring-red-500/40" : "border-slate-800 hover:border-slate-700"
+                    key={h.id}
+                    className={`p-4 rounded-2xl border transition space-y-3 ${
+                      h.status === "VERIFIED"
+                        ? "bg-slate-950/80 border-emerald-500/30"
+                        : "bg-slate-950 border-amber-500/40"
                     }`}
                   >
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-center text-xl font-bold">
-                          🏢
+                    <div className="flex items-start justify-between gap-2 border-b border-slate-800 pb-2.5">
+                      <div className="flex items-center gap-2.5">
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold ${
+                          h.channel === "VEHICLE"
+                            ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
+                            : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                        }`}>
+                          {h.channel === "VEHICLE" ? <Truck className="w-4 h-4" /> : <Store className="w-4 h-4" />}
                         </div>
                         <div>
-                          <div className="text-base font-black text-white tracking-tight">{b.name}</div>
-                          <div className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
-                            <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                            <span>{b.region || "Oromia State"} • {b.zone || "Distribution Depot"}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-black text-white">{h.staffName}</span>
+                            <span className="text-[10px] font-mono text-slate-400">
+                              ({h.channel === "VEHICLE" ? `Route Truck ${h.vehiclePlate || "TRK-01"}` : "Counter POS"})
+                            </span>
                           </div>
+                          <span className="text-[10px] text-slate-500 font-mono">
+                            Depot: {h.branchName} • Shift #{h.shiftNumber}
+                          </span>
                         </div>
                       </div>
-                      <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 uppercase tracking-wider">
-                        {isBale ? "Primary Hub" : "Regional Outpost"}
-                      </span>
-                    </div>
 
-                    <div className="grid grid-cols-3 gap-2.5 pt-2 border-t border-slate-800/80 text-xs">
-                      <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-800/60">
-                        <div className="text-[10px] text-slate-400 uppercase font-bold">Warehouse Stock</div>
-                        <div className="text-sm font-black text-white font-mono mt-0.5">
-                          {isBale ? "3,800" : "1,050"} <span className="text-[10px] text-slate-400 font-sans">crates</span>
-                        </div>
-                      </div>
-                      <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-800/60">
-                        <div className="text-[10px] text-slate-400 uppercase font-bold">Route Fleet</div>
-                        <div className="text-sm font-black text-cyan-400 font-mono mt-0.5">
-                          {isBale ? "2 Trucks" : "Via Transfer"}
-                        </div>
-                      </div>
-                      <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-800/60">
-                        <div className="text-[10px] text-slate-400 uppercase font-bold">Credit Ceiling</div>
-                        <div className="text-sm font-black text-emerald-400 font-mono mt-0.5">
-                          ETB {parseFloat(stats.universalCreditLimit).toLocaleString()}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedBranchId(isSelected ? "ALL" : b.id)}
-                        className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                          isSelected
-                            ? "bg-red-600 text-white shadow-md shadow-red-900/40"
-                            : "bg-slate-800 hover:bg-slate-700 text-slate-200"
-                        }`}
-                      >
-                        <span>{isSelected ? "✓ Active Filter" : "Filter Scope"}</span>
-                      </button>
-                      <Link
-                        href="/branch/sales"
-                        className="py-2 px-3 rounded-xl text-xs font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 transition flex items-center gap-1"
-                      >
-                        <span>Counter POS</span>
-                      </Link>
-                      <Link
-                        href="/admin/inventory"
-                        className="py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
-                      >
-                        <span>Stock Ledger</span>
-                      </Link>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 5. Live Beverage Inventory Telemetry & Brand Matrix */}
-          <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-red-600/10 flex items-center justify-center text-red-400 border border-red-500/20">
-                  <Boxes className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base sm:text-lg font-black text-white tracking-tight">
-                    Depot Warehouse Stock Balances by Beverage Brand
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Active returnable crates (RGB 24 btl/crt) and PET plastic packs in depot storage
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/admin/inventory"
-                className="inline-flex items-center gap-1 text-xs font-bold text-red-400 hover:text-red-300 transition"
-              >
-                <span>Full Warehouse Ledger</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {stockBalances.length > 0 ? (
-                stockBalances.map((item) => (
-                  <div
-                    key={item.id}
-                    className="bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4 space-y-2.5 hover:border-slate-700 transition"
-                  >
-                    <div className="flex items-start justify-between">
                       <div>
-                        <div className="text-xs font-bold text-white tracking-tight">
-                          {item.productName || "Beverage Item"}
-                        </div>
-                        <div className="text-[10px] text-slate-400 font-mono">
-                          {item.variantName || item.variantSku}
-                        </div>
-                      </div>
-                      <span
-                        className={`text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${
-                          item.packagingType === "RGB"
-                            ? "bg-amber-500/15 text-amber-400 border border-amber-500/30"
-                            : "bg-blue-500/15 text-blue-400 border border-blue-500/30"
-                        }`}
-                      >
-                        {item.packagingType || "RGB"}
-                      </span>
-                    </div>
-
-                    <div className="flex items-baseline justify-between pt-1">
-                      <div>
-                        <div className="text-lg font-black text-white font-mono">
-                          {item.crates} <span className="text-xs text-slate-400 font-sans">crates</span>
-                        </div>
-                        <div className="text-[10px] text-slate-500">
-                          {item.looseUnits} loose units • {item.quantityOnHand} total btls
-                        </div>
-                        {item.branchBreakdown && Object.keys(item.branchBreakdown).length > 1 && (
-                          <div className="flex flex-wrap gap-1 mt-1.5 pt-1.5 border-t border-slate-900">
-                            {Object.entries(item.branchBreakdown).map(([bName, crts]) => (
-                              <span
-                                key={bName}
-                                className="text-[9px] px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400"
-                              >
-                                {bName.replace("Regional Depot", "").replace("Branch", "").trim()}:{" "}
-                                <strong className="text-white">{crts} crt</strong>
-                              </span>
-                            ))}
-                          </div>
+                        {h.status === "VERIFIED" ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Verified by {h.verifiedBy || "Cashier Tigist"}</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 animate-pulse">
+                            <Clock className="w-3 h-3" />
+                            <span>Awaiting Cash Count</span>
+                          </span>
                         )}
                       </div>
-                      <span className="text-[11px] font-bold text-emerald-400 flex items-center gap-1 shrink-0">
-                        <CheckCircle2 className="w-3 h-3" /> In Depot
-                      </span>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="col-span-full p-8 text-center bg-slate-950/40 rounded-2xl border border-slate-800 text-slate-400 text-xs">
-                  Loading warehouse stock telemetry...
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* 5. Live Operations Activity Stream (Recent Sales & Fleet Dispatches) */}
-          <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-600/10 flex items-center justify-center text-emerald-400 border border-emerald-500/20">
-                  <Receipt className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base sm:text-lg font-black text-white tracking-tight">
-                    Real-Time Commercial Transactions Stream
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Latest route deliveries and depot counter checkouts across all branches
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/branch/sales"
-                className="inline-flex items-center gap-1 text-xs font-bold text-emerald-400 hover:text-emerald-300 transition"
-              >
-                <span>View All Invoices</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400 font-bold">
-                    <th className="pb-3 pl-2">Invoice #</th>
-                    <th className="pb-3">Customer / Retailer</th>
-                    <th className="pb-3">Channel</th>
-                    <th className="pb-3">Gross Amount</th>
-                    <th className="pb-3">Paid</th>
-                    <th className="pb-3">Outstanding Debt</th>
-                    <th className="pb-3 pr-2 text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {recentSales.length > 0 ? (
-                    recentSales.map((sale) => (
-                      <tr key={sale.id} className="hover:bg-slate-800/40 transition">
-                        <td className="py-3 pl-2 font-mono font-bold text-white">
-                          {sale.saleNumber}
-                        </td>
-                        <td className="py-3 text-slate-200 font-medium">
-                          {sale.customerName || "Counter Walk-in Retailer"}
-                        </td>
-                        <td className="py-3">
-                          <span
-                            className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${
-                              sale.channel === "BRANCH_COUNTER"
-                                ? "bg-amber-500/15 text-amber-400 border border-amber-500/30"
-                                : "bg-cyan-500/15 text-cyan-400 border border-cyan-500/30"
-                            }`}
-                          >
-                            {sale.channel === "BRANCH_COUNTER" ? "Depot Counter" : "Route Truck"}
-                          </span>
-                        </td>
-                        <td className="py-3 font-mono font-bold text-white">
-                          ETB {parseFloat(sale.totalAmount).toFixed(2)}
-                        </td>
-                        <td className="py-3 font-mono text-emerald-400">
-                          ETB {parseFloat(sale.paidAmount).toFixed(2)}
-                        </td>
-                        <td className="py-3 font-mono text-rose-400">
-                          ETB {parseFloat(sale.outstandingAmount || "0").toFixed(2)}
-                        </td>
-                        <td className="py-3 pr-2 text-right">
-                          <span
-                            className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${
-                              sale.paymentStatus === "PAID"
-                                ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                                : sale.paymentStatus === "PARTIAL"
-                                ? "bg-amber-500/15 text-amber-400 border border-amber-500/30"
-                                : "bg-rose-500/15 text-rose-400 border border-rose-500/30"
-                            }`}
-                          >
-                            {sale.paymentStatus}
-                          </span>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={7} className="py-8 text-center text-slate-500">
-                        No transactions recorded yet in the active scope.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* 6. Collapsible Developer & QA Simulation Personas */}
-          <div className="bg-slate-900/60 border border-slate-800/80 rounded-3xl p-5 space-y-4">
-            <button
-              type="button"
-              onClick={() => setShowPersonas(!showPersonas)}
-              className="w-full flex items-center justify-between text-left"
-            >
-              <div className="flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-indigo-400" />
-                <span className="text-xs font-bold text-slate-300">
-                  Developer & Multi-Role Simulation Accounts
-                </span>
-                <span className="text-[10px] text-slate-500">
-                  ({DEMO_PERSONAS.length} pre-configured role personas)
-                </span>
-              </div>
-              <span className="text-xs text-indigo-400 font-bold hover:underline">
-                {showPersonas ? "Hide Personas" : "Show Personas"}
-              </span>
-            </button>
-
-            {showPersonas && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
-                {DEMO_PERSONAS.map((persona) => (
-                  <div
-                    key={persona.username}
-                    className={`rounded-xl border p-3.5 space-y-2.5 ${persona.color}`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-black tracking-tight text-white">
-                          {persona.fullName}
-                        </div>
-                        <div className="text-[10px] text-slate-400">{persona.scope}</div>
-                      </div>
-                      <span className={`text-[9px] font-bold px-2 py-0.5 rounded ${persona.badge}`}>
-                        {persona.roleName}
-                      </span>
                     </div>
 
-                    <div className="space-y-1 text-[11px] font-mono">
-                      <div className="flex items-center justify-between bg-slate-950/60 px-2 py-1 rounded border border-slate-800">
-                        <span className="text-slate-400">User:</span>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(persona.username, `u-${persona.username}`)}
-                          className="font-bold text-white hover:text-red-400 flex items-center gap-1"
-                        >
-                          <span>{persona.username}</span>
-                          {copiedKey === `u-${persona.username}` ? (
-                            <Check className="w-3 h-3 text-emerald-400" />
-                          ) : (
-                            <Copy className="w-3 h-3 text-slate-500" />
-                          )}
-                        </button>
+                    {/* Telemetry Stats */}
+                    <div className="grid grid-cols-3 gap-2 text-xs">
+                      <div className="bg-slate-900/80 p-2 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400 block">Products Sold</span>
+                        <strong className="text-white font-mono">
+                          {h.productsSold.reduce((s, p) => s + p.crates, 0)} Crates
+                        </strong>
                       </div>
-
-                      <div className="flex items-center justify-between bg-slate-950/60 px-2 py-1 rounded border border-slate-800">
-                        <span className="text-slate-400">Pass:</span>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(persona.password, `p-${persona.username}`)}
-                          className="font-bold text-white hover:text-red-400 flex items-center gap-1"
-                        >
-                          <span>{persona.password}</span>
-                          {copiedKey === `p-${persona.username}` ? (
-                            <Check className="w-3 h-3 text-emerald-400" />
-                          ) : (
-                            <Copy className="w-3 h-3 text-slate-500" />
-                          )}
-                        </button>
+                      <div className="bg-emerald-500/10 border border-emerald-500/20 p-2 rounded-xl">
+                        <span className="text-[10px] text-slate-400 block">Physical Cash</span>
+                        <strong className="text-emerald-400 font-mono">
+                          ETB {h.finance.cashCollected.toFixed(2)}
+                        </strong>
                       </div>
-
-                      {/* 1-Click Instant Persona Switcher */}
-                      <button
-                        type="button"
-                        onClick={() => handleSwitchPersona(persona)}
-                        disabled={switchingRole === persona.username}
-                        className="w-full mt-2 py-1.5 px-3 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/60 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50 cursor-pointer shadow-sm"
-                      >
-                        <Zap className="w-3.5 h-3.5 text-amber-400" />
-                        <span>
-                          {switchingRole === persona.username ? "Switching..." : `Switch to ${persona.roleName}`}
-                        </span>
-                      </button>
+                      <div className="bg-slate-900/80 p-2 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400 block">Empties Swapped</span>
+                        <strong className="text-cyan-400 font-mono">
+                          {h.bottles.emptiesReturnedCrates} Crates
+                        </strong>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -1018,95 +694,552 @@ export default function AdminDashboardPage() {
             )}
           </div>
 
-          {/* Universal Credit Policy Configuration Modal */}
-          {isCreditPolicyModalOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
-              <div className="bg-slate-900 border border-slate-700 rounded-3xl p-6 sm:p-8 max-w-lg w-full space-y-6 shadow-2xl relative">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                      <ShieldCheck className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-base font-black text-white">Universal Credit Limit Policy</h3>
-                      <p className="text-xs text-slate-400">Company-wide flat credit ceiling for all retailers</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsCreditPolicyModalOpen(false)}
-                    className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
+          {/* 3. LOSS PREVENTION: BOTTLE & CRATE RISK METER (Margin Protection) */}
+          <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 font-bold">
+                  <Wine className="w-5 h-5" />
                 </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-black text-white tracking-tight flex items-center gap-2">
+                    <span>Returnable Glass Bottle & Crate Risk Meter</span>
+                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold">
+                      {bottleReturnRate}% Return Health
+                    </span>
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Loss prevention telemetry: Tracking physical empty crates swapped vs. bottle credit owed by shops
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/branch/cashier"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition shrink-0"
+              >
+                <span>Oversee Cashier Desk</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
 
-                <div className="space-y-4">
-                  <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
-                    <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Active Policy Cap</div>
-                    <div className="text-2xl font-black font-mono text-emerald-400">
-                      ETB {parseFloat(stats.universalCreditLimit).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                    </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
-                      This strict flat credit limit governs every retailer account across all regional distribution depots (Bale Robe & Ginir) and delivery route trucks. Drivers and sales reps cannot issue credit exceeding this ceiling.
-                    </p>
-                  </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-slate-950/60 p-4 rounded-2xl border border-emerald-500/20 space-y-1">
+                <span className="text-[11px] font-bold text-emerald-400 flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Empties Swapped (1-to-1)
+                </span>
+                <div className="text-xl font-black font-mono text-white">
+                  {totalEmptiesSwappedCrates.toLocaleString()} Crates
+                </div>
+                <div className="text-[10px] text-slate-400">
+                  Safely returned into depot yard
+                </div>
+              </div>
 
-                  <form onSubmit={handleSaveCreditLimit} className="space-y-4">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                        Update Universal Credit Limit (ETB)
-                      </label>
-                      <input
-                        type="number"
-                        step="500"
-                        min="0"
-                        value={editLimitInput}
-                        onChange={(e) => setEditLimitInput(e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-white font-mono text-base outline-none transition"
-                        required
-                      />
-                    </div>
+              <div className="bg-slate-950/60 p-4 rounded-2xl border border-rose-500/20 space-y-1">
+                <span className="text-[11px] font-bold text-rose-400 flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5" /> Bottle Credit (Empties Owed)
+                </span>
+                <div className="text-xl font-black font-mono text-rose-400">
+                  {totalBottleCreditCrates.toLocaleString()} Crates
+                </div>
+                <div className="text-[10px] text-rose-400/80">
+                  Retailers must return upon next delivery
+                </div>
+              </div>
 
-                    <div className="flex flex-wrap gap-2">
-                      {["15000.00", "25000.00", "35000.00", "50000.00"].map((preset) => (
-                        <button
-                          key={preset}
-                          type="button"
-                          onClick={() => setEditLimitInput(preset)}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-bold font-mono transition border ${
-                            editLimitInput === preset
-                              ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50"
-                              : "bg-slate-950 text-slate-400 border-slate-800 hover:text-white"
-                          }`}
-                        >
-                          ETB {parseFloat(preset).toLocaleString()}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="flex items-center justify-end gap-3 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => setIsCreditPolicyModalOpen(false)}
-                        className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white bg-slate-800 transition"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={savingLimit}
-                        className="px-5 py-2.5 rounded-xl text-xs font-black text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 shadow-lg shadow-emerald-950/40 transition active:scale-95"
-                      >
-                        {savingLimit ? "Saving Policy..." : "Update Universal Limit"}
-                      </button>
-                    </div>
-                  </form>
+              <div className="bg-slate-950/60 p-4 rounded-2xl border border-slate-800 space-y-1">
+                <span className="text-[11px] font-bold text-slate-300 flex items-center gap-1">
+                  <Boxes className="w-3.5 h-3.5 text-cyan-400" /> Total Bottle Circulation
+                </span>
+                <div className="text-xl font-black font-mono text-cyan-300">
+                  {totalBottlesCirculation.toLocaleString()} Crates
+                </div>
+                <div className="text-[10px] text-slate-400">
+                  Gross returnable glass delivered today
                 </div>
               </div>
             </div>
-          )}
+          </div>
+
+          {/* 3B. BEVERAGE STOCK ON HAND BY BRAND (Depot Inventory & Reorder Intelligence) */}
+          <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center font-bold">
+                  <Boxes className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-white">Beverage Stock on Hand by Brand</h3>
+                  <p className="text-[11px] text-slate-400">Live crate inventory to drive factory purchase and depot replenishment</p>
+                </div>
+              </div>
+              <Link
+                href="/admin/inventory"
+                className="text-xs font-bold text-purple-400 hover:text-purple-300 transition flex items-center gap-1"
+              >
+                <span>Full Inventory Matrix</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+
+            {brandStockList.length === 0 ? (
+              <div className="py-6 text-center text-slate-500 text-xs">
+                No inventory records available for the selected scope.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                {brandStockList.map((brand) => {
+                  const isLow = brand.crates < 20;
+                  const isHealthy = brand.crates >= 80;
+
+                  return (
+                    <div
+                      key={brand.brandName}
+                      className="bg-slate-950/60 border border-slate-800/80 hover:border-slate-700 rounded-2xl p-3.5 space-y-2.5 transition"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-bold text-xs text-white line-clamp-1">{brand.brandName}</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[9px] font-bold shrink-0 ${
+                            isLow
+                              ? "bg-rose-500/15 text-rose-400 border border-rose-500/30"
+                              : isHealthy
+                              ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                              : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
+                          }`}
+                        >
+                          {isLow ? "Low Stock" : isHealthy ? "Optimal" : "Moderate"}
+                        </span>
+                      </div>
+
+                      <div className="flex items-baseline justify-between">
+                        <div>
+                          <div className="text-lg font-black font-mono text-white">
+                            {brand.crates.toLocaleString()}{" "}
+                            <span className="text-[10px] text-slate-400 font-sans font-normal">Crates</span>
+                          </div>
+                          <div className="text-[10px] text-slate-500 font-mono">
+                            {brand.bottles.toLocaleString()} units
+                          </div>
+                        </div>
+                      </div>
+
+                      {selectedBranchId === "ALL" && (
+                        <div className="pt-2 border-t border-slate-800/60 text-[10px] text-slate-400 flex items-center justify-between">
+                          <span>Robe: <strong className="text-slate-200 font-mono">{brand.robeCrates} crt</strong></span>
+                          <span>Ginir: <strong className="text-slate-200 font-mono">{brand.ginirCrates} crt</strong></span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* 4. STRATEGIC DECISION-MAKING PANELS (Side-by-Side: Top Debtors vs Depot Comparison) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Panel A: Top Indebted Customers (Credit Decision Making) */}
+            <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center font-bold">
+                    <Store className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-black text-white">Top Indebted Retailers (Credit Risk)</h3>
+                    <p className="text-[11px] text-slate-400">Customers with highest outstanding debt</p>
+                  </div>
+                </div>
+                <Link
+                  href="/admin/customers"
+                  className="text-xs font-bold text-amber-400 hover:text-amber-300 transition flex items-center gap-1"
+                >
+                  <span>All Customers</span>
+                  <ArrowRight className="w-3 h-3" />
+                </Link>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left">
+                  <thead>
+                    <tr className="border-b border-slate-800 text-[10px] uppercase text-slate-400 font-bold">
+                      <th className="pb-2.5 pl-1">Retailer / Shop</th>
+                      <th className="pb-2.5 text-right">Debt Balance</th>
+                      <th className="pb-2.5 text-right">Credit Ceiling</th>
+                      <th className="pb-2.5 pr-1 text-right">Risk</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {topDebtors.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="py-6 text-center text-slate-500 text-xs">
+                          No outstanding customer credit balances found.
+                        </td>
+                      </tr>
+                    ) : (
+                      topDebtors.map((cust) => {
+                        const debt = parseFloat(cust.currentCreditBalance || "0");
+                        const limit = parseFloat(cust.creditLimit || stats.universalCreditLimit || "25000");
+                        const usage = limit > 0 ? Math.round((debt / limit) * 100) : 0;
+                        const isNearLimit = usage >= 80;
+
+                        return (
+                          <tr key={cust.id} className="hover:bg-slate-800/30 transition">
+                            <td className="py-3 pl-1">
+                              <div className="font-bold text-white">{cust.name}</div>
+                              <div className="text-[10px] text-slate-400 flex items-center gap-1">
+                                {cust.businessName || "Retail Shop"} • <Phone className="w-2.5 h-2.5" /> {cust.phone}
+                              </div>
+                            </td>
+                            <td className="py-3 text-right font-mono font-bold text-amber-400">
+                              ETB {debt.toFixed(2)}
+                            </td>
+                            <td className="py-3 text-right font-mono text-slate-400">
+                              ETB {limit.toFixed(2)}
+                            </td>
+                            <td className="py-3 pr-1 text-right">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  isNearLimit
+                                    ? "bg-rose-500/15 text-rose-400 border border-rose-500/30"
+                                    : "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                                }`}
+                              >
+                                {usage}% Used
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Panel B: Depots Operations Network & Inter-Branch Flow */}
+            <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center font-bold">
+                    <Warehouse className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-black text-white">Depot Network Comparison</h3>
+                    <p className="text-[11px] text-slate-400">Bale Robe Central Hub vs. Ginir Outpost</p>
+                  </div>
+                </div>
+                <Link
+                  href="/admin/transfers"
+                  className="text-xs font-bold text-indigo-400 hover:text-indigo-300 transition flex items-center gap-1"
+                >
+                  <ArrowRightLeft className="w-3 h-3" />
+                  <span>Stock Transfers ({stats.totalTransfers})</span>
+                </Link>
+              </div>
+
+              <div className="space-y-3">
+                {branches.map((b) => {
+                  const isBale = b.code === "BALE_ROBE";
+                  return (
+                    <div
+                      key={b.id}
+                      className="bg-slate-950/60 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-4"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <strong className="text-white text-xs font-bold">{b.name}</strong>
+                          <span className="text-[9px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono">
+                            {isBale ? "Central Depot" : "Outpost"}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          Region: {b.region || "Oromia"} • Universal Credit: ETB {parseFloat(stats.universalCreditLimit).toLocaleString()}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <Link
+                          href="/branch/cashier"
+                          className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition"
+                        >
+                          Cash Desk
+                        </Link>
+                        <Link
+                          href="/admin/inventory"
+                          className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-md shadow-purple-900/40 transition"
+                        >
+                          Stock
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Fast Executive Actions Bar */}
+              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-center">
+                <Link
+                  href="/admin/inventory"
+                  className="p-2.5 rounded-xl bg-slate-950/60 hover:bg-slate-800 border border-slate-800 transition text-xs text-slate-300 font-bold flex flex-col items-center gap-1"
+                >
+                  <Warehouse className="w-4 h-4 text-purple-400" />
+                  <span>+ Factory Intake</span>
+                </Link>
+                <Link
+                  href="/admin/transfers"
+                  className="p-2.5 rounded-xl bg-slate-950/60 hover:bg-slate-800 border border-slate-800 transition text-xs text-slate-300 font-bold flex flex-col items-center gap-1"
+                >
+                  <ArrowRightLeft className="w-4 h-4 text-indigo-400" />
+                  <span>+ Inter-Branch Transfer</span>
+                </Link>
+                <Link
+                  href="/admin/users"
+                  className="p-2.5 rounded-xl bg-slate-950/60 hover:bg-slate-800 border border-slate-800 transition text-xs text-slate-300 font-bold flex flex-col items-center gap-1"
+                >
+                  <UserCheck className="w-4 h-4 text-blue-400" />
+                  <span>+ Manage Staff</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {/* 5. LIVE COMMERCIAL TRANSACTIONS AUDIT STREAM */}
+          <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-emerald-600/10 text-emerald-400 flex items-center justify-center font-bold">
+                  <Receipt className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-white">Commercial Transactions Stream</h3>
+                  <p className="text-[11px] text-slate-400">Auditing recent route sales and counter invoices</p>
+                </div>
+              </div>
+              <Link
+                href="/branch/sales"
+                className="text-xs font-bold text-emerald-400 hover:text-emerald-300 transition flex items-center gap-1"
+              >
+                <span>Full Invoices Table</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead>
+                  <tr className="border-b border-slate-800 text-[10px] uppercase text-slate-400 font-bold">
+                    <th className="pb-3 pl-2">Invoice #</th>
+                    <th className="pb-3">Customer / Retailer</th>
+                    <th className="pb-3">Channel & Staff</th>
+                    <th className="pb-3">Bottle Return</th>
+                    <th className="pb-3 text-right">Gross Total</th>
+                    <th className="pb-3 text-right">Paid</th>
+                    <th className="pb-3 text-right">Credit</th>
+                    <th className="pb-3 text-center">Payment Status</th>
+                    <th className="pb-3 pr-2 text-right">Receipt</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60">
+                  {recentSales.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} className="py-8 text-center text-slate-500">
+                        No transactions recorded in this scope.
+                      </td>
+                    </tr>
+                  ) : (
+                    recentSales.map((sale) => {
+                      const bottleMatch = sale.notes?.match(/\[BOTTLE:\s*([^\]]+)\]/);
+                      const bInfo = bottleMatch ? bottleMatch[1] : null;
+                      const isFull = bInfo?.includes("FULL_EXCHANGE");
+                      const isCredit = bInfo?.includes("BOTTLE_CREDIT");
+
+                      return (
+                        <tr key={sale.id} className="hover:bg-slate-800/30 transition">
+                          <td className="py-3.5 pl-2 font-mono font-bold text-white">
+                            {sale.saleNumber}
+                          </td>
+                          <td className="py-3.5 font-medium text-slate-200">
+                            {sale.customerName || "Customer"}
+                          </td>
+                          <td className="py-3.5">
+                            {sale.channel === "VEHICLE" ? (
+                              <span className="text-blue-400 font-medium">Route Truck (Driver Bekele)</span>
+                            ) : (
+                              <span className="text-amber-400 font-medium">Counter POS (Seller Abebe)</span>
+                            )}
+                          </td>
+                          <td className="py-3.5">
+                            {bInfo ? (
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  isFull
+                                    ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/20"
+                                    : isCredit
+                                    ? "bg-rose-500/15 text-rose-400 border border-rose-500/20"
+                                    : "bg-amber-500/15 text-amber-400 border border-amber-500/20"
+                                }`}
+                              >
+                                <Wine className="w-3 h-3" />
+                                <span>{isFull ? "Full Swap" : isCredit ? "Bottle Debt" : "Partial"}</span>
+                              </span>
+                            ) : (
+                              <span className="text-[10px] text-slate-500">1-to-1 Swapped</span>
+                            )}
+                          </td>
+                          <td className="py-3.5 text-right font-mono font-bold text-white">
+                            ETB {parseFloat(sale.netAmount || sale.totalAmount || "0").toFixed(2)}
+                          </td>
+                          <td className="py-3.5 text-right font-mono text-emerald-400 font-bold">
+                            ETB {parseFloat(sale.paidAmount || "0").toFixed(2)}
+                          </td>
+                          <td className="py-3.5 text-right font-mono text-amber-400 font-bold">
+                            ETB {parseFloat(sale.outstandingAmount || "0").toFixed(2)}
+                          </td>
+                          <td className="py-3.5 text-center">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                sale.paymentStatus === "PAID"
+                                  ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                                  : sale.paymentStatus === "PARTIAL"
+                                  ? "bg-amber-500/15 text-amber-400 border border-amber-500/30"
+                                  : "bg-rose-500/15 text-rose-400 border border-rose-500/30"
+                              }`}
+                            >
+                              {sale.paymentStatus}
+                            </span>
+                          </td>
+                          <td className="py-3.5 pr-2 text-right">
+                            <button
+                              onClick={() => {
+                                setSelectedSaleForReceipt(sale);
+                                window.scrollTo({ top: 0, behavior: "smooth" });
+                              }}
+                              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer"
+                              title="View Receipt"
+                            >
+                              <Receipt className="w-4 h-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* 6. COMPACT COLLAPSIBLE DEVELOPER / QA SIMULATION PERSONAS (At bottom) */}
+          <div className="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-4 space-y-3">
+            <button
+              type="button"
+              onClick={() => setShowPersonas(!showPersonas)}
+              className="w-full flex items-center justify-between text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-indigo-400" />
+                <span className="text-xs font-bold text-slate-300">
+                  Developer & Role Simulation Switcher
+                </span>
+                <span className="text-[10px] text-slate-500">
+                  ({DEMO_PERSONAS.length} pre-configured accounts)
+                </span>
+              </div>
+              <span className="text-xs text-indigo-400 font-bold hover:underline">
+                {showPersonas ? "Hide Switcher" : "Open Switcher"}
+              </span>
+            </button>
+
+            {showPersonas && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-2 border-t border-slate-800/80">
+                {DEMO_PERSONAS.map((p) => (
+                  <div
+                    key={p.username}
+                    className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2 text-xs"
+                  >
+                    <div className="flex items-center justify-between">
+                      <strong className="text-white">{p.fullName}</strong>
+                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">
+                        {p.role}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-400">{p.scope}</div>
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-900 font-mono text-[10px]">
+                      <span className="text-slate-500 truncate">{p.username}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleSwitchPersona(p)}
+                        className="px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition cursor-pointer"
+                      >
+                        {switchingRole === p.username ? "..." : "Switch"}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
+
+        {/* Universal Credit Policy Modal */}
+        {isCreditPolicyModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+            <div className="relative w-full max-w-md bg-slate-900 border border-slate-700/80 rounded-3xl p-6 shadow-2xl text-white space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-emerald-400" />
+                  <h3 className="text-sm font-black text-white">Universal Credit Policy</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsCreditPolicyModalOpen(false)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-white"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Configure the flat universal credit limit automatically assigned to new retailers and enforced across both Bale Robe Depot and Ginir Outpost.
+              </p>
+
+              <form onSubmit={handleSaveCreditLimit} className="space-y-4">
+                <div>
+                  <label className="text-xs font-bold text-slate-300 block mb-1">
+                    Credit Ceiling (ETB):
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="500"
+                    value={editLimitInput}
+                    onChange={(e) => setEditLimitInput(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-base font-mono font-bold text-white outline-none"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsCreditPolicyModalOpen(false)}
+                    className="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingLimit}
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-950/40 transition"
+                  >
+                    {savingLimit ? "Saving..." : "Save Policy"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </AppShell>
     </ProtectedRoute>
   );

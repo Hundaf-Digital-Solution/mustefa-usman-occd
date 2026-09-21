@@ -13,11 +13,12 @@ import {
   productsTable,
   productVariantsTable,
   inventoryWarehouseBalancesTable,
+  inventoryVehicleBalancesTable,
   inventoryMovementsTable,
   customersTable,
   systemSettingsTable,
 } from "./schema/index.js";
-import { SYSTEM_ROLES, STOCK_MOVEMENT_TYPES, VEHICLE_STATUS } from "@occd/config";
+import { SYSTEM_ROLES, VEHICLE_STATUS } from "@occd/config";
 import { Argon2PasswordHasher } from "../../modules/auth/infrastructure/argon2-password-hasher.js";
 import { STANDARD_ACCOUNTS } from "../../modules/finance/domain/standard-accounts.js";
 
@@ -400,6 +401,10 @@ export async function resetDatabaseClean(): Promise<void> {
     })
     .returning();
 
+  if (!csdCategory || !mweCategory || !cocaBrand || !amboBrand || !predatorBrand) {
+    throw new Error("Failed to seed product categories and brands");
+  }
+
   // Products
   const [coca300Product] = await db
     .insert(productsTable)
@@ -472,6 +477,17 @@ export async function resetDatabaseClean(): Promise<void> {
       isActive: true,
     })
     .returning();
+
+  if (
+    !coca300Product ||
+    !fanta300Product ||
+    !sprite300Product ||
+    !ambo330Product ||
+    !predatorProduct ||
+    !coca500PetProduct
+  ) {
+    throw new Error("Failed to seed canonical products");
+  }
 
   // Product Variants
   const [coca300Var] = await db
@@ -575,6 +591,17 @@ export async function resetDatabaseClean(): Promise<void> {
       isActive: true,
     })
     .returning();
+
+  if (
+    !coca300Var ||
+    !fanta300Var ||
+    !sprite300Var ||
+    !ambo330Var ||
+    !predatorVar ||
+    !coca500Var
+  ) {
+    throw new Error("Failed to seed product variants");
+  }
 
   console.log("✅ Seeded 6 Canonical Soft Drink Products & Packaging Variants.");
 
@@ -686,6 +713,26 @@ export async function resetDatabaseClean(): Promise<void> {
       .set({ assignedVehicleId: truck1.id })
       .where(eq(driversTable.userId, bekeleUser.id));
     console.log(`✅ Assigned Vehicle TRK-01 (${truck1.plateNumber}) to Driver Bekele Tadesse.`);
+
+    // Seed initial loaded stock on TRK-01 (180 crates: 100 Coca-Cola, 50 Fanta, 30 Sprite)
+    await db.insert(inventoryVehicleBalancesTable).values([
+      {
+        vehicleId: truck1.id,
+        variantId: coca300Var.id,
+        quantityOnHand: 100 * 24, // 2400 bottles = 100 crates
+      },
+      {
+        vehicleId: truck1.id,
+        variantId: fanta300Var.id,
+        quantityOnHand: 50 * 24, // 1200 bottles = 50 crates
+      },
+      {
+        vehicleId: truck1.id,
+        variantId: sprite300Var.id,
+        quantityOnHand: 30 * 24, // 720 bottles = 30 crates
+      },
+    ]);
+    console.log(`✅ Loaded TRK-01 with initial 180 crates (Coca-Cola, Fanta, Sprite).`);
   }
 
   // 9. Seed Canonical Local Customers in Bale Robe

@@ -1,13 +1,15 @@
-import { ListSalesQueryInput, SaleDto, PaginatedResponse } from "@occd/contracts";
+import { ListSalesQueryInput, SaleDto, SaleItemDto, PaginatedResponse } from "@occd/contracts";
 import { SaleRepositoryPort } from "../ports/sale-repository.port.js";
 import { CustomerRepositoryPort } from "../ports/customer-repository.port.js";
 import { BranchReadPort } from "../../../inventory/application/ports/branch-read.port.js";
+import { ProductReadPort } from "../../../products/application/ports/product-read.port.js";
 
 export class ListSalesUseCase {
   constructor(
     private readonly saleRepo: SaleRepositoryPort,
     private readonly customerRepo: CustomerRepositoryPort,
-    private readonly branchReadPort: BranchReadPort
+    private readonly branchReadPort: BranchReadPort,
+    private readonly productReadPort?: ProductReadPort
   ) {}
 
   async execute(query: ListSalesQueryInput): Promise<PaginatedResponse<SaleDto>> {
@@ -50,9 +52,60 @@ export class ListSalesUseCase {
       }
     }
 
+    // Populate product catalog variants for line items
+    const variantMap = new Map<string, {
+      sku?: string;
+      variantName?: string;
+      productName?: string;
+      sizeVolume?: string;
+      packagingType?: string;
+      unitsPerCrate?: number;
+    }>();
+
+    if (this.productReadPort) {
+      const allVariantIds = [
+        ...new Set(sales.flatMap((s) => s.lineItems.map((i) => i.variantId))),
+      ];
+      if (allVariantIds.length > 0) {
+        try {
+          const variants = await this.productReadPort.getVariantsByIds(allVariantIds);
+          for (const v of variants) {
+            variantMap.set(v.variantId, v);
+          }
+        } catch {
+          // Graceful fallback if variant lookup fails
+        }
+      }
+    }
+
     const items: SaleDto[] = sales.map((sale) => {
       const c = customerMap.get(sale.customerId);
       const b = branchMap.get(sale.branchId);
+
+      const lineItemDtos: SaleItemDto[] = sale.lineItems.map((item) => {
+        const v = variantMap.get(item.variantId);
+        const unitsPerCrate = v?.unitsPerCrate || 1;
+        const crates = Math.floor(item.quantity / unitsPerCrate);
+        const loose = item.quantity % unitsPerCrate;
+        const formatted = loose === 0 ? `${crates} crt` : `${crates} crt + ${loose} btl`;
+
+        return {
+          id: item.id,
+          saleId: item.saleId,
+          variantId: item.variantId,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          subtotal: item.subtotal,
+          sku: v?.sku,
+          variantName: v?.variantName,
+          productName: v?.productName,
+          sizeVolume: v?.sizeVolume,
+          packagingType: v?.packagingType,
+          unitsPerCrate,
+          crateQuantityFormatted: formatted,
+          createdAt: item.createdAt?.toISOString() ?? new Date().toISOString(),
+        };
+      });
 
       return {
         id: sale.id,
@@ -70,6 +123,7 @@ export class ListSalesUseCase {
         outstandingAmount: sale.outstandingAmount,
         paymentStatus: sale.paymentStatus,
         notes: sale.notes,
+        items: lineItemDtos,
         customerName: c?.name,
         customerPhone: c?.phone,
         customerBusinessName: c?.businessName,

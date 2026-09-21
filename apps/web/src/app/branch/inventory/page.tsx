@@ -102,7 +102,6 @@ export default function BranchInventoryPage() {
       allowedRoles={[
         SYSTEM_ROLES.SUPER_ADMIN,
         SYSTEM_ROLES.BRANCH_ADMIN,
-        SYSTEM_ROLES.SALES,
         SYSTEM_ROLES.FINANCE,
       ]}
     >

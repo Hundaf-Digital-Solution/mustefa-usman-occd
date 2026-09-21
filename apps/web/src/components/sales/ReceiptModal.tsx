@@ -11,6 +11,7 @@ import {
   Phone,
   Truck,
   Receipt,
+  Wine,
 } from "lucide-react";
 import { type SaleDto } from "@occd/contracts";
 
@@ -211,37 +212,71 @@ export function ReceiptModal({ sale, isOpen, onClose }: ReceiptModalProps) {
             </div>
           </div>
 
-          {/* Payment Status Badge */}
-          <div className="pt-2 flex items-center justify-between border-t border-slate-800/80 print:border-gray-200">
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-400 print:text-gray-600 font-medium">
-                Payment Status:
-              </span>
-              <span
-                className={`px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1 ${
-                  isPaid
-                    ? "bg-emerald-500/20 text-emerald-400 print:bg-green-100 print:text-green-800"
-                    : isPartial
-                    ? "bg-amber-500/20 text-amber-400 print:bg-amber-100 print:text-amber-800"
-                    : "bg-red-500/20 text-red-400 print:bg-red-100 print:text-red-800"
-                }`}
-              >
-                {isPaid ? (
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                ) : isPartial ? (
-                  <Clock className="w-3.5 h-3.5" />
-                ) : (
-                  <AlertCircle className="w-3.5 h-3.5" />
-                )}
-                <span>{sale.paymentStatus}</span>
-              </span>
-            </div>
-            {sale.notes && (
-              <div className="text-[11px] text-slate-400 print:text-gray-500 italic max-w-xs truncate">
-                Note: {sale.notes}
+            {/* Bottle & Empties Return Status */}
+            {(() => {
+              const bottleMatch = sale.notes?.match(/\[BOTTLE:\s*([^\]]+)\]/);
+              if (!bottleMatch) return null;
+              const bInfo = bottleMatch[1];
+              const isFull = bInfo.includes("FULL_EXCHANGE");
+              const isCredit = bInfo.includes("BOTTLE_CREDIT");
+
+              return (
+                <div className="pt-2 border-t border-slate-800/80 print:border-gray-200">
+                  <div className="flex items-center justify-between text-xs p-2.5 rounded-xl bg-slate-800/40 print:bg-gray-100 border border-slate-700/60 print:border-gray-300">
+                    <div className="flex items-center gap-1.5 font-semibold text-slate-200 print:text-black">
+                      <Wine className="w-3.5 h-3.5 text-cyan-400 print:text-gray-700" />
+                      <span>Bottle Swap:</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                          isFull
+                            ? "bg-emerald-500/20 text-emerald-400 print:text-green-800"
+                            : isCredit
+                            ? "bg-rose-500/20 text-rose-400 print:text-red-800"
+                            : "bg-amber-500/20 text-amber-400 print:text-amber-800"
+                        }`}
+                      >
+                        {isFull ? "Full 1-to-1 Exchange" : isCredit ? "Bottle Credit (No Empties)" : "Partial Exchange"}
+                      </span>
+                    </div>
+                    <div className="font-mono text-[11px] text-slate-300 print:text-gray-700">
+                      {bInfo.replace(/^(FULL_EXCHANGE|PARTIAL|BOTTLE_CREDIT)\s*\|\s*/, "")}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Payment Status Badge */}
+            <div className="pt-2 flex items-center justify-between border-t border-slate-800/80 print:border-gray-200">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-slate-400 print:text-gray-600 font-medium">
+                  Payment Status:
+                </span>
+                <span
+                  className={`px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1 ${
+                    isPaid
+                      ? "bg-emerald-500/20 text-emerald-400 print:bg-green-100 print:text-green-800"
+                      : isPartial
+                      ? "bg-amber-500/20 text-amber-400 print:bg-amber-100 print:text-amber-800"
+                      : "bg-red-500/20 text-red-400 print:bg-red-100 print:text-red-800"
+                  }`}
+                >
+                  {isPaid ? (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  ) : isPartial ? (
+                    <Clock className="w-3.5 h-3.5" />
+                  ) : (
+                    <AlertCircle className="w-3.5 h-3.5" />
+                  )}
+                  <span>{sale.paymentStatus}</span>
+                </span>
               </div>
-            )}
-          </div>
+              {sale.notes && (
+                <div className="text-[11px] text-slate-400 print:text-gray-500 italic max-w-xs truncate">
+                  Note: {sale.notes.replace(/\[BOTTLE:\s*([^\]]+)\]\s*(•\s*)?/, "")}
+                </div>
+              )}
+            </div>
 
           {/* Footer Note */}
           <div className="text-center text-[10px] text-slate-500 print:text-gray-500 pt-4 border-t border-slate-800 print:border-gray-200">

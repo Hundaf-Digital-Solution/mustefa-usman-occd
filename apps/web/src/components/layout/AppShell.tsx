@@ -24,6 +24,8 @@ import {
   Moon,
   ArrowRightLeft,
   UserCheck,
+  Store,
+  Boxes,
 } from "lucide-react";
 
 interface NavItem {
@@ -75,60 +77,68 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
 
   const navigationGroups: NavGroup[] = [
     {
-      title: "Operations",
+      title: isDriver || isSales || isCashier ? "" : "Daily Operations",
       items: [
         {
           name: isDriver
-            ? "Mobile Fleet Portal"
+            ? "Driver Route Console"
             : isSales
             ? "Counter POS Hub"
             : isCashier
             ? "Cashier Verification Desk"
             : isFinance
             ? "Finance & Accounts"
-            : "Dashboard",
+            : isSuperAdmin
+            ? "Enterprise Overview"
+            : "Depot Overview",
           href: dashboardPath,
-          icon: LayoutDashboard,
-          active: pathname === dashboardPath || (isSuperAdmin && pathname === "/admin") || (isBranchAdmin && pathname === "/branch"),
+          icon: isSales
+            ? Store
+            : isDriver
+            ? Truck
+            : isCashier
+            ? ShieldCheck
+            : isFinance
+            ? Landmark
+            : LayoutDashboard,
+          active:
+            pathname === dashboardPath ||
+            (isSuperAdmin && pathname === "/admin") ||
+            (isBranchAdmin && pathname === "/branch"),
           visible: true,
         },
+        {
+          name: "Stock Dispatch & Adjustments",
+          href: isSuperAdmin ? "/admin/dispatch" : "/branch/dispatch",
+          icon: Boxes,
+          active: pathname.includes("/dispatch"),
+          visible: isSuperAdmin || isBranchAdmin,
+        },
+        {
+          name: isSuperAdmin ? "Fleet & Vehicle Registry" : "Daily Fleet Staging",
+          href: isSuperAdmin ? "/admin/fleet" : "/branch/fleet",
+          icon: Truck,
+          active: pathname.includes("/fleet"),
+          visible: isSuperAdmin || isBranchAdmin,
+        },
+        {
+          name: "Cashier Oversight Desk",
+          href: "/branch/cashier",
+          icon: ShieldCheck,
+          active: pathname.startsWith("/branch/cashier"),
+          visible: isBranchAdmin,
+        },
       ],
     },
     {
-      title: "Commercial & Sales",
-      items: [
-        {
-          name: isCashier ? "Sales & Driver Invoices" : "Counter POS Sales",
-          href: "/branch/sales",
-          icon: Receipt,
-          active: pathname.startsWith("/branch/sales"),
-          visible: (isSuperAdmin || isBranchAdmin || isFinance || isCashier) && !isSales,
-        },
-        {
-          name: isDriver ? "Route Customers" : isCashier ? "Customer Credit & Debt" : "Customer Accounts",
-          href: isSuperAdmin ? "/admin/customers" : "/branch/customers",
-          icon: Users,
-          active: pathname.includes("/customers"),
-          visible: isSuperAdmin || isBranchAdmin || isSales || isDriver || isFinance || isCashier,
-        },
-      ],
-    },
-    {
-      title: "Inventory & Supply",
+      title: isDriver || isSales || isCashier ? "" : "Inventory & Management",
       items: [
         {
           name: isSuperAdmin ? "Enterprise Inventory" : "Warehouse Stock",
           href: isSuperAdmin ? "/admin/inventory" : "/branch/inventory",
           icon: Warehouse,
           active: pathname.includes("/inventory"),
-          visible: (isSuperAdmin || isBranchAdmin || isSales || isFinance) && !isCashier,
-        },
-        {
-          name: "Stock Transfers",
-          href: "/admin/transfers",
-          icon: ArrowRightLeft,
-          active: pathname.startsWith("/admin/transfers"),
-          visible: isSuperAdmin,
+          visible: isSuperAdmin || isBranchAdmin || isFinance,
         },
         {
           name: "Master Products",
@@ -137,44 +147,48 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
           active: pathname.startsWith("/admin/products"),
           visible: isSuperAdmin,
         },
-      ],
-    },
-    {
-      title: "Logistics & Fleet",
-      items: [
         {
-          name: "Fleet & Staging",
-          href: isSuperAdmin ? "/admin/fleet" : "/branch/fleet",
-          icon: Truck,
-          active: pathname.includes("/fleet"),
+          name: "Stock Transfers",
+          href: "/admin/transfers",
+          icon: ArrowRightLeft,
+          active: pathname.startsWith("/admin/transfers"),
           visible: isSuperAdmin || isBranchAdmin,
         },
         {
-          name: "Driver Touch Console",
-          href: "/driver",
-          icon: Truck,
-          active: pathname.startsWith("/driver"),
-          visible: isSuperAdmin && !isDriver,
+          name: isDriver
+            ? "Route Customers"
+            : isCashier
+            ? "Customer Credit & Debt"
+            : isSuperAdmin
+            ? "Enterprise Retailers"
+            : "Customer Accounts",
+          href: isSuperAdmin ? "/admin/customers" : "/branch/customers",
+          icon: Users,
+          active: pathname.includes("/customers"),
+          visible: true,
         },
-      ],
-    },
-    {
-      title: "Finance & Accounts",
-      items: [
         {
-          name: "General Ledger & Treasury",
+          name: isSuperAdmin
+            ? "Commercial Invoices & Sales"
+            : isBranchAdmin
+            ? "Sales & Invoices Ledger"
+            : isCashier
+            ? "Sales & Driver Invoices"
+            : "Commercial Invoices",
+          href: "/branch/invoices",
+          icon: Receipt,
+          active: pathname.startsWith("/branch/invoices"),
+          visible: isSuperAdmin || isBranchAdmin || isFinance || isCashier,
+        },
+        {
+          name: "Treasury & Accounts",
           href: "/finance",
           icon: Landmark,
           active: pathname === "/finance",
-          visible: (isSuperAdmin || isBranchAdmin) && !isFinance,
+          visible: isFinance,
         },
-      ],
-    },
-    {
-      title: "Organization & Admin",
-      items: [
         {
-          name: "Staff & Personnel",
+          name: isSuperAdmin ? "Staff & Access Control" : "Depot Staff",
           href: "/admin/users",
           icon: UserCheck,
           active: pathname.startsWith("/admin/users"),
@@ -241,10 +255,12 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
             if (visibleItems.length === 0) return null;
 
             return (
-              <div key={group.title} className="space-y-1">
-                <div className="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-500">
-                  {group.title}
-                </div>
+              <div key={group.title || "group"} className="space-y-1">
+                {group.title && (
+                  <div className="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                    {group.title}
+                  </div>
+                )}
                 <div className="space-y-1">
                   {visibleItems.map((item) => {
                     const Icon = item.icon;

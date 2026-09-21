@@ -46,20 +46,10 @@ export function useBranches() {
       }
 
       if (Array.isArray(list) && list.length > 0) {
-        // Filter active branches and exclude test artifacts
+        // Strictly filter to the 2 canonical depots: Bale Robe and Ginir
         const activeOnly = list.filter((b) => {
           if (b.isActive === false) return false;
-          const isTestFixture =
-            b.code.startsWith("IM-") ||
-            b.code.startsWith("ADV_") ||
-            b.code.startsWith("COGS_") ||
-            b.code.startsWith("ROBE__") ||
-            b.code.startsWith("GINIR__") ||
-            b.code.startsWith("RV_") ||
-            b.code.startsWith("FS") ||
-            b.code.startsWith("EX") ||
-            b.code.startsWith("BR_");
-          return !isTestFixture;
+          return b.code === "BALE_ROBE" || b.code === "GINIR";
         });
 
         if (activeOnly.length > 0) {

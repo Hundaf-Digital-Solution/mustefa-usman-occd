@@ -9,13 +9,27 @@ import {
   UpdateBranchSchema,
   type BranchDto,
 } from "@occd/contracts";
-import { eq, count, desc } from "drizzle-orm";
+import { eq, count, desc, and, notIlike } from "drizzle-orm";
 import { ConflictError, NotFoundError } from "../../../shared/errors/app-error.js";
 
 export class BranchesController {
   listBranches = async (_req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const branches = await db.select().from(branchesTable).orderBy(desc(branchesTable.createdAt));
+      const branches = await db
+        .select()
+        .from(branchesTable)
+        .where(
+          and(
+            eq(branchesTable.isActive, true),
+            notIlike(branchesTable.name, "%Test%"),
+            notIlike(branchesTable.name, "%FinSale%"),
+            notIlike(branchesTable.name, "%Bank Rec%"),
+            notIlike(branchesTable.name, "%Expense%"),
+            notIlike(branchesTable.name, "%Reversal%"),
+            notIlike(branchesTable.name, "%Advance%")
+          )
+        )
+        .orderBy(desc(branchesTable.createdAt));
 
       // Calculate staff and vehicle counts per branch
       const staffCounts = await db

@@ -12,6 +12,7 @@ import { CustomerTable } from "@/components/sales/CustomerTable";
 import { CustomerModal } from "@/components/sales/CustomerModal";
 import { PaymentModal } from "@/components/sales/PaymentModal";
 import { CustomerLedgerModal } from "@/components/sales/CustomerLedgerModal";
+import { CustomerDetailDrawer } from "@/components/sales/CustomerDetailDrawer";
 import { useBranches } from "@/lib/use-branches";
 
 import { useToast } from "@/lib/toast-context";
@@ -24,6 +25,7 @@ export default function AdminCustomersPage() {
   const [customers, setCustomers] = useState<CustomerDto[]>([]);
   const [selectedBranchId, setSelectedBranchId] = useState<string>("ALL");
   const [loading, setLoading] = useState(false);
+  const [detailCustomer, setDetailCustomer] = useState<CustomerDto | null>(null);
 
   // Universal Credit Limit configuration state
   const [universalCreditLimit, setUniversalCreditLimit] = useState<string>("25000.00");
@@ -64,8 +66,8 @@ export default function AdminCustomersPage() {
     try {
       const endpoint =
         selectedBranchId === "ALL"
-          ? "/customers"
-          : `/customers?branchId=${selectedBranchId}`;
+          ? "/customers?limit=100"
+          : `/customers?branchId=${selectedBranchId}&limit=100`;
       const res = await fetchApi<{ items: CustomerDto[]; total: number } | CustomerDto[] | { data: CustomerDto[] }>(
         endpoint,
         {},
@@ -344,6 +346,17 @@ export default function AdminCustomersPage() {
             </div>
           </div>
 
+          {/* Customer Profile Detail Drawer */}
+          {detailCustomer && (
+            <CustomerDetailDrawer
+              customer={detailCustomer}
+              onClose={() => setDetailCustomer(null)}
+              onRecordPayment={handleRecordPayment}
+              onEdit={handleEditCustomer}
+              onBottleDebtUpdated={loadCustomers}
+            />
+          )}
+
           {/* Customer Table */}
           <div className="bg-slate-900/80 border border-slate-800/80 rounded-2xl overflow-hidden shadow-xl p-6">
             <CustomerTable
@@ -352,6 +365,7 @@ export default function AdminCustomersPage() {
               onEdit={handleEditCustomer}
               onRecordPayment={handleRecordPayment}
               onNewCustomer={handleNewCustomer}
+              onViewDetails={setDetailCustomer}
               onViewLedger={handleViewLedger}
               showBranchColumn={true}
             />
