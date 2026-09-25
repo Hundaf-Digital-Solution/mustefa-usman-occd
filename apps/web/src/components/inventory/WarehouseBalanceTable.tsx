@@ -11,6 +11,7 @@ import {
   PlusCircle,
   RefreshCw,
   Wine,
+  X,
 } from "lucide-react";
 import { fetchApiWithResponse } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
@@ -155,6 +156,23 @@ export function WarehouseBalanceTable({
             <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
             <span>Low Stock</span>
           </button>
+
+          {/* Reset Filters */}
+          {(search || packagingType || lowStockOnly) && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setPackagingType("");
+                setLowStockOnly(false);
+                setPage(1);
+              }}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition border border-dashed border-slate-700 hover:border-slate-500 text-slate-400 hover:text-white bg-slate-950/60"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Reset</span>
+            </button>
+          )}
 
           {/* Manual Refresh */}
           <button

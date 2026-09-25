@@ -15,6 +15,7 @@ import {
   XCircle,
   Loader2,
   Sparkles,
+  X,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
@@ -247,6 +248,24 @@ export function ProductListTable({
               <option value="active">Active Only</option>
               <option value="inactive">Inactive Only</option>
             </select>
+
+            {(search || selectedCategory || selectedBrand || selectedPackaging || selectedStatus !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setSelectedCategory("");
+                  setSelectedBrand("");
+                  setSelectedPackaging("");
+                  setSelectedStatus("all");
+                  setPage(1);
+                }}
+                className="px-2.5 py-1.5 border border-dashed border-slate-700 hover:border-slate-500 text-slate-400 hover:text-slate-200 rounded-xl text-xs font-medium transition cursor-pointer flex items-center gap-1"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Reset</span>
+              </button>
+            )}
           </div>
         </div>
 

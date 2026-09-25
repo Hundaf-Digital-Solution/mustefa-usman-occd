@@ -6,26 +6,23 @@ import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/lib/auth-context";
 import { SYSTEM_ROLES } from "@occd/config";
 import {
-  Plus,
   AlertCircle,
   Building,
   Wine,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
-import { type CustomerDto, type PaymentDto } from "@occd/contracts";
+import { type CustomerDto } from "@occd/contracts";
 import { CustomerTable } from "@/components/sales/CustomerTable";
 import { CustomerModal } from "@/components/sales/CustomerModal";
 import { PaymentModal } from "@/components/sales/PaymentModal";
 import { CustomerDetailDrawer } from "@/components/sales/CustomerDetailDrawer";
 import { useBranches } from "@/lib/use-branches";
-import { useToast } from "@/lib/toast-context";
 import { getAllCustomerBottleDebts } from "@/lib/customer-bottle-debt";
 
 export default function BranchCustomersPage() {
   const { user, branch, accessToken } = useAuth();
   const isSuperAdmin = user?.role === SYSTEM_ROLES.SUPER_ADMIN;
   const { branches } = useBranches();
-  const toast = useToast();
 
   const [selectedBranchId, setSelectedBranchId] = useState<string>("ALL");
 
@@ -137,40 +134,27 @@ export default function BranchCustomersPage() {
 
   const isCashier = user?.role === SYSTEM_ROLES.CASHIER;
 
-  const topActions = (
+  const topActions = isSuperAdmin && branches.length > 0 ? (
     <div className="flex items-center gap-2.5">
-      {isSuperAdmin && branches.length > 0 && (
-        <div className="flex items-center gap-2 bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-1.5">
-          <Building className="w-3.5 h-3.5 text-amber-400" />
-          <select
-            value={selectedBranchId}
-            onChange={(e) => setSelectedBranchId(e.target.value)}
-            className="bg-transparent text-xs text-white font-medium outline-none cursor-pointer"
-          >
-            <option value="ALL" className="bg-slate-900 text-white">
-              All Depots (Consolidated)
-            </option>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id} className="bg-slate-900 text-white">
-                {b.name} ({b.code})
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-
-      {!isCashier && (
-        <button
-          type="button"
-          onClick={handleNewCustomer}
-          className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shadow-lg shadow-emerald-600/20 transition transform active:scale-95 cursor-pointer"
+      <div className="flex items-center gap-2 bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-1.5">
+        <Building className="w-3.5 h-3.5 text-amber-400" />
+        <select
+          value={selectedBranchId}
+          onChange={(e) => setSelectedBranchId(e.target.value)}
+          className="bg-transparent text-xs text-white font-medium outline-none cursor-pointer"
         >
-          <Plus className="w-3.5 h-3.5" />
-          <span>New Customer</span>
-        </button>
-      )}
+          <option value="ALL" className="bg-slate-900 text-white">
+            All Depots (Consolidated)
+          </option>
+          {branches.map((b) => (
+            <option key={b.id} value={b.id} className="bg-slate-900 text-white">
+              {b.name} ({b.code})
+            </option>
+          ))}
+        </select>
+      </div>
     </div>
-  );
+  ) : undefined;
 
   return (
     <ProtectedRoute
@@ -219,13 +203,9 @@ export default function BranchCustomersPage() {
               onClose={() => setIsCustomerModalOpen(false)}
               branchId={effectiveBranchId || branches[0]?.id}
               accessToken={accessToken}
-              onSuccess={(c) => {
+              onSuccess={() => {
                 setIsCustomerModalOpen(false);
-                toast.success(
-                  editingCustomer
-                    ? `Customer '${c.name}' updated successfully.`
-                    : `Customer '${c.name}' registered successfully.`
-                );
+                setEditingCustomer(null);
                 loadCustomers();
               }}
             />
@@ -242,14 +222,9 @@ export default function BranchCustomersPage() {
                 setPaymentCustomer(null);
               }}
               accessToken={accessToken}
-              onSuccess={(payment: PaymentDto) => {
+              onSuccess={() => {
                 setIsPaymentModalOpen(false);
                 setPaymentCustomer(null);
-                toast.success(
-                  `Payment receipt '${payment.paymentNumber}' for ETB ${parseFloat(
-                    payment.amount
-                  ).toFixed(2)} recorded successfully.`
-                );
                 loadCustomers();
               }}
             />

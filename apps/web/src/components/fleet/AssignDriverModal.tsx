@@ -30,15 +30,17 @@ export function AssignDriverModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const targetBranchId = branchId || vehicle?.branchId || "";
+
   useEffect(() => {
-    if (!isOpen || !token || !branchId) return;
+    if (!isOpen || !token || !targetBranchId) return;
 
     const loadDrivers = async () => {
       setLoadingDrivers(true);
       setError(null);
       try {
         const res = await fetchApi<{ data: DriverDto[] } | DriverDto[]>(
-          `/fleet/drivers?branchId=${branchId}&isActive=true`,
+          `/fleet/drivers?branchId=${targetBranchId}&isActive=true`,
           {},
           token
         );
@@ -60,7 +62,7 @@ export function AssignDriverModal({
     };
 
     loadDrivers();
-  }, [isOpen, token, branchId, vehicle]);
+  }, [isOpen, token, targetBranchId, vehicle]);
 
   if (!isOpen || !vehicle) return null;
 
@@ -178,8 +180,13 @@ export function AssignDriverModal({
             {loadingDrivers ? (
               <div className="py-4 text-center text-xs text-slate-400">Loading drivers...</div>
             ) : drivers.length === 0 ? (
-              <div className="py-3 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-2xl px-4">
-                No active drivers found for this branch depot.
+              <div className="py-3 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-2xl px-4 space-y-1">
+                <div className="font-semibold">
+                  No active drivers found for {vehicle.branchName ? `${vehicle.branchName} depot` : "this branch depot"}.
+                </div>
+                <div className="text-[11px] text-amber-400/80">
+                  Drivers must be registered under this branch in User Administration with the &quot;Driver&quot; role.
+                </div>
               </div>
             ) : (
               <select

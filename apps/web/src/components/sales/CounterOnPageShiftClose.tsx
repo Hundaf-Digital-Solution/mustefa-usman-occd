@@ -16,6 +16,7 @@ import {
   saveShiftHandover,
   getShiftHandovers,
 } from "@/lib/shift-handover";
+import { useToast } from "@/lib/toast-context";
 
 interface CounterOnPageShiftCloseProps {
   sales: SaleDto[];
@@ -36,6 +37,7 @@ export function CounterOnPageShiftClose({
   allocatedCrates = 150,
   onShiftSubmitted,
 }: CounterOnPageShiftCloseProps) {
+  const toast = useToast();
   // Check if there is already a submitted handover today for counter sales
   const existingHandovers = getShiftHandovers();
   const counterActiveHandover = existingHandovers.find(
@@ -194,6 +196,7 @@ export function CounterOnPageShiftClose({
 
       saveShiftHandover(handoverItem);
       setSubmittedHandover(handoverItem);
+      toast.success(`Shift handover ${handoverItem.shiftNumber} submitted successfully to Cashier Tigist!`);
       if (onShiftSubmitted) {
         onShiftSubmitted(handoverItem);
       }

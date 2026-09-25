@@ -56,6 +56,21 @@ export function CreateTransferModal({
   const [notes, setNotes] = useState("");
   const [availableVariants, setAvailableVariants] = useState<VariantOption[]>([]);
 
+  // Live Source Depot Balances
+  const [sourceBalances, setSourceBalances] = useState<
+    Record<
+      string,
+      {
+        quantityOnHand: number;
+        availableQuantity: number;
+        crates?: number;
+        looseUnits?: number;
+        unitsPerCrate?: number;
+      }
+    >
+  >({});
+  const [loadingBalances, setLoadingBalances] = useState(false);
+
   const [lineItems, setLineItems] = useState<TransferLineRow[]>([
     { variantId: "", crates: "", looseUnits: 0, batchNumber: "" },
   ]);
@@ -65,10 +80,8 @@ export function CreateTransferModal({
 
   useEffect(() => {
     if (branches.length >= 2) {
-      const robe = branches.find((b) => b.code === "BALE_ROBE") || branches[0];
-      const ginir = branches.find((b) => b.code === "GINIR") || branches[1];
-      setSourceBranchId(robe?.id ?? branches[0].id);
-      setDestinationBranchId(ginir?.id ?? branches[1].id);
+      setSourceBranchId(branches[0].id);
+      setDestinationBranchId(branches[1].id);
     } else if (branches.length === 1) {
       setSourceBranchId(branches[0].id);
     }
@@ -114,6 +127,33 @@ export function CreateTransferModal({
 
     fetchCatalog();
   }, [isOpen, accessToken]);
+
+  // Fetch live available stock balances at source branch depot
+  useEffect(() => {
+    if (!sourceBranchId || !accessToken || !isOpen) return;
+    const fetchSourceBalances = async () => {
+      setLoadingBalances(true);
+      try {
+        const res = await fetchApi<any>(
+          `/inventory/balances?branchId=${sourceBranchId}&limit=100`,
+          {},
+          accessToken
+        );
+        const list = Array.isArray(res) ? res : res?.data || [];
+        const map: Record<string, any> = {};
+        for (const b of list) {
+          map[b.variantId] = b;
+        }
+        setSourceBalances(map);
+      } catch (err) {
+        console.error("Failed to load source depot balances:", err);
+      } finally {
+        setLoadingBalances(false);
+      }
+    };
+
+    fetchSourceBalances();
+  }, [sourceBranchId, accessToken, isOpen]);
 
   if (!isOpen) return null;
 
@@ -402,12 +442,61 @@ export function CreateTransferModal({
                         className="w-full bg-zinc-900 border border-zinc-700 px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-200 focus:outline-none focus:border-amber-500/50"
                       >
                         <option value="">Select Beverage...</option>
-                        {availableVariants.map((v) => (
-                          <option key={v.variantId} value={v.variantId}>
-                            {v.productName} — {v.variantName} ({v.sku}, {v.unitsPerCrate} upc)
-                          </option>
-                        ))}
+                        {availableVariants.map((v) => {
+                          const bal = sourceBalances[v.variantId];
+                          const upc = v.unitsPerCrate || 24;
+                          const availCrt = bal
+                            ? bal.crates ?? Math.floor((bal.availableQuantity || 0) / upc)
+                            : 0;
+                          const availLoose = bal
+                            ? bal.looseUnits ?? ((bal.availableQuantity || 0) % upc)
+                            : 0;
+                          return (
+                            <option key={v.variantId} value={v.variantId}>
+                              {v.productName} — {v.variantName} ({v.sku}) • Stock: {availCrt} crt
+                              {availLoose > 0 ? ` + ${availLoose} btl` : ""}
+                            </option>
+                          );
+                        })}
                       </select>
+
+                      {/* Live Source Depot Availability Badge */}
+                      {item.variantId && (() => {
+                        const bal = sourceBalances[item.variantId];
+                        const upc = variant?.unitsPerCrate || 24;
+                        const availCrt = bal
+                          ? bal.crates ?? Math.floor((bal.availableQuantity || 0) / upc)
+                          : 0;
+                        const availLoose = bal
+                          ? bal.looseUnits ?? ((bal.availableQuantity || 0) % upc)
+                          : 0;
+                        const availTotal = bal?.availableQuantity || 0;
+                        const enteredTotal =
+                          (Number(item.crates) || 0) * upc + (Number(item.looseUnits) || 0);
+                        const isExceeded = enteredTotal > availTotal;
+
+                        return (
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+                            <span className="text-zinc-400">Available at source:</span>
+                            <span
+                              className={`px-1.5 py-0.5 rounded font-mono font-bold ${
+                                availTotal > 0
+                                  ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                                  : "bg-rose-500/15 text-rose-400 border border-rose-500/30"
+                              }`}
+                            >
+                              {loadingBalances
+                                ? "Checking stock..."
+                                : `${availCrt} crates, ${availLoose} btl (${availTotal} units)`}
+                            </span>
+                            {isExceeded && (
+                              <span className="text-rose-400 font-bold flex items-center gap-1">
+                                <AlertCircle className="w-3 h-3" /> Exceeds source stock!
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
 
                     {/* Crates */}

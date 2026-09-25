@@ -40,6 +40,7 @@ export interface InventoryMovementPrimitive {
 export interface WarehouseBalanceFilterOptions {
   branchId?: string;
   variantId?: string;
+  variantIds?: string[];
   packagingType?: string;
   search?: string;
   lowStockOnly?: boolean;

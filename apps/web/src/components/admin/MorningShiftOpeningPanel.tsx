@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import { useRouter, usePathname } from "next/navigation";
 import {
   Sun,
   Truck,
@@ -10,13 +11,17 @@ import {
   Clock,
   AlertCircle,
   PackagePlus,
+  Sunrise,
 } from "lucide-react";
 import { useToast } from "@/lib/toast-context";
+import { useAuth } from "@/lib/auth-context";
+import { fetchApi } from "@/lib/api-client";
 import {
   type StockHandoverItem,
   getStockHandovers,
   createStockHandover,
 } from "@/lib/stock-handover";
+import { ActiveStaffRequestsCard } from "@/components/admin/ActiveStaffRequestsCard";
 
 interface MorningShiftOpeningPanelProps {
   branchName: string;
@@ -34,33 +39,48 @@ interface ShiftStatus {
   allocatedCrates: number;
 }
 
-const STORAGE_KEY_SESSIONS = "occd_morning_sessions_v1";
+const STORAGE_KEY_SESSIONS = "occd_morning_sessions_v2";
 
 export function MorningShiftOpeningPanel({
   branchName,
   branchId,
   onShiftOpened,
 }: MorningShiftOpeningPanelProps) {
+  const router = useRouter();
+  const pathname = usePathname();
   const toast = useToast();
+  const { user, accessToken } = useAuth();
 
+  const isSuperAdmin = user?.role === "SUPER_ADMIN" || pathname?.startsWith("/admin");
+  const assignBaseUrl = isSuperAdmin ? "/admin/dispatch/assign" : "/branch/dispatch/assign";
+
+  const handleNavigateToAssign = (
+    mode: "MORNING_STAGING" | "MIDDAY_TOPUP",
+    target: "BRANCH_COUNTER" | "VEHICLE" = "BRANCH_COUNTER"
+  ) => {
+    router.push(`${assignBaseUrl}?mode=${mode}&target=${target}&branchId=${branchId}`);
+  };
+
+  // Branch staff & fleet state
+  const [branchSalesUsers, setBranchSalesUsers] = useState<any[]>([]);
+  const [branchDrivers, setBranchDrivers] = useState<any[]>([]);
+  const [branchVehicles, setBranchVehicles] = useState<any[]>([]);
+
+  // Shift session state
   const [counterSession, setCounterSession] = useState<ShiftStatus>({
-    isOpen: true,
-    openedAt: "08:00 AM",
-    openedBy: "Admin Mustefa Usman",
-    staffName: "Abebe Kebede",
+    isOpen: false,
+    staffName: "",
     role: "Depot Counter Sales",
-    stockSummary: "150 Crates Morning Staging Allocated",
-    allocatedCrates: 150,
+    stockSummary: "Awaiting Morning Counter Quota",
+    allocatedCrates: 0,
   });
 
   const [routeSession, setRouteSession] = useState<ShiftStatus>({
-    isOpen: true,
-    openedAt: "08:15 AM",
-    openedBy: "Admin Mustefa Usman",
-    staffName: "Bekele Tadesse",
-    role: "Truck Route Driver (TRK-01)",
-    stockSummary: "180 Crates Morning Payload Loaded",
-    allocatedCrates: 180,
+    isOpen: false,
+    staffName: "",
+    role: "Truck Route Delivery",
+    stockSummary: "Awaiting Route Payload Dispatch",
+    allocatedCrates: 0,
   });
 
   // Live stock handover states
@@ -70,14 +90,41 @@ export function MorningShiftOpeningPanel({
   const syncHandovers = useCallback(() => {
     const all = getStockHandovers(branchId);
     const counterItems = all.filter((h) => h.channel === "BRANCH_COUNTER");
-    if (counterItems.length > 0) {
-      setCounterHandover(counterItems[0]);
-    }
+    setCounterHandover(counterItems.length > 0 ? counterItems[0] : null);
+
     const routeItems = all.filter((h) => h.channel === "VEHICLE");
-    if (routeItems.length > 0) {
-      setRouteHandover(routeItems[0]);
-    }
+    setRouteHandover(routeItems.length > 0 ? routeItems[0] : null);
   }, [branchId]);
+
+  // Load real branch staff and vehicles
+  useEffect(() => {
+    if (!branchId || !accessToken) return;
+    let isMounted = true;
+
+    const loadStaffAndFleet = async () => {
+      try {
+        const [usersRes, vehiclesRes] = await Promise.all([
+          fetchApi<any>(`/users?branchId=${branchId}&limit=100`, {}, accessToken),
+          fetchApi<any>(`/fleet/vehicles?branchId=${branchId}&limit=50`, {}, accessToken),
+        ]);
+        if (!isMounted) return;
+
+        const usersList = Array.isArray(usersRes) ? usersRes : usersRes?.data || [];
+        setBranchSalesUsers(usersList.filter((u: any) => u.role === "SALES"));
+        setBranchDrivers(usersList.filter((u: any) => u.role === "DRIVER"));
+
+        const vehList = Array.isArray(vehiclesRes) ? vehiclesRes : vehiclesRes?.data || [];
+        setBranchVehicles(vehList);
+      } catch (err) {
+        console.error("Failed to load branch staff/vehicles:", err);
+      }
+    };
+
+    loadStaffAndFleet();
+    return () => {
+      isMounted = false;
+    };
+  }, [branchId, accessToken]);
 
   // Load from local storage if existing & sync handovers
   useEffect(() => {
@@ -94,169 +141,54 @@ export function MorningShiftOpeningPanel({
     syncHandovers();
   }, [branchId, syncHandovers]);
 
-  const handleOpenCounterShift = (crates: number = counterSession.allocatedCrates) => {
-    const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const updated: ShiftStatus = {
-      isOpen: true,
-      openedAt: timeStr,
-      openedBy: "Depot Admin",
-      staffName: "Abebe Kebede",
-      role: "Depot Counter Sales",
-      stockSummary: `${crates} Crates Counter Bay Staging Allocated`,
-      allocatedCrates: crates,
-    };
-    setCounterSession(updated);
-    saveSessions(updated, routeSession);
+  // Derived display entities
+  const defaultSeller = branchSalesUsers[0];
+  const defaultDriver = branchDrivers[0];
+  const defaultVehicle =
+    branchVehicles.find(
+      (v) =>
+        defaultDriver &&
+        (v.assignedDriverId === defaultDriver.id ||
+          v.assignedDriverName === (defaultDriver.fullName || defaultDriver.username))
+    ) || branchVehicles[0];
 
-    // Create official stock handover for Abebe
-    const handover = createStockHandover({
-      channel: "BRANCH_COUNTER",
-      recipientType: "SALES",
-      recipientId: "sales_abebe",
-      recipientName: "Abebe Kebede",
-      branchId: branchId || "branch_bale_robe",
-      branchName: branchName || "Bale Robe Regional Depot",
-      type: "MORNING_LOAD",
-      status: "PENDING_ACCEPTANCE",
-      dispatchedBy: "Admin Mustefa Usman",
-      totalCrates: crates,
-      totalUnits: crates * 24,
-      notes: "Morning walk-in counter opening staging quota",
-      items: [
-        {
-          productName: "Coca-Cola Regular 300ml RGB",
-          packagingType: "RGB",
-          crates: Math.round(crates * 0.5),
-          looseUnits: 0,
-          totalUnits: Math.round(crates * 0.5) * 24,
-        },
-        {
-          productName: "Fanta Orange 300ml RGB",
-          packagingType: "RGB",
-          crates: Math.round(crates * 0.3),
-          looseUnits: 0,
-          totalUnits: Math.round(crates * 0.3) * 24,
-        },
-        {
-          productName: "Sprite 300ml RGB",
-          packagingType: "RGB",
-          crates: Math.max(0, crates - Math.round(crates * 0.5) - Math.round(crates * 0.3)),
-          looseUnits: 0,
-          totalUnits: Math.max(0, crates - Math.round(crates * 0.5) - Math.round(crates * 0.3)) * 24,
-        },
-      ],
-    });
+  const activeSellerName =
+    counterHandover?.recipientName ||
+    (counterSession.isOpen && counterSession.staffName && counterSession.staffName !== "Abebe Kebede"
+      ? counterSession.staffName
+      : null) ||
+    (defaultSeller ? defaultSeller.fullName || defaultSeller.username : "No Sales Staff Assigned");
 
-    syncHandovers();
-    toast.success(`Dispatched ${crates} crates to Abebe Kebede (${handover.handoverNumber}). Waiting for seller acceptance.`);
-    onShiftOpened?.();
-  };
+  const activeDriverName =
+    routeHandover?.recipientName ||
+    (routeSession.isOpen && routeSession.staffName && routeSession.staffName !== "Bekele Tadesse"
+      ? routeSession.staffName
+      : null) ||
+    (defaultDriver ? defaultDriver.fullName || defaultDriver.username : "No Driver Assigned");
 
-  const handleTopupCounter = (addedCrates: number = 50) => {
-    const newTotal = (counterSession.allocatedCrates || 0) + addedCrates;
-    const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const updated: ShiftStatus = {
-      ...counterSession,
-      allocatedCrates: newTotal,
-      stockSummary: `${newTotal} Crates (+${addedCrates} Top-up at ${timeStr})`,
-    };
-    setCounterSession(updated);
-    saveSessions(updated, routeSession);
+  const activeVehicleDisplay =
+    routeHandover?.vehiclePlate ||
+    (defaultVehicle
+      ? `${defaultVehicle.code || "Vehicle"} (${defaultVehicle.plateNumber || defaultVehicle.model || "Active"})`
+      : "No Vehicle Registered");
 
-    createStockHandover({
-      channel: "BRANCH_COUNTER",
-      recipientType: "SALES",
-      recipientId: "sales_abebe",
-      recipientName: "Abebe Kebede",
-      branchId: branchId || "branch_bale_robe",
-      branchName: branchName || "Bale Robe Regional Depot",
-      type: "MIDDAY_TOPUP",
-      status: "PENDING_ACCEPTANCE",
-      dispatchedBy: "Depot Storekeeper",
-      totalCrates: addedCrates,
-      totalUnits: addedCrates * 24,
-      notes: "Mid-day rush counter top-up allocation",
-      items: [
-        {
-          productName: "Coca-Cola Regular 300ml RGB",
-          packagingType: "RGB",
-          crates: 30,
-          looseUnits: 0,
-          totalUnits: 720,
-        },
-        {
-          productName: "Fanta Orange 300ml RGB",
-          packagingType: "RGB",
-          crates: 20,
-          looseUnits: 0,
-          totalUnits: 480,
-        },
-      ],
-    });
+  const authorizerName =
+    counterHandover?.dispatchedBy ||
+    user?.fullName ||
+    user?.username ||
+    "Branch Admin";
 
-    syncHandovers();
-    toast.success(`Dispatched +${addedCrates} crates top-up to Abebe Kebede. Waiting for acceptance.`);
-    onShiftOpened?.();
-  };
+  const counterAllocatedCrates = counterHandover
+    ? counterHandover.totalCrates
+    : counterSession.isOpen
+    ? counterSession.allocatedCrates
+    : 0;
 
-  const handleOpenRouteShift = (crates: number = routeSession.allocatedCrates) => {
-    const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const updated: ShiftStatus = {
-      isOpen: true,
-      openedAt: timeStr,
-      openedBy: "Depot Admin",
-      staffName: "Bekele Tadesse",
-      role: "Truck Route Driver (TRK-01)",
-      stockSummary: `${crates} Crates Truck TRK-01 Payload Loaded`,
-      allocatedCrates: crates,
-    };
-    setRouteSession(updated);
-    saveSessions(counterSession, updated);
-
-    // Create official stock handover for Driver Bekele
-    const handover = createStockHandover({
-      channel: "VEHICLE",
-      recipientType: "DRIVER",
-      recipientId: "driver_bekele",
-      recipientName: "Bekele Tadesse",
-      vehiclePlate: "TRK-01",
-      branchId: branchId || "branch_bale_robe",
-      branchName: branchName || "Bale Robe Regional Depot",
-      type: "MORNING_LOAD",
-      status: "PENDING_ACCEPTANCE",
-      dispatchedBy: "Admin Mustefa Usman",
-      totalCrates: crates,
-      totalUnits: crates * 24,
-      notes: "Route Delivery Morning Payload for TRK-01",
-      items: [
-        {
-          productName: "Coca-Cola Regular 300ml RGB",
-          packagingType: "RGB",
-          crates: Math.round(crates * 0.5),
-          looseUnits: 0,
-          totalUnits: Math.round(crates * 0.5) * 24,
-        },
-        {
-          productName: "Fanta Orange 300ml RGB",
-          packagingType: "RGB",
-          crates: Math.round(crates * 0.3),
-          looseUnits: 0,
-          totalUnits: Math.round(crates * 0.3) * 24,
-        },
-        {
-          productName: "Sprite 300ml RGB",
-          packagingType: "RGB",
-          crates: Math.max(0, crates - Math.round(crates * 0.5) - Math.round(crates * 0.3)),
-          looseUnits: 0,
-          totalUnits: Math.max(0, crates - Math.round(crates * 0.5) - Math.round(crates * 0.3)) * 24,
-        },
-      ],
-    });
-
-    syncHandovers();
-    toast.success(`Dispatched ${crates} crates to Truck TRK-01 / Bekele Tadesse (${handover.handoverNumber}). Waiting for driver acceptance.`);
-    onShiftOpened?.();
-  };
+  const routeAllocatedCrates = routeHandover
+    ? routeHandover.totalCrates
+    : routeSession.isOpen
+    ? routeSession.allocatedCrates
+    : 0;
 
   const saveSessions = (counter: ShiftStatus, route: ShiftStatus) => {
     try {
@@ -267,6 +199,78 @@ export function MorningShiftOpeningPanel({
     } catch {
       // Ignore
     }
+  };
+
+  const handleOpenRouteShift = (crates: number = routeAllocatedCrates || 120) => {
+    if (!defaultDriver) {
+      toast.error(
+        "No driver assigned to this branch depot. Please add a driver under Depot Staff first."
+      );
+      return;
+    }
+
+    const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const driverName = defaultDriver.fullName || defaultDriver.username;
+    const vPlate = defaultVehicle?.plateNumber || defaultVehicle?.code || "Branch Delivery Truck";
+    const authorizer = user?.fullName || user?.username || "Branch Admin";
+
+    const updated: ShiftStatus = {
+      isOpen: true,
+      openedAt: timeStr,
+      openedBy: authorizer,
+      staffName: driverName,
+      role: `Truck Route Driver (${vPlate})`,
+      stockSummary: `${crates} Crates ${vPlate} Payload Loaded`,
+      allocatedCrates: crates,
+    };
+    setRouteSession(updated);
+    saveSessions(counterSession, updated);
+
+    // Create official stock handover for this branch driver
+    const handover = createStockHandover({
+      channel: "VEHICLE",
+      recipientType: "DRIVER",
+      recipientId: defaultDriver.id,
+      recipientName: driverName,
+      vehiclePlate: vPlate,
+      branchId: branchId,
+      branchName: branchName,
+      type: "MORNING_LOAD",
+      status: "PENDING_ACCEPTANCE",
+      dispatchedBy: authorizer,
+      totalCrates: crates,
+      totalUnits: crates * 24,
+      notes: `Route Delivery Morning Payload for ${vPlate} / ${driverName}`,
+      items: [
+        {
+          productName: "Coca-Cola Regular 300ml RGB",
+          packagingType: "RGB",
+          crates: Math.round(crates * 0.5),
+          looseUnits: 0,
+          totalUnits: Math.round(crates * 0.5) * 24,
+        },
+        {
+          productName: "Fanta Orange 300ml RGB",
+          packagingType: "RGB",
+          crates: Math.round(crates * 0.3),
+          looseUnits: 0,
+          totalUnits: Math.round(crates * 0.3) * 24,
+        },
+        {
+          productName: "Sprite 300ml RGB",
+          packagingType: "RGB",
+          crates: Math.max(0, crates - Math.round(crates * 0.5) - Math.round(crates * 0.3)),
+          looseUnits: 0,
+          totalUnits: Math.max(0, crates - Math.round(crates * 0.5) - Math.round(crates * 0.3)) * 24,
+        },
+      ],
+    });
+
+    syncHandovers();
+    toast.success(
+      `Dispatched ${crates} crates to ${vPlate} / ${driverName} (${handover.handoverNumber}). Waiting for driver acceptance.`
+    );
+    onShiftOpened?.();
   };
 
   return (
@@ -310,7 +314,9 @@ export function MorningShiftOpeningPanel({
                 </h3>
                 <div className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
                   <User className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Seller: <strong className="text-white">{counterSession.staffName}</strong></span>
+                  <span>
+                    Seller: <strong className="text-white">{activeSellerName}</strong>
+                  </span>
                 </div>
               </div>
             </div>
@@ -324,9 +330,13 @@ export function MorningShiftOpeningPanel({
               <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center gap-1">
                 <AlertCircle className="w-3 h-3" /> DISPUTE REPORTED
               </span>
-            ) : (
+            ) : counterHandover?.status === "PENDING_ACCEPTANCE" ? (
               <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1 animate-pulse">
                 <Clock className="w-3 h-3" /> WAITING FOR SELLER
+              </span>
+            ) : (
+              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-1">
+                <Clock className="w-3 h-3" /> READY FOR STAGING
               </span>
             )}
           </div>
@@ -334,15 +344,17 @@ export function MorningShiftOpeningPanel({
           <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800 space-y-2 text-xs font-mono">
             <div className="flex justify-between text-slate-400">
               <span>Opened At:</span>
-              <span className="text-white font-bold">{counterSession.openedAt || "08:00 AM"}</span>
+              <span className="text-white font-bold">
+                {counterHandover?.dispatchedAt || counterSession.openedAt || "08:00 AM"}
+              </span>
             </div>
             <div className="flex justify-between text-slate-400">
               <span>Authorized By:</span>
-              <span className="text-slate-200">{counterSession.openedBy || "Admin"}</span>
+              <span className="text-slate-200">{authorizerName}</span>
             </div>
             <div className="flex justify-between items-center text-slate-400">
               <span>Allocated Quota:</span>
-              <span className="text-amber-400 font-bold">{counterSession.allocatedCrates} Crates</span>
+              <span className="text-amber-400 font-bold">{counterAllocatedCrates} Crates</span>
             </div>
 
             {/* Acceptance Detail Line */}
@@ -356,43 +368,55 @@ export function MorningShiftOpeningPanel({
                 <span className="text-rose-400 font-bold" title={counterHandover.disputeReason}>
                   ⚠ Discrepancy logged
                 </span>
-              ) : (
+              ) : counterHandover ? (
                 <span className="text-amber-300 font-bold">
                   ⏳ Dispatched, awaiting acceptance
                 </span>
+              ) : (
+                <span className="text-slate-500">No active dispatch created</span>
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 pt-2">
-              <span className="text-[10px] text-slate-500 uppercase font-bold">Quick Quota:</span>
+            {/* Itemized Assigned Product Breakdown */}
+            {counterHandover?.items && counterHandover.items.length > 0 && (
+              <div className="pt-2 border-t border-slate-800/80 space-y-1.5">
+                <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                  Assigned Product Variants ({counterHandover.items.length} SKUs):
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-32 overflow-y-auto custom-scrollbar">
+                  {counterHandover.items.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-slate-950 px-2.5 py-1.5 rounded-xl border border-slate-800 text-[11px] flex items-center justify-between"
+                    >
+                      <div className="truncate pr-2">
+                        <div className="text-white font-medium truncate">{item.productName}</div>
+                        <div className="text-[9px] text-slate-500 font-mono">{item.packagingType}</div>
+                      </div>
+                      <span className="text-amber-400 font-bold font-mono shrink-0">{item.crates} crt</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Assignment & Adjustment Action Buttons */}
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80">
               <button
                 type="button"
-                onClick={() => handleOpenCounterShift(100)}
-                className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold cursor-pointer"
+                onClick={() => handleNavigateToAssign("MORNING_STAGING", "BRANCH_COUNTER")}
+                className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition shadow-md shadow-amber-950/30 cursor-pointer"
               >
-                100 crt
+                <Sunrise className="w-3.5 h-3.5" />
+                <span>Assign Products (Picker)</span>
               </button>
               <button
                 type="button"
-                onClick={() => handleOpenCounterShift(150)}
-                className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold cursor-pointer"
+                onClick={() => handleNavigateToAssign("MIDDAY_TOPUP", "BRANCH_COUNTER")}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/30 text-xs font-bold transition cursor-pointer"
               >
-                150 crt
-              </button>
-              <button
-                type="button"
-                onClick={() => handleOpenCounterShift(250)}
-                className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold cursor-pointer"
-              >
-                250 crt
-              </button>
-              <button
-                type="button"
-                onClick={() => handleTopupCounter(50)}
-                className="ml-auto px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[10px] font-bold border border-amber-500/30 flex items-center gap-1 cursor-pointer"
-                title="Dispatch +50 crates from warehouse to counter staging"
-              >
-                <PackagePlus className="w-3 h-3" /> +50 Top-up
+                <PackagePlus className="w-3.5 h-3.5" />
+                <span>+ Top-Up</span>
               </button>
             </div>
           </div>
@@ -403,10 +427,10 @@ export function MorningShiftOpeningPanel({
             </span>
             <button
               type="button"
-              onClick={() => handleOpenCounterShift()}
+              onClick={() => handleNavigateToAssign("MORNING_STAGING", "BRANCH_COUNTER")}
               className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition cursor-pointer"
             >
-              Re-dispatch / Sync Shift
+              Configure Assignment
             </button>
           </div>
         </div>
@@ -420,11 +444,13 @@ export function MorningShiftOpeningPanel({
               </div>
               <div>
                 <h3 className="text-sm font-bold text-white">
-                  Route Delivery Truck Shift (TRK-01)
+                  Route Delivery Shift
                 </h3>
                 <div className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
                   <User className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Driver: <strong className="text-white">{routeSession.staffName}</strong></span>
+                  <span>
+                    Driver: <strong className="text-white">{activeDriverName}</strong>
+                  </span>
                 </div>
               </div>
             </div>
@@ -438,9 +464,13 @@ export function MorningShiftOpeningPanel({
               <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center gap-1">
                 <AlertCircle className="w-3 h-3" /> DISPUTE REPORTED
               </span>
-            ) : (
+            ) : routeHandover?.status === "PENDING_ACCEPTANCE" ? (
               <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1 animate-pulse">
                 <Clock className="w-3 h-3" /> WAITING FOR DRIVER
+              </span>
+            ) : (
+              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-1">
+                <Clock className="w-3 h-3" /> READY FOR STAGING
               </span>
             )}
           </div>
@@ -448,15 +478,17 @@ export function MorningShiftOpeningPanel({
           <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800 space-y-2 text-xs font-mono">
             <div className="flex justify-between text-slate-400">
               <span>Opened At:</span>
-              <span className="text-white font-bold">{routeSession.openedAt || "08:15 AM"}</span>
+              <span className="text-white font-bold">
+                {routeHandover?.dispatchedAt || routeSession.openedAt || "08:15 AM"}
+              </span>
             </div>
             <div className="flex justify-between text-slate-400">
               <span>Assigned Vehicle:</span>
-              <span className="text-white font-bold">Truck TRK-01 (Plate 3-02919)</span>
+              <span className="text-white font-bold">{activeVehicleDisplay}</span>
             </div>
             <div className="flex justify-between items-center text-slate-400">
               <span>Loaded Payload:</span>
-              <span className="text-indigo-400 font-bold">{routeSession.allocatedCrates} Crates</span>
+              <span className="text-indigo-400 font-bold">{routeAllocatedCrates} Crates</span>
             </div>
 
             {/* Acceptance Detail Line */}
@@ -470,53 +502,94 @@ export function MorningShiftOpeningPanel({
                 <span className="text-rose-400 font-bold" title={routeHandover.disputeReason}>
                   ⚠ Discrepancy logged
                 </span>
-              ) : (
+              ) : routeHandover ? (
                 <span className="text-amber-300 font-bold">
                   ⏳ Dispatched, awaiting acceptance
                 </span>
+              ) : (
+                <span className="text-slate-500">No active dispatch created</span>
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 pt-2">
-              <span className="text-[10px] text-slate-500 uppercase font-bold">Quick Payload:</span>
+            {/* Itemized Truck Payload Breakdown */}
+            {routeHandover?.items && routeHandover.items.length > 0 && (
+              <div className="pt-2 border-t border-slate-800/80 space-y-1.5">
+                <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                  Assigned Truck Payload Variants ({routeHandover.items.length} SKUs):
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-32 overflow-y-auto custom-scrollbar">
+                  {routeHandover.items.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-slate-950 px-2.5 py-1.5 rounded-xl border border-slate-800 text-[11px] flex items-center justify-between"
+                    >
+                      <div className="truncate pr-2">
+                        <div className="text-white font-medium truncate">{item.productName}</div>
+                        <div className="text-[9px] text-slate-500 font-mono">{item.packagingType}</div>
+                      </div>
+                      <span className="text-indigo-400 font-bold font-mono shrink-0">{item.crates} crt</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Assignment & Adjustment Action Buttons for Truck */}
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80">
               <button
                 type="button"
-                onClick={() => handleOpenRouteShift(120)}
-                className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold cursor-pointer"
+                onClick={() => handleNavigateToAssign("MORNING_STAGING", "VEHICLE")}
+                className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold transition shadow-md shadow-indigo-950/30 cursor-pointer"
               >
-                120 crt
+                <Sunrise className="w-3.5 h-3.5" />
+                <span>Assign Products (Picker)</span>
               </button>
               <button
                 type="button"
-                onClick={() => handleOpenRouteShift(180)}
-                className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold cursor-pointer"
+                onClick={() => handleNavigateToAssign("MIDDAY_TOPUP", "VEHICLE")}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-400 border border-indigo-500/30 text-xs font-bold transition cursor-pointer"
               >
-                180 crt
-              </button>
-              <button
-                type="button"
-                onClick={() => handleOpenRouteShift(240)}
-                className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold cursor-pointer"
-              >
-                240 crt
+                <PackagePlus className="w-3.5 h-3.5" />
+                <span>+ Top-Up</span>
               </button>
             </div>
           </div>
 
           <div className="flex items-center justify-between pt-1">
             <span className="text-[11px] text-slate-400">
-              Driver truck active on retail delivery route.
+              Allocated delivery route truck payload.
             </span>
-            <button
-              type="button"
-              onClick={() => handleOpenRouteShift()}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition cursor-pointer"
-            >
-              Re-dispatch / Sync Shift
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleNavigateToAssign("MORNING_STAGING", "VEHICLE")}
+                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition cursor-pointer"
+              >
+                Configure Assignment
+              </button>
+              <button
+                type="button"
+                onClick={() => handleOpenRouteShift()}
+                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition cursor-pointer"
+              >
+                Re-dispatch / Sync Shift
+              </button>
+            </div>
           </div>
         </div>
       </div>
+
+      {/* 3. Live Field Staff Replenishment Requests & Communication Card */}
+      <ActiveStaffRequestsCard
+        branchId={branchId}
+        branchName={branchName}
+        adminName={user?.fullName || user?.username || "Branch Admin"}
+        isSuperAdmin={isSuperAdmin}
+        onRequestUpdated={() => {
+          syncHandovers();
+          onShiftOpened?.();
+        }}
+      />
     </div>
   );
 }

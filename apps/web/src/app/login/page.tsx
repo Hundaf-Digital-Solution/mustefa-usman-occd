@@ -13,6 +13,7 @@ export default function LoginPage() {
   const { login, isAuthenticated, user, isLoading: isAuthLoading } = useAuth();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [showForgotHelp, setShowForgotHelp] = useState<boolean>(false);
 
   const {
     register,
@@ -214,6 +215,15 @@ export default function LoginPage() {
             {errors.password && (
               <p className="text-xs text-red-400 mt-1">{errors.password.message}</p>
             )}
+            <div className="flex items-center justify-end pt-1">
+              <button
+                type="button"
+                onClick={() => setShowForgotHelp(true)}
+                className="text-[11px] text-amber-400 hover:text-amber-300 font-semibold hover:underline cursor-pointer"
+              >
+                Forgot Password?
+              </button>
+            </div>
           </div>
 
           {/* Submit Button */}
@@ -266,6 +276,46 @@ export default function LoginPage() {
           </p>
         </div>
       </div>
+
+      {/* Forgot Password Assistance Dialog */}
+      {showForgotHelp && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="relative w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5 text-white">
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-800">
+              <div className="p-2.5 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-white">Forgot Password Assistance</h3>
+                <p className="text-[11px] text-slate-400">Self-service temporary reset workflow</p>
+              </div>
+            </div>
+
+            <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
+              <p>
+                To maintain regional depot data security, passwords cannot be reset via insecure email links.
+              </p>
+              <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 space-y-1.5 text-[11px]">
+                <strong className="text-amber-400 block font-semibold">How to reset your password:</strong>
+                <ol className="list-decimal pl-4 space-y-1 text-slate-300">
+                  <li>Contact your <strong>Depot Administrator</strong> or <strong>Super Admin</strong>.</li>
+                  <li>They will generate an instant <strong>Temporary Password</strong> for your account.</li>
+                  <li>Sign in with your temporary password.</li>
+                  <li>You will be immediately prompted to set your new personal permanent password.</li>
+                </ol>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowForgotHelp(false)}
+              className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition cursor-pointer border border-slate-700"
+            >
+              Understood
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

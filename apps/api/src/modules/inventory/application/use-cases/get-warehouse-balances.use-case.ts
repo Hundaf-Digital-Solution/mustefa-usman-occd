@@ -40,8 +40,39 @@ export class GetWarehouseBalancesUseCase {
       }
     }
 
+    let matchingVariantIds: string[] | undefined = undefined;
+    if (input.search?.trim() || input.packagingType?.trim()) {
+      const term = input.search?.trim().toLowerCase();
+      const pkg = input.packagingType?.trim().toUpperCase();
+      const allVariants = await this.productReadPort.getActiveCatalogVariants();
+      const filtered = allVariants.filter((v) => {
+        if (pkg && v.packagingType?.toUpperCase() !== pkg) return false;
+        if (term) {
+          const match =
+            v.sku.toLowerCase().includes(term) ||
+            v.variantName.toLowerCase().includes(term) ||
+            v.productName.toLowerCase().includes(term) ||
+            v.productCode.toLowerCase().includes(term) ||
+            v.brandName.toLowerCase().includes(term);
+          if (!match) return false;
+        }
+        return true;
+      });
+      matchingVariantIds = filtered.map((v) => v.variantId);
+      if (matchingVariantIds.length === 0) {
+        return {
+          items: [],
+          total: 0,
+          page: input.page || 1,
+          limit: input.limit || 20,
+          totalPages: 0,
+        };
+      }
+    }
+
     const paginatedBalances = await this.warehouseBalanceRepository.listByBranch(branchId, {
       variantId: input.variantId?.trim() || undefined,
+      variantIds: matchingVariantIds,
       search: input.search?.trim() || undefined,
       packagingType: input.packagingType?.trim() || undefined,
       lowStockOnly: input.lowStockOnly,

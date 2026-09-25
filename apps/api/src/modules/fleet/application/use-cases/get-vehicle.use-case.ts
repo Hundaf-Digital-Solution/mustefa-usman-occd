@@ -27,7 +27,7 @@ export class GetVehicleUseCase {
     let driverName: string | undefined;
     if (driver && this.userReadPort) {
       const user = await this.userReadPort.getUserById(driver.userId);
-      driverName = user?.fullName;
+      driverName = user?.fullName || user?.username;
     }
 
     return {

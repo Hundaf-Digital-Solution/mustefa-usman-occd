@@ -8,6 +8,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { listUsers, updateUser } from "@/lib/api/users";
 import { listBranches } from "@/lib/api/branches";
 import { useAuth } from "@/lib/auth-context";
+import { useToast } from "@/lib/toast-context";
 import { UserTable } from "@/components/users/UserTable";
 import { CreateUserModal } from "@/components/users/CreateUserModal";
 import { EditUserModal } from "@/components/users/EditUserModal";
@@ -26,6 +27,7 @@ import {
 
 export default function UsersAdminPage() {
   const { accessToken, user: caller, isAuthenticated } = useAuth();
+  const toast = useToast();
   const isSuperAdmin = caller?.role === SYSTEM_ROLES.SUPER_ADMIN;
 
   const [users, setUsers] = useState<UserDto[]>([]);
@@ -35,8 +37,16 @@ export default function UsersAdminPage() {
 
   // Filters
   const [search, setSearch] = useState("");
-  const [selectedBranchId, setSelectedBranchId] = useState("");
+  const [selectedBranchId, setSelectedBranchId] = useState(
+    isSuperAdmin ? "" : (caller?.branchId || "")
+  );
   const [selectedRole, setSelectedRole] = useState("");
+
+  useEffect(() => {
+    if (!isSuperAdmin && caller?.branchId) {
+      setSelectedBranchId(caller.branchId);
+    }
+  }, [isSuperAdmin, caller?.branchId]);
 
   // Modals state
   const [isCreateUserOpen, setIsCreateUserOpen] = useState(false);
@@ -48,11 +58,15 @@ export default function UsersAdminPage() {
   const loadBranches = useCallback(async () => {
     try {
       const data = await listBranches(accessToken);
-      setBranches(data);
+      if (!isSuperAdmin && caller?.branchId) {
+        setBranches(data.filter((b) => b.id === caller.branchId));
+      } else {
+        setBranches(data);
+      }
     } catch (err: unknown) {
       console.error("Failed to load branches:", err);
     }
-  }, [accessToken]);
+  }, [accessToken, isSuperAdmin, caller?.branchId]);
 
   // Load users
   const loadUsers = useCallback(async () => {
@@ -60,10 +74,13 @@ export default function UsersAdminPage() {
     try {
       setIsLoading(true);
       setError(null);
+      const effectiveBranchId = isSuperAdmin
+        ? selectedBranchId
+        : (caller?.branchId || selectedBranchId);
       const res = await listUsers(
         {
           search: search || undefined,
-          branchId: selectedBranchId || undefined,
+          branchId: effectiveBranchId || undefined,
           role: selectedRole || undefined,
           limit: 100,
         },
@@ -76,7 +93,7 @@ export default function UsersAdminPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [accessToken, search, selectedBranchId, selectedRole]);
+  }, [accessToken, search, selectedBranchId, selectedRole, isSuperAdmin, caller?.branchId]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -89,11 +106,13 @@ export default function UsersAdminPage() {
   const handleToggleStatus = async (user: UserDto) => {
     if (!accessToken) return;
     try {
-      await updateUser(user.id, { isActive: !user.isActive }, accessToken);
+      const nextStatus = !user.isActive;
+      await updateUser(user.id, { isActive: nextStatus }, accessToken);
+      toast.success(`User ${user.fullName} is now ${nextStatus ? "Active" : "Inactive"}`);
       loadUsers();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to update user status.";
-      alert(msg);
+      toast.error(msg);
     }
   };
 
@@ -125,8 +144,12 @@ export default function UsersAdminPage() {
   return (
     <ProtectedRoute allowedRoles={[SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN]}>
       <AppShell
-        title="Staff & Personnel Management"
-        subtitle="Role-based access control (RBAC) across Bale Robe, Ginir, and regional branch depots"
+        title={isSuperAdmin ? "Staff & Personnel Management" : "Depot Staff Directory"}
+        subtitle={
+          isSuperAdmin
+            ? "Role-based access control (RBAC) across Bale Robe, Ginir, and regional branch depots"
+            : "Manage salespersons, route drivers, and cashier personnel for this branch"
+        }
         actions={
           <div className="flex items-center gap-2">
             <button
@@ -134,9 +157,10 @@ export default function UsersAdminPage() {
               onClick={() => {
                 loadBranches();
                 loadUsers();
+                toast.info("Staff directory refreshed");
               }}
               title="Refresh Directory"
-              className="p-2 rounded-xl text-slate-400 hover:text-slate-200 bg-slate-800 border border-slate-700 transition-colors"
+              className="p-2 rounded-xl text-slate-400 hover:text-slate-200 bg-slate-800 border border-slate-700 transition-colors cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
             </button>
@@ -236,20 +260,27 @@ export default function UsersAdminPage() {
         onResetPassword={(u) => setResettingUser(u)}
         onToggleStatus={handleToggleStatus}
         canManageUser={canManageUser}
+        isSuperAdmin={isSuperAdmin}
       />
 
       {/* Modals */}
       <CreateUserModal
         isOpen={isCreateUserOpen}
         onClose={() => setIsCreateUserOpen(false)}
-        onSuccess={loadUsers}
+        onSuccess={() => {
+          loadUsers();
+          toast.success("Staff user account created successfully");
+        }}
         branches={branches}
       />
 
       <EditUserModal
         isOpen={!!editingUser}
         onClose={() => setEditingUser(null)}
-        onSuccess={loadUsers}
+        onSuccess={() => {
+          loadUsers();
+          toast.success("User account updated successfully");
+        }}
         user={editingUser}
         branches={branches}
       />
@@ -257,7 +288,10 @@ export default function UsersAdminPage() {
       <ResetPasswordModal
         isOpen={!!resettingUser}
         onClose={() => setResettingUser(null)}
-        onSuccess={loadUsers}
+        onSuccess={() => {
+          loadUsers();
+          toast.success("User credentials updated successfully");
+        }}
         user={resettingUser}
       />
 
@@ -267,6 +301,7 @@ export default function UsersAdminPage() {
         onSuccess={() => {
           loadBranches();
           loadUsers();
+          toast.success("Regional depot created successfully");
         }}
       />
         </div>

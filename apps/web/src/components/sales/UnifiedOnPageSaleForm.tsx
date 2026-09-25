@@ -30,6 +30,7 @@ import {
   getCustomerBottleDebt,
   recordCustomerBottleChange,
 } from "@/lib/customer-bottle-debt";
+import { useToast } from "@/lib/toast-context";
 
 export interface AvailableStockItem {
   variantId: string;
@@ -75,6 +76,7 @@ export function UnifiedOnPageSaleForm({
   warehouseStaff,
 }: UnifiedOnPageSaleFormProps) {
   const isDriver = channel === "VEHICLE";
+  const toast = useToast();
 
   const [customers, setCustomers] = useState<CustomerDto[]>([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
@@ -341,14 +343,16 @@ export function UnifiedOnPageSaleForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!accessToken || !selectedCustomerId || cartItemsList.length === 0) {
-      setError("Please select a customer and at least one beverage item.");
+      const msg = "Please select a customer and at least one beverage item.";
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
     if (newDebtAdded > 0 && debtAllowedLimit > 0 && projectedTotalDebt > debtAllowedLimit) {
-      setError(
-        `Debt limit exceeded! Customer's Debt Allowed is ETB ${debtAllowedLimit.toFixed(2)}, but total debt would reach ETB ${projectedTotalDebt.toFixed(2)}.`
-      );
+      const msg = `Debt limit exceeded! Customer's Debt Allowed is ETB ${debtAllowedLimit.toFixed(2)}, but total debt would reach ETB ${projectedTotalDebt.toFixed(2)}.`;
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -395,6 +399,7 @@ export function UnifiedOnPageSaleForm({
 
         // Reset cart and notify
         setCart({});
+        toast.success(`Route sale ${createdSale.saleNumber || ""} processed successfully!`);
         onSuccess(createdSale);
       } else {
         // Counter Sales
@@ -426,11 +431,13 @@ export function UnifiedOnPageSaleForm({
 
         // Reset cart and notify
         setCart({});
+        toast.success(`Counter sale ${createdSale.saleNumber || ""} processed successfully!`);
         onSuccess(createdSale);
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to record transaction.";
       setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }

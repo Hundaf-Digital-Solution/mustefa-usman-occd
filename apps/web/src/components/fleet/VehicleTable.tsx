@@ -35,16 +35,21 @@ export function VehicleTable({
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
 
   const filtered = vehicles.filter((v) => {
+    const term = searchTerm.trim().toLowerCase();
     const matchesSearch =
-      v.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      v.plateNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (v.assignedDriverName && v.assignedDriverName.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (v.model && v.model.toLowerCase().includes(searchTerm.toLowerCase()));
+      !term ||
+      v.code.toLowerCase().includes(term) ||
+      v.plateNumber.toLowerCase().includes(term) ||
+      (v.assignedDriverName && v.assignedDriverName.toLowerCase().includes(term)) ||
+      (v.model && v.model.toLowerCase().includes(term)) ||
+      (v.capacityCrates && v.capacityCrates.toString().includes(term));
 
     const matchesStatus = statusFilter === "ALL" || v.status === statusFilter;
 
     return matchesSearch && matchesStatus;
   });
+
+  const hasActiveFilters = Boolean(searchTerm || statusFilter !== "ALL");
 
   return (
     <div className="space-y-4">
@@ -54,25 +59,38 @@ export function VehicleTable({
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search code, plate number, driver..."
+            placeholder="Search code, plate number, driver, model..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full bg-slate-800/80 border border-slate-700/80 focus:border-cyan-500 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 outline-none transition"
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
           <span className="text-xs text-slate-400 font-medium">Status:</span>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-slate-800/80 border border-slate-700/80 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-white outline-none transition"
+            className="bg-slate-800/80 border border-slate-700/80 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-white outline-none transition cursor-pointer"
           >
             <option value="ALL">All Statuses</option>
             <option value="ACTIVE">Active Fleet</option>
             <option value="MAINTENANCE">In Maintenance</option>
             <option value="INACTIVE">Inactive</option>
           </select>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm("");
+                setStatusFilter("ALL");
+              }}
+              className="px-2.5 py-2 text-xs font-semibold text-cyan-400 hover:text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 rounded-xl transition cursor-pointer"
+            >
+              Reset
+            </button>
+          )}
         </div>
       </div>
 

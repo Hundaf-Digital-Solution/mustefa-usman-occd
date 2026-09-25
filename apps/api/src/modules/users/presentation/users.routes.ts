@@ -1,4 +1,6 @@
 import { Router } from "express";
+import { AppRequest } from "../../../shared/types/index.js";
+import { AuthorizationError } from "../../../shared/errors/app-error.js";
 import { db } from "../../../infrastructure/database/client.js";
 import { authMiddleware, passwordHasher } from "../../auth/presentation/auth.routes.js";
 import { SYSTEM_ROLES } from "@occd/config";
@@ -69,7 +71,27 @@ router.put(
 router.post(
   "/:id/reset-password",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  async (req: AppRequest, _res, next) => {
+    try {
+      const user = await authMiddleware.getAuthoritativeUser(req);
+      // If the authenticated caller is resetting their own password, permit self-service
+      if (user.id === req.params.id) {
+        return next();
+      }
+      // Otherwise, require administrator privileges (Super Admin or Branch Admin)
+      if (
+        user.role !== SYSTEM_ROLES.SUPER_ADMIN &&
+        user.role !== SYSTEM_ROLES.BRANCH_ADMIN
+      ) {
+        throw new AuthorizationError(
+          `Access forbidden: Role '${user.role}' does not possess required privileges`
+        );
+      }
+      return next();
+    } catch (error) {
+      return next(error);
+    }
+  },
   usersController.resetPassword
 );
 

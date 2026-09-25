@@ -37,14 +37,19 @@ export function CustomerTable({
   showBranchColumn = false,
 }: CustomerTableProps) {
   const [searchTerm, setSearchTerm] = useState("");
-  const [creditFilter, setCreditFilter] = useState<"ALL" | "WITH_DEBT" | "WITH_BOTTLES" | "NEAR_LIMIT">("ALL");
+  const [creditFilter, setCreditFilter] = useState<
+    "ALL" | "WITH_DEBT" | "WITH_BOTTLES" | "NEAR_LIMIT" | "ZERO_DEBT"
+  >("ALL");
 
   const filtered = customers.filter((c) => {
-    const term = searchTerm.toLowerCase();
+    const term = searchTerm.trim().toLowerCase();
     const matchesSearch =
+      !term ||
       c.name.toLowerCase().includes(term) ||
       (c.businessName && c.businessName.toLowerCase().includes(term)) ||
-      c.phone.includes(term) ||
+      (c.phone && c.phone.toLowerCase().includes(term)) ||
+      (c.alternatePhone && c.alternatePhone.toLowerCase().includes(term)) ||
+      (c.address && c.address.toLowerCase().includes(term)) ||
       (c.branchName && c.branchName.toLowerCase().includes(term));
 
     const debt = parseFloat(c.currentCreditBalance || "0");
@@ -58,10 +63,14 @@ export function CustomerTable({
       matchesFilter = bottleDebt > 0;
     } else if (creditFilter === "NEAR_LIMIT") {
       matchesFilter = limit > 0 && debt >= limit * 0.8;
+    } else if (creditFilter === "ZERO_DEBT") {
+      matchesFilter = debt <= 0;
     }
 
     return matchesSearch && matchesFilter;
   });
+
+  const hasActiveFilters = Boolean(searchTerm || creditFilter !== "ALL");
 
   return (
     <div className="space-y-4">
@@ -71,7 +80,7 @@ export function CustomerTable({
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search customer, shop name, phone..."
+            placeholder="Search customer, shop name, phone, address..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full bg-slate-800/80 border border-slate-700/80 focus:border-emerald-500 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 outline-none transition"
@@ -81,14 +90,33 @@ export function CustomerTable({
         <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
           <select
             value={creditFilter}
-            onChange={(e) => setCreditFilter(e.target.value as "ALL" | "WITH_DEBT" | "WITH_BOTTLES" | "NEAR_LIMIT")}
+            onChange={(e) =>
+              setCreditFilter(
+                e.target.value as "ALL" | "WITH_DEBT" | "WITH_BOTTLES" | "NEAR_LIMIT" | "ZERO_DEBT"
+              )
+            }
             className="bg-slate-800/80 border border-slate-700/80 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white outline-none transition cursor-pointer"
           >
             <option value="ALL">All Accounts</option>
             <option value="WITH_DEBT">With Unpaid Shop Debt</option>
+            <option value="ZERO_DEBT">Clean (Zero Debt)</option>
             <option value="WITH_BOTTLES">With Empty Bottles Owed</option>
             <option value="NEAR_LIMIT">Near / Over Debt Allowed</option>
           </select>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm("");
+                setCreditFilter("ALL");
+              }}
+              className="px-2.5 py-1.5 text-xs font-semibold text-amber-400 hover:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 rounded-xl transition cursor-pointer"
+              title="Reset customer search & filters"
+            >
+              Reset
+            </button>
+          )}
 
           {onNewCustomer && (
             <button

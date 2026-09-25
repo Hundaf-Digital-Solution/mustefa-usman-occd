@@ -22,26 +22,28 @@ import { type SaleDto, type CustomerDto } from "@occd/contracts";
 import { TransactionDetailView } from "@/components/sales/TransactionDetailView";
 import { CustomerLedgerModal } from "@/components/sales/CustomerLedgerModal";
 import { useBranches } from "@/lib/use-branches";
+import { useToast } from "@/lib/toast-context";
+
 export default function BranchInvoicesPage() {
   const { user, branch, accessToken } = useAuth();
+  const toast = useToast();
   const isSuperAdmin = user?.role === SYSTEM_ROLES.SUPER_ADMIN;
   const { branches } = useBranches();
 
-  const fallbackBranchId = "1919c7d5-b1ac-465f-8afd-18358e548b82";
   const [selectedBranchId, setSelectedBranchId] = useState<string>("");
 
   useEffect(() => {
     if (!selectedBranchId && branches.length > 0) {
       setSelectedBranchId(branches[0].id);
     }
-  }, [branches.length, selectedBranchId]);
+  }, [branches, selectedBranchId]);
 
   const activeBranchId = isSuperAdmin
-    ? selectedBranchId || branches[0]?.id || fallbackBranchId
-    : user?.branchId || branch?.id || branches[0]?.id || fallbackBranchId;
+    ? selectedBranchId || branches[0]?.id || ""
+    : user?.branchId || branch?.id || branches[0]?.id || "";
 
   const activeBranch = branches.find((b) => b.id === activeBranchId);
-  const branchName = activeBranch?.name || branch?.name || "Bale Robe Regional Depot";
+  const branchName = activeBranch?.name || branch?.name || (branches.length > 0 ? branches[0].name : "Regional Depot");
 
   const [sales, setSales] = useState<SaleDto[]>([]);
   const [loading, setLoading] = useState(false);
@@ -55,7 +57,7 @@ export default function BranchInvoicesPage() {
   const [selectedSaleDetail, setSelectedSaleDetail] = useState<SaleDto | null>(null);
   const [selectedCustomerForLedger, setSelectedCustomerForLedger] = useState<CustomerDto | null>(null);
 
-  const loadSales = useCallback(async () => {
+  const loadSales = useCallback(async (isManual = false) => {
     if (!accessToken) return;
     setLoading(true);
     try {
@@ -89,12 +91,18 @@ export default function BranchInvoicesPage() {
       }
 
       setSales(list);
+      if (isManual) {
+        toast.success("Sales invoices ledger refreshed");
+      }
     } catch (err: unknown) {
       console.error("Failed to load sales invoices:", err);
+      if (isManual) {
+        toast.error("Failed to refresh sales invoices");
+      }
     } finally {
       setLoading(false);
     }
-  }, [accessToken, activeBranchId]);
+  }, [accessToken, activeBranchId, toast]);
 
   useEffect(() => {
     loadSales();
@@ -150,15 +158,29 @@ export default function BranchInvoicesPage() {
       if (paymentFilter === "CREDIT" && parseFloat(s.outstandingAmount || "0") <= 0) return false;
       if (paymentFilter === "PARTIAL" && s.paymentStatus !== "PARTIAL") return false;
 
-      // 3. Search
+      // 3. Multi-field Search
       if (searchTerm.trim()) {
-        const q = searchTerm.toLowerCase();
+        const q = searchTerm.trim().toLowerCase();
         const matchNumber = s.saleNumber?.toLowerCase().includes(q);
         const matchCustomer = s.customerName?.toLowerCase().includes(q);
         const matchBusiness = s.customerBusinessName?.toLowerCase().includes(q);
+        const matchPhone = s.customerPhone?.toLowerCase().includes(q);
         const matchDriver = s.driverName?.toLowerCase().includes(q);
+        const matchPlate = s.vehiclePlateNumber?.toLowerCase().includes(q);
+        const matchVehicleCode = s.vehicleCode?.toLowerCase().includes(q);
         const matchSeller = s.soldByUserName?.toLowerCase().includes(q);
-        if (!matchNumber && !matchCustomer && !matchBusiness && !matchDriver && !matchSeller) {
+        const matchNotes = s.notes?.toLowerCase().includes(q);
+        if (
+          !matchNumber &&
+          !matchCustomer &&
+          !matchBusiness &&
+          !matchPhone &&
+          !matchDriver &&
+          !matchPlate &&
+          !matchVehicleCode &&
+          !matchSeller &&
+          !matchNotes
+        ) {
           return false;
         }
       }
@@ -207,7 +229,7 @@ export default function BranchInvoicesPage() {
 
       <button
         type="button"
-        onClick={loadSales}
+        onClick={() => loadSales(true)}
         disabled={loading}
         title="Refresh Invoices"
         className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer border border-slate-700"
@@ -275,18 +297,18 @@ export default function BranchInvoicesPage() {
                   <Truck className="w-4 h-4" /> Route Truck Fleet
                 </span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/15 border border-blue-500/30 font-bold">
-                  Truck TRK-01
+                  Route Fleet
                 </span>
               </div>
               <div className="text-2xl font-black text-blue-300 font-mono">
                 ETB {driverRevenue.toFixed(2)}
               </div>
               <div className="text-[11px] text-slate-400 font-mono">
-                {driverSales.length} Route deliveries • Driver: Bekele Tadesse
+                {driverSales.length} Route deliveries • Driver: {driverSales[0]?.driverName || driverSales[0]?.soldByUserName || "Route Drivers"}
               </div>
             </div>
 
-            {/* Counter Walk-in Sales (Abebe) */}
+            {/* Counter Walk-in Sales */}
             <div className="bg-slate-900/90 border border-amber-500/30 rounded-3xl p-5 space-y-1 shadow-xl">
               <div className="flex items-center justify-between text-amber-400 text-xs font-medium">
                 <span className="flex items-center gap-1.5">
@@ -300,7 +322,7 @@ export default function BranchInvoicesPage() {
                 ETB {counterRevenue.toFixed(2)}
               </div>
               <div className="text-[11px] text-slate-400 font-mono">
-                {counterSales.length} Walk-in sales • Seller: Abebe Kebede
+                {counterSales.length} Walk-in sales • Seller: {counterSales[0]?.soldByUserName || "Counter Sales Staff"}
               </div>
             </div>
 
@@ -385,6 +407,20 @@ export default function BranchInvoicesPage() {
                   <option value="PARTIAL">Partial Split</option>
                 </select>
               </div>
+
+              {(searchTerm || channelFilter !== "ALL" || paymentFilter !== "ALL") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm("");
+                    setChannelFilter("ALL");
+                    setPaymentFilter("ALL");
+                  }}
+                  className="px-2.5 py-1.5 text-xs font-semibold text-amber-400 hover:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 rounded-xl transition cursor-pointer"
+                >
+                  Reset
+                </button>
+              )}
             </div>
 
             {/* Search Input */}
@@ -394,7 +430,7 @@ export default function BranchInvoicesPage() {
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search by invoice # (e.g. SAL-BALE-0003), customer name, shop name, driver, or seller..."
+                placeholder="Search by invoice # (e.g. SAL-BALE-0003), customer, shop name, phone, driver, plate, or seller..."
                 className="w-full bg-slate-950 border border-slate-800 rounded-2xl pl-10 pr-4 py-3 text-xs text-white placeholder-slate-500 outline-none focus:border-amber-500/80 transition"
               />
             </div>
@@ -493,10 +529,10 @@ export default function BranchInvoicesPage() {
                               <div className="space-y-0.5">
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30">
                                   <Truck className="w-3 h-3" />
-                                  <span>Route Truck ({s.vehiclePlateNumber || s.vehicleCode || "TRK-01"})</span>
+                                  <span>Route Truck ({s.vehiclePlateNumber || s.vehicleCode || "Delivery Truck"})</span>
                                 </span>
                                 <div className="text-[11px] text-slate-300">
-                                  Driver: <strong className="text-white">{s.driverName || s.soldByUserName || "Bekele Tadesse"}</strong>
+                                  Driver: <strong className="text-white">{s.driverName || s.soldByUserName || "Route Driver"}</strong>
                                 </div>
                               </div>
                             ) : (
@@ -506,7 +542,7 @@ export default function BranchInvoicesPage() {
                                   <span>Depot Counter POS</span>
                                 </span>
                                 <div className="text-[11px] text-slate-300">
-                                  Seller: <strong className="text-white">{s.soldByUserName || "Abebe Kebede"}</strong>
+                                  Seller: <strong className="text-white">{s.soldByUserName || "Counter Sales Staff"}</strong>
                                 </div>
                               </div>
                             )}

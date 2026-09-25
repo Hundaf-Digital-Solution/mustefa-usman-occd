@@ -264,7 +264,7 @@ export default function CashierVerificationPage() {
       name: s.customerName || "Customer",
       businessName: s.customerBusinessName || null,
       phone: s.customerPhone || "+251 91 123 4567",
-      branchId: branchId || s.branchId || "1919c7d5-b1ac-465f-8afd-18358e548b82",
+      branchId: branchId || s.branchId || "",
       branchName: branchName,
       creditLimit: "15000.00",
       currentCreditBalance: s.outstandingAmount || "0.00",
@@ -486,7 +486,7 @@ export default function CashierVerificationPage() {
                           <div className="flex items-center gap-2">
                             <h3 className="text-sm font-black text-white">{handover.staffName}</h3>
                             <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">
-                              {handover.channel === "VEHICLE" ? `Route Truck (${handover.vehiclePlate || "TRK-01"})` : "Counter Sales Desk"}
+                              {handover.channel === "VEHICLE" ? `Route Truck (${handover.vehiclePlate || "Fleet Vehicle"})` : "Counter Sales Desk"}
                             </span>
                           </div>
                           <span className="text-[11px] text-slate-500 font-mono">
@@ -820,10 +820,10 @@ export default function CashierVerificationPage() {
                                   <div className="space-y-0.5">
                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/15 text-blue-400 border border-blue-500/20">
                                       <Truck className="w-3 h-3" />
-                                      <span>Route Truck ({s.vehiclePlateNumber || s.vehicleCode || "3-45678"})</span>
+                                      <span>Route Truck ({s.vehiclePlateNumber || s.vehicleCode || "Fleet"})</span>
                                     </span>
                                     <div className="text-[11px] text-slate-300">
-                                      Driver: <strong className="text-white font-semibold">{s.driverName || s.soldByUserName || "Bekele Tadesse"}</strong>
+                                      Driver: <strong className="text-white font-semibold">{s.driverName || s.soldByUserName || "Route Driver"}</strong>
                                     </div>
                                   </div>
                                 ) : (
@@ -833,7 +833,7 @@ export default function CashierVerificationPage() {
                                       <span>Counter POS</span>
                                     </span>
                                     <div className="text-[11px] text-slate-300">
-                                      Seller: <strong className="text-white font-semibold">{s.soldByUserName || "Abebe Kebede"}</strong>
+                                      Seller: <strong className="text-white font-semibold">{s.soldByUserName || "Counter Seller"}</strong>
                                     </div>
                                   </div>
                                 )}
@@ -928,8 +928,8 @@ export default function CashierVerificationPage() {
                         <Truck className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="text-sm font-black text-white">Route Fleet • Bekele Tadesse</div>
-                        <div className="text-[10px] text-blue-400 font-mono">Truck 3-45678 • Direct-Store Delivery</div>
+                        <div className="text-sm font-black text-white">Route Fleet • {driverSales[0]?.driverName || driverSales[0]?.soldByUserName || "Route Drivers"}</div>
+                        <div className="text-[10px] text-blue-400 font-mono">Direct-Store Delivery Fleet</div>
                       </div>
                     </div>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-300 border border-blue-500/20">
@@ -989,7 +989,7 @@ export default function CashierVerificationPage() {
                         <Store className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="text-sm font-black text-white">Counter POS • Abebe Kebede</div>
+                        <div className="text-sm font-black text-white">Counter POS • {sellerSales[0]?.soldByUserName || "Counter Sales Staff"}</div>
                         <div className="text-[10px] text-amber-400 font-mono">Depot Warehouse Counter Desk</div>
                       </div>
                     </div>

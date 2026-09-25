@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { useTheme } from "@/lib/theme-context";
 import { SYSTEM_ROLES } from "@occd/config";
+import { ForcePasswordChangeModal } from "@/components/auth/ForcePasswordChangeModal";
 import {
   ShieldCheck,
   LayoutDashboard,
@@ -22,11 +23,17 @@ import {
   Sparkles,
   Sun,
   Moon,
-  ArrowRightLeft,
   UserCheck,
   Store,
   Boxes,
+  BarChart3,
+  Zap,
 } from "lucide-react";
+import {
+  type StockHandoverItem,
+  getPendingStaffTopUpRequests,
+} from "@/lib/stock-handover";
+import { AdminTopUpAssignModal } from "@/components/admin/AdminTopUpAssignModal";
 
 interface NavItem {
   name: string;
@@ -62,6 +69,41 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
   const isCashier = role === SYSTEM_ROLES.CASHIER;
   const isFinance = role === SYSTEM_ROLES.FINANCE;
 
+  // Mid-Day Top-Up Requests Tracking for Depot Admin
+  const [pendingTopUps, setPendingTopUps] = useState<StockHandoverItem[]>([]);
+  const [selectedTopUp, setSelectedTopUp] = useState<StockHandoverItem | null>(null);
+
+  const loadPendingTopUps = React.useCallback(() => {
+    if (isSuperAdmin || isBranchAdmin) {
+      const bId = (isSuperAdmin ? undefined : branch?.id || user?.branchId) || undefined;
+      const list = getPendingStaffTopUpRequests(bId);
+      setPendingTopUps(list);
+    }
+  }, [isSuperAdmin, isBranchAdmin, branch?.id, user?.branchId]);
+
+  React.useEffect(() => {
+    loadPendingTopUps();
+  }, [loadPendingTopUps]);
+
+  React.useEffect(() => {
+    if (!isSuperAdmin && !isBranchAdmin) return;
+    const handleSync = () => {
+      loadPendingTopUps();
+    };
+    window.addEventListener("storage", handleSync);
+    window.addEventListener("occd_stock_handover_updated", handleSync);
+    window.addEventListener("occd_topup_requested", handleSync);
+
+    const interval = setInterval(loadPendingTopUps, 4000);
+
+    return () => {
+      window.removeEventListener("storage", handleSync);
+      window.removeEventListener("occd_stock_handover_updated", handleSync);
+      window.removeEventListener("occd_topup_requested", handleSync);
+      clearInterval(interval);
+    };
+  }, [isSuperAdmin, isBranchAdmin, loadPendingTopUps]);
+
   // Determine base dashboard path
   const dashboardPath = isSuperAdmin
     ? "/admin"
@@ -77,7 +119,7 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
 
   const navigationGroups: NavGroup[] = [
     {
-      title: isDriver || isSales || isCashier ? "" : "Daily Operations",
+      title: "Daily Operations",
       items: [
         {
           name: isDriver
@@ -85,7 +127,7 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
             : isSales
             ? "Counter POS Hub"
             : isCashier
-            ? "Cashier Verification Desk"
+            ? "Cashier Desk"
             : isFinance
             ? "Finance & Accounts"
             : isSuperAdmin
@@ -108,7 +150,7 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
           visible: true,
         },
         {
-          name: "Stock Dispatch & Adjustments",
+          name: isSuperAdmin ? "Dispatch & Staging" : "Daily Stock & Dispatch",
           href: isSuperAdmin ? "/admin/dispatch" : "/branch/dispatch",
           icon: Boxes,
           active: pathname.includes("/dispatch"),
@@ -126,15 +168,15 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
           href: "/branch/cashier",
           icon: ShieldCheck,
           active: pathname.startsWith("/branch/cashier"),
-          visible: isBranchAdmin,
+          visible: isSuperAdmin || isBranchAdmin,
         },
       ],
     },
     {
-      title: isDriver || isSales || isCashier ? "" : "Inventory & Management",
+      title: "Inventory & Commerce",
       items: [
         {
-          name: isSuperAdmin ? "Enterprise Inventory" : "Warehouse Stock",
+          name: isSuperAdmin ? "Warehouse Balances" : "Warehouse Stock",
           href: isSuperAdmin ? "/admin/inventory" : "/branch/inventory",
           icon: Warehouse,
           active: pathname.includes("/inventory"),
@@ -148,12 +190,38 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
           visible: isSuperAdmin,
         },
         {
-          name: "Stock Transfers",
-          href: "/admin/transfers",
-          icon: ArrowRightLeft,
-          active: pathname.startsWith("/admin/transfers"),
-          visible: isSuperAdmin || isBranchAdmin,
+          name: isSuperAdmin
+            ? "Commercial Invoices"
+            : isBranchAdmin
+            ? "Sales & Invoices Ledger"
+            : isCashier
+            ? "Sales & Invoices"
+            : "Sales Invoices",
+          href: "/branch/invoices",
+          icon: Receipt,
+          active: pathname.startsWith("/branch/invoices"),
+          visible: isSuperAdmin || isBranchAdmin || isFinance || isCashier || isSales,
         },
+        {
+          name: isDriver
+            ? "Route Performance Report"
+            : isSales
+            ? "Sales Performance Report"
+            : isCashier
+            ? "Cashier Clearance Report"
+            : isSuperAdmin
+            ? "Enterprise Reports & Graphs"
+            : "Depot Reports & Graphs",
+          href: "/branch/reports",
+          icon: BarChart3,
+          active: pathname.startsWith("/branch/reports") || pathname.startsWith("/admin/reports") || pathname === "/reports",
+          visible: true,
+        },
+      ],
+    },
+    {
+      title: "Administration",
+      items: [
         {
           name: isDriver
             ? "Route Customers"
@@ -168,26 +236,6 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
           visible: true,
         },
         {
-          name: isSuperAdmin
-            ? "Commercial Invoices & Sales"
-            : isBranchAdmin
-            ? "Sales & Invoices Ledger"
-            : isCashier
-            ? "Sales & Driver Invoices"
-            : "Commercial Invoices",
-          href: "/branch/invoices",
-          icon: Receipt,
-          active: pathname.startsWith("/branch/invoices"),
-          visible: isSuperAdmin || isBranchAdmin || isFinance || isCashier,
-        },
-        {
-          name: "Treasury & Accounts",
-          href: "/finance",
-          icon: Landmark,
-          active: pathname === "/finance",
-          visible: isFinance,
-        },
-        {
           name: isSuperAdmin ? "Staff & Access Control" : "Depot Staff",
           href: "/admin/users",
           icon: UserCheck,
@@ -200,6 +248,7 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
 
   return (
     <div className="h-screen w-screen overflow-hidden bg-slate-950 text-slate-100 flex flex-col md:flex-row antialiased">
+      <ForcePasswordChangeModal />
       {/* Mobile Top Navbar */}
       <div className="md:hidden flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800 sticky top-0 z-40 shrink-0">
         <div className="flex items-center gap-2.5">
@@ -291,7 +340,7 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
         </nav>
 
         {/* User Profile & Branch Pill */}
-        <div className="p-4 border-t border-slate-800/80 bg-slate-950/40 space-y-3 shrink-0">
+        <div className="p-4 border-t border-slate-800/80 bg-slate-950/90 space-y-3 shrink-0 relative z-10">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-300 shrink-0">
               {user?.fullName?.charAt(0) || "U"}
@@ -310,10 +359,11 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
           </div>
 
           <button
+            type="button"
             onClick={() => logout()}
-            className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-red-600 hover:text-white text-slate-300 transition"
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold bg-slate-800/90 hover:bg-rose-600 hover:text-white text-slate-300 transition cursor-pointer border border-slate-700/50 hover:border-rose-500 active:scale-[0.98]"
           >
-            <LogOut className="w-3.5 h-3.5" />
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
             <span>Sign Out</span>
           </button>
         </div>
@@ -341,6 +391,21 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
+            {/* Pending Mid-Day Top-Up Notification Badge for Admin */}
+            {(isSuperAdmin || isBranchAdmin) && pendingTopUps.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSelectedTopUp(pendingTopUps[0])}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-400 text-xs font-bold transition cursor-pointer animate-pulse shrink-0"
+                title="Review and dispatch pending staff mid-day top-up request"
+              >
+                <Zap className="w-3.5 h-3.5 fill-amber-400" />
+                <span className="font-mono">
+                  {pendingTopUps.length} Top-Up Request{pendingTopUps.length > 1 ? "s" : ""}
+                </span>
+              </button>
+            )}
+
             {/* Active Branch Scope Pill - Only shown when no action buttons crowd the header */}
             {!actions && (
               <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-xs">
@@ -367,6 +432,18 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
 
         {/* Scrollable Page Canvas - ONLY page contents scroll vertically */}
         <main className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 custom-scrollbar">{children}</main>
+
+        {(isSuperAdmin || isBranchAdmin) && (
+          <AdminTopUpAssignModal
+            isOpen={Boolean(selectedTopUp)}
+            onClose={() => setSelectedTopUp(null)}
+            request={selectedTopUp}
+            adminName={user?.fullName || user?.username || "Depot Admin"}
+            onSuccess={() => {
+              loadPendingTopUps();
+            }}
+          />
+        )}
       </div>
     </div>
   );

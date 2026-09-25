@@ -5,9 +5,9 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/lib/auth-context";
 import { SYSTEM_ROLES } from "@occd/config";
-import { Plus, ShieldCheck, Edit3, Check, X as CloseIcon, Loader2 } from "lucide-react";
+import { ShieldCheck, Edit3, Check, X as CloseIcon, Loader2 } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
-import { type CustomerDto, type PaymentDto } from "@occd/contracts";
+import { type CustomerDto } from "@occd/contracts";
 import { CustomerTable } from "@/components/sales/CustomerTable";
 import { CustomerModal } from "@/components/sales/CustomerModal";
 import { PaymentModal } from "@/components/sales/PaymentModal";
@@ -158,23 +158,11 @@ export default function AdminCustomersPage() {
     0
   );
 
-  const topActions = (
-    <button
-      type="button"
-      onClick={handleNewCustomer}
-      className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white rounded-xl shadow-lg shadow-amber-900/30 transition transform active:scale-95"
-    >
-      <Plus className="w-4 h-4" />
-      <span>New Customer</span>
-    </button>
-  );
-
   return (
     <ProtectedRoute allowedRoles={[SYSTEM_ROLES.SUPER_ADMIN]}>
       <AppShell
         title="Commercial Customer Accounts"
         subtitle="Commercial retailer directory, credit ceiling controls & receivable risk management"
-        actions={topActions}
       >
         <div className="space-y-6">
 
@@ -189,13 +177,9 @@ export default function AdminCustomersPage() {
               onClose={() => setIsCustomerFormOpen(false)}
               accessToken={accessToken}
               canEditBranch={true}
-              onSuccess={(c) => {
+              onSuccess={() => {
                 setIsCustomerFormOpen(false);
-                toast.success(
-                  editingCustomer
-                    ? `Customer '${c.name}' updated successfully.`
-                    : `Customer '${c.name}' created successfully.`
-                );
+                setEditingCustomer(null);
                 loadCustomers();
               }}
             />
@@ -212,14 +196,9 @@ export default function AdminCustomersPage() {
                 setPaymentCustomer(null);
               }}
               accessToken={accessToken}
-              onSuccess={(payment: PaymentDto) => {
+              onSuccess={() => {
                 setIsPaymentModalOpen(false);
                 setPaymentCustomer(null);
-                toast.success(
-                  `Payment receipt '${payment.paymentNumber}' for ETB ${parseFloat(
-                    payment.amount
-                  ).toFixed(2)} recorded successfully.`
-                );
                 loadCustomers();
               }}
             />

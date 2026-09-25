@@ -8,6 +8,7 @@ import {
   type WarehouseBalanceDto,
   type VehicleLoadingDocumentDto,
 } from "@occd/contracts";
+import { createStockHandover } from "@/lib/stock-handover";
 
 interface LoadingItemLine {
   variantId: string;
@@ -49,9 +50,9 @@ export function VehicleLoadingModal({
   // Initialize selected vehicle
   useEffect(() => {
     if (!isOpen) return;
-    if (preselectedVehicleId) {
+    if (preselectedVehicleId && vehicles.some((v) => v.id === preselectedVehicleId)) {
       setVehicleId(preselectedVehicleId);
-    } else if (vehicles.length > 0 && !vehicleId) {
+    } else if (vehicles.length > 0 && (!vehicleId || !vehicles.some((v) => v.id === vehicleId))) {
       setVehicleId(vehicles[0].id);
     }
   }, [isOpen, preselectedVehicleId, vehicles, vehicleId]);
@@ -201,6 +202,45 @@ export function VehicleLoadingModal({
         token
       );
 
+      try {
+        const balMap = new Map(warehouseBalances.map((b) => [b.variantId, b]));
+        createStockHandover({
+          channel: "VEHICLE",
+          recipientType: "DRIVER",
+          recipientId: selectedVehicle.assignedDriverId || "",
+          recipientName: selectedVehicle.assignedDriverName || "Route Driver",
+          vehiclePlate: `${selectedVehicle.code} (${selectedVehicle.plateNumber})`,
+          branchId,
+          branchName: selectedVehicle.branchName || "Branch Depot",
+          type: "MORNING_LOAD",
+          status: "PENDING_ACCEPTANCE",
+          dispatchedBy: "Depot Dispatcher",
+          totalCrates,
+          totalUnits: validItems.reduce(
+            (acc, it) =>
+              acc +
+              (Number(it.crates) * (balMap.get(it.variantId)?.unitsPerCrate || 24) +
+                Number(it.looseUnits)),
+            0
+          ),
+          notes: notes.trim() || `Loading Manifest ${document.documentNumber}`,
+          items: validItems.map((i) => {
+            const bal = balMap.get(i.variantId);
+            const upc = bal?.unitsPerCrate || 24;
+            return {
+              variantId: i.variantId,
+              productName: bal?.productName || "Beverage Product",
+              packagingType: bal?.packagingType || "RGB",
+              crates: Number(i.crates) || 0,
+              looseUnits: Number(i.looseUnits) || 0,
+              totalUnits: Number(i.crates) * upc + Number(i.looseUnits),
+            };
+          }),
+        });
+      } catch (e) {
+        console.error("Failed to sync stock handover item:", e);
+      }
+
       onSuccess(document);
       onClose();
       setItems([{ variantId: "", crates: 0, looseUnits: 0 }]);
@@ -258,11 +298,17 @@ export function VehicleLoadingModal({
                 required
                 className="w-full bg-slate-800/80 border border-slate-700 focus:border-cyan-500 rounded-2xl px-4 py-2.5 text-sm text-white outline-none transition"
               >
-                {vehicles.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.code} ({v.plateNumber}) — Cap: {v.capacityCrates} crates
+                {vehicles.length === 0 ? (
+                  <option value="" disabled>
+                    No vehicles available in depot fleet
                   </option>
-                ))}
+                ) : (
+                  vehicles.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.code} ({v.plateNumber}) — Cap: {v.capacityCrates} crates
+                    </option>
+                  ))
+                )}
               </select>
             </div>
 

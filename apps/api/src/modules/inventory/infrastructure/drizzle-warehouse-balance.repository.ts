@@ -95,6 +95,19 @@ export class DrizzleWarehouseBalanceRepository implements WarehouseBalanceReposi
       conditions.push(eq(inventoryWarehouseBalancesTable.variantId, filter.variantId));
     }
 
+    if (filter?.variantIds) {
+      if (filter.variantIds.length === 0) {
+        return {
+          items: [],
+          total: 0,
+          page,
+          limit,
+          totalPages: 0,
+        };
+      }
+      conditions.push(inArray(inventoryWarehouseBalancesTable.variantId, filter.variantIds));
+    }
+
     if (filter?.lowStockOnly) {
       // Default low stock threshold: 24 base units (1 crate)
       conditions.push(lte(inventoryWarehouseBalancesTable.quantityOnHand, 24));

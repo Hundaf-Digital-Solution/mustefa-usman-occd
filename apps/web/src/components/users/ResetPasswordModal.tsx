@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { UserDto } from "@occd/contracts";
 import { resetUserPassword } from "@/lib/api/users";
 import { useAuth } from "@/lib/auth-context";
+import { setTempPasswordFlag, clearTempPasswordFlag } from "@/lib/temp-password-store";
 import {
   X,
   KeyRound,
@@ -12,7 +13,7 @@ import {
   EyeOff,
   AlertCircle,
   Loader2,
-  CheckCircle2,
+  Sparkles,
 } from "lucide-react";
 
 interface ResetPasswordModalProps {
@@ -33,11 +34,21 @@ export function ResetPasswordModal({
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [requireChangeOnLogin, setRequireChangeOnLogin] = useState(true);
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen || !user) return null;
+
+  const handleGenerateTempPassword = () => {
+    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+    const temp = `OCCD-${randomSuffix}!`;
+    setNewPassword(temp);
+    setConfirmPassword(temp);
+    setShowPassword(true);
+    setRequireChangeOnLogin(true);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,6 +67,13 @@ export function ResetPasswordModal({
     try {
       setIsLoading(true);
       await resetUserPassword(user.id, { newPassword }, accessToken);
+
+      if (requireChangeOnLogin) {
+        setTempPasswordFlag(user.id, newPassword);
+      } else {
+        clearTempPasswordFlag(user.id);
+      }
+
       onSuccess();
       onClose();
     } catch (err: unknown) {
@@ -101,9 +119,22 @@ export function ResetPasswordModal({
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          {/* Quick Temp Password Helper Button */}
+          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+            <span className="text-xs text-slate-400">Forgotten Password Help:</span>
+            <button
+              type="button"
+              onClick={handleGenerateTempPassword}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-bold transition cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>⚡ Generate Temporary Password</span>
+            </button>
+          </div>
+
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1">
-              New Password <span className="text-rose-400">*</span>{" "}
+              New / Temporary Password <span className="text-rose-400">*</span>{" "}
               <span className="text-slate-500 text-[10px]">(Min 8 characters)</span>
             </label>
             <div className="relative">
@@ -114,13 +145,13 @@ export function ResetPasswordModal({
                 minLength={8}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Enter new password"
+                placeholder="Enter or generate temporary password"
                 className="w-full pl-9 pr-10 py-2 text-sm bg-slate-950 border border-slate-800 rounded-xl text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -129,7 +160,7 @@ export function ResetPasswordModal({
 
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1">
-              Confirm New Password <span className="text-rose-400">*</span>
+              Confirm New / Temporary Password <span className="text-rose-400">*</span>
             </label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
@@ -139,20 +170,27 @@ export function ResetPasswordModal({
                 minLength={8}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Confirm new password"
+                placeholder="Confirm password"
                 className="w-full pl-9 pr-3 py-2 text-sm bg-slate-950 border border-slate-800 rounded-xl text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
               />
             </div>
           </div>
 
-          <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 text-[11px] text-slate-400 space-y-1">
-            <div className="font-medium text-slate-300 flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Security Notice
+          {/* Require Change on Login Checkbox */}
+          <label className="flex items-start gap-2.5 p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl cursor-pointer">
+            <input
+              type="checkbox"
+              checked={requireChangeOnLogin}
+              onChange={(e) => setRequireChangeOnLogin(e.target.checked)}
+              className="mt-0.5 rounded border-slate-700 text-amber-500 focus:ring-amber-500"
+            />
+            <div className="text-xs text-slate-300">
+              <span className="font-bold text-amber-400 block">Require user to change password on next sign-in</span>
+              <span className="text-[11px] text-slate-400">
+                When checked, the user is given this temporary password and must set their own permanent password before accessing their dashboard.
+              </span>
             </div>
-            <p>
-              The user must use this new password immediately for all desktop and mobile session logins.
-            </p>
-          </div>
+          </label>
 
           {/* Footer Actions */}
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800/80">

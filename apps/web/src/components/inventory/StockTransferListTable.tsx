@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   Boxes,
   RefreshCw,
+  X,
 } from "lucide-react";
 import { fetchApiWithResponse } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
@@ -47,7 +48,7 @@ export function StockTransferListTable({
   onCreateNew,
   refreshTrigger,
 }: StockTransferListTableProps) {
-  const { accessToken, user } = useAuth();
+  const { accessToken, user, branch } = useAuth();
   const isSuperAdmin = user?.role === SYSTEM_ROLES.SUPER_ADMIN;
 
   const [transfers, setTransfers] = useState<StockTransferDto[]>([]);
@@ -104,13 +105,14 @@ export function StockTransferListTable({
 
   const filteredTransfers = transfers.filter((t) => {
     if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
     return (
-      t.transferNumber.toLowerCase().includes(q) ||
+      t.transferNumber?.toLowerCase().includes(q) ||
       (t.sourceBranchName && t.sourceBranchName.toLowerCase().includes(q)) ||
       (t.destinationBranchName && t.destinationBranchName.toLowerCase().includes(q)) ||
       (t.vehiclePlateNumber && t.vehiclePlateNumber.toLowerCase().includes(q)) ||
-      (t.driverName && t.driverName.toLowerCase().includes(q))
+      (t.driverName && t.driverName.toLowerCase().includes(q)) ||
+      (t.notes && t.notes.toLowerCase().includes(q))
     );
   });
 
@@ -203,6 +205,21 @@ export function StockTransferListTable({
             />
           </div>
 
+          {(searchQuery || statusFilter !== "ALL") && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setStatusFilter("ALL");
+                setPage(1);
+              }}
+              className="flex items-center gap-1 px-2.5 py-1.5 border border-dashed border-zinc-700 hover:border-zinc-500 text-zinc-400 hover:text-zinc-200 rounded-lg text-xs font-medium transition cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Reset</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => loadTransfers()}
@@ -272,8 +289,9 @@ export function StockTransferListTable({
             ) : (
               filteredTransfers.map((transfer) => {
                 const totalCrates = Math.floor((transfer.totalRequestedUnits || 0) / 24);
-                const isOriginBranch = user?.branchId === transfer.sourceBranchId;
-                const isDestBranch = user?.branchId === transfer.destinationBranchId;
+                const effectiveBranchId = branchId || branch?.id || user?.branchId;
+                const isOriginBranch = effectiveBranchId === transfer.sourceBranchId;
+                const isDestBranch = effectiveBranchId === transfer.destinationBranchId;
                 const canManage = isSuperAdmin || isOriginBranch || isDestBranch;
 
                 return (

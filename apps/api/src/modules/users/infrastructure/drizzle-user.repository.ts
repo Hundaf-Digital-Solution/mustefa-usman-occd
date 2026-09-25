@@ -6,6 +6,8 @@ import {
   NewUserRow,
 } from "../../../infrastructure/database/schema/users.schema.js";
 import { branchesTable } from "../../../infrastructure/database/schema/branches.schema.js";
+import { driversTable } from "../../../infrastructure/database/schema/drivers.schema.js";
+import { SYSTEM_ROLES } from "@occd/config";
 import {
   UserRepositoryPort,
   UserListFilters,
@@ -41,7 +43,8 @@ export class DrizzleUserRepository implements UserRepositoryPort {
           ilike(usersTable.fullName, s),
           ilike(usersTable.username, s),
           ilike(usersTable.email, s),
-          ilike(usersTable.phone, s)
+          ilike(usersTable.phone, s),
+          ilike(usersTable.role, s)
         )
       );
     }
@@ -152,6 +155,22 @@ export class DrizzleUserRepository implements UserRepositoryPort {
 
   async create(data: NewUserRow): Promise<UserRow> {
     const [inserted] = await this.db.insert(usersTable).values(data).returning();
+    if (inserted && inserted.role === SYSTEM_ROLES.DRIVER && inserted.branchId) {
+      try {
+        const licenseNumber = `DL-${inserted.username.toUpperCase()}`;
+        await this.db
+          .insert(driversTable)
+          .values({
+            userId: inserted.id,
+            branchId: inserted.branchId,
+            licenseNumber,
+            isActive: inserted.isActive ?? true,
+          })
+          .onConflictDoNothing();
+      } catch (err) {
+        console.error("Failed to auto-provision driver profile:", err);
+      }
+    }
     return inserted!;
   }
 
@@ -167,6 +186,34 @@ export class DrizzleUserRepository implements UserRepositoryPort {
       })
       .where(eq(usersTable.id, id))
       .returning();
+
+    if (updated && updated.role === SYSTEM_ROLES.DRIVER && updated.branchId) {
+      try {
+        const licenseNumber = `DL-${updated.username.toUpperCase()}`;
+        await this.db
+          .insert(driversTable)
+          .values({
+            userId: updated.id,
+            branchId: updated.branchId,
+            licenseNumber,
+            isActive: updated.isActive ?? true,
+          })
+          .onConflictDoNothing();
+      } catch (err) {
+        // Ignore if conflict
+      }
+    }
+
+    if (updated && data.branchId) {
+      try {
+        await this.db
+          .update(driversTable)
+          .set({ branchId: data.branchId })
+          .where(eq(driversTable.userId, id));
+      } catch (err) {
+        // Ignore if user is not in driversTable
+      }
+    }
 
     return updated!;
   }

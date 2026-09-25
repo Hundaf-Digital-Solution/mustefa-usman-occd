@@ -13,6 +13,7 @@ import {
 } from "@occd/config";
 import { type CustomerDto, type PaymentDto } from "@occd/contracts";
 import { fetchApi } from "@/lib/api-client";
+import { useToast } from "@/lib/toast-context";
 
 interface PaymentModalProps {
   customer: CustomerDto | null;
@@ -33,6 +34,7 @@ export function PaymentModal({
   onSuccess,
   accessToken,
 }: PaymentModalProps) {
+  const toast = useToast();
   const [amount, setAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(PAYMENT_METHODS.CASH);
   const [transactionReference, setTransactionReference] = useState("");
@@ -47,13 +49,17 @@ export function PaymentModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!accessToken) {
-      setError("You must be logged in to record a payment.");
+      const msg = "You must be logged in to record a payment.";
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
     const payAmount = parseFloat(amount);
     if (isNaN(payAmount) || payAmount <= 0) {
-      setError("Payment amount must be greater than zero.");
+      const msg = "Payment amount must be greater than zero.";
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -80,11 +86,13 @@ export function PaymentModal({
       );
 
       const created = "data" in res && res.data ? res.data : (res as PaymentDto);
+      toast.success(`Payment of ETB ${payAmount.toFixed(2)} recorded for ${customer.name}.`);
       onSuccess(created);
       onClose();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to record payment.";
       setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }

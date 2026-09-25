@@ -5,7 +5,7 @@ import { X, User, AlertCircle, ShieldCheck } from "lucide-react";
 import { type CustomerDto } from "@occd/contracts";
 import { fetchApi } from "@/lib/api-client";
 
-import { CANONICAL_BRANCHES } from "@/lib/use-branches";
+import { useToast } from "@/lib/toast-context";
 
 interface CustomerModalProps {
   customer?: CustomerDto | null;
@@ -31,6 +31,7 @@ export function CustomerModal({
   canEditBranch = false,
 }: CustomerModalProps) {
   const isEditing = Boolean(customer);
+  const toast = useToast();
 
   const [name, setName] = useState("");
   const [businessName, setBusinessName] = useState("");
@@ -40,10 +41,10 @@ export function CustomerModal({
   const [creditLimit, setCreditLimit] = useState("25000.00");
   const [universalCreditLimit, setUniversalCreditLimit] = useState<string>("25000.00");
   const [branchId, setBranchId] = useState(
-    defaultBranchId || (initialBranches && initialBranches[0]?.id) || CANONICAL_BRANCHES[0].id
+    defaultBranchId || (initialBranches && initialBranches[0]?.id) || ""
   );
   const [branches, setBranches] = useState<Array<{ id: string; name: string; code: string }>>(
-    initialBranches && initialBranches.length > 0 ? initialBranches : CANONICAL_BRANCHES
+    initialBranches && initialBranches.length > 0 ? initialBranches : []
   );
 
   const [submitting, setSubmitting] = useState(false);
@@ -89,7 +90,7 @@ export function CustomerModal({
       setAlternatePhone("");
       setAddress("");
       setCreditLimit(universalCreditLimit || "25000.00");
-      setBranchId(defaultBranchId || (branches.length > 0 ? branches[0].id : CANONICAL_BRANCHES[0].id));
+      setBranchId(defaultBranchId || (branches.length > 0 ? branches[0].id : ""));
     }
     setError(null);
   }, [customer, defaultBranchId, isOpen, branches, universalCreditLimit]);
@@ -105,19 +106,13 @@ export function CustomerModal({
           } catch {
             list = await fetchApi("/inventory/branches", {}, accessToken);
           }
-          if (Array.isArray(list) && list.length > 0) {
+          if (Array.isArray(list)) {
             const active = list.filter((b) => b.isActive !== false);
-            if (active.length > 0) {
-              setBranches(active);
-              if (!branchId) setBranchId(active[0].id);
-              return;
-            }
+            setBranches(active);
+            if (!branchId && active.length > 0) setBranchId(active[0].id);
           }
-          setBranches(CANONICAL_BRANCHES);
-          if (!branchId) setBranchId(CANONICAL_BRANCHES[0].id);
         } catch {
-          setBranches(CANONICAL_BRANCHES);
-          if (!branchId) setBranchId(CANONICAL_BRANCHES[0].id);
+          // ignore network failure
         }
       };
       loadBranches();
@@ -128,7 +123,23 @@ export function CustomerModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!accessToken) return;
+    if (!accessToken) {
+      toast.error("Session expired. Please sign in again.");
+      return;
+    }
+
+    if (!name.trim()) {
+      const msg = "Customer name is required.";
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+    if (!phone.trim()) {
+      const msg = "Customer phone number is required.";
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
 
     setSubmitting(true);
     setError(null);
@@ -154,12 +165,13 @@ export function CustomerModal({
         );
 
         const updated = "data" in res && res.data ? res.data : (res as CustomerDto);
+        toast.success(`Customer "${updated.name}" updated successfully.`);
         onSuccess(updated);
         onClose();
       } else {
         const targetBranchId = branchId || defaultBranchId;
         if (!targetBranchId) {
-          throw new Error("Branch is required to register a customer.");
+          throw new Error("Branch depot is required to register a customer.");
         }
 
         const payload = {
@@ -182,12 +194,14 @@ export function CustomerModal({
         );
 
         const created = "data" in res && res.data ? res.data : (res as CustomerDto);
+        toast.success(`Customer "${created.name}" registered successfully.`);
         onSuccess(created);
         onClose();
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to save customer.";
       setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }

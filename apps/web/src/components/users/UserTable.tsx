@@ -16,6 +16,7 @@ import {
   Truck,
   DollarSign,
   Briefcase,
+  X,
 } from "lucide-react";
 
 interface UserTableProps {
@@ -32,6 +33,7 @@ interface UserTableProps {
   onResetPassword: (user: UserDto) => void;
   onToggleStatus?: (user: UserDto) => void;
   canManageUser: (user: UserDto) => boolean;
+  isSuperAdmin?: boolean;
 }
 
 export function UserTable({
@@ -48,6 +50,7 @@ export function UserTable({
   onResetPassword,
   onToggleStatus,
   canManageUser,
+  isSuperAdmin = true,
 }: UserTableProps) {
   const getRoleBadge = (role: string) => {
     switch (role) {
@@ -119,18 +122,25 @@ export function UserTable({
           </div>
 
           {/* Branch Filter */}
-          <select
-            value={selectedBranchId}
-            onChange={(e) => onBranchChange(e.target.value)}
-            className="px-2.5 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-          >
-            <option value="">All Branches</option>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name} ({b.code})
-              </option>
-            ))}
-          </select>
+          {isSuperAdmin ? (
+            <select
+              value={selectedBranchId}
+              onChange={(e) => onBranchChange(e.target.value)}
+              className="px-2.5 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+            >
+              <option value="">All Branches</option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name} ({b.code})
+                </option>
+              ))}
+            </select>
+          ) : (
+            <div className="px-2.5 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg text-emerald-400 font-semibold flex items-center gap-1.5">
+              <Building className="w-3.5 h-3.5 text-slate-500" />
+              <span>{branches[0]?.name || "Branch Depot"}</span>
+            </div>
+          )}
 
           {/* Role Filter */}
           <select
@@ -139,12 +149,27 @@ export function UserTable({
             className="px-2.5 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
           >
             <option value="">All Roles</option>
-            <option value={SYSTEM_ROLES.SUPER_ADMIN}>Super Admin</option>
+            {isSuperAdmin && <option value={SYSTEM_ROLES.SUPER_ADMIN}>Super Admin</option>}
             <option value={SYSTEM_ROLES.BRANCH_ADMIN}>Branch Admin</option>
             <option value={SYSTEM_ROLES.SALES}>Salesperson</option>
             <option value={SYSTEM_ROLES.DRIVER}>Route Driver</option>
             <option value={SYSTEM_ROLES.CASHIER}>Cashier</option>
           </select>
+
+          {(search || selectedBranchId || selectedRole) && (
+            <button
+              type="button"
+              onClick={() => {
+                onSearchChange("");
+                onBranchChange("");
+                onRoleChange("");
+              }}
+              className="px-2.5 py-1.5 rounded-lg border border-dashed border-slate-700 hover:border-slate-500 text-slate-400 hover:text-slate-200 text-xs font-medium transition cursor-pointer flex items-center gap-1"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Reset</span>
+            </button>
+          )}
         </div>
       </div>
 

@@ -42,7 +42,6 @@ import {
   getShiftHandovers,
   type ShiftHandoverItem,
 } from "@/lib/shift-handover";
-import { MorningShiftOpeningPanel } from "@/components/admin/MorningShiftOpeningPanel";
 import { TransactionDetailView } from "@/components/sales/TransactionDetailView";
 
 interface DashboardStats {
@@ -116,7 +115,6 @@ export default function AdminDashboardPage() {
 
   const [branches, setBranches] = useState<BranchDto[]>([]);
   const [selectedBranchId, setSelectedBranchId] = useState<string>("ALL");
-  const selectedBranch = branches.find((b) => b.id === selectedBranchId);
 
   const [stats, setStats] = useState<DashboardStats>({
     totalProducts: 0,
@@ -167,41 +165,36 @@ export default function AdminDashboardPage() {
     if (!accessToken) return;
     setStats((s) => ({ ...s, loading: true }));
     try {
-      const qBranch = selectedBranchId !== "ALL" ? `?branchId=${selectedBranchId}` : "";
+      // 1. Fetch active operational branches
+      let currentBranches = branches;
+      if (currentBranches.length === 0) {
+        try {
+          const bRes = await fetchApi<BranchDto[]>("/branches", {}, accessToken);
+          if (Array.isArray(bRes)) {
+            currentBranches = bRes.filter((b) => b.isActive !== false);
+            setBranches(currentBranches);
+          }
+        } catch {
+          // branch load fallback
+        }
+      }
+
+      const canonicalDepotIds = new Set(currentBranches.map((b) => b.id));
+      const targetBranchIds = selectedBranchId === "ALL"
+        ? currentBranches.map((b) => b.id)
+        : [selectedBranchId];
 
       const [
-        branchesRes,
         productsRes,
-        vehiclesRes,
-        customersRes,
         transfersRes,
         usersRes,
-        salesRes,
         creditLimitRes,
       ] = await Promise.allSettled([
-        fetchApi<BranchDto[]>("/branches", {}, accessToken),
         fetchApi<ProductDto[]>("/products", {}, accessToken),
-        fetchApi<VehicleDto[]>(`/fleet/vehicles${qBranch}`, {}, accessToken),
-        fetchApi<{ items?: CustomerDto[] } | CustomerDto[]>(`/customers${qBranch}`, {}, accessToken),
         fetchApi<StockTransferDto[]>("/inventory/transfers", {}, accessToken),
         fetchApi<{ data?: UserDto[] } | UserDto[]>("/users", {}, accessToken),
-        fetchApi<{ items?: SaleDto[] } | SaleDto[]>(`/sales${qBranch}`, {}, accessToken),
         fetchApi<{ universalCreditLimit: string }>("/settings/credit-limit", {}, accessToken),
       ]);
-
-      // Branches (strictly canonical depots: Bale Robe Central Depot & Ginir Outpost)
-      let loadedBranches: BranchDto[] = [];
-      if (branchesRes.status === "fulfilled" && Array.isArray(branchesRes.value)) {
-        loadedBranches = branchesRes.value.filter(
-          (b) => b.code === "BALE_ROBE" || b.code === "GINIR"
-        );
-        if (loadedBranches.length === 0) {
-          loadedBranches = branchesRes.value
-            .filter((b) => !b.name.includes("Test") && !b.name.includes("FinSale"))
-            .slice(0, 2);
-        }
-        setBranches(loadedBranches);
-      }
 
       // Products
       let productsCount = 0;
@@ -209,23 +202,41 @@ export default function AdminDashboardPage() {
         productsCount = productsRes.value.length;
       }
 
-      // Vehicles
+      // Vehicles (aggregated strictly across target depots)
       let vehiclesCount = 0;
-      if (vehiclesRes.status === "fulfilled" && Array.isArray(vehiclesRes.value)) {
-        vehiclesCount = vehiclesRes.value.length;
+      try {
+        const vehicleResponses = await Promise.all(
+          targetBranchIds.map((bid) =>
+            fetchApi<VehicleDto[]>(`/fleet/vehicles?branchId=${bid}`, {}, accessToken).catch(() => [])
+          )
+        );
+        for (const val of vehicleResponses) {
+          if (Array.isArray(val)) {
+            vehiclesCount += val.length;
+          }
+        }
+      } catch {
+        // vehicles fallback
       }
 
-      // Customers & AR Debt
+      // Customers & AR Debt (aggregated strictly across target depots)
       let customersCount = 0;
       let customerDebtSum = 0;
       let customerList: CustomerDto[] = [];
-      if (customersRes.status === "fulfilled") {
-        const val = customersRes.value;
-        customerList = Array.isArray(val)
-          ? val
-          : val && typeof val === "object" && "items" in val && Array.isArray(val.items)
-          ? val.items
-          : [];
+      try {
+        const custResponses = await Promise.all(
+          targetBranchIds.map((bid) =>
+            fetchApi<{ items?: CustomerDto[] } | CustomerDto[]>(`/customers?branchId=${bid}&limit=100`, {}, accessToken).catch(() => [])
+          )
+        );
+        for (const val of custResponses) {
+          const rawCust = Array.isArray(val)
+            ? val
+            : val && typeof val === "object" && "items" in val && Array.isArray(val.items)
+            ? val.items
+            : [];
+          customerList.push(...rawCust);
+        }
         customersCount = customerList.length;
         customerDebtSum = customerList.reduce(
           (acc, c) => acc + (parseFloat(c.currentCreditBalance || "0") || 0),
@@ -238,36 +249,60 @@ export default function AdminDashboardPage() {
           .sort((a, b) => parseFloat(b.currentCreditBalance || "0") - parseFloat(a.currentCreditBalance || "0"))
           .slice(0, 5);
         setTopDebtors(sortedDebtors);
+      } catch {
+        // customers fallback
       }
 
-      // Transfers
+      // Transfers (strictly scoped to OCCD canonical depots)
       let transfersCount = 0;
       if (transfersRes.status === "fulfilled" && Array.isArray(transfersRes.value)) {
-        transfersCount = transfersRes.value.length;
+        const rawTransfers = transfersRes.value;
+        const scopedTransfers = selectedBranchId === "ALL"
+          ? rawTransfers.filter(
+              (t) =>
+                (t.sourceBranchId && canonicalDepotIds.has(t.sourceBranchId)) ||
+                (t.destinationBranchId && canonicalDepotIds.has(t.destinationBranchId))
+            )
+          : rawTransfers.filter(
+              (t) => t.sourceBranchId === selectedBranchId || t.destinationBranchId === selectedBranchId
+            );
+        transfersCount = scopedTransfers.length;
       }
 
-      // Users
+      // Users (strictly scoped to OCCD canonical depots)
       let usersCount = 0;
       if (usersRes.status === "fulfilled") {
         const val = usersRes.value;
-        if (Array.isArray(val)) usersCount = val.length;
-        else if (val && typeof val === "object" && "data" in val && Array.isArray(val.data)) {
-          usersCount = val.data.length;
-        }
+        const rawUsers = Array.isArray(val)
+          ? val
+          : val && typeof val === "object" && "data" in val && Array.isArray(val.data)
+          ? val.data
+          : [];
+        const scopedUsers = selectedBranchId === "ALL"
+          ? rawUsers.filter((u) => !u.branchId || canonicalDepotIds.has(u.branchId))
+          : rawUsers.filter((u) => u.branchId === selectedBranchId);
+        usersCount = scopedUsers.length;
       }
 
-      // Sales & Cash Collection
+      // Sales & Cash Collection (aggregated strictly across target depots)
       let salesCount = 0;
       let salesRevenueSum = 0;
       let cashCollectedSum = 0;
       let salesList: SaleDto[] = [];
-      if (salesRes.status === "fulfilled") {
-        const val = salesRes.value;
-        salesList = Array.isArray(val)
-          ? val
-          : val && typeof val === "object" && "items" in val && Array.isArray(val.items)
-          ? val.items
-          : [];
+      try {
+        const salesResponses = await Promise.all(
+          targetBranchIds.map((bid) =>
+            fetchApi<{ items?: SaleDto[] } | SaleDto[]>(`/sales?branchId=${bid}&limit=100`, {}, accessToken).catch(() => [])
+          )
+        );
+        for (const val of salesResponses) {
+          const rawSales = Array.isArray(val)
+            ? val
+            : val && typeof val === "object" && "items" in val && Array.isArray(val.items)
+            ? val.items
+            : [];
+          salesList.push(...rawSales);
+        }
         salesCount = salesList.length;
         salesRevenueSum = salesList.reduce(
           (acc, s) => acc + (parseFloat(s.netAmount || s.totalAmount || "0") || 0),
@@ -278,6 +313,8 @@ export default function AdminDashboardPage() {
           0
         );
         setRecentSales(salesList.slice(0, 8));
+      } catch {
+        // sales fallback
       }
 
       // Universal Credit Limit
@@ -286,33 +323,22 @@ export default function AdminDashboardPage() {
         uniLimit = creditLimitRes.value.universalCreditLimit;
       }
 
-      // Warehouse Inventory Balances
+      // Warehouse Inventory Balances (aggregated strictly across target depots)
       let cratesTotal = 0;
-      if (selectedBranchId === "ALL") {
-        const balancePromises = loadedBranches.map((b) =>
-          fetchApi<WarehouseBalanceDto[]>(`/inventory/balances?branchId=${b.id}`, {}, accessToken).catch(() => [])
+      try {
+        const balanceResponses = await Promise.all(
+          targetBranchIds.map((bid) =>
+            fetchApi<WarehouseBalanceDto[]>(`/inventory/balances?branchId=${bid}`, {}, accessToken).catch(() => [])
+          )
         );
-        const results = await Promise.all(balancePromises);
         const allBalances: WarehouseBalanceDto[] = [];
-        results.forEach((res) => {
+        for (const res of balanceResponses) {
           if (Array.isArray(res)) allBalances.push(...res);
-        });
+        }
         setStockBalances(allBalances);
         cratesTotal = allBalances.reduce((acc, b) => acc + (Number(b.crates) || 0), 0);
-      } else {
-        try {
-          const balances = await fetchApi<WarehouseBalanceDto[]>(
-            `/inventory/balances?branchId=${selectedBranchId}`,
-            {},
-            accessToken
-          );
-          if (Array.isArray(balances)) {
-            setStockBalances(balances);
-            cratesTotal = balances.reduce((acc, b) => acc + (Number(b.crates) || 0), 0);
-          }
-        } catch {
-          // Balances fallback
-        }
+      } catch {
+        // inventory fallback
       }
 
       setStats({
@@ -320,7 +346,7 @@ export default function AdminDashboardPage() {
         totalVehicles: vehiclesCount,
         totalCustomers: customersCount,
         totalTransfers: transfersCount,
-        totalUsers: usersCount || 12,
+        totalUsers: usersCount,
         totalWarehouseCrates: cratesTotal,
         totalSalesVolume: salesRevenueSum,
         totalSalesCount: salesCount,
@@ -334,7 +360,7 @@ export default function AdminDashboardPage() {
       const allHandovers = getShiftHandovers();
       const scopedHandovers = selectedBranchId !== "ALL"
         ? allHandovers.filter((h) => !h.branchId || h.branchId === selectedBranchId)
-        : allHandovers;
+        : allHandovers.filter((h) => !h.branchId || canonicalDepotIds.has(h.branchId));
       setHandovers(scopedHandovers);
     } catch {
       setStats((s) => ({ ...s, loading: false }));
@@ -402,7 +428,12 @@ export default function AdminDashboardPage() {
   // Group stockBalances by Brand for Executive Stock Telemetry
   const brandStockSummaries: Record<
     string,
-    { brandName: string; crates: number; bottles: number; robeCrates: number; ginirCrates: number }
+    {
+      brandName: string;
+      crates: number;
+      bottles: number;
+      branchBreakdown: Record<string, { branchName: string; crates: number }>;
+    }
   > = {};
 
   stockBalances.forEach((bal) => {
@@ -412,8 +443,7 @@ export default function AdminDashboardPage() {
         brandName: brand,
         crates: 0,
         bottles: 0,
-        robeCrates: 0,
-        ginirCrates: 0,
+        branchBreakdown: {},
       };
     }
     const crt = Number(bal.crates) || Math.floor((bal.availableQuantity || 0) / (bal.unitsPerCrate || 24));
@@ -421,11 +451,11 @@ export default function AdminDashboardPage() {
     brandStockSummaries[brand].crates += crt;
     brandStockSummaries[brand].bottles += btl;
 
-    if (bal.branchCode === "BALE_ROBE" || bal.branchName?.includes("Robe")) {
-      brandStockSummaries[brand].robeCrates += crt;
-    } else {
-      brandStockSummaries[brand].ginirCrates += crt;
+    const bName = bal.branchName || bal.branchCode || "Central Depot";
+    if (!brandStockSummaries[brand].branchBreakdown[bName]) {
+      brandStockSummaries[brand].branchBreakdown[bName] = { branchName: bName, crates: 0 };
     }
+    brandStockSummaries[brand].branchBreakdown[bName].crates += crt;
   });
 
   const brandStockList = Object.values(brandStockSummaries).sort((a, b) => b.crates - a.crates);
@@ -434,7 +464,7 @@ export default function AdminDashboardPage() {
     <ProtectedRoute allowedRoles={[SYSTEM_ROLES.SUPER_ADMIN]}>
       <AppShell
         title="Super Admin Executive Operations"
-        subtitle="Operations command & strategic decision telemetry across Bale Robe Central Depot & Ginir Outpost"
+        subtitle="Operations command & strategic decision telemetry across all regional branch depots"
         actions={
           <div className="flex items-center gap-2">
             <button
@@ -474,6 +504,11 @@ export default function AdminDashboardPage() {
                   {selectedBranchId === "ALL"
                     ? "Consolidated Enterprise (All Distribution Depots)"
                     : branches.find((b) => b.id === selectedBranchId)?.name || "Specific Depot"}
+                </div>
+                <div className="text-[11px] text-slate-400 mt-0.5">
+                  {selectedBranchId === "ALL"
+                    ? "Aggregated Enterprise Totals = Bale Robe Central Depot + Ginir Branch"
+                    : `Telemetry filtered exclusively to ${branches.find((b) => b.id === selectedBranchId)?.name || "selected depot"}`}
                 </div>
               </div>
             </div>
@@ -570,13 +605,6 @@ export default function AdminDashboardPage() {
               </div>
             </div>
           </div>
-
-          {/* MORNING SHIFT & DAILY OPERATIONS DESK */}
-          <MorningShiftOpeningPanel
-            branchName={selectedBranch?.name || "Bale Robe Regional Depot"}
-            branchId={selectedBranchId !== "ALL" ? selectedBranchId : (branches[0]?.id || "")}
-            onShiftOpened={loadExecutiveData}
-          />
 
           {/* ON-PAGE INLINE TRANSACTION AUDIT VIEW (Zero popup modals!) */}
           {selectedSaleForReceipt && (
@@ -824,10 +852,13 @@ export default function AdminDashboardPage() {
                         </div>
                       </div>
 
-                      {selectedBranchId === "ALL" && (
-                        <div className="pt-2 border-t border-slate-800/60 text-[10px] text-slate-400 flex items-center justify-between">
-                          <span>Robe: <strong className="text-slate-200 font-mono">{brand.robeCrates} crt</strong></span>
-                          <span>Ginir: <strong className="text-slate-200 font-mono">{brand.ginirCrates} crt</strong></span>
+                      {selectedBranchId === "ALL" && Object.keys(brand.branchBreakdown).length > 0 && (
+                        <div className="pt-2 border-t border-slate-800/60 text-[10px] text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-1">
+                          {Object.values(brand.branchBreakdown).map((b) => (
+                            <span key={b.branchName}>
+                              {b.branchName}: <strong className="text-slate-200 font-mono">{b.crates} crt</strong>
+                            </span>
+                          ))}
                         </div>
                       )}
                     </div>
@@ -940,8 +971,7 @@ export default function AdminDashboardPage() {
               </div>
 
               <div className="space-y-3">
-                {branches.map((b) => {
-                  const isBale = b.code === "BALE_ROBE";
+                {branches.map((b, idx) => {
                   return (
                     <div
                       key={b.id}
@@ -951,11 +981,11 @@ export default function AdminDashboardPage() {
                         <div className="flex items-center gap-2">
                           <strong className="text-white text-xs font-bold">{b.name}</strong>
                           <span className="text-[9px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono">
-                            {isBale ? "Central Depot" : "Outpost"}
+                            {idx === 0 ? "Central Depot" : "Branch Depot"}
                           </span>
                         </div>
                         <div className="text-[11px] text-slate-400">
-                          Region: {b.region || "Oromia"} • Universal Credit: ETB {parseFloat(stats.universalCreditLimit).toLocaleString()}
+                          Region: {b.region || "Operational"} • Universal Credit: ETB {parseFloat(stats.universalCreditLimit).toLocaleString()}
                         </div>
                       </div>
 

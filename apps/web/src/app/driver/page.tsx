@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useAuth } from "@/lib/auth-context";
 import { SYSTEM_ROLES, STOCK_SESSION_STATUS } from "@occd/config";
@@ -16,6 +17,7 @@ import {
   Receipt,
   CheckSquare,
   CheckCircle2,
+  Zap,
 } from "lucide-react";
 import { useToast } from "@/lib/toast-context";
 import { fetchApi } from "@/lib/api-client";
@@ -29,9 +31,15 @@ import {
 import { UnifiedOnPageSaleForm } from "@/components/sales/UnifiedOnPageSaleForm";
 import { TransactionDetailView } from "@/components/sales/TransactionDetailView";
 import { DriverOnPageShiftClose } from "@/components/fleet/DriverOnPageShiftClose";
+import { InboundStockAssignmentNotification } from "@/components/common/InboundStockAssignmentNotification";
+import { DispatchedStockAlertModal } from "@/components/common/DispatchedStockAlertModal";
+import { AvailableStockBreakdownModal } from "@/components/common/AvailableStockBreakdownModal";
+import { AvailableStockBalanceCard } from "@/components/common/AvailableStockBalanceCard";
 import {
   type StockHandoverItem,
   getPendingHandover,
+  getAcceptedHandovers,
+  getStaffActiveRequest,
   acceptStockHandover,
   disputeStockHandover,
 } from "@/lib/stock-handover";
@@ -42,7 +50,8 @@ interface MyVehicleResponse {
   balances: VehicleBalanceDto[];
 }
 
-export default function DriverDashboardPage() {
+export default function DriverPortal() {
+  const router = useRouter();
   const { user, branch, accessToken } = useAuth();
   const toast = useToast();
 
@@ -62,42 +71,34 @@ export default function DriverDashboardPage() {
 
   // Inbound Truck Payload Handover & Acceptance State
   const [pendingHandover, setPendingHandover] = useState<StockHandoverItem | null>(null);
-  const [showDisputeInput, setShowDisputeInput] = useState(false);
-  const [disputeReason, setDisputeReason] = useState("");
+  const [acceptedHandovers, setAcceptedHandovers] = useState<StockHandoverItem[]>([]);
+  const [activeTopUpRequest, setActiveTopUpRequest] = useState<StockHandoverItem | null>(null);
+  const [isAlertModalOpen, setIsAlertModalOpen] = useState(false);
+  const [isBreakdownModalOpen, setIsBreakdownModalOpen] = useState(false);
+  const hasAutoOpenedRef = React.useRef(false);
 
   const loadHandovers = useCallback(() => {
-    const plate = data?.vehicle?.plateNumber || "TRK-01";
+    const plate = data?.vehicle?.plateNumber || "";
     const bId = (data?.vehicle?.branchId || user?.branchId) || undefined;
-    const pending = getPendingHandover(plate, "VEHICLE", bId);
+    const uId = user?.id || data?.driver?.userId;
+    const pending = getPendingHandover(plate, "VEHICLE", bId, uId);
     setPendingHandover(pending);
-  }, [data?.vehicle?.plateNumber, data?.vehicle?.branchId, user?.branchId]);
+
+    const accepted = getAcceptedHandovers(plate, "VEHICLE", bId, uId);
+    setAcceptedHandovers(accepted);
+
+    const activeReq = getStaffActiveRequest(plate, "VEHICLE", bId, uId);
+    setActiveTopUpRequest(activeReq);
+
+    if (pending && !hasAutoOpenedRef.current) {
+      setIsAlertModalOpen(true);
+      hasAutoOpenedRef.current = true;
+    }
+  }, [data?.vehicle?.plateNumber, data?.vehicle?.branchId, data?.driver?.userId, user?.branchId, user?.id]);
 
   useEffect(() => {
     loadHandovers();
   }, [loadHandovers]);
-
-  const handleAcceptHandover = (handoverId: string) => {
-    const updated = acceptStockHandover(handoverId, user?.fullName || "Bekele Tadesse (Route Driver)");
-    if (updated) {
-      toast.success(`Truck Payload ${updated.handoverNumber} accepted! ${updated.totalCrates} crates confirmed for route delivery.`);
-      loadHandovers();
-      loadDriverVehicle();
-    }
-  };
-
-  const handleDisputeHandover = (handoverId: string) => {
-    if (!disputeReason.trim()) {
-      toast.error("Please provide a reason for the discrepancy dispute");
-      return;
-    }
-    const updated = disputeStockHandover(handoverId, disputeReason.trim());
-    if (updated) {
-      toast.success(`Discrepancy logged for ${updated.handoverNumber}. Warehouse dispatcher notified.`);
-      setShowDisputeInput(false);
-      setDisputeReason("");
-      loadHandovers();
-    }
-  };
 
   const loadDriverVehicle = useCallback(async () => {
     if (!accessToken) return;
@@ -154,16 +155,102 @@ export default function DriverDashboardPage() {
     loadDriverVehicle();
   }, [loadDriverVehicle]);
 
+  // Real-time synchronization: listen for localStorage dispatches from admin
+  useEffect(() => {
+    const handleSync = () => {
+      loadHandovers();
+      loadDriverVehicle();
+    };
+    window.addEventListener("storage", handleSync);
+    window.addEventListener("occd_stock_handover_updated", handleSync);
+
+    const interval = setInterval(() => {
+      loadHandovers();
+    }, 4000);
+
+    return () => {
+      window.removeEventListener("storage", handleSync);
+      window.removeEventListener("occd_stock_handover_updated", handleSync);
+      clearInterval(interval);
+    };
+  }, [loadHandovers, loadDriverVehicle]);
+
+  const handleAcceptHandover = (handoverId: string) => {
+    const updated = acceptStockHandover(handoverId, user?.fullName || user?.username || "Route Driver");
+    if (updated) {
+      toast.success(`Truck Payload ${updated.handoverNumber} accepted! +${updated.totalCrates} crates confirmed for route delivery. Zero approval waiting.`);
+      setIsAlertModalOpen(false);
+      loadHandovers();
+      loadDriverVehicle();
+    }
+  };
+
+  const handleDisputeHandover = (handoverId: string, customReason?: string) => {
+    const reasonText = customReason || "Crate count mismatch";
+    const updated = disputeStockHandover(handoverId, reasonText.trim());
+    if (updated) {
+      toast.success(`Discrepancy logged for ${updated.handoverNumber}. Warehouse dispatcher notified.`);
+      loadHandovers();
+    }
+  };
+
   const vehicle = data?.vehicle;
-  const balances = data?.balances || [];
   const driver = data?.driver;
 
-  const totalCrates = balances.reduce((sum, b) => sum + (b.crates || 0), 0);
-  const totalUnits = balances.reduce((sum, b) => sum + (b.quantityOnHand || 0), 0);
+  const effectiveBalances = React.useMemo(() => {
+    const dbBalances = data?.balances || [];
+    if (acceptedHandovers.length === 0) {
+      return dbBalances;
+    }
+
+    const map = new Map<string, any>();
+    for (const b of dbBalances) {
+      map.set(b.variantId, {
+        ...b,
+        crates: b.crates || 0,
+        looseUnits: b.looseUnits || 0,
+        quantityOnHand: b.quantityOnHand || 0,
+        totalUnits: b.quantityOnHand || 0,
+      });
+    }
+
+    for (const handover of acceptedHandovers) {
+      for (const it of handover.items) {
+        const key = it.variantId || it.productName.toLowerCase();
+        const existing = map.get(key);
+        if (existing) {
+          if ((existing.quantityOnHand || 0) === 0) {
+            existing.crates += it.crates;
+            existing.looseUnits += it.looseUnits || 0;
+            existing.quantityOnHand += it.totalUnits;
+            existing.totalUnits += it.totalUnits;
+          }
+        } else {
+          map.set(key, {
+            id: `bal_${key}`,
+            variantId: it.variantId || `var_${it.productName}`,
+            productName: it.productName,
+            variantName: "",
+            packagingType: it.packagingType || "RGB",
+            unitsPerCrate: Math.round(it.totalUnits / (it.crates || 1)) || 24,
+            crates: it.crates,
+            looseUnits: it.looseUnits || 0,
+            quantityOnHand: it.totalUnits,
+            totalUnits: it.totalUnits,
+            unitPrice: 35.0,
+          });
+        }
+      }
+    }
+
+    return Array.from(map.values());
+  }, [data?.balances, acceptedHandovers]);
+
+  const totalCrates = effectiveBalances.reduce((sum, b) => sum + (Number(b.crates) || 0), 0);
+  const totalUnits = effectiveBalances.reduce((sum, b) => sum + (Number(b.quantityOnHand || b.totalUnits) || 0), 0);
   const currentBranchName = vehicle?.branchName || branch?.name || "Bale Robe Regional Depot";
 
   const handleSaleSuccess = (newSale: SaleDto) => {
-    toast.success(`Route sale ${newSale.saleNumber} recorded! Printable receipt displayed below.`);
     setDriverSales((prev) => [newSale, ...prev]);
     setInlineReceipt(newSale);
     loadDriverVehicle();
@@ -211,10 +298,10 @@ export default function DriverDashboardPage() {
                   </span>
                 )}
               </div>
-              <h1 className="text-xl sm:text-2xl font-black text-white">{user?.fullName || "Bekele Tadesse"}</h1>
+              <h1 className="text-xl sm:text-2xl font-black text-white">{user?.fullName || user?.username || "Route Driver"}</h1>
               <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 font-mono">
                 <span className="flex items-center gap-1">
-                  <CreditCard className="w-3.5 h-3.5 text-slate-500" /> DL: {driver?.licenseNumber || "DL-ROBE-2026-001"}
+                  <CreditCard className="w-3.5 h-3.5 text-slate-500" /> DL: {driver?.licenseNumber || "Active"}
                 </span>
                 <span>•</span>
                 <span className="flex items-center gap-1">
@@ -224,26 +311,38 @@ export default function DriverDashboardPage() {
             </div>
 
             {vehicle ? (
-              <div className="flex items-center gap-4 bg-slate-950 p-4 rounded-2xl border border-slate-800 shrink-0">
-                <div className="w-10 h-10 rounded-xl bg-emerald-600/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
-                  <Truck className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-xs text-slate-400 font-medium">{vehicle.model || "Isuzu NPR 3.5T"}</div>
-                  <div className="text-sm font-black font-mono text-white">{vehicle.plateNumber}</div>
-                  <div className="text-[11px] text-emerald-400 font-mono font-bold mt-0.5 flex items-center gap-1.5">
-                    <span>{totalCrates} / {vehicle.capacityCrates} Crates Loaded</span>
-                    {pendingHandover ? (
-                      <span className="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold animate-pulse">
-                        Pending Acceptance
-                      </span>
-                    ) : (
-                      <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-bold flex items-center gap-0.5">
-                        <CheckCircle2 className="w-2.5 h-2.5" /> Accepted
-                      </span>
-                    )}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 shrink-0">
+                <div className="flex items-center gap-4 bg-slate-950 p-4 rounded-2xl border border-slate-800">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-600/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
+                    <Truck className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-xs text-slate-400 font-medium">{vehicle.model || "Isuzu NPR 3.5T"}</div>
+                    <div className="text-sm font-black font-mono text-white">{vehicle.plateNumber}</div>
+                    <div className="text-[11px] text-emerald-400 font-mono font-bold mt-0.5 flex items-center gap-1.5">
+                      <span>{totalCrates} / {vehicle.capacityCrates} Crates Loaded</span>
+                      {pendingHandover ? (
+                        <span className="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold animate-pulse">
+                          Pending Acceptance
+                        </span>
+                      ) : (
+                        <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-bold flex items-center gap-0.5">
+                          <CheckCircle2 className="w-2.5 h-2.5" /> Accepted
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => router.push("/driver/top-up")}
+                  className="px-3.5 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition shadow-lg shadow-amber-950/40 flex items-center gap-1.5 cursor-pointer active:scale-95 shrink-0"
+                  title="Request extra stock replenishment during midday route rush"
+                >
+                  <Zap className="w-4 h-4 fill-slate-950" />
+                  <span>Request Mid-Day Top-Up</span>
+                </button>
               </div>
             ) : (
               <div className="text-amber-400 text-xs font-bold bg-amber-500/10 border border-amber-500/20 px-3 py-2 rounded-xl">
@@ -251,6 +350,79 @@ export default function DriverDashboardPage() {
               </div>
             )}
           </div>
+
+          {/* TOP-LEVEL ACTIVE STOCK ASSIGNMENT BANNER (Direct 1-click acceptance, zero approval wait) */}
+          <InboundStockAssignmentNotification
+            pendingHandover={pendingHandover}
+            onAccept={handleAcceptHandover}
+            onDispute={handleDisputeHandover}
+            roleLabel="Delivery Driver"
+          />
+
+          {/* Top-up request pending admin assignment */}
+          {activeTopUpRequest && !pendingHandover && (
+            <div className="w-full bg-slate-900/90 border border-amber-500/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+                  <Zap className="w-4 h-4 fill-amber-400" />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-white flex items-center gap-2">
+                    <span>Mid-Day Top-Up Requested (+{activeTopUpRequest.totalCrates} Crates)</span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-mono animate-pulse">
+                      Awaiting Depot Dispatch
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">
+                    Request {activeTopUpRequest.handoverNumber} submitted at {activeTopUpRequest.requestedAt || "today"}. Depot Admin has been notified to assign inventory.
+                  </div>
+                </div>
+              </div>
+
+              <div className="text-xs text-amber-400 font-mono self-end sm:self-center shrink-0">
+                {activeTopUpRequest.items.map((it) => `${it.crates}x ${it.productName.split(" ")[0]}`).join(", ")}
+              </div>
+            </div>
+          )}
+
+          {/* 1. ON-PAGE DISPATCHED STOCK ALERT CARD */}
+          {isAlertModalOpen && pendingHandover && (
+            <DispatchedStockAlertModal
+              isOpen={isAlertModalOpen}
+              onClose={() => setIsAlertModalOpen(false)}
+              pendingHandover={pendingHandover}
+              onAccept={handleAcceptHandover}
+              onDispute={handleDisputeHandover}
+              roleLabel="Delivery Driver"
+            />
+          )}
+
+          {/* LIVE TRUCK STOCK BALANCE CARD & ACTION TRIGGER */}
+          <AvailableStockBalanceCard
+            channel="VEHICLE"
+            title={`Truck ${vehicle?.plateNumber || "Payload"} Available Stock Balance`}
+            subtitle={`Assigned to ${user?.fullName || user?.username || "Driver"} • Live route sellable inventory`}
+            totalCrates={totalCrates}
+            totalUnits={totalUnits}
+            capacityCrates={vehicle?.capacityCrates || 400}
+            variantCount={effectiveBalances.length}
+            hasPendingHandover={Boolean(pendingHandover)}
+            onViewBreakdown={() => setIsBreakdownModalOpen((prev) => !prev)}
+            onReviewPendingDispatch={() => setIsAlertModalOpen((prev) => !prev)}
+          />
+
+          {/* 2. ON-PAGE AVAILABLE STOCK BREAKDOWN CARD */}
+          {isBreakdownModalOpen && (
+            <AvailableStockBreakdownModal
+              isOpen={isBreakdownModalOpen}
+              onClose={() => setIsBreakdownModalOpen(false)}
+              title={`Truck ${vehicle?.plateNumber || "Route"} Inventory Breakdown`}
+              subtitle={`Model: ${vehicle?.model || "Isuzu NPR"} • Capacity: ${vehicle?.capacityCrates || 400} Crates`}
+              channel="VEHICLE"
+              capacityCrates={vehicle?.capacityCrates || 400}
+              items={effectiveBalances}
+            />
+          )}
 
           {/* 2. ON-PAGE INTERACTIVE NAVIGATION BAR (Zero Modals!) */}
           <div className="flex items-center gap-2 bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800 overflow-x-auto">
@@ -314,107 +486,19 @@ export default function DriverDashboardPage() {
           {/* TAB 1: ON-PAGE ROUTE SALE FORM (Unified Reusable Form) */}
           {activeTab === "SALE" && (
             <div className="space-y-6">
-              {/* Inbound Truck Payload Handover Card (When Admin dispatched loading to this truck) */}
-              {pendingHandover && (
-                <div className="bg-gradient-to-r from-blue-500/15 via-slate-900 to-slate-950 border-2 border-blue-500/40 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-blue-500/20 pb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-11 h-11 rounded-2xl bg-blue-500/20 border border-blue-500/40 text-blue-400 flex items-center justify-center font-bold shrink-0">
-                        <Truck className="w-6 h-6" />
-                      </div>
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-black text-blue-400 uppercase tracking-wider">
-                            Truck Mobile Loading Awaiting Driver Acceptance
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                            {pendingHandover.handoverNumber}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                            Truck {vehicle?.plateNumber || "TRK-01"}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-300 mt-1">
-                          Dispatched by <strong className="text-white">{pendingHandover.dispatchedBy}</strong> at {pendingHandover.dispatchedAt}. Verify physical crates on truck bed before departure.
-                        </p>
-                      </div>
-                    </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleAcceptHandover(pendingHandover.id)}
-                        className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black shadow-lg shadow-blue-600/30 transition cursor-pointer flex items-center gap-2 active:scale-95"
-                      >
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>Accept Truck Payload ({pendingHandover.totalCrates} Crates)</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShowDisputeInput(!showDisputeInput)}
-                        className="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
-                      >
-                        <AlertCircle className="w-4 h-4 text-amber-400" />
-                        <span>Dispute</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Line items breakdown */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {pendingHandover.items.map((it, idx) => (
-                      <div key={idx} className="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 flex items-center justify-between">
-                        <div>
-                          <div className="text-xs font-bold text-white">{it.productName}</div>
-                          <div className="text-[10px] text-slate-400 font-mono">{it.packagingType || "RGB"} • {it.totalUnits} Units</div>
-                        </div>
-                        <div className="text-sm font-black font-mono text-blue-400">{it.crates} Crates</div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {showDisputeInput && (
-                    <div className="bg-slate-950 border border-amber-500/30 rounded-2xl p-4 space-y-3">
-                      <div className="text-xs font-bold text-amber-400">Report Truck Loading Discrepancy:</div>
-                      <textarea
-                        value={disputeReason}
-                        onChange={(e) => setDisputeReason(e.target.value)}
-                        placeholder="e.g. Crate count mismatch on loading dock, damaged crate noticed during loading..."
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
-                        rows={2}
-                      />
-                      <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setShowDisputeInput(false)}
-                          className="px-3 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-300 cursor-pointer"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDisputeHandover(pendingHandover.id)}
-                          className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white cursor-pointer"
-                        >
-                          Submit Discrepancy Report
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
 
               <UnifiedOnPageSaleForm
                 channel="VEHICLE"
-                stockSourceTitle={`Truck ${vehicle?.plateNumber || "TRK-01"} Payload`}
-                availableStock={balances.map((b) => ({
+                stockSourceTitle={`Truck ${vehicle?.plateNumber || "Fleet"} Payload`}
+                availableStock={effectiveBalances.map((b) => ({
                   variantId: b.variantId,
                   productName: b.productName || "Beverage Product",
                   variantName: b.variantName || "",
                   packagingType: b.packagingType || "RGB",
                   unitsPerCrate: b.unitsPerCrate || 24,
-                  quantityOnHand: b.quantityOnHand || 0,
-                  availableQuantity: b.quantityOnHand || 0,
+                  quantityOnHand: b.quantityOnHand || b.totalUnits || 0,
+                  availableQuantity: b.quantityOnHand || b.totalUnits || 0,
                   unitPrice: b.unitPrice,
                 }))}
                 branchId={vehicle?.branchId || branch?.id}
@@ -428,13 +512,13 @@ export default function DriverDashboardPage() {
           {activeTab === "SHIFT_CLOSE" && (
             <DriverOnPageShiftClose
               sales={driverSales}
-              userId={user?.id || driver?.userId || "driver_bekele"}
-              driverName={user?.fullName || "Bekele Tadesse"}
+              userId={user?.id || driver?.userId || ""}
+              driverName={user?.fullName || user?.username || "Route Driver"}
               branchId={vehicle?.branchId || branch?.id || ""}
               branchName={currentBranchName}
               vehiclePlate={vehicle?.plateNumber}
               onShiftSubmitted={() => {
-                toast.success("Shift closing handover successfully submitted to Cashier Tigist!");
+                toast.success("Shift closing handover successfully submitted to branch cashier!");
               }}
             />
           )}
@@ -447,7 +531,7 @@ export default function DriverDashboardPage() {
                   <Receipt className="w-4 h-4 text-indigo-400" />
                   <div>
                     <h3 className="text-sm font-black text-white">Today&apos;s Route Deliveries</h3>
-                    <p className="text-[11px] text-slate-400">All customer invoices recorded on TRK-01 today</p>
+                    <p className="text-[11px] text-slate-400">All customer invoices recorded on {vehicle?.plateNumber || "route truck"} today</p>
                   </div>
                 </div>
                 <span className="text-xs font-mono text-slate-400 font-bold">
@@ -544,13 +628,13 @@ export default function DriverDashboardPage() {
               </div>
             </div>
 
-            {balances.length === 0 ? (
+            {effectiveBalances.length === 0 ? (
               <div className="py-6 text-center text-xs text-slate-500">
                 Truck payload is currently empty.
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                {balances.map((b) => (
+                {effectiveBalances.map((b) => (
                   <div
                     key={b.variantId}
                     className="bg-slate-950/60 border border-slate-800 rounded-2xl p-4 space-y-2"

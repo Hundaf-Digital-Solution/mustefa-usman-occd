@@ -13,7 +13,7 @@ export const driversTable = pgTable(
     userId: uuid("user_id")
       .notNull()
       .unique()
-      .references(() => usersTable.id, { onDelete: "restrict" }),
+      .references(() => usersTable.id, { onDelete: "cascade" }),
     branchId: uuid("branch_id")
       .notNull()
       .references(() => branchesTable.id, { onDelete: "restrict" }),

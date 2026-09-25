@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Plus, Search, CheckCircle, XCircle } from "lucide-react";
+import { Plus, Search, CheckCircle, XCircle, X } from "lucide-react";
 import { type AccountDto } from "@occd/contracts";
 
 interface AccountsTableProps {
@@ -31,9 +31,12 @@ export function AccountsTable({ accounts, loading, onCreateAccount }: AccountsTa
   const [error, setError] = useState<string | null>(null);
 
   const filtered = accounts.filter((acc) => {
+    const q = searchTerm.trim().toLowerCase();
     const matchesSearch =
-      acc.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      acc.name.toLowerCase().includes(searchTerm.toLowerCase());
+      !q ||
+      acc.code.toLowerCase().includes(q) ||
+      acc.name.toLowerCase().includes(q) ||
+      (acc.description && acc.description.toLowerCase().includes(q));
     const matchesCategory = categoryFilter === "ALL" || acc.category === categoryFilter;
     return matchesSearch && matchesCategory;
   });
@@ -112,6 +115,20 @@ export function AccountsTable({ accounts, loading, onCreateAccount }: AccountsTa
             <option value="REVENUE">Revenue</option>
             <option value="EXPENSE">Expenses</option>
           </select>
+
+          {(searchTerm || categoryFilter !== "ALL") && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm("");
+                setCategoryFilter("ALL");
+              }}
+              className="flex items-center gap-1 px-2.5 py-2 border border-dashed border-slate-700 hover:border-slate-500 text-slate-400 hover:text-white rounded-xl text-xs font-medium transition cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Reset</span>
+            </button>
+          )}
         </div>
 
         <button

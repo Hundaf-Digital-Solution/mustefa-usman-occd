@@ -79,6 +79,8 @@ export function EditUserModal({
       if (isSuperAdmin) {
         payload.role = role as UpdateUserInput["role"];
         payload.branchId = branchId || null;
+      } else if (caller?.role === SYSTEM_ROLES.BRANCH_ADMIN) {
+        payload.role = role as UpdateUserInput["role"];
       }
 
       await updateUser(user.id, payload, accessToken);
@@ -148,11 +150,15 @@ export function EditUserModal({
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
-                  disabled={!isSuperAdmin}
+                  disabled={!isSuperAdmin && caller?.role !== SYSTEM_ROLES.BRANCH_ADMIN}
                   className="w-full pl-9 pr-3 py-2 text-sm bg-slate-950 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  <option value={SYSTEM_ROLES.SUPER_ADMIN}>Super Admin</option>
-                  <option value={SYSTEM_ROLES.BRANCH_ADMIN}>Branch Admin</option>
+                  {isSuperAdmin && (
+                    <>
+                      <option value={SYSTEM_ROLES.SUPER_ADMIN}>Super Admin</option>
+                      <option value={SYSTEM_ROLES.BRANCH_ADMIN}>Branch Admin</option>
+                    </>
+                  )}
                   <option value={SYSTEM_ROLES.SALES}>Salesperson</option>
                   <option value={SYSTEM_ROLES.DRIVER}>Route Driver</option>
                   <option value={SYSTEM_ROLES.CASHIER}>Cashier & Accountant</option>

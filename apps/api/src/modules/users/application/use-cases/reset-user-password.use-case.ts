@@ -30,7 +30,9 @@ export class ResetUserPasswordUseCase {
       throw new NotFoundError(`User with id ${targetUserId} not found`);
     }
 
-    if (caller.role === SYSTEM_ROLES.SUPER_ADMIN) {
+    if (caller.id === targetUserId) {
+      // Self-service password change: Any authenticated user can set their own password
+    } else if (caller.role === SYSTEM_ROLES.SUPER_ADMIN) {
       // Super admin can reset any password
     } else if (caller.role === SYSTEM_ROLES.BRANCH_ADMIN) {
       if (existing.branchId !== caller.branchId) {

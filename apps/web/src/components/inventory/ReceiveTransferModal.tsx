@@ -83,8 +83,10 @@ export function ReceiveTransferModal({
   // Compute live totals
   let totalGoodUnits = 0;
   let totalDamagedUnits = 0;
+  let totalDispatchedUnits = 0;
 
   for (const l of lines) {
+    totalDispatchedUnits += l.dispatchedUnits;
     const rc = Number(l.receivedCrates) || 0;
     const rl = Number(l.receivedLoose) || 0;
     const good = rc * l.unitsPerCrate + rl;
@@ -95,6 +97,9 @@ export function ReceiveTransferModal({
     const damaged = dc * l.unitsPerCrate + dl;
     totalDamagedUnits += damaged;
   }
+
+  const totalAccountedUnits = totalGoodUnits + totalDamagedUnits;
+  const totalShortageUnits = Math.max(0, totalDispatchedUnits - totalAccountedUnits);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -340,38 +345,79 @@ export function ReceiveTransferModal({
                       </div>
                     </div>
 
-                    {/* Breakage Note (if damage > 0) */}
-                    {damagedBottles > 0 && (
-                      <div>
-                        <input
-                          type="text"
-                          placeholder="Breakage cause (e.g. rough mountain road, glass shattered in transit)"
-                          value={line.damageNotes}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setLines((prev) => {
-                              const next = [...prev];
-                              next[idx].damageNotes = val;
-                              return next;
-                            });
-                          }}
-                          className="w-full bg-zinc-900 border border-rose-900/30 px-3 py-1.5 rounded-lg text-rose-200 placeholder-zinc-600 text-xs focus:outline-none focus:border-rose-500/50"
-                        />
-                      </div>
-                    )}
+                    {/* Shortage Discrepancy & Breakage Note */}
+                    {(() => {
+                      const totalAccounted = goodBottles + damagedBottles;
+                      const isShortage = totalAccounted < line.dispatchedUnits;
+                      const shortageUnits = line.dispatchedUnits - totalAccounted;
+                      const shortageCrates = Math.floor(shortageUnits / line.unitsPerCrate);
+                      const shortageLoose = shortageUnits % line.unitsPerCrate;
+
+                      return (
+                        <div className="space-y-2">
+                          {isShortage && (
+                            <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center justify-between">
+                              <span className="font-semibold flex items-center gap-1.5">
+                                <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+                                Physical Shortage Detected: {shortageCrates} crates, {shortageLoose} loose bottles missing
+                              </span>
+                              <span className="text-[11px] text-amber-400 font-mono">
+                                ({shortageUnits} units short)
+                              </span>
+                            </div>
+                          )}
+
+                          {(damagedBottles > 0 || isShortage) && (
+                            <div>
+                              <label className="block text-[11px] font-semibold text-amber-300 mb-1">
+                                {isShortage
+                                  ? "Discrepancy & Adjustment Request Note for Super Admin"
+                                  : "Transit Breakage Cause"}
+                              </label>
+                              <input
+                                type="text"
+                                placeholder={
+                                  isShortage
+                                    ? "Explain physical count difference (e.g. 5 crates missing upon driver delivery, requesting adjustment)"
+                                    : "Breakage cause (e.g. mountain pass bumps, seal broken, crushed bottles)"
+                                }
+                                value={line.damageNotes}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setLines((prev) => {
+                                    const next = [...prev];
+                                    next[idx].damageNotes = val;
+                                    return next;
+                                  });
+                                }}
+                                className="w-full bg-zinc-900 border border-amber-900/40 px-3 py-1.5 rounded-lg text-amber-200 placeholder-zinc-600 text-xs focus:outline-none focus:border-amber-500/50"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {/* Line Summary */}
-                    <div className="flex items-center justify-between text-[11px] font-mono pt-1 text-zinc-400">
-                      <span className="text-emerald-400">
-                        Credited to warehouse: {goodBottles.toLocaleString()} bottles
+                    <div className="flex flex-wrap items-center justify-between text-[11px] font-mono pt-1 text-zinc-400 gap-2">
+                      <span className="text-emerald-400 font-medium">
+                        ✓ Credited to depot warehouse: {goodBottles.toLocaleString()} bottles ({line.receivedCrates || 0} crt, {line.receivedLoose || 0} btl)
                       </span>
-                      {damagedBottles > 0 ? (
-                        <span className="text-rose-400 font-semibold">
-                          Transit Breakage: {damagedBottles.toLocaleString()} bottles
-                        </span>
-                      ) : (
-                        <span className="text-zinc-600">Zero breakage</span>
-                      )}
+                      <div className="flex items-center gap-3">
+                        {damagedBottles > 0 && (
+                          <span className="text-rose-400 font-semibold">
+                            ⚠ Damaged: {damagedBottles.toLocaleString()} btl
+                          </span>
+                        )}
+                        {goodBottles + damagedBottles < line.dispatchedUnits && (
+                          <span className="text-amber-400 font-semibold">
+                            ⚠ Shortage: {(line.dispatchedUnits - (goodBottles + damagedBottles)).toLocaleString()} btl
+                          </span>
+                        )}
+                        {goodBottles + damagedBottles === line.dispatchedUnits && damagedBottles === 0 && (
+                          <span className="text-emerald-500/80">100% matched dispatch count</span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -394,28 +440,48 @@ export function ReceiveTransferModal({
           </div>
 
           {/* Summary Footer Box */}
-          <div className="p-4 bg-zinc-950/90 border border-zinc-800 rounded-xl flex items-center justify-between">
-            <div className="flex items-center gap-8 text-xs font-mono">
-              <div>
-                <span className="text-zinc-500 block uppercase text-[10px]">
-                  Net Good Bottles (Adding to Depot)
-                </span>
-                <span className="text-lg font-bold text-emerald-400">
-                  {totalGoodUnits.toLocaleString()}
-                </span>
+          <div className="p-4 bg-zinc-950/90 border border-zinc-800 rounded-xl space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
+              <div className="flex items-center gap-6">
+                <div>
+                  <span className="text-zinc-500 block uppercase text-[10px]">
+                    Net Good Bottles (Adding to Depot)
+                  </span>
+                  <span className="text-lg font-bold text-emerald-400">
+                    {totalGoodUnits.toLocaleString()}
+                  </span>
+                </div>
+
+                {totalShortageUnits > 0 && (
+                  <div className="border-l border-zinc-800 pl-6">
+                    <span className="text-amber-500 block uppercase text-[10px] font-bold">
+                      Physical Shortage / Discrepancy
+                    </span>
+                    <span className="text-lg font-bold text-amber-400">
+                      -{totalShortageUnits.toLocaleString()} units
+                    </span>
+                  </div>
+                )}
+
+                <div className="border-l border-zinc-800 pl-6">
+                  <span className="text-zinc-500 block uppercase text-[10px]">
+                    Total Transit Breakage
+                  </span>
+                  <span
+                    className={`text-lg font-bold ${
+                      totalDamagedUnits > 0 ? "text-rose-400" : "text-zinc-400"
+                    }`}
+                  >
+                    {totalDamagedUnits.toLocaleString()}
+                  </span>
+                </div>
               </div>
-              <div className="border-l border-zinc-800 pl-8">
-                <span className="text-zinc-500 block uppercase text-[10px]">
-                  Total Transit Breakage
-                </span>
-                <span
-                  className={`text-lg font-bold ${
-                    totalDamagedUnits > 0 ? "text-rose-400" : "text-zinc-400"
-                  }`}
-                >
-                  {totalDamagedUnits.toLocaleString()}
-                </span>
-              </div>
+
+              {totalShortageUnits > 0 && (
+                <div className="text-[11px] text-amber-400/90 font-sans max-w-xs text-right">
+                  ⚠️ Physical count differs from Super Admin dispatch. This discrepancy will be recorded on the transfer record for ledger adjustment.
+                </div>
+              )}
             </div>
           </div>
 

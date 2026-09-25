@@ -8,9 +8,9 @@ import { SYSTEM_ROLES } from "@occd/config";
 import { MorningShiftOpeningPanel } from "@/components/admin/MorningShiftOpeningPanel";
 
 export default function BranchDispatchPage() {
-  const { branch } = useAuth();
-  const branchName = branch?.name || "Bale Robe Regional Depot";
-  const branchId = branch?.id || "branch_bale_robe";
+  const { branch, user } = useAuth();
+  const branchName = branch?.name || (user?.branchId ? "Branch Depot" : "Regional Depot");
+  const branchId = branch?.id || user?.branchId || "";
 
   return (
     <ProtectedRoute allowedRoles={[SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.SUPER_ADMIN]}>

@@ -335,6 +335,30 @@ describe("Staff Management & 5 Branch Roles Test Suite", () => {
       expect(resetRes.status).toBe(200);
       expect(resetRes.body.success).toBe(true);
     });
+
+    it("allows any user to reset their own password (self-service password change)", async () => {
+      // Driver resets own password
+      const driverResetRes = await request(app)
+        .post(`/api/v1/users/${cleanup.userIds[4]}/reset-password`)
+        .set("Authorization", `Bearer ${driverToken}`)
+        .send({
+          newPassword: "BrandNewDriverPassword456!",
+        });
+
+      expect(driverResetRes.status).toBe(200);
+      expect(driverResetRes.body.success).toBe(true);
+
+      // Branch Admin resets own password without administrator restriction
+      const adminResetRes = await request(app)
+        .post(`/api/v1/users/${cleanup.userIds[1]}/reset-password`)
+        .set("Authorization", `Bearer ${baleAdminToken}`)
+        .send({
+          newPassword: "BrandNewBaleAdminPassword456!",
+        });
+
+      expect(adminResetRes.status).toBe(200);
+      expect(adminResetRes.body.success).toBe(true);
+    });
   });
 
   describe("Uniqueness Enforcements", () => {

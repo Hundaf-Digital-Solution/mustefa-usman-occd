@@ -72,6 +72,21 @@ export function StockTransferModal({
     { variantId: "", crates: "", looseUnits: 0, batchNumber: "" },
   ]);
 
+  // Live Source Depot Balances
+  const [sourceBalances, setSourceBalances] = useState<
+    Record<
+      string,
+      {
+        quantityOnHand: number;
+        availableQuantity: number;
+        crates?: number;
+        looseUnits?: number;
+        unitsPerCrate?: number;
+      }
+    >
+  >({});
+  const [loadingBalances, setLoadingBalances] = useState(false);
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -123,6 +138,33 @@ export function StockTransferModal({
 
     fetchCatalog();
   }, [isOpen, accessToken]);
+
+  // Fetch live available stock balances at source branch depot
+  useEffect(() => {
+    if (!sourceBranchId || !accessToken || !isOpen) return;
+    const fetchSourceBalances = async () => {
+      setLoadingBalances(true);
+      try {
+        const res = await fetchApi<any>(
+          `/inventory/balances?branchId=${sourceBranchId}&limit=100`,
+          {},
+          accessToken
+        );
+        const list = Array.isArray(res) ? res : res?.data || [];
+        const map: Record<string, any> = {};
+        for (const b of list) {
+          map[b.variantId] = b;
+        }
+        setSourceBalances(map);
+      } catch (err) {
+        console.error("Failed to load source depot balances:", err);
+      } finally {
+        setLoadingBalances(false);
+      }
+    };
+
+    fetchSourceBalances();
+  }, [sourceBranchId, accessToken, isOpen]);
 
   if (!isOpen) return null;
 
@@ -497,7 +539,7 @@ export function StockTransferModal({
 
                     return (
                       <tr key={idx} className="hover:bg-slate-800/20">
-                        {/* Variant */}
+                        {/* Variant with live stock visibility */}
                         <td className="py-2.5 px-3">
                           <select
                             value={row.variantId}
@@ -505,12 +547,62 @@ export function StockTransferModal({
                             disabled={loadingVariants}
                             className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
                           >
-                            {availableVariants.map((v) => (
-                              <option key={v.variantId} value={v.variantId}>
-                                {v.productName} — {v.variantName} ({v.packagingType}, {v.unitsPerCrate} btl/cr)
-                              </option>
-                            ))}
+                            {availableVariants.map((v) => {
+                              const bal = sourceBalances[v.variantId];
+                              const upc = v.unitsPerCrate || 24;
+                              const availCrt = bal
+                                ? bal.crates ?? Math.floor((bal.availableQuantity || 0) / upc)
+                                : 0;
+                              const availLoose = bal
+                                ? bal.looseUnits ?? ((bal.availableQuantity || 0) % upc)
+                                : 0;
+                              return (
+                                <option key={v.variantId} value={v.variantId}>
+                                  {v.productName} — {v.variantName} ({v.packagingType}) • In Stock: {availCrt} crt
+                                  {availLoose > 0 ? ` + ${availLoose} btl` : ""}
+                                </option>
+                              );
+                            })}
                           </select>
+
+                          {/* Live Source Depot Availability Badge */}
+                          {(() => {
+                            const bal = sourceBalances[row.variantId];
+                            const v = availableVariants.find((opt) => opt.variantId === row.variantId);
+                            const upc = v?.unitsPerCrate || 24;
+                            const availCrt = bal
+                              ? bal.crates ?? Math.floor((bal.availableQuantity || 0) / upc)
+                              : 0;
+                            const availLoose = bal
+                              ? bal.looseUnits ?? ((bal.availableQuantity || 0) % upc)
+                              : 0;
+                            const availTotal = bal?.availableQuantity || 0;
+                            const enteredTotal =
+                              (Number(row.crates) || 0) * upc + (Number(row.looseUnits) || 0);
+                            const isExceeded = enteredTotal > availTotal;
+
+                            return (
+                              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+                                <span className="text-slate-400">Available at source:</span>
+                                <span
+                                  className={`px-1.5 py-0.5 rounded font-mono font-bold ${
+                                    availTotal > 0
+                                      ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                                      : "bg-rose-500/15 text-rose-400 border border-rose-500/30"
+                                  }`}
+                                >
+                                  {loadingBalances
+                                    ? "Checking stock..."
+                                    : `${availCrt} crates, ${availLoose} btl (${availTotal} units)`}
+                                </span>
+                                {isExceeded && (
+                                  <span className="text-rose-400 font-bold flex items-center gap-1">
+                                    <AlertCircle className="w-3 h-3" /> Exceeds source stock!
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </td>
 
                         {/* Crates with Quick Tap Deltas */}

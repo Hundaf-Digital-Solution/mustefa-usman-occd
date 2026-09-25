@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/lib/auth-context";
@@ -14,7 +15,7 @@ import {
   Truck,
   Store,
   CheckCircle2,
-  AlertCircle,
+  Zap,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
 import { type SaleDto, type WarehouseBalanceDto, type ProductDto } from "@occd/contracts";
@@ -22,18 +23,23 @@ import { SalesTable } from "@/components/sales/SalesTable";
 import { UnifiedOnPageSaleForm, type AvailableStockItem } from "@/components/sales/UnifiedOnPageSaleForm";
 import { TransactionDetailView } from "@/components/sales/TransactionDetailView";
 import { CounterOnPageShiftClose } from "@/components/sales/CounterOnPageShiftClose";
+import { InboundStockAssignmentNotification } from "@/components/common/InboundStockAssignmentNotification";
+import { DispatchedStockAlertModal } from "@/components/common/DispatchedStockAlertModal";
+import { AvailableStockBreakdownModal } from "@/components/common/AvailableStockBreakdownModal";
+import { AvailableStockBalanceCard } from "@/components/common/AvailableStockBalanceCard";
 import { useBranches } from "@/lib/use-branches";
 import { useToast } from "@/lib/toast-context";
 import {
   type StockHandoverItem,
-  getStockHandovers,
   getPendingHandover,
+  getAcceptedHandovers,
+  getStaffActiveRequest,
   acceptStockHandover,
   disputeStockHandover,
-  createStockHandover,
 } from "@/lib/stock-handover";
 
 export default function BranchSalesPage() {
+  const router = useRouter();
   const { user, branch, accessToken } = useAuth();
   const isSuperAdmin = user?.role === SYSTEM_ROLES.SUPER_ADMIN;
   const { branches } = useBranches();
@@ -58,27 +64,153 @@ export default function BranchSalesPage() {
 
   // Inbound Stock Handover & Acceptance State
   const [pendingHandover, setPendingHandover] = useState<StockHandoverItem | null>(null);
-  const [, setAcceptedHandovers] = useState<StockHandoverItem[]>([]);
-  const [showDisputeInput, setShowDisputeInput] = useState(false);
-  const [disputeReason, setDisputeReason] = useState("");
+  const [acceptedHandovers, setAcceptedHandovers] = useState<StockHandoverItem[]>([]);
+  const [activeTopUpRequest, setActiveTopUpRequest] = useState<StockHandoverItem | null>(null);
+  const [isAlertModalOpen, setIsAlertModalOpen] = useState(false);
+  const [isBreakdownModalOpen, setIsBreakdownModalOpen] = useState(false);
+  const hasAutoOpenedRef = React.useRef(false);
 
   const loadHandovers = useCallback(() => {
-    const pending = getPendingHandover(user?.id || user?.username || "sales_abebe", "BRANCH_COUNTER", activeBranchId);
+    const pending = getPendingHandover(user?.id || user?.username || "", "BRANCH_COUNTER", activeBranchId);
     setPendingHandover(pending);
 
-    const all = getStockHandovers(activeBranchId);
-    const accepted = all.filter((h) => h.channel === "BRANCH_COUNTER" && h.status === "ACCEPTED");
+    const accepted = getAcceptedHandovers(user?.id || user?.username || "", "BRANCH_COUNTER", activeBranchId);
     setAcceptedHandovers(accepted);
+
+    const activeReq = getStaffActiveRequest(user?.id || user?.username || "", "BRANCH_COUNTER", activeBranchId);
+    setActiveTopUpRequest(activeReq);
 
     if (accepted.length > 0) {
       const totalAccepted = accepted.reduce((sum, h) => sum + h.totalCrates, 0);
       setAllocatedCrates(totalAccepted);
+    }
+
+    if (pending && !hasAutoOpenedRef.current) {
+      setIsAlertModalOpen(true);
+      hasAutoOpenedRef.current = true;
     }
   }, [activeBranchId, user?.id, user?.username]);
 
   useEffect(() => {
     loadHandovers();
   }, [loadHandovers]);
+
+  // Real-time synchronization: listen for admin dispatches
+  useEffect(() => {
+    const handleSync = () => {
+      loadHandovers();
+    };
+    window.addEventListener("storage", handleSync);
+    window.addEventListener("occd_stock_handover_updated", handleSync);
+
+    const interval = setInterval(() => {
+      loadHandovers();
+    }, 4000);
+
+    return () => {
+      window.removeEventListener("storage", handleSync);
+      window.removeEventListener("occd_stock_handover_updated", handleSync);
+      clearInterval(interval);
+    };
+  }, [loadHandovers]);
+
+  const handleAcceptHandover = (handoverId: string) => {
+    const updated = acceptStockHandover(handoverId, user?.fullName || user?.username || "Counter Sales");
+    if (updated) {
+      toast.success(
+        `Counter Staging ${updated.handoverNumber} accepted! +${updated.totalCrates} crates confirmed for POS sales.`
+      );
+      setIsAlertModalOpen(false);
+      loadHandovers();
+    }
+  };
+
+  const handleDisputeHandover = (handoverId: string, customReason?: string) => {
+    const reasonText = customReason || "Crate count mismatch";
+    const updated = disputeStockHandover(handoverId, reasonText.trim());
+    if (updated) {
+      toast.success(`Discrepancy reported for ${updated.handoverNumber}. Warehouse dispatcher notified.`);
+      loadHandovers();
+    }
+  };
+
+  // Enforce itemized accepted stock on Counter POS form
+  const counterSellableStock = useMemo(() => {
+    if (acceptedHandovers.length === 0) {
+      return warehouseBalances;
+    }
+
+    const acceptedMap = new Map<string, { crates: number; totalUnits: number; productName: string; packagingType: string }>();
+    for (const handover of acceptedHandovers) {
+      for (const item of handover.items) {
+        const key = item.productName.toLowerCase();
+        const existing = acceptedMap.get(key) || {
+          crates: 0,
+          totalUnits: 0,
+          productName: item.productName,
+          packagingType: item.packagingType || "RGB",
+        };
+        existing.crates += item.crates;
+        existing.totalUnits += item.totalUnits;
+        acceptedMap.set(key, existing);
+      }
+    }
+
+    const matched = warehouseBalances
+      .filter((wb) => {
+        const wbName = wb.productName.toLowerCase();
+        return Array.from(acceptedMap.keys()).some((k) => wbName.includes(k) || k.includes(wbName));
+      })
+      .map((wb) => {
+        const wbName = wb.productName.toLowerCase();
+        const found = Array.from(acceptedMap.entries()).find(([k]) => wbName.includes(k) || k.includes(wbName));
+        const maxUnits = found ? (found[1].totalUnits ?? wb.availableQuantity ?? 0) : (wb.availableQuantity ?? 0);
+        return {
+          ...wb,
+          availableQuantity: Math.min(wb.availableQuantity ?? 0, maxUnits),
+        };
+      });
+
+    return matched.length > 0 ? matched : warehouseBalances;
+  }, [acceptedHandovers, warehouseBalances]);
+
+  // Derived stock breakdown items for modal and balance card
+  const counterStockBreakdownItems = useMemo(() => {
+    if (counterSellableStock.length > 0) {
+      return counterSellableStock.map((s) => ({
+        variantId: s.variantId,
+        productName: s.productName,
+        variantName: s.variantName,
+        packagingType: s.packagingType,
+        crates: Math.floor((s.availableQuantity || 0) / (s.unitsPerCrate || 24)),
+        looseUnits: (s.availableQuantity || 0) % (s.unitsPerCrate || 24),
+        totalUnits: s.availableQuantity || 0,
+        unitsPerCrate: s.unitsPerCrate || 24,
+        unitPrice: s.unitPrice,
+      }));
+    }
+    if (acceptedHandovers.length > 0) {
+      const res: any[] = [];
+      for (const h of acceptedHandovers) {
+        for (const it of h.items) {
+          res.push({
+            productName: it.productName,
+            packagingType: it.packagingType,
+            crates: it.crates,
+            looseUnits: it.looseUnits || 0,
+            totalUnits: it.totalUnits,
+            unitsPerCrate: Math.round(it.totalUnits / (it.crates || 1)) || 24,
+            unitPrice: 35.0,
+          });
+        }
+      }
+      return res;
+    }
+    return [];
+  }, [counterSellableStock, acceptedHandovers]);
+
+  const counterTotalCrates = counterStockBreakdownItems.reduce((acc, it) => acc + (it.crates || 0), 0);
+  const counterTotalUnits = counterStockBreakdownItems.reduce((acc, it) => acc + (it.totalUnits || 0), 0);
 
   // Active On-Page Tab: "POS" | "SHIFT_CLOSE" | "HISTORY"
   const [activeTab, setActiveTab] = useState<"POS" | "SHIFT_CLOSE" | "HISTORY">("POS");
@@ -191,7 +323,6 @@ export default function BranchSalesPage() {
   };
 
   const handleSaleSuccess = (newSale: SaleDto) => {
-    toast.success(`Counter sale ${newSale.saleNumber} recorded! Audit invoice ready below.`);
     setSales((prev) => [newSale, ...prev]);
     setSelectedSaleDetail(newSale);
     loadData();
@@ -211,63 +342,7 @@ export default function BranchSalesPage() {
   }, 0);
   const remainingCounterCrates = Math.max(0, allocatedCrates - counterCratesSold);
 
-  const handleAcceptHandover = (handoverId: string) => {
-    const updated = acceptStockHandover(handoverId, user?.fullName || "Abebe Kebede (Counter Sales)");
-    if (updated) {
-      toast.success(`Stock Handover ${updated.handoverNumber} accepted! ${updated.totalCrates} crates added to Counter POS.`);
-      loadHandovers();
-    }
-  };
 
-  const handleDisputeHandover = (handoverId: string) => {
-    if (!disputeReason.trim()) {
-      toast.error("Please provide a reason for the discrepancy dispute");
-      return;
-    }
-    const updated = disputeStockHandover(handoverId, disputeReason.trim());
-    if (updated) {
-      toast.success(`Discrepancy logged for ${updated.handoverNumber}. Warehouse admin notified.`);
-      setShowDisputeInput(false);
-      setDisputeReason("");
-      loadHandovers();
-    }
-  };
-
-  const handleRequestTopup = () => {
-    const topup = createStockHandover({
-      channel: "BRANCH_COUNTER",
-      recipientType: "SALES",
-      recipientId: user?.id || user?.username || "sales_abebe",
-      recipientName: user?.fullName || "Abebe Kebede",
-      branchId: activeBranchId,
-      branchName: branchName,
-      type: "MIDDAY_TOPUP",
-      status: "PENDING_ACCEPTANCE",
-      dispatchedBy: "Depot Storekeeper",
-      totalCrates: 50,
-      totalUnits: 1200,
-      notes: "Mid-day rush counter top-up allocation",
-      items: [
-        {
-          productName: "Coca-Cola Regular 300ml RGB",
-          packagingType: "RGB",
-          crates: 30,
-          looseUnits: 0,
-          totalUnits: 720,
-        },
-        {
-          productName: "Fanta Orange 300ml RGB",
-          packagingType: "RGB",
-          crates: 20,
-          looseUnits: 0,
-          totalUnits: 480,
-        },
-      ],
-    });
-
-    loadHandovers();
-    toast.success(`Requested +50 crates top-up from warehouse (${topup.handoverNumber}). Pending acceptance.`);
-  };
 
   const totalCollected = counterSales.reduce(
     (sum, s) => sum + parseFloat(s.paidAmount || "0"),
@@ -330,11 +405,11 @@ export default function BranchSalesPage() {
                 <Store className="w-3.5 h-3.5" /> Walk-in Depot Sales Desk
               </div>
               <h1 className="text-xl sm:text-2xl font-black text-white">
-                {user?.fullName || "Abebe Kebede (Counter Sales)"}
+                {user?.fullName || user?.username || "Counter Sales Staff"}
               </h1>
               <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 font-mono">
                 <span className="flex items-center gap-1">
-                  <User className="w-3.5 h-3.5 text-slate-500" /> Seller: <strong className="text-white">{user?.username || "sales_abebe"}</strong>
+                  <User className="w-3.5 h-3.5 text-slate-500" /> Seller: <strong className="text-white">{user?.username || "counter_seller"}</strong>
                 </span>
                 <span>•</span>
                 <span className="flex items-center gap-1">
@@ -373,11 +448,12 @@ export default function BranchSalesPage() {
                     <span>Sold: <strong className="text-white">{counterCratesSold} crt</strong></span>
                     <button
                       type="button"
-                      onClick={handleRequestTopup}
-                      className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold border border-slate-700 cursor-pointer"
-                      title="Request +50 crates top-up from central warehouse"
+                      onClick={() => router.push("/branch/sales/top-up")}
+                      className="text-[11px] px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black flex items-center gap-1 cursor-pointer transition shadow-md shadow-amber-950/30 active:scale-95"
+                      title="Request mid-day stock replenishment from central warehouse"
                     >
-                      +50 Top-up
+                      <Zap className="w-3 h-3 fill-slate-950" />
+                      <span>Request Mid-Day Top-Up</span>
                     </button>
                   </div>
                 </div>
@@ -396,6 +472,77 @@ export default function BranchSalesPage() {
               </div>
             </div>
           </div>
+
+          {/* TOP-LEVEL ACTIVE STOCK ASSIGNMENT BANNER (Direct 1-click acceptance, zero approval wait) */}
+          <InboundStockAssignmentNotification
+            pendingHandover={pendingHandover}
+            onAccept={handleAcceptHandover}
+            onDispute={handleDisputeHandover}
+            roleLabel="Counter Sales"
+          />
+
+          {/* Top-up request pending admin assignment */}
+          {activeTopUpRequest && !pendingHandover && (
+            <div className="w-full bg-slate-900/90 border border-amber-500/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+                  <Zap className="w-4 h-4 fill-amber-400" />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-white flex items-center gap-2">
+                    <span>Mid-Day Top-Up Requested (+{activeTopUpRequest.totalCrates} Crates)</span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-mono animate-pulse">
+                      Awaiting Depot Dispatch
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">
+                    Request {activeTopUpRequest.handoverNumber} submitted at {activeTopUpRequest.requestedAt || "today"}. Depot Admin has been notified to assign inventory.
+                  </div>
+                </div>
+              </div>
+
+              <div className="text-xs text-amber-400 font-mono self-end sm:self-center shrink-0">
+                {activeTopUpRequest.items.map((it) => `${it.crates}x ${it.productName.split(" ")[0]}`).join(", ")}
+              </div>
+            </div>
+          )}
+
+          {/* 1. ON-PAGE DISPATCHED STOCK ALERT CARD */}
+          {isAlertModalOpen && pendingHandover && (
+            <DispatchedStockAlertModal
+              isOpen={isAlertModalOpen}
+              onClose={() => setIsAlertModalOpen(false)}
+              pendingHandover={pendingHandover}
+              onAccept={handleAcceptHandover}
+              onDispute={handleDisputeHandover}
+              roleLabel="Counter Sales"
+            />
+          )}
+
+          {/* LIVE COUNTER AVAILABLE STOCK BALANCE CARD */}
+          <AvailableStockBalanceCard
+            channel="BRANCH_COUNTER"
+            title={`${branchName} Counter Stock Balance`}
+            subtitle={`Assigned to ${user?.fullName || user?.username || "Sales Staff"} • Ready for walk-in retailer POS transactions`}
+            totalCrates={counterTotalCrates || remainingCounterCrates}
+            totalUnits={counterTotalUnits || remainingCounterCrates * 24}
+            variantCount={counterStockBreakdownItems.length}
+            hasPendingHandover={Boolean(pendingHandover)}
+            onViewBreakdown={() => setIsBreakdownModalOpen((prev) => !prev)}
+            onReviewPendingDispatch={() => setIsAlertModalOpen((prev) => !prev)}
+          />
+
+          {/* 2. ON-PAGE AVAILABLE STOCK BREAKDOWN CARD */}
+          {isBreakdownModalOpen && (
+            <AvailableStockBreakdownModal
+              isOpen={isBreakdownModalOpen}
+              onClose={() => setIsBreakdownModalOpen(false)}
+              title={`${branchName} Counter Inventory Breakdown`}
+              subtitle={`Seller: ${user?.fullName || user?.username || "Sales Staff"} • Active POS Stock`}
+              channel="BRANCH_COUNTER"
+              items={counterStockBreakdownItems}
+            />
+          )}
 
           {/* 2. ON-PAGE NAVIGATION TABS (Zero Modals!) */}
           <div className="flex items-center gap-2 bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800 overflow-x-auto">
@@ -459,100 +606,12 @@ export default function BranchSalesPage() {
           {/* TAB 1: ON-PAGE COUNTER POS (Unified Reusable Sale Form!) */}
           {activeTab === "POS" && activeBranchId && (
             <div className="space-y-6">
-              {/* Inbound Stock Handover Card (When Admin dispatched stock to this counter) */}
-              {pendingHandover && (
-                <div className="bg-gradient-to-r from-amber-500/15 via-slate-900 to-slate-950 border-2 border-amber-500/40 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-500/20 pb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center font-bold shrink-0">
-                        <Boxes className="w-6 h-6" />
-                      </div>
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-black text-amber-400 uppercase tracking-wider">
-                            Inbound Stock Handover Awaiting Acceptance
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                            {pendingHandover.handoverNumber}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                            {pendingHandover.type === "MORNING_LOAD" ? "Morning Staging Allocation" : "Mid-Day Top-Up"}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-300 mt-1">
-                          Dispatched by <strong className="text-white">{pendingHandover.dispatchedBy}</strong> at {pendingHandover.dispatchedAt} to your walk-in counter bay.
-                        </p>
-                      </div>
-                    </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleAcceptHandover(pendingHandover.id)}
-                        className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-lg shadow-emerald-600/30 transition cursor-pointer flex items-center gap-2 active:scale-95"
-                      >
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>Accept Products ({pendingHandover.totalCrates} Crates)</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShowDisputeInput(!showDisputeInput)}
-                        className="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
-                      >
-                        <AlertCircle className="w-4 h-4 text-amber-400" />
-                        <span>Dispute</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Line items breakdown */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {pendingHandover.items.map((it, idx) => (
-                      <div key={idx} className="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 flex items-center justify-between">
-                        <div>
-                          <div className="text-xs font-bold text-white">{it.productName}</div>
-                          <div className="text-[10px] text-slate-400 font-mono">{it.packagingType || "RGB"} • {it.totalUnits} Units</div>
-                        </div>
-                        <div className="text-sm font-black font-mono text-amber-400">{it.crates} Crates</div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {showDisputeInput && (
-                    <div className="bg-slate-950 border border-amber-500/30 rounded-2xl p-4 space-y-3">
-                      <div className="text-xs font-bold text-amber-400">Report Quantity or Quality Discrepancy:</div>
-                      <textarea
-                        value={disputeReason}
-                        onChange={(e) => setDisputeReason(e.target.value)}
-                        placeholder="e.g. Broken bottles on delivery, missing 5 crates of Coke, incorrect product batch..."
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
-                        rows={2}
-                      />
-                      <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setShowDisputeInput(false)}
-                          className="px-3 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-300 cursor-pointer"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDisputeHandover(pendingHandover.id)}
-                          className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white cursor-pointer"
-                        >
-                          Submit Discrepancy Report
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
 
               <UnifiedOnPageSaleForm
                 channel="COUNTER"
                 stockSourceTitle="Counter Staging Bay (Allocated Shift Stock)"
-                availableStock={warehouseBalances}
+                availableStock={counterSellableStock}
                 branchId={activeBranchId}
                 accessToken={accessToken}
                 onSuccess={handleSaleSuccess}
@@ -570,13 +629,13 @@ export default function BranchSalesPage() {
           {activeTab === "SHIFT_CLOSE" && (
             <CounterOnPageShiftClose
               sales={counterSales}
-              userId={user?.id || "sales_abebe"}
-              sellerName={user?.fullName || "Abebe Kebede"}
+              userId={user?.id || user?.username || ""}
+              sellerName={user?.fullName || user?.username || "Counter Sales Staff"}
               branchId={activeBranchId}
               branchName={branchName}
               allocatedCrates={allocatedCrates}
               onShiftSubmitted={() => {
-                toast.success("Shift closing handover submitted to Cashier Tigist!");
+                toast.success("Shift closing handover submitted to branch cashier!");
               }}
             />
           )}

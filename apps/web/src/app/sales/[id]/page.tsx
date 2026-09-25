@@ -71,7 +71,7 @@ export default function SaleDetailPage() {
           </button>
         }
       >
-        <div className="max-w-5xl mx-auto space-y-6">
+        <div className="w-full space-y-6">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-20 text-slate-400 space-y-3">
               <RefreshCw className="w-8 h-8 animate-spin text-emerald-400" />

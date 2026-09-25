@@ -42,8 +42,11 @@ export default function AdminFleetPage() {
   const [selectedBranchId, setSelectedBranchId] = useState<string>(branches[0]?.id || "");
 
   useEffect(() => {
-    if (!selectedBranchId && branches.length > 0) {
-      setSelectedBranchId(branches[0].id);
+    if (branches.length > 0) {
+      const exists = branches.some((b) => b.id === selectedBranchId);
+      if (!exists) {
+        setSelectedBranchId(branches[0].id);
+      }
     }
   }, [branches, selectedBranchId]);
 

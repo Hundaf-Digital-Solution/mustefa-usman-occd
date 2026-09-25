@@ -173,10 +173,12 @@ export function TransactionDetailView({
             </div>
             <div>
               <div className="text-sm font-bold text-white">
-                {isDriver ? "Driver Bekele Tadesse" : "Counter Sales Abebe"}
+                {isDriver
+                  ? sale.driverName || sale.soldByUserName || "Route Driver"
+                  : sale.soldByUserName || "Counter Sales Staff"}
               </div>
               <div className="text-xs text-slate-400">
-                Depot: {sale.branchName || "Bale Robe Regional Depot"}
+                Depot: {sale.branchName || "Branch Depot"}
               </div>
             </div>
           </div>

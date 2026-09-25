@@ -7,6 +7,7 @@ import {
   Eye,
   CheckSquare,
   RefreshCw,
+  X,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
 import { STOCK_SESSION_STATUS } from "@occd/config";
@@ -64,15 +65,17 @@ export function DailyStockSessionsTable({
     loadSessions();
   }, [token, branchId, statusFilter, refreshKey]);
 
-  // Filter sessions by search term
+  // Multi-field search filtering
   const filteredSessions = sessions.filter((s) => {
     if (!search.trim()) return true;
-    const term = search.toLowerCase();
+    const term = search.trim().toLowerCase();
     return (
-      s.sessionNumber.toLowerCase().includes(term) ||
+      s.sessionNumber?.toLowerCase().includes(term) ||
       (s.vehiclePlateNumber && s.vehiclePlateNumber.toLowerCase().includes(term)) ||
       (s.vehicleCode && s.vehicleCode.toLowerCase().includes(term)) ||
-      (s.driverName && s.driverName.toLowerCase().includes(term))
+      (s.driverName && s.driverName.toLowerCase().includes(term)) ||
+      (s.sessionDate && s.sessionDate.toLowerCase().includes(term)) ||
+      (s.notes && s.notes.toLowerCase().includes(term))
     );
   });
 
@@ -86,12 +89,12 @@ export function DailyStockSessionsTable({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by session #, plate, or driver..."
+            placeholder="Search by session #, plate, code, driver, date, notes..."
             className="w-full pl-9 pr-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-amber-500 shadow-sm"
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
             <Filter className="w-3.5 h-3.5 text-slate-400" />
             <select
@@ -105,6 +108,20 @@ export function DailyStockSessionsTable({
               <option value={STOCK_SESSION_STATUS.CANCELLED}>Cancelled</option>
             </select>
           </div>
+
+          {(search || statusFilter !== "ALL") && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setStatusFilter("ALL");
+              }}
+              className="px-2.5 py-1.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white text-xs font-medium transition cursor-pointer flex items-center gap-1"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Reset</span>
+            </button>
+          )}
 
           <button
             onClick={onRefreshNeeded}
@@ -144,7 +161,9 @@ export function DailyStockSessionsTable({
               ) : filteredSessions.length === 0 ? (
                 <tr>
                   <td colSpan={10} className="px-4 py-12 text-center text-slate-400">
-                    No daily stock sessions found for this branch depot.
+                    {search || statusFilter !== "ALL"
+                      ? "No sessions match your search or filter criteria."
+                      : "No daily stock sessions found for this branch depot."}
                   </td>
                 </tr>
               ) : (

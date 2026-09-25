@@ -12,6 +12,7 @@ import {
   CornerDownLeft,
   FileText,
   Sunrise,
+  RefreshCw,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
 import { type VehicleDto } from "@occd/contracts";
@@ -93,6 +94,15 @@ export default function BranchFleetPage() {
 
   const topActions = (
     <div className="flex items-center gap-2 shrink-0">
+      <button
+        type="button"
+        onClick={() => triggerRefresh()}
+        title="Refresh Fleet Data"
+        className="p-2 rounded-xl text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-700 border border-slate-700 transition cursor-pointer"
+      >
+        <RefreshCw className={`w-3.5 h-3.5 ${loadingVehicles ? "animate-spin text-cyan-400" : ""}`} />
+      </button>
+
       <button
         type="button"
         onClick={() => {
@@ -239,7 +249,7 @@ export default function BranchFleetPage() {
                 setSelectedVehicleForAssign(null);
               }}
               vehicle={selectedVehicleForAssign}
-              branchId={branchId}
+              branchId={branchId || selectedVehicleForAssign.branchId}
               token={accessToken}
               onSuccess={() => {
                 setIsAssignOpen(false);

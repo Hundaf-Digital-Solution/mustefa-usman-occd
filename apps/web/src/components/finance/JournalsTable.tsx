@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Plus, RotateCcw, Eye, ShieldCheck, AlertCircle, X } from "lucide-react";
+import { Plus, RotateCcw, Eye, ShieldCheck, AlertCircle, X, Search, Filter } from "lucide-react";
 import { type JournalEntryDto, type AccountDto } from "@occd/contracts";
 
 interface JournalsTableProps {
@@ -36,6 +36,24 @@ export function JournalsTable({
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Search & Filter State
+  const [search, setSearch] = useState("");
+  const [moduleFilter, setModuleFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+
+  const filteredJournals = journals.filter((j) => {
+    const q = search.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      j.entryNumber.toLowerCase().includes(q) ||
+      (j.narration && j.narration.toLowerCase().includes(q)) ||
+      (j.sourceReference && j.sourceReference.toLowerCase().includes(q)) ||
+      (j.entryDate && j.entryDate.toLowerCase().includes(q));
+    const matchesModule = moduleFilter === "ALL" || j.sourceModule === moduleFilter;
+    const matchesStatus = statusFilter === "ALL" || j.status === statusFilter;
+    return matchesSearch && matchesModule && matchesStatus;
+  });
 
   // New Journal Form State
   const [formDate, setFormDate] = useState(new Date().toISOString().slice(0, 10));
@@ -131,7 +149,7 @@ export function JournalsTable({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-sm font-bold text-white uppercase tracking-wider">General Ledger Journals</h2>
           <p className="text-xs text-slate-400">Atomic double-entry transaction ledgers</p>
@@ -143,6 +161,63 @@ export function JournalsTable({
           <Plus className="w-4 h-4" />
           <span>Post Manual Journal</span>
         </button>
+      </div>
+
+      {/* Control Bar: Search & Filters */}
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-slate-900/40 p-3 rounded-2xl border border-slate-800">
+        <div className="relative flex-1 max-w-md">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            placeholder="Search by entry #, narration, reference, date..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full pl-9 pr-4 py-1.5 bg-slate-950/80 border border-slate-700/80 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-purple-500"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 text-xs text-slate-400 font-medium">
+            <Filter className="w-3.5 h-3.5" />
+            <select
+              value={moduleFilter}
+              onChange={(e) => setModuleFilter(e.target.value)}
+              className="bg-slate-950/80 border border-slate-700/80 rounded-xl text-xs px-2.5 py-1.5 text-white focus:outline-none focus:border-purple-500"
+            >
+              <option value="ALL">All Modules</option>
+              <option value="MANUAL">Manual</option>
+              <option value="SALES">Sales</option>
+              <option value="INVENTORY">Inventory</option>
+              <option value="PROCUREMENT">Procurement</option>
+              <option value="PAYMENTS">Payments</option>
+            </select>
+          </div>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="bg-slate-950/80 border border-slate-700/80 rounded-xl text-xs px-2.5 py-1.5 text-white focus:outline-none focus:border-purple-500"
+          >
+            <option value="ALL">All Statuses</option>
+            <option value="POSTED">Active Posted</option>
+            <option value="REVERSED">Reversed</option>
+          </select>
+
+          {(search || moduleFilter !== "ALL" || statusFilter !== "ALL") && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setModuleFilter("ALL");
+                setStatusFilter("ALL");
+              }}
+              className="flex items-center gap-1 px-2.5 py-1.5 border border-dashed border-slate-700 hover:border-slate-500 text-slate-400 hover:text-white rounded-xl text-xs font-medium transition cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Reset</span>
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/60 backdrop-blur">
@@ -166,14 +241,16 @@ export function JournalsTable({
                   Loading Journal Entries...
                 </td>
               </tr>
-            ) : journals.length === 0 ? (
+            ) : filteredJournals.length === 0 ? (
               <tr>
                 <td colSpan={8} className="px-5 py-8 text-center text-slate-500">
-                  No journal entries recorded yet.
+                  {search || moduleFilter !== "ALL" || statusFilter !== "ALL"
+                    ? "No journal entries match your search criteria."
+                    : "No journal entries recorded yet."}
                 </td>
               </tr>
             ) : (
-              journals.map((j) => (
+              filteredJournals.map((j) => (
                 <tr key={j.id} className="hover:bg-slate-800/30 transition">
                   <td className="px-5 py-3.5 font-mono font-bold text-purple-400">{j.entryNumber}</td>
                   <td className="px-5 py-3.5 text-slate-300 whitespace-nowrap">{j.entryDate}</td>
