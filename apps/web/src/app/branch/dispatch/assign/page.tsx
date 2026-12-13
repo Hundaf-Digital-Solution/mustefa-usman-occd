@@ -16,21 +16,27 @@ function BranchAssignStockContent() {
   const queryTarget = searchParams.get("target") === "VEHICLE" ? "VEHICLE" : "BRANCH_COUNTER";
 
   const branchName = branch?.name || "Bale Robe Regional Depot";
-  const branchId = branch?.id || "branch_bale_robe";
+  const branchId = branch?.id || "";
 
   return (
     <AppShell
       title="Staff Stock Dispatch & Allocations"
       subtitle={`Depot Dispatch Desk: Allocate morning staging or issue mid-day top-ups for counter & delivery fleet • ${branchName}`}
     >
-      <CounterStockAssignmentForm
-        branchId={branchId}
-        branchName={branchName}
-        token={accessToken}
-        initialMode={queryMode}
-        initialTarget={queryTarget}
-        backUrl="/branch/dispatch"
-      />
+      {branchId ? (
+        <CounterStockAssignmentForm
+          branchId={branchId}
+          branchName={branchName}
+          token={accessToken}
+          initialMode={queryMode}
+          initialTarget={queryTarget}
+          backUrl="/branch/dispatch"
+        />
+      ) : (
+        <div className="p-8 text-center text-slate-400">
+          Loading your branch workspace...
+        </div>
+      )}
     </AppShell>
   );
 }

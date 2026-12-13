@@ -97,14 +97,23 @@ mustefa-usman-occd/
 ## Deploying on Vercel
 
 The repository deploys as **three independent Vercel projects** from the same
-Git repository. Set each project's **Root Directory** in Vercel; do not deploy
-the repository root.
+Git repository. The repository root is **not** a deployable app.
 
-| Project | Root Directory | Framework | Production URL |
+| Project | Root Directory | Framework Preset | Production URL |
 |---|---|---|---|
 | API | `apps/api` | Express | `https://mustefa-usman-occd-api.vercel.app` |
 | Portal | `apps/web` | Next.js | `https://mustefa-usman-occd-web.vercel.app` |
 | Website | `apps/website` | Next.js | `https://mustefa-usman-occd.vercel.app` |
+
+For each project: **Vercel → Add New Project → import the repository → set the
+Root Directory shown above → deploy**. If a project was created with the wrong
+Root Directory, delete it and re-import; changing Root Directory later can leave
+stale build settings.
+
+`apps/api/vercel.json` selects the Express preset. Vercel's Express detection
+requires the entrypoint file itself to import `express`, so `src/server.ts`
+keeps an explicit `import "express"` at the top. Without it the build fails with
+`No entrypoint found which imports express`.
 
 ### API project
 
@@ -131,6 +140,11 @@ DATABASE_URL="postgres://...direct..." pnpm --filter @occd/api db:migrate
 DATABASE_URL="postgres://...direct..." pnpm --filter @occd/api db:reset-clean
 ```
 
+Check the deployment with
+`https://mustefa-usman-occd-api.vercel.app/api/v1/health`. A
+`404 DEPLOYMENT_NOT_FOUND` means the project or its production deployment does
+not exist yet.
+
 ### Portal project
 
 | Variable | Value |
@@ -144,6 +158,21 @@ because Next.js inlines the value at build time.
 ### Website project
 
 No environment variables are required.
+
+### Troubleshooting
+
+- **Portal says `Failed to fetch`** — the browser cannot reach the API. Open
+  `https://mustefa-usman-occd-api.vercel.app/api/v1/health` in a new tab. If it
+  returns `DEPLOYMENT_NOT_FOUND`, the API project has not deployed successfully.
+  Locally, make sure the API is running on port 4000 before signing in.
+- **`Application error: a client-side exception has occurred`** — usually a
+  stale portal build pointing at the wrong API host. Check the browser console,
+  then redeploy the portal after setting `NEXT_PUBLIC_API_URL`.
+- **Vercel build says `No entrypoint found which imports express`** — the API
+  project's Root Directory is not `apps/api`, or `src/server.ts` lost its
+  `import "express"` line.
+- **Local `EADDRINUSE`** — an old server still owns port 3000, 3002 or 4000.
+  Stop it before running `pnpm dev` again.
 
 ---
 

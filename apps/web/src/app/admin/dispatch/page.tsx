@@ -9,7 +9,7 @@ import { useBranches } from "@/lib/use-branches";
 import { Building2 } from "lucide-react";
 
 export default function AdminDispatchPage() {
-  const { branches } = useBranches();
+  const { branches, loading, error } = useBranches();
   const [selectedBranchId, setSelectedBranchId] = useState<string>("");
 
   useEffect(() => {
@@ -23,7 +23,7 @@ export default function AdminDispatchPage() {
 
   const selectedBranch = branches.find((b) => b.id === selectedBranchId) || branches[0];
   const branchName = selectedBranch?.name || "Bale Robe Regional Depot";
-  const branchId = selectedBranch?.id || "branch_bale_robe";
+  const branchId = selectedBranch?.id || "";
 
   return (
     <ProtectedRoute allowedRoles={[SYSTEM_ROLES.SUPER_ADMIN]}>
@@ -48,7 +48,15 @@ export default function AdminDispatchPage() {
         }
       >
         <div className="w-full space-y-6">
-          <MorningShiftOpeningPanel branchName={branchName} branchId={branchId} />
+          {branchId ? (
+            <MorningShiftOpeningPanel branchName={branchName} branchId={branchId} />
+          ) : (
+            <div className="p-8 text-center text-slate-400 bg-slate-900/90 border border-slate-800 rounded-3xl">
+              {loading
+                ? "Loading branches..."
+                : error || "No operational branches found. Create a branch before dispatching stock."}
+            </div>
+          )}
         </div>
       </AppShell>
     </ProtectedRoute>

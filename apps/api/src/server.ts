@@ -1,3 +1,8 @@
+// Vercel's Express framework detection requires the entrypoint file itself to
+// import the `express` package. The app setup lives in ./app/app.ts, so keep
+// this explicit side-effect import here to make `src/server.ts` the detected
+// entrypoint on Vercel.
+import "express";
 import { createApp } from "./app/app.js";
 import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";

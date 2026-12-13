@@ -16,6 +16,7 @@ import {
 import { useToast } from "@/lib/toast-context";
 import { useAuth } from "@/lib/auth-context";
 import { fetchApi } from "@/lib/api-client";
+import { isUuid } from "@/lib/utils";
 import {
   type StockHandoverItem,
   getStockHandovers,
@@ -98,7 +99,7 @@ export function MorningShiftOpeningPanel({
 
   // Load real branch staff and vehicles
   useEffect(() => {
-    if (!branchId || !accessToken) return;
+    if (!isUuid(branchId) || !accessToken) return;
     let isMounted = true;
 
     const loadStaffAndFleet = async () => {

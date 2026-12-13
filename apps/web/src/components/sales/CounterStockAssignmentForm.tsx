@@ -17,6 +17,7 @@ import {
   Warehouse,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
+import { isUuid } from "@/lib/utils";
 import { type WarehouseBalanceDto } from "@occd/contracts";
 import { createStockHandover, type StockHandoverItem } from "@/lib/stock-handover";
 import { useToast } from "@/lib/toast-context";
@@ -77,7 +78,7 @@ export function CounterStockAssignmentForm({
 
   // Load real branch staff and fleet
   useEffect(() => {
-    if (!branchId || !token) return;
+    if (!isUuid(branchId) || !token) return;
 
     const loadStaffAndFleet = async () => {
       try {
@@ -156,7 +157,7 @@ export function CounterStockAssignmentForm({
 
   // Load warehouse stock balances
   useEffect(() => {
-    if (!branchId) return;
+    if (!isUuid(branchId)) return;
 
     const loadBalances = async () => {
       setLoadingBalances(true);
@@ -381,6 +382,13 @@ export function CounterStockAssignmentForm({
     e.preventDefault();
     setError(null);
 
+    if (!branchId) {
+      const msg = "Select an operational branch before dispatching stock.";
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+
     const validItems = items.filter((it) => it.variantId && (it.crates > 0 || it.looseUnits > 0));
     if (validItems.length === 0) {
       const msg = "Please add at least one product variant with valid crates or units.";
@@ -399,7 +407,7 @@ export function CounterStockAssignmentForm({
         recipientType: isCounter ? "SALES" : "DRIVER",
         recipientId: isCounter ? salespersonId : driverId,
         recipientName: isCounter ? salespersonName : driverName,
-        branchId: branchId || "branch_bale_robe",
+        branchId,
         branchName: branchName || "Bale Robe Regional Depot",
         type: handoverType,
         status: "PENDING_ACCEPTANCE",

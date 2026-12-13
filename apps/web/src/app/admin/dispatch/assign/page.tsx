@@ -12,7 +12,7 @@ import { Building2 } from "lucide-react";
 
 function AssignStockContent() {
   const searchParams = useSearchParams();
-  const { branches } = useBranches();
+  const { branches, loading, error } = useBranches();
   const { accessToken } = useAuth();
 
   const queryBranchId = searchParams.get("branchId");
@@ -33,7 +33,7 @@ function AssignStockContent() {
 
   const selectedBranch = branches.find((b) => b.id === selectedBranchId) || branches[0];
   const branchName = selectedBranch?.name || "Bale Robe Regional Depot";
-  const branchId = selectedBranch?.id || "branch_bale_robe";
+  const branchId = selectedBranch?.id || "";
 
   return (
     <AppShell
@@ -56,14 +56,22 @@ function AssignStockContent() {
         </div>
       }
     >
-      <CounterStockAssignmentForm
-        branchId={branchId}
-        branchName={branchName}
-        token={accessToken}
-        initialMode={queryMode}
-        initialTarget={queryTarget}
-        backUrl="/admin/dispatch"
-      />
+      {branchId ? (
+        <CounterStockAssignmentForm
+          branchId={branchId}
+          branchName={branchName}
+          token={accessToken}
+          initialMode={queryMode}
+          initialTarget={queryTarget}
+          backUrl="/admin/dispatch"
+        />
+      ) : (
+        <div className="p-8 text-center text-slate-400">
+          {loading
+            ? "Loading branches..."
+            : error || "No operational branches found. Create a branch before dispatching stock."}
+        </div>
+      )}
     </AppShell>
   );
 }

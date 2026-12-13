@@ -29,13 +29,11 @@ export function normalizeEndpoint(endpoint: string): string {
   return `${API_CONFIG.BASE_URL}${clean}`;
 }
 
-export async function fetchApi<T>(
-  endpoint: string,
-  options: RequestInit = {},
+async function request(
+  url: string,
+  options: RequestInit,
   token?: string | null
-): Promise<T> {
-  const url = normalizeEndpoint(endpoint);
-
+): Promise<{ response: Response; body: ApiResponse<unknown> }> {
   const headers = new Headers(options.headers || {});
   headers.set("Content-Type", "application/json");
 
@@ -43,21 +41,58 @@ export async function fetchApi<T>(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new ApiError(
+      "NETWORK_ERROR",
+      "Unable to reach the server. Check your connection and try again.",
+      0
+    );
+  }
 
-  const body = await response.json();
+  const raw = await response.text();
+  let body: unknown = null;
+  if (raw) {
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      body = null;
+    }
+  }
 
-  if (!response.ok || body.success === false) {
+  if (!body || typeof body !== "object") {
+    throw new ApiError(
+      `HTTP_${response.status}`,
+      response.ok
+        ? "The server returned an invalid response."
+        : `The server returned an unexpected response (HTTP ${response.status}).`,
+      response.status
+    );
+  }
+
+  if (!response.ok || (body as ApiResponse<unknown>).success === false) {
     const errorBody = body as ApiErrorResponse;
     const errorCode = errorBody.error?.code || `HTTP_${response.status}`;
     const errorMessage = errorBody.error?.message || "An unexpected error occurred";
     throw new ApiError(errorCode, errorMessage, response.status, errorBody.error?.details);
   }
 
-  return (body as ApiResponse<T>).data;
+  return { response, body: body as ApiResponse<unknown> };
+}
+
+export async function fetchApi<T>(
+  endpoint: string,
+  options: RequestInit = {},
+  token?: string | null
+): Promise<T> {
+  const url = normalizeEndpoint(endpoint);
+  const { body } = await request(url, options, token);
+  return body.data as T;
 }
 
 export async function fetchApiWithResponse<T>(
@@ -66,28 +101,7 @@ export async function fetchApiWithResponse<T>(
   token?: string | null
 ): Promise<ApiResponse<T>> {
   const url = normalizeEndpoint(endpoint);
-
-  const headers = new Headers(options.headers || {});
-  headers.set("Content-Type", "application/json");
-
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
-
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
-
-  const body = await response.json();
-
-  if (!response.ok || body.success === false) {
-    const errorBody = body as ApiErrorResponse;
-    const errorCode = errorBody.error?.code || `HTTP_${response.status}`;
-    const errorMessage = errorBody.error?.message || "An unexpected error occurred";
-    throw new ApiError(errorCode, errorMessage, response.status, errorBody.error?.details);
-  }
-
+  const { body } = await request(url, options, token);
   return body as ApiResponse<T>;
 }
 
