@@ -1,6 +1,8 @@
 // Vercel Express entrypoint (ESM module)
 // .mts compiles to .mjs which Node.js loads as ESM regardless of package.json
-import "express";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+require("express"); // for Vercel Express detection
 import { createApp } from "./app/app.js";
 import { env } from "./config/env.js";
 import { closeDatabaseConnections } from "./infrastructure/database/client.js";
@@ -14,7 +16,7 @@ export default app;
 if (!process.env.VERCEL) {
   const server: Server = app.listen(env.PORT, env.API_HOST, () => {
     console.log(
-      `🚀 Mustefa Usman OCCD API server running at http://${env.API_HOST}:${env.PORT}`
+      `?? Mustefa Usman OCCD API server running at http://${env.API_HOST}:${env.PORT}`
     );
     console.log(`Health check available at http://${env.API_HOST}:${env.PORT}/api/v1/health`);
   });
@@ -39,3 +41,4 @@ if (!process.env.VERCEL) {
     });
   });
 }
+
