@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import { queryClient, db, closeDatabaseConnections } from "./client.js";
 import {
   branchesTable,
@@ -795,7 +796,7 @@ export async function resetDatabaseClean(): Promise<void> {
 }
 
 // Execute standalone if called directly
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   resetDatabaseClean()
     .then(async () => {
       await closeDatabaseConnections();

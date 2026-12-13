@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import { db, closeDatabaseConnections } from "./client.js";
 import {
   productCategoriesTable,
@@ -598,7 +599,7 @@ export async function seedOfficialBeverageData() {
   console.log("✅ Official Beverage Catalog, Fleet & Customer Seeding Complete!");
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   seedOfficialBeverageData()
     .then(async () => {
       await closeDatabaseConnections();

@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import { db, closeDatabaseConnections } from "./client.js";
 import { branchesTable } from "./schema/branches.schema.js";
 import { INITIAL_BRANCHES } from "@occd/config";
@@ -41,7 +42,7 @@ export async function seedFoundationalData(): Promise<void> {
 }
 
 // Execute standalone if called directly
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   seedFoundationalData()
     .then(async () => {
       await closeDatabaseConnections();
