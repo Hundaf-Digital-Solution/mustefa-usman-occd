@@ -18,7 +18,7 @@ app.use("/api/v1", v1Router);
 export default app;
 
 if (!process.env.VERCEL) {
-  const server: Server = app.listen(Number(process.env.PORT || 4000), process.env.API_HOST || "0.0.0.0", () => {
+  const server = app.listen(Number(process.env.PORT || 4000), process.env.API_HOST || "0.0.0.0", () => {
     console.log(
       `?? Mustefa Usman OCCD API server running at http://${process.env.API_HOST}:${process.env.PORT}`
     );
@@ -44,4 +44,5 @@ if (!process.env.VERCEL) {
     });
   });
 }
+
 
