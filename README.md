@@ -122,11 +122,13 @@ The API refuses to start in production with the placeholder `JWT_SECRET`.
 Serverless instances automatically use a single pooled database connection and
 disable prepared statements.
 
-Run migrations and the seed once against the hosted database from your machine:
+Run migrations and the seed once against the hosted database from your machine.
+Use the **direct/non-pooling** connection string for one-off migrations (for
+Vercel Postgres/Neon that is `POSTGRES_URL_NON_POOLING`):
 
 ```bash
-DATABASE_URL="postgres://..." pnpm --filter @occd/api db:migrate
-DATABASE_URL="postgres://..." pnpm --filter @occd/api db:reset-clean
+DATABASE_URL="postgres://...direct..." pnpm --filter @occd/api db:migrate
+DATABASE_URL="postgres://...direct..." pnpm --filter @occd/api db:reset-clean
 ```
 
 ### Portal project
