@@ -136,7 +136,7 @@ export class BranchesController {
       const normalizedCode = input.code.trim().toUpperCase();
 
       const existing = await db.query.branchesTable.findFirst({
-        where: (b, { eq }) => eq(b.code, normalizedCode),
+        where: (b) => eq(b.code, normalizedCode),
       });
 
       if (existing) {
@@ -178,7 +178,7 @@ export class BranchesController {
       const input = UpdateBranchSchema.parse(req.body);
 
       const existing = await db.query.branchesTable.findFirst({
-        where: (b, { eq }) => eq(b.id, branchId),
+        where: (b) => eq(b.id, branchId),
       });
 
       if (!existing) {
