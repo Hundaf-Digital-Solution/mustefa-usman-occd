@@ -1,9 +1,10 @@
 // Vercel's Express framework detection requires the entrypoint file itself to
-// import the `express` package. The app setup lives in ./app/app.ts, so keep
-// this explicit side-effect import here to make `src/server.ts` the detected
-// entrypoint on Vercel.
-import "express";
+// reference the `express` package. Use createRequire so this works in both
+// ESM and CJS contexts (Node.js 26 on Vercel may load compiled output as CJS).
 import { createApp } from "./app/app.js";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+require("express");
 import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";
 import { closeDatabaseConnections } from "./infrastructure/database/client.js";
