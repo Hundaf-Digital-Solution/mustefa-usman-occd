@@ -1,14 +1,14 @@
-// Vercel Express entrypoint (CommonJS)
-// Uses require() instead of import to avoid ESM/CJS issues on Vercel
-const { createApp } = require("./app/app.js");
-const { env } = require("./config/env.js");
-const { closeDatabaseConnections } = require("./infrastructure/database/client.js");
-const { Server } = require("node:http");
+// Vercel Express entrypoint (ESM module)
+// .mts extension compiles to .mjs which Node.js loads as ESM regardless of package.json
+import { createApp } from "./app/app.js";
+import { env } from "./config/env.js";
+import { closeDatabaseConnections } from "./infrastructure/database/client.js";
+import { Server } from "node:http";
 
 const app = createApp();
 
 // Vercel imports this default export. Local `pnpm dev` listens itself.
-module.exports = app;
+export default app;
 
 if (!process.env.VERCEL) {
   const server: Server = app.listen(env.PORT, env.API_HOST, () => {
