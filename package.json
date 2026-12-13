@@ -2,6 +2,7 @@
   "name": "mustefa-usman-occd",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "Mustefa Usman OCCD Soft Drinks Distribution, Inventory & Mobile Sales Management System",
   "scripts": {
     "build": "turbo run build",
