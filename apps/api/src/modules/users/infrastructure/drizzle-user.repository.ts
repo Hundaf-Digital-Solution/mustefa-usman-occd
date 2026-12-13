@@ -1,4 +1,4 @@
-import { eq, and, or, ilike, count, desc } from "drizzle-orm";
+﻿import { eq, and, or, ilike, count, desc } from "drizzle-orm";
 import { DatabaseInstance } from "../../../infrastructure/database/client.js";
 import {
   usersTable,
@@ -140,7 +140,7 @@ export class DrizzleUserRepository implements UserRepositoryPort {
   async findByUsername(username: string): Promise<UserRow | null> {
     const normalized = username.trim().toLowerCase();
     const user = await this.db.query.usersTable.findFirst({
-      where: (u, { eq }) => eq(u.username, normalized),
+      where: (u) => eq(u.username, normalized),
     });
     return user || null;
   }
@@ -148,7 +148,7 @@ export class DrizzleUserRepository implements UserRepositoryPort {
   async findByEmail(email: string): Promise<UserRow | null> {
     const normalized = email.trim().toLowerCase();
     const user = await this.db.query.usersTable.findFirst({
-      where: (u, { eq }) => eq(u.email, normalized),
+      where: (u) => eq(u.email, normalized),
     });
     return user || null;
   }
@@ -251,3 +251,4 @@ export class DrizzleUserRepository implements UserRepositoryPort {
     return counts;
   }
 }
+

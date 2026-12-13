@@ -1,4 +1,4 @@
-import { eq, and, asc } from "drizzle-orm";
+﻿import { eq, and, asc } from "drizzle-orm";
 import { DatabaseInstance } from "../../../infrastructure/database/client.js";
 import {
   productVariantsTable,
@@ -33,7 +33,7 @@ export class DrizzleProductReadAdapter implements ProductReadPort {
 
   async getVariantById(variantId: string): Promise<ProductVariantReadModel | null> {
     const row = await this.db.query.productVariantsTable.findFirst({
-      where: (v, { eq }) => eq(v.id, variantId),
+      where: (v) => eq(v.id, variantId),
       with: {
         product: {
           with: {
@@ -51,7 +51,7 @@ export class DrizzleProductReadAdapter implements ProductReadPort {
   async getVariantBySku(sku: string): Promise<ProductVariantReadModel | null> {
     const normalized = sku.trim();
     const row = await this.db.query.productVariantsTable.findFirst({
-      where: (v, { eq }) => eq(v.sku, normalized),
+      where: (v) => eq(v.sku, normalized),
       with: {
         product: {
           with: {
@@ -186,3 +186,4 @@ export class DrizzleProductReadAdapter implements ProductReadPort {
     };
   }
 }
+

@@ -1,4 +1,4 @@
-import { pathToFileURL } from "node:url";
+﻿import { pathToFileURL } from "node:url";
 import { db, closeDatabaseConnections } from "./client.js";
 import { usersTable, driversTable, vehiclesTable } from "./schema/index.js";
 import { SYSTEM_ROLES } from "@occd/config";
@@ -11,10 +11,10 @@ async function seedDemoUsers() {
 
   // Find Bale Robe and Ginir branches
   const robeBranch = await db.query.branchesTable.findFirst({
-    where: (b, { eq }) => eq(b.code, "BALE_ROBE"),
+    where: (b) => eq(b.code, "BALE_ROBE"),
   });
   const ginirBranch = await db.query.branchesTable.findFirst({
-    where: (b, { eq }) => eq(b.code, "GINIR"),
+    where: (b) => eq(b.code, "GINIR"),
   });
 
   if (!robeBranch || !ginirBranch) {
@@ -72,7 +72,7 @@ async function seedDemoUsers() {
   for (const account of demoAccounts) {
     const passwordHash = await hasher.hash(account.password);
     const existing = await db.query.usersTable.findFirst({
-      where: (u, { eq }) => eq(u.username, account.username),
+      where: (u) => eq(u.username, account.username),
     });
 
     let userId: string;
@@ -115,13 +115,13 @@ async function seedDemoUsers() {
     // If driver, ensure driver record exists
     if (account.role === SYSTEM_ROLES.DRIVER) {
       const existingDriver = await db.query.driversTable.findFirst({
-        where: (d, { eq }) => eq(d.userId, userId),
+        where: (d) => eq(d.userId, userId),
       });
 
       if (!existingDriver) {
         // Find or create vehicle
         let vehicle = await db.query.vehiclesTable.findFirst({
-          where: (v, { eq }) => eq(v.branchId, robeBranch.id),
+          where: (v) => eq(v.branchId, robeBranch.id),
         });
 
         if (!vehicle) {
@@ -170,3 +170,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       process.exit(1);
     });
 }
+

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+﻿import { eq } from "drizzle-orm";
 import { DatabaseInstance } from "../../../infrastructure/database/client.js";
 import { authSessionsTable } from "../../../infrastructure/database/schema/auth-sessions.schema.js";
 import { AuthSessionRepositoryPort } from "../application/ports/auth-session-repository.port.js";
@@ -30,7 +30,7 @@ export class DrizzleAuthSessionRepository implements AuthSessionRepositoryPort {
 
   async findByTokenHash(tokenHash: string): Promise<AuthSession | null> {
     const session = await this.db.query.authSessionsTable.findFirst({
-      where: (s, { eq }) => eq(s.tokenHash, tokenHash),
+      where: (s) => eq(s.tokenHash, tokenHash),
     });
 
     if (!session) return null;
@@ -82,3 +82,4 @@ export class DrizzleAuthSessionRepository implements AuthSessionRepositoryPort {
     };
   }
 }
+

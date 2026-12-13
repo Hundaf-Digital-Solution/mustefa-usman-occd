@@ -1,4 +1,4 @@
-import { eq, ilike, or, and, asc } from "drizzle-orm";
+﻿import { eq, ilike, or, and, asc } from "drizzle-orm";
 import { DatabaseInstance } from "../../../infrastructure/database/client.js";
 import {
   brandsTable,
@@ -18,7 +18,7 @@ export class DrizzleBrandRepository implements BrandRepositoryPort {
 
   async findById(id: string): Promise<BrandEntity | null> {
     const row = await this.db.query.brandsTable.findFirst({
-      where: (b, { eq }) => eq(b.id, id),
+      where: (b) => eq(b.id, id),
     });
 
     if (!row) return null;
@@ -28,7 +28,7 @@ export class DrizzleBrandRepository implements BrandRepositoryPort {
   async findByCode(code: string): Promise<BrandEntity | null> {
     const normalized = code.trim();
     const row = await this.db.query.brandsTable.findFirst({
-      where: (b, { eq }) => eq(b.code, normalized),
+      where: (b) => eq(b.code, normalized),
     });
 
     if (!row) return null;
@@ -115,3 +115,4 @@ export class DrizzleBrandRepository implements BrandRepositoryPort {
     });
   }
 }
+

@@ -1,4 +1,4 @@
-import { eq, ilike, or, and, count, inArray, desc, asc } from "drizzle-orm";
+﻿import { eq, ilike, or, and, count, inArray, desc, asc } from "drizzle-orm";
 import { DatabaseInstance } from "../../../infrastructure/database/client.js";
 import {
   productsTable,
@@ -32,7 +32,7 @@ export class DrizzleProductRepository implements ProductRepositoryPort {
 
   async findById(id: string): Promise<ProductEntity | null> {
     const row = await this.db.query.productsTable.findFirst({
-      where: (p, { eq }) => eq(p.id, id),
+      where: (p) => eq(p.id, id),
     });
 
     if (!row) return null;
@@ -41,7 +41,7 @@ export class DrizzleProductRepository implements ProductRepositoryPort {
 
   async findByIdWithDetails(id: string): Promise<ProductAggregate | null> {
     const row = await this.db.query.productsTable.findFirst({
-      where: (p, { eq }) => eq(p.id, id),
+      where: (p) => eq(p.id, id),
       with: {
         category: true,
         brand: true,
@@ -56,7 +56,7 @@ export class DrizzleProductRepository implements ProductRepositoryPort {
   async findByCode(code: string): Promise<ProductEntity | null> {
     const normalized = code.trim();
     const row = await this.db.query.productsTable.findFirst({
-      where: (p, { eq }) => eq(p.code, normalized),
+      where: (p) => eq(p.code, normalized),
     });
 
     if (!row) return null;
@@ -203,7 +203,7 @@ export class DrizzleProductRepository implements ProductRepositoryPort {
 
   async findVariantById(id: string): Promise<ProductVariantEntity | null> {
     const row = await this.db.query.productVariantsTable.findFirst({
-      where: (v, { eq }) => eq(v.id, id),
+      where: (v) => eq(v.id, id),
     });
 
     if (!row) return null;
@@ -213,7 +213,7 @@ export class DrizzleProductRepository implements ProductRepositoryPort {
   async findVariantBySku(sku: string): Promise<ProductVariantEntity | null> {
     const normalized = sku.trim();
     const row = await this.db.query.productVariantsTable.findFirst({
-      where: (v, { eq }) => eq(v.sku, normalized),
+      where: (v) => eq(v.sku, normalized),
     });
 
     if (!row) return null;
@@ -362,3 +362,4 @@ export class DrizzleProductRepository implements ProductRepositoryPort {
     };
   }
 }
+
