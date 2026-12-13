@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import { db, closeDatabaseConnections } from "./client.js";
 import { usersTable, driversTable, vehiclesTable } from "./schema/index.js";
 import { SYSTEM_ROLES } from "@occd/config";
@@ -157,13 +158,15 @@ async function seedDemoUsers() {
   console.log("Demo users seeded successfully!");
 }
 
-seedDemoUsers()
-  .then(async () => {
-    await closeDatabaseConnections();
-    process.exit(0);
-  })
-  .catch(async (err) => {
-    console.error("Failed to seed demo users:", err);
-    await closeDatabaseConnections();
-    process.exit(1);
-  });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  seedDemoUsers()
+    .then(async () => {
+      await closeDatabaseConnections();
+      process.exit(0);
+    })
+    .catch(async (err) => {
+      console.error("Failed to seed demo users:", err);
+      await closeDatabaseConnections();
+      process.exit(1);
+    });
+}

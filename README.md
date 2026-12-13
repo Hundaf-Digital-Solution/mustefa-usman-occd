@@ -41,7 +41,7 @@ mustefa-usman-occd/
 
 - Node.js >= 20.0.0
 - pnpm >= 9.0.0
-- Docker & Docker Compose (for PostgreSQL)
+- PostgreSQL 16 (Docker, a native install, or the portable helper in `scripts/postgres.ps1`)
 
 ### Setup
 
@@ -49,6 +49,7 @@ mustefa-usman-occd/
    ```bash
    cp .env.example .env
    cp .env.example apps/api/.env
+   cp .env.example apps/web/.env.local
    ```
 
 2. **Install dependencies:**
@@ -56,20 +57,91 @@ mustefa-usman-occd/
    pnpm install
    ```
 
-3. **Start PostgreSQL database:**
+3. **Start PostgreSQL (pick one):**
    ```bash
+   # Option A - Docker
    docker compose -f infrastructure/docker/docker-compose.yml up -d
+
+   # Option B - portable local install (Windows)
+   powershell -ExecutionPolicy Bypass -File scripts/postgres.ps1 start
    ```
 
-4. **Run database migrations:**
+4. **Run database migrations and seed demo data:**
    ```bash
    pnpm --filter @occd/api db:migrate
+   pnpm --filter @occd/api db:reset-clean
    ```
 
 5. **Start all services in development mode:**
    ```bash
    pnpm dev
    ```
+
+   Use `pnpm`, not `npm run dev` inside each app: `pnpm dev` starts the API,
+   portal, and website together on ports 4000, 3000, and 3002. If a port is
+   already in use, stop the old dev server first (`EADDRINUSE`).
+
+### Demo accounts (after `db:reset-clean`)
+
+| Username | Password | Role |
+|---|---|---|
+| `superadmin` | `SuperAdmin123!` | SUPER_ADMIN |
+| `robe_admin` | `RobeAdmin123!` | BRANCH_ADMIN (Bale Robe) |
+| `ginir_admin` | `GinirAdmin123!` | BRANCH_ADMIN (Ginir) |
+| `sales_abebe` | `SalesPass123!` | SALES |
+| `cashier_tigist` | `CashierPass123!` | CASHIER |
+| `driver_bekele` | `DriverPass123!` | DRIVER |
+
+---
+
+## Deploying on Vercel
+
+The repository deploys as **three independent Vercel projects** from the same
+Git repository. Set each project's **Root Directory** in Vercel; do not deploy
+the repository root.
+
+| Project | Root Directory | Framework | Production URL |
+|---|---|---|---|
+| API | `apps/api` | Express | `https://mustefa-usman-occd-api.vercel.app` |
+| Portal | `apps/web` | Next.js | `https://mustefa-usman-occd-web.vercel.app` |
+| Website | `apps/website` | Next.js | `https://mustefa-usman-occd.vercel.app` |
+
+### API project
+
+Environment variables (Vercel → Project → Settings → Environment Variables):
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | Hosted PostgreSQL URL (Neon/Supabase/Vercel Postgres). `POSTGRES_URL` also works. |
+| `JWT_SECRET` | Unique random string, at least 32 characters |
+| `NODE_ENV` | `production` |
+| `CORS_ORIGIN` | `https://mustefa-usman-occd-web.vercel.app` (add custom domains) |
+| `JWT_EXPIRES_IN` | `7d` |
+
+The API refuses to start in production with the placeholder `JWT_SECRET`.
+Serverless instances automatically use a single pooled database connection and
+disable prepared statements.
+
+Run migrations and the seed once against the hosted database from your machine:
+
+```bash
+DATABASE_URL="postgres://..." pnpm --filter @occd/api db:migrate
+DATABASE_URL="postgres://..." pnpm --filter @occd/api db:reset-clean
+```
+
+### Portal project
+
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | `https://mustefa-usman-occd-api.vercel.app/api/v1` |
+
+If `NEXT_PUBLIC_API_URL` is unset, the build falls back to that production URL.
+Never point it at `localhost` on Vercel. Redeploy the portal after changing it,
+because Next.js inlines the value at build time.
+
+### Website project
+
+No environment variables are required.
 
 ---
 
