@@ -7,7 +7,7 @@ import { env } from "./config/env.js";
 import { Server } from "node:http";
 
 const appModule = await import("./app/app.js");
-const createApp = appModule.createApp || appModule.default;
+const createApp = appModule.createApp;
 const app = createApp();
 
 // Vercel imports this default export. Local `pnpm dev` listens itself.
