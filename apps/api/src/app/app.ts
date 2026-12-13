@@ -2,7 +2,7 @@ import express, { Express } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
-import { env } from "../config/env.js";
+import { isAllowedOrigin } from "../config/cors.js";
 import { httpLogger } from "../infrastructure/logging/pino-logger.js";
 import {
   correlationIdMiddleware,
@@ -15,21 +15,21 @@ export function createApp(): Express {
   const app = express();
 
   // Security headers
-  app.use(helmet());
+  app.use(
+    helmet({
+      // The operations app and this API are separate Vercel hosts.
+      crossOriginResourcePolicy: { policy: "cross-origin" },
+    })
+  );
 
   // Cookie parser
   app.use(cookieParser());
 
   // CORS configuration
-  const allowedOrigins = env.CORS_ORIGIN.split(",").map((s) => s.trim());
   app.use(
     cors({
       origin: (origin, callback) => {
-        // Allow requests with no origin (like mobile apps, curl, or Postman)
-        if (!origin) return callback(null, true);
-        if (allowedOrigins.indexOf(origin) !== -1 || env.NODE_ENV === "development") {
-          return callback(null, true);
-        }
+        if (isAllowedOrigin(origin)) return callback(null, true);
         return callback(new Error("Not allowed by CORS"));
       },
       credentials: true,

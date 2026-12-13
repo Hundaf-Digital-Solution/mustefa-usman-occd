@@ -8,11 +8,15 @@ const EnvSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: z.coerce.number().default(4000),
   API_HOST: z.string().default("0.0.0.0"),
-  CORS_ORIGIN: z.string().default("http://localhost:3000,http://localhost:3001"),
+  CORS_ORIGIN: z
+    .string()
+    .default(
+      "http://localhost:3000,http://localhost:3001,https://mustefa-usman-occd-web.vercel.app"
+    ),
   DATABASE_URL: z
     .string()
     .url()
-    .default("postgres://occd_user:occd_secure_password@localhost:5435/occd_db"),
+    .default("postgres://occd_user:occd_secure_password@localhost:5432/occd_db"),
   JWT_SECRET: z
     .string()
     .min(32, "JWT_SECRET must be at least 32 characters long for security")

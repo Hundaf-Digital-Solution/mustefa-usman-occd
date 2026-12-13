@@ -29,18 +29,6 @@
       }
     },
     {
-      "source": "/app",
-      "destination": {
-        "service": "web"
-      }
-    },
-    {
-      "source": "/app/(.*)",
-      "destination": {
-        "service": "web"
-      }
-    },
-    {
       "source": "/(.*)",
       "destination": {
         "service": "website"

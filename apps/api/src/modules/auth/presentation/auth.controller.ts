@@ -13,6 +13,7 @@ import {
 } from "@occd/contracts";
 import { AuthenticationError, AuthorizationError } from "../../../shared/errors/app-error.js";
 import { env } from "../../../config/env.js";
+import { isAllowedOrigin } from "../../../config/cors.js";
 import { loginRateLimiter } from "./login-rate-limiter.middleware.js";
 
 export class AuthController {
@@ -33,16 +34,8 @@ export class AuthController {
     }
 
     const origin = req.headers.origin;
-    if (origin) {
-      const allowedOrigins = env.CORS_ORIGIN.split(",").map((s) => s.trim());
-      const isDev = env.NODE_ENV === "development";
-      const isAllowed =
-        allowedOrigins.includes(origin) ||
-        (isDev && (origin.includes("localhost") || origin.includes("127.0.0.1")));
-
-      if (!isAllowed) {
-        throw new AuthorizationError("Forbidden: CSRF origin validation failed");
-      }
+    if (origin && !isAllowedOrigin(origin)) {
+      throw new AuthorizationError("Forbidden: CSRF origin validation failed");
     }
   }
 
@@ -68,7 +61,7 @@ export class AuthController {
       res.cookie("occd_refresh_token", result.rawRefreshToken, {
         httpOnly: true,
         secure: isProduction,
-        sameSite: "lax",
+        sameSite: isProduction ? "none" : "lax",
         path: "/api/v1/auth",
         maxAge: 7 * 24 * 60 * 60 * 1000,
       });
@@ -109,7 +102,7 @@ export class AuthController {
       res.cookie("occd_refresh_token", result.newRawRefreshToken, {
         httpOnly: true,
         secure: isProduction,
-        sameSite: "lax",
+        sameSite: isProduction ? "none" : "lax",
         path: "/api/v1/auth",
         maxAge: 7 * 24 * 60 * 60 * 1000,
       });
@@ -146,7 +139,7 @@ export class AuthController {
       res.clearCookie("occd_refresh_token", {
         path: "/api/v1/auth",
         httpOnly: true,
-        sameSite: "lax",
+        sameSite: isProduction ? "none" : "lax",
         secure: isProduction,
       });
 
