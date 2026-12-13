@@ -1,5 +1,4 @@
 // Vercel Express entrypoint (CommonJS)
-// Uses require() which works with .js files loaded by Node.js
 const { createApp } = require("./app/app.js");
 const { env } = require("./config/env.js");
 const { closeDatabaseConnections } = require("./infrastructure/database/client.js");
@@ -7,7 +6,6 @@ const { Server } = require("node:http");
 
 const app = createApp();
 
-// Vercel imports this default export. Local `pnpm dev` listens itself.
 module.exports = app;
 
 if (!process.env.VERCEL) {

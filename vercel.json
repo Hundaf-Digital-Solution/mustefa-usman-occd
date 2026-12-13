@@ -4,7 +4,7 @@
     "api": {
       "root": "apps/api",
       "framework": "express",
-      "entrypoint": "src/server.js"
+      "entrypoint": "src/api.js"
     },
     "web": {
       "root": "apps/web",
@@ -23,4 +23,5 @@
     { "source": "/(.*)", "destination": { "service": "web" } }
   ]
 }
+
 
