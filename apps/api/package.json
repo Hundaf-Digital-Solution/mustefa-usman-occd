@@ -2,7 +2,7 @@
   "name": "@occd/api",
   "version": "0.1.0",
   "private": true,
-  
+  "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.build.json",
@@ -10,7 +10,6 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/ --ext .ts",
     "test": "vitest run",
-    "test:watch": "vitest",
     "db:generate": "NODE_OPTIONS=\"--import tsx\" drizzle-kit generate",
     "db:migrate": "tsx src/infrastructure/database/migrate.ts",
     "db:seed": "tsx src/infrastructure/database/seed.ts",
@@ -54,4 +53,3 @@
     "vitest": "^3.0.6"
   }
 }
-
