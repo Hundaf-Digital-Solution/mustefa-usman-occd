@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "express",
-  "installCommand": "cd ../.. && pnpm install --frozen-lockfile"
+  "installCommand": "pnpm install --frozen-lockfile"
 }

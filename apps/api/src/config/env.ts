@@ -4,6 +4,17 @@ import dotenv from "dotenv";
 // Load environment variables from .env file
 dotenv.config();
 
+const DEFAULT_DATABASE_URL =
+  "postgres://occd_user:occd_secure_password@localhost:5432/occd_db";
+const DEFAULT_JWT_SECRET = "default_insecure_jwt_secret_must_be_32_characters_long_min";
+
+// Vercel Postgres / Neon integrations expose POSTGRES_URL instead of DATABASE_URL.
+const databaseUrl =
+  process.env.DATABASE_URL ??
+  process.env.POSTGRES_URL ??
+  process.env.POSTGRES_PRISMA_URL ??
+  DEFAULT_DATABASE_URL;
+
 const EnvSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: z.coerce.number().default(4000),
@@ -13,23 +24,25 @@ const EnvSchema = z.object({
     .default(
       "http://localhost:3000,http://localhost:3001,https://mustefa-usman-occd-web.vercel.app"
     ),
-  DATABASE_URL: z
-    .string()
-    .url()
-    .default("postgres://occd_user:occd_secure_password@localhost:5432/occd_db"),
+  DATABASE_URL: z.string().url().default(DEFAULT_DATABASE_URL),
   JWT_SECRET: z
     .string()
     .min(32, "JWT_SECRET must be at least 32 characters long for security")
-    .default("default_insecure_jwt_secret_must_be_32_characters_long_min"),
+    .default(DEFAULT_JWT_SECRET),
   JWT_EXPIRES_IN: z.string().default("7d"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });
 
 const parseEnv = () => {
-  const result = EnvSchema.safeParse(process.env);
+  const result = EnvSchema.safeParse({ ...process.env, DATABASE_URL: databaseUrl });
   if (!result.success) {
     console.error("❌ Invalid environment variables:", JSON.stringify(result.error.format(), null, 2));
     throw new Error("Invalid environment configuration");
+  }
+  if (result.data.NODE_ENV === "production" && result.data.JWT_SECRET === DEFAULT_JWT_SECRET) {
+    throw new Error(
+      "JWT_SECRET must be set to a unique value of at least 32 characters in production."
+    );
   }
   return result.data;
 };

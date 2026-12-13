@@ -12,6 +12,7 @@ export const queryClient = postgres(databaseConfig.url, {
   max: databaseConfig.maxConnections,
   idle_timeout: databaseConfig.idleTimeout,
   connect_timeout: databaseConfig.connectTimeout,
+  prepare: databaseConfig.prepare,
   onnotice: () => {}, // suppress notice spam in logs
 });
 
