@@ -1,6 +1,6 @@
 import express, { Express } from "express";
 import cors from "cors";
-import helmet from "helmet";
+import { crossOriginResourcePolicy } from "helmet";
 import cookieParser from "cookie-parser";
 import { isAllowedOrigin } from "../config/cors.js";
 import { httpLogger } from "../infrastructure/logging/pino-logger.js";
@@ -16,9 +16,9 @@ export function createApp(): Express {
 
   // Security headers
   app.use(
-    helmet({
+    crossOriginResourcePolicy({
       // The operations app and this API are separate Vercel hosts.
-      crossOriginResourcePolicy: { policy: "cross-origin" },
+      policy: "cross-origin",
     })
   );
 
