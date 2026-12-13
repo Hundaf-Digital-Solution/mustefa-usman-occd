@@ -5,7 +5,6 @@ const require = createRequire(import.meta.url);
 require("express"); // for Vercel Express detection
 import { createApp } from "./app/app.js";
 import { env } from "./config/env.js";
-import { closeDatabaseConnections } from "./infrastructure/database/client.js";
 import { Server } from "node:http";
 
 const app = createApp();
@@ -29,7 +28,6 @@ if (!process.env.VERCEL) {
 
       server.close(async () => {
         console.log("HTTP server closed.");
-        await closeDatabaseConnections();
         console.log("All resources cleaned up. Process exiting.");
         process.exit(0);
       });
