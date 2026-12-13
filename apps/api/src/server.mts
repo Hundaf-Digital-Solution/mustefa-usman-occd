@@ -3,10 +3,11 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 require("express"); // for Vercel Express detection
-import { createApp } from "./app/app.js";
-import { env } from "./config/env.js";
+import * as appModule from "./app/app.js";
+const { env } = require("./config/env.js");
 import { Server } from "node:http";
 
+const createApp = appModule.createApp || appModule.default;
 const app = createApp();
 
 // Vercel imports this default export. Local `pnpm dev` listens itself.
