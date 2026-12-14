@@ -3,7 +3,9 @@
   "services": {
     "api": {
       "root": "apps/api",
-      "entrypoint": "Dockerfile"
+      "framework": "express",
+      "entrypoint": "server.vercel.js",
+      "installCommand": "pnpm install && pnpm --filter @occd/api deploy:vercel"
     },
     "web": {
       "root": "apps/web",
