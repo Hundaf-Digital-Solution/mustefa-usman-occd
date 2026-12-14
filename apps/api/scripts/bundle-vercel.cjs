@@ -29,24 +29,38 @@ execSync(
 
 // Copy each external package — plus its `dependencies` closure — as real
 // files so Node's resolver finds them without any symlinks.
+// Resolve a package's real directory by walking node_modules upwards from
+// `fromDir`, mirroring Node's own resolution (works for pnpm symlinks and
+// packages whose package.json isn't exported via "exports").
+function resolvePkgDir(name, fromDir) {
+  let dir = fromDir;
+  for (;;) {
+    const cand = path.join(dir, "node_modules", name);
+    if (fs.existsSync(cand)) return fs.realpathSync(cand);
+    const parent = path.dirname(dir);
+    if (parent === dir) {
+      throw new Error(`Cannot resolve ${name} from ${fromDir}`);
+    }
+    dir = parent;
+  }
+}
+
 const seen = new Set();
-const queue = [...EXTERNALS];
+const queue = EXTERNALS.map((name) => ({ name, from: apiDir }));
 while (queue.length) {
-  const name = queue.shift();
+  const { name, from } = queue.shift();
   if (seen.has(name)) continue;
   seen.add(name);
 
-  const pkgJsonPath = fs.realpathSync(
-    require.resolve(`${name}/package.json`, { paths: [apiDir] })
-  );
-  const pkgDir = path.dirname(pkgJsonPath);
+  const pkgDir = resolvePkgDir(name, from);
+  const pkgJsonPath = path.join(pkgDir, "package.json");
   const dest = path.join(nmOut, name);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.cpSync(pkgDir, dest, { recursive: true, dereference: true });
 
   const pj = JSON.parse(fs.readFileSync(pkgJsonPath, "utf8"));
   for (const dep of Object.keys(pj.dependencies || {})) {
-    if (!seen.has(dep)) queue.push(dep);
+    if (!seen.has(dep)) queue.push({ name: dep, from: pkgDir });
   }
 }
 
