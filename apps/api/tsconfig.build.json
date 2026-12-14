@@ -4,5 +4,5 @@
     "rootDir": "./src"
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist", "tests/**/*", "src/infrastructure/database/seed*.ts", "src/infrastructure/database/reset*.ts"]
+  "exclude": ["node_modules", "dist", "tests/**/*", "src/infrastructure/database/migrate.ts", "src/infrastructure/database/seed.ts", "src/infrastructure/database/seed-demo-users.ts", "src/infrastructure/database/seed-beverage-catalog.ts", "src/infrastructure/database/reset-clean.ts"]
 }
