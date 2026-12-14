@@ -18,6 +18,11 @@
     "node": ">=20.0.0",
     "pnpm": ">=9.0.0"
   },
+  "dependencies": {
+    "express": "^4.21.2",
+    "cors": "^2.8.5",
+    "cookie-parser": "^1.4.7"
+  },
   "devDependencies": {
     "@occd/typescript-config": "workspace:*",
     "prettier": "^3.5.3",

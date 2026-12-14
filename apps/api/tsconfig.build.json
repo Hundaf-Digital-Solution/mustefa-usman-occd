@@ -4,5 +4,5 @@
     "rootDir": "./src"
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist", "tests/**/*", "src/infrastructure/database/**"]
+  "exclude": ["node_modules", "dist", "tests/**/*", "src/infrastructure/database/seed*.ts", "src/infrastructure/database/reset*.ts"]
 }
