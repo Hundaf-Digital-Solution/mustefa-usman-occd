@@ -11,7 +11,7 @@ const app = express();
 app.use(cors());
 app.use(cookieParser());
 
-import { v1Router } from "./app/routes.ts";
+import { v1Router } from "./app/routes";
 app.use("/api/v1", v1Router);
 
 // Vercel imports this default export. Local `pnpm dev` listens itself.
@@ -44,5 +44,6 @@ if (!process.env.VERCEL) {
     });
   });
 }
+
 
 
