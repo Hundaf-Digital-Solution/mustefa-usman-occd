@@ -67,3 +67,24 @@ while (queue.length) {
 }
 
 console.log("Vercel deploy artifact written to", deployDir);
+
+// Vercel's services builder prefers entrypoints found inside build-output
+// directories (dist/, build/, output/) over the bundled entrypoint. If
+// dist/server.js survives, it becomes the lambda handler and is shipped
+// without node_modules — every request then dies with
+// "Cannot find module 'express'". Remove entrypoint-candidate files so the
+// rolldown bundle (server.vercel.js -> deploy/server.js) is used instead.
+// This only runs inside the Vercel build; local `pnpm build && pnpm start`
+// is unaffected.
+const distDir = path.join(apiDir, "dist");
+for (const base of ["app", "index", "server", "main"]) {
+  for (const prefix of ["", "src/"]) {
+    for (const ext of ["js", "cjs", "mjs", "ts", "cts", "mts"]) {
+      for (const suffix of ["", ".map"]) {
+        fs.rmSync(path.join(distDir, `${prefix}${base}.${ext}${suffix}`), {
+          force: true,
+        });
+      }
+    }
+  }
+}
