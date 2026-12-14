@@ -4,7 +4,8 @@
     "api": {
       "root": "apps/api",
       "framework": "express",
-      "entrypoint": "src/server.ts"
+      "entrypoint": "src/server.ts",
+      "installCommand": "pnpm install"
     },
     "web": {
       "root": "apps/web",
@@ -23,7 +24,3 @@
     { "source": "/(.*)", "destination": { "service": "web" } }
   ]
 }
-
-
-
-
