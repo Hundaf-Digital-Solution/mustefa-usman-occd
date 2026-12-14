@@ -66,11 +66,15 @@ async function request(
   }
 
   if (!body || typeof body !== "object") {
+    const contentType = response.headers.get("content-type") || "";
+    const preview = raw.slice(0, 120).replace(/\s+/g, " ").trim();
     throw new ApiError(
       `HTTP_${response.status}`,
       response.ok
         ? "The server returned an invalid response."
-        : `The server returned an unexpected response (HTTP ${response.status}).`,
+        : `The server returned an unexpected response (HTTP ${response.status}` +
+          `${contentType ? `, ${contentType}` : ""}` +
+          `${preview ? `): ${preview}` : ")"}.`,
       response.status
     );
   }

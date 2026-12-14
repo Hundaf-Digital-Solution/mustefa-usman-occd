@@ -80,14 +80,44 @@ export function errorHandler(
     return;
   }
 
-  // Handle Zod Validation Errors
-  if (err instanceof ZodError) {
+  // Handle Zod Validation Errors. Schemas may come from @occd/contracts,
+  // which can resolve a different zod copy, so also match by shape/name.
+  const isZodError =
+    err instanceof ZodError ||
+    err.name === "ZodError" ||
+    Array.isArray((err as { issues?: unknown }).issues);
+  if (isZodError) {
     res.status(400).json({
       success: false,
       error: {
         code: "VALIDATION_ERROR",
         message: "Invalid request payload or parameters",
-        details: err.flatten(),
+        details:
+          typeof (err as ZodError).flatten === "function"
+            ? (err as ZodError).flatten()
+            : (err as { issues?: unknown }).issues,
+      },
+      meta: {
+        timestamp: new Date().toISOString(),
+        correlationId,
+      },
+    });
+    return;
+  }
+
+  // Handle malformed JSON / urlencoded request bodies (body-parser errors
+  // carry a numeric `status`/`statusCode` of 400)
+  const errWithStatus = err as Error & { status?: number; statusCode?: number; type?: string };
+  if (
+    typeof errWithStatus.status === "number" &&
+    errWithStatus.status >= 400 &&
+    errWithStatus.status < 500
+  ) {
+    res.status(errWithStatus.status).json({
+      success: false,
+      error: {
+        code: "MALFORMED_REQUEST",
+        message: "The request body could not be parsed. Send valid JSON.",
       },
       meta: {
         timestamp: new Date().toISOString(),

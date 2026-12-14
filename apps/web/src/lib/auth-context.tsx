@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
-import { AuthUserDto, LoginResponse, CurrentUserResponse, RefreshTokenResponse, ApiResponse } from "@occd/contracts";
+import { AuthUserDto, LoginResponse, CurrentUserResponse, RefreshTokenResponse, ApiResponse, ApiErrorResponse } from "@occd/contracts";
 import { SYSTEM_ROLES, type SystemRole } from "@occd/config";
 import { API_CONFIG } from "@/config/api";
 
@@ -37,6 +37,25 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/**
+ * Safely parses a fetch Response body as JSON.
+ * Returns null when the server responds with HTML, plain text, an empty body,
+ * or malformed JSON (e.g. a platform-level "A server error occurred" page)
+ * instead of throwing an opaque "Unexpected token" SyntaxError.
+ */
+async function parseJsonBody(res: Response): Promise<unknown | null> {
+  const contentType = res.headers.get("content-type") || "";
+  const text = await res.text();
+  if (!text || !contentType.includes("application/json")) {
+    return null;
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUserDto | null>(null);
   const [branch, setBranch] = useState<{ id: string; code: string; name: string } | null>(null);
@@ -56,7 +75,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (res.ok) {
-        const payload = (await res.json()) as ApiResponse<CurrentUserResponse>;
+        const payload = (await parseJsonBody(res)) as ApiResponse<CurrentUserResponse> | null;
+        if (!payload?.success || !payload.data?.user) {
+          return false;
+        }
         setUser(payload.data.user);
         setBranch(payload.data.branch);
         return true;
@@ -86,8 +108,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return false;
       }
 
-      const json = (await res.json()) as ApiResponse<RefreshTokenResponse>;
-      if (json.success && json.data.accessToken) {
+      const json = (await parseJsonBody(res)) as ApiResponse<RefreshTokenResponse> | null;
+      if (json?.success && json.data?.accessToken) {
         setAccessToken(json.data.accessToken);
         accessTokenRef.current = json.data.accessToken;
         const profileOk = await fetchProfile(json.data.accessToken);
@@ -132,14 +154,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ identifier, password }),
       });
 
-      const json = await res.json();
+      const json = (await parseJsonBody(res)) as ApiResponse<LoginResponse> | null;
 
-      if (!res.ok || !json.success) {
-        const message = json?.error?.message || "Invalid username/email or password";
+      if (!res.ok || !json?.success || !json.data) {
+        const message =
+          (json as ApiErrorResponse | null)?.error?.message ||
+          (res.ok
+            ? "The server returned an unexpected response. Please try again."
+            : `Sign-in failed (HTTP ${res.status}). Please try again.`);
         throw new Error(message);
       }
 
-      const payload = json as ApiResponse<LoginResponse>;
+      const payload = json;
       // Store access token in-memory only (NO localStorage / sessionStorage)
       setAccessToken(payload.data.accessToken);
       accessTokenRef.current = payload.data.accessToken;
