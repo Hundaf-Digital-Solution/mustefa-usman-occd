@@ -11,8 +11,9 @@ const app = express();
 app.use(cors());
 app.use(cookieParser());
 
-// Import v1 router dynamically
-const { v1Router } = await import("./app/routes.js");
+// Import routes dynamically
+const v1RouterModule = await import("./app/routes.js");
+const v1Router = v1RouterModule.v1Router;
 app.use("/api/v1", v1Router);
 
 // Vercel imports this default export. Local `pnpm dev` listens itself.
