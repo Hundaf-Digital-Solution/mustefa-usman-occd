@@ -48,3 +48,6 @@ test-results/
 .drizzle/
 .vercel
 .env*
+
+# Vercel pnpm-deploy artifact (generated at build time)
+.deploy/

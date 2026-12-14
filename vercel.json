@@ -4,8 +4,8 @@
     "api": {
       "root": "apps/api",
       "framework": "express",
-      "entrypoint": "dist/server.js",
-      "installCommand": "pnpm install"
+      "entrypoint": ".deploy/dist/server.js",
+      "installCommand": "pnpm install && pnpm --filter @occd/api deploy:vercel"
     },
     "web": {
       "root": "apps/web",
