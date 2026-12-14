@@ -5,6 +5,7 @@
       "root": "apps/api",
       "framework": "node",
       "entrypoint": "server.vercel.js",
+      "outputDirectory": "deploy",
       "installCommand": "pnpm install && pnpm --filter @occd/api deploy:vercel"
     },
     "web": {
