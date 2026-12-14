@@ -3,7 +3,7 @@
   "services": {
     "api": {
       "root": "apps/api",
-      "framework": "express",
+      "framework": "node",
       "entrypoint": "server.vercel.js",
       "installCommand": "pnpm install && pnpm --filter @occd/api deploy:vercel"
     },
