@@ -1,8 +1,4 @@
-// Vercel Express entrypoint (ESM module)
-// .mts compiles to .mjs which Node.js loads as ESM regardless of package.json
-import { createRequire } from "node:module";
-const require = createRequire(import.meta.url);
-require("express"); // for Vercel Express detection
+// Vercel Express entrypoint (CommonJS)
 const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
@@ -11,11 +7,11 @@ const app = express();
 app.use(cors());
 app.use(cookieParser());
 
-import { v1Router } from "./app/routes";
+const { v1Router } = require("./app/routes.js");
 app.use("/api/v1", v1Router);
 
 // Vercel imports this default export. Local `pnpm dev` listens itself.
-export default app;
+module.exports = app;
 
 if (!process.env.VERCEL) {
   const server = app.listen(Number(process.env.PORT || 4000), process.env.API_HOST || "0.0.0.0", () => {
@@ -25,7 +21,7 @@ if (!process.env.VERCEL) {
     console.log(`Health check available at http://${process.env.API_HOST}:${process.env.PORT}/api/v1/health`);
   });
 
-  const signals: NodeJS.Signals[] = ["SIGINT", "SIGTERM"];
+  const signals = ["SIGINT", "SIGTERM"];
 
   signals.forEach((signal) => {
     process.on(signal, async () => {
@@ -44,6 +40,4 @@ if (!process.env.VERCEL) {
     });
   });
 }
-
-
 
