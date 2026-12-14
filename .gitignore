@@ -49,5 +49,6 @@ test-results/
 .vercel
 .env*
 
-# Vercel pnpm-deploy artifact (generated at build time)
+# Vercel deploy artifacts (generated at build time)
 .deploy/
+apps/api/deploy/

@@ -10,7 +10,9 @@ const path = require("path");
 const { execSync } = require("child_process");
 
 const apiDir = path.join(__dirname, "..");
-const deployDir = path.join(apiDir, ".deploy");
+// NOTE: the output dir must not start with a dot — Vercel's function
+// packager skips dot-directories, which silently drops the bundle.
+const deployDir = path.join(apiDir, "deploy");
 const nmOut = path.join(deployDir, "node_modules");
 
 // Packages that cannot be bundled (native addons / dynamic loading).
