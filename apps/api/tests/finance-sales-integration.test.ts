@@ -16,6 +16,8 @@ import {
   saleItemsTable,
   paymentsTable,
   paymentAllocationsTable,
+  customerAdvancesTable,
+  customerAdvanceApplicationsTable,
   fiscalYearsTable,
   accountingPeriodsTable,
   chartOfAccountsTable,
@@ -25,7 +27,7 @@ import {
   financialAccountTransactionsTable,
   inventoryMovementsTable,
 } from "../src/infrastructure/database/schema/index.js";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, or } from "drizzle-orm";
 import {
   SALES_CHANNELS,
   PAYMENT_METHODS,
@@ -404,16 +406,42 @@ describe("Milestone 6 Slice 7: Sales & Payments Financial Accounting Integration
         .from(paymentsTable)
         .where(eq(paymentsTable.branchId, testBranchId));
       const payIds = branchPayments.map((p) => p.id);
-      if (payIds.length > 0) {
-        await db.delete(paymentAllocationsTable).where(inArray(paymentAllocationsTable.paymentId, payIds));
-        await db.delete(paymentsTable).where(inArray(paymentsTable.id, payIds));
-      }
-
       const branchSales = await db
         .select({ id: salesTable.id })
         .from(salesTable)
         .where(eq(salesTable.branchId, testBranchId));
       const saleIds = branchSales.map((s) => s.id);
+
+      // Customer advances/applications reference payments, sales, customers
+      // and users with ON DELETE restrict — remove them before their parents.
+      const advanceRows = await db
+        .select({ id: customerAdvancesTable.id })
+        .from(customerAdvancesTable)
+        .where(
+          or(
+            payIds.length > 0 ? inArray(customerAdvancesTable.paymentId, payIds) : undefined,
+            eq(customerAdvancesTable.customerId, testCustomerId)
+          )
+        );
+      const advanceIds = advanceRows.map((a) => a.id);
+      const appConditions = [
+        advanceIds.length > 0 ? inArray(customerAdvanceApplicationsTable.advanceId, advanceIds) : undefined,
+        saleIds.length > 0 ? inArray(customerAdvanceApplicationsTable.saleId, saleIds) : undefined,
+      ].filter((c): c is NonNullable<typeof c> => c !== undefined);
+      if (appConditions.length > 0) {
+        await db
+          .delete(customerAdvanceApplicationsTable)
+          .where(or(...appConditions));
+      }
+      if (advanceIds.length > 0) {
+        await db.delete(customerAdvancesTable).where(inArray(customerAdvancesTable.id, advanceIds));
+      }
+
+      if (payIds.length > 0) {
+        await db.delete(paymentAllocationsTable).where(inArray(paymentAllocationsTable.paymentId, payIds));
+        await db.delete(paymentsTable).where(inArray(paymentsTable.id, payIds));
+      }
+
       if (saleIds.length > 0) {
         await db.delete(paymentAllocationsTable).where(inArray(paymentAllocationsTable.saleId, saleIds));
         await db.delete(saleItemsTable).where(inArray(saleItemsTable.saleId, saleIds));

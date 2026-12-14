@@ -6,6 +6,7 @@ import { createApp } from "../src/app/app.js";
 import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
 import { usersTable } from "../src/infrastructure/database/schema/users.schema.js";
 import { branchesTable } from "../src/infrastructure/database/schema/branches.schema.js";
+import { driversTable } from "../src/infrastructure/database/schema/drivers.schema.js";
 import { tokenService } from "../src/modules/auth/presentation/auth.routes.js";
 import { SYSTEM_ROLES } from "@occd/config";
 
@@ -145,7 +146,11 @@ describe("Staff Management & 5 Branch Roles Test Suite", () => {
   });
 
   afterAll(async () => {
+    // DRIVER-role users auto-provision a row in `drivers` (see
+    // drizzle-user.repository). The migrated FK is ON DELETE restrict, so the
+    // driver profiles must be removed before the users themselves.
     if (cleanup.userIds.length > 0) {
+      await db.delete(driversTable).where(inArray(driversTable.userId, cleanup.userIds));
       await db.delete(usersTable).where(inArray(usersTable.id, cleanup.userIds));
     }
     if (cleanup.branchIds.length > 0) {
