@@ -50,7 +50,9 @@ try {
 // Vercel imports this default export. Local `pnpm dev` listens itself.
 module.exports = app;
 
-if (!process.env.VERCEL) {
+// Listen for local dev (`pnpm dev`) and inside the Vercel container image.
+// Serverless function builds export the app without listening.
+if (!process.env.VERCEL || process.env.OCCD_CONTAINER) {
   const server = app.listen(Number(process.env.PORT || 4000), process.env.API_HOST || "0.0.0.0", () => {
     console.log(
       `?? Mustefa Usman OCCD API server running at http://${process.env.API_HOST}:${process.env.PORT}`
