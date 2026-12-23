@@ -210,7 +210,7 @@ export class DrizzleUserRepository implements UserRepositoryPort {
             isActive: updated.isActive ?? true,
           })
           .onConflictDoNothing();
-      } catch (err) {
+      } catch {
         // Ignore if conflict
       }
     }
@@ -221,7 +221,7 @@ export class DrizzleUserRepository implements UserRepositoryPort {
           .update(driversTable)
           .set({ branchId: data.branchId })
           .where(eq(driversTable.userId, id));
-      } catch (err) {
+      } catch {
         // Ignore if user is not in driversTable
       }
     }

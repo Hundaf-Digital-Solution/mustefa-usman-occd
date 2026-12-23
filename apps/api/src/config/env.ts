@@ -11,9 +11,9 @@ const DEFAULT_JWT_SECRET =
 
 // Vercel Postgres / Neon integrations expose POSTGRES_URL instead of DATABASE_URL.
 const databaseUrl =
-  process.env.DATABASE_URL ??
-  process.env.POSTGRES_URL ??
-  process.env.POSTGRES_PRISMA_URL ??
+  process.env.DATABASE_URL?.trim() ||
+  process.env.POSTGRES_URL?.trim() ||
+  process.env.POSTGRES_PRISMA_URL?.trim() ||
   DEFAULT_DATABASE_URL;
 
 const EnvSchema = z.object({

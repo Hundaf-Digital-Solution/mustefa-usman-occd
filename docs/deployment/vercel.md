@@ -32,11 +32,11 @@ Set these in the Vercel Dashboard (Project Settings → Environment Variables) o
 
 | Variable | Required | Description |
 | :--- | :--- | :--- |
-| `DATABASE_URL` | Yes | PostgreSQL connection string (e.g. Neon, Supabase, or Vercel Postgres) |
-| `JWT_SECRET` | Yes | Secret for signing access tokens |
-| `JWT_REFRESH_SECRET` | Yes | Secret for signing refresh tokens |
-| `NODE_ENV` | Recommended | `production` |
-| `CORS_ORIGIN` | Optional | Comma-separated allowed origins (if calling API cross-origin) |
+| `DATABASE_URL` | Yes | PostgreSQL connection string (`postgres://...`). `POSTGRES_URL` or `POSTGRES_PRISMA_URL` are also supported automatically. |
+| `JWT_SECRET` | Yes | Secret for signing JWTs (must be unique and **at least 32 characters** in production). |
+| `JWT_EXPIRES_IN` | Optional | Token expiration duration (defaults to `7d`). |
+| `NODE_ENV` | Recommended | `production` (set automatically by Vercel). |
+| `CORS_ORIGIN` | Optional | Comma-separated allowed origins (`https://mustefa-usman-occd*.vercel.app` is allowed automatically). |
 
 ### `web` Service
 
