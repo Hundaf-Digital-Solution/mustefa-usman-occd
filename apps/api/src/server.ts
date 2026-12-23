@@ -12,7 +12,7 @@ try {
   // framework package — see fallback-app.ts for why that matters on Vercel.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { createFallbackApp } = require("./fallback-app.js");
-  app = createFallbackApp();
+  app = createFallbackApp(err);
 }
 
 // Vercel imports this default export. Local `pnpm dev` listens itself.

@@ -15,7 +15,17 @@ import express from "express";
  * detected framework as the serverless handler, bypassing the bundled
  * entrypoint entirely.
  */
-export function createFallbackApp() {
+function sanitizeInitError(err: unknown): string {
+  const raw =
+    err instanceof Error ? err.message : String(err ?? "Unknown error");
+  return raw
+    .replace(/postgres(?:ql)?:\/\/\S+/gi, "[redacted-db-url]")
+    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+    .slice(0, 300);
+}
+
+export function createFallbackApp(initError?: unknown) {
+  const reason = initError ? sanitizeInitError(initError) : undefined;
   const fallback = express();
   fallback.use(express.json());
   fallback.use((_req: Request, res: Response) => {
@@ -25,9 +35,21 @@ export function createFallbackApp() {
         code: "API_INITIALIZATION_FAILED",
         message:
           "The API failed to initialize due to a server configuration problem. " +
-          "Please contact the administrator.",
+          (reason ? `Reason: ${reason}` : "Please contact the administrator."),
       },
-      meta: { timestamp: new Date().toISOString() },
+      meta: {
+        timestamp: new Date().toISOString(),
+        envStatus: {
+          nodeEnv: process.env.NODE_ENV || "unset",
+          hasDatabaseUrl: Boolean(
+            process.env.DATABASE_URL?.trim() ||
+            process.env.POSTGRES_URL?.trim() ||
+            process.env.POSTGRES_PRISMA_URL?.trim(),
+          ),
+          hasJwtSecret: Boolean(process.env.JWT_SECRET?.trim()),
+          jwtSecretLength: process.env.JWT_SECRET?.trim().length ?? 0,
+        },
+      },
     });
   });
   return fallback;
