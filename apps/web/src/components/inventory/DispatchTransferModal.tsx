@@ -1,13 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  X,
-  Send,
-  Truck,
-  AlertTriangle,
-  Loader2,
-} from "lucide-react";
+import { X, Send, Truck, AlertTriangle, Loader2 } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -30,7 +24,9 @@ export function DispatchTransferModal({
 }: DispatchTransferModalProps) {
   const { accessToken } = useAuth();
 
-  const [vehiclePlate, setVehiclePlate] = useState(transfer?.vehiclePlateNumber || "");
+  const [vehiclePlate, setVehiclePlate] = useState(
+    transfer?.vehiclePlateNumber || "",
+  );
   const [driverName, setDriverName] = useState(transfer?.driverName || "");
   const [dispatchNotes, setDispatchNotes] = useState("");
 
@@ -57,12 +53,15 @@ export function DispatchTransferModal({
           method: "POST",
           body: JSON.stringify(payload),
         },
-        accessToken
+        accessToken,
       );
 
       onSuccess(result);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to dispatch stock transfer";
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Failed to dispatch stock transfer";
       setError(msg);
     } finally {
       setSubmitting(false);
@@ -83,7 +82,8 @@ export function DispatchTransferModal({
                 Dispatch Stock Transfer
               </h2>
               <p className="text-xs text-zinc-400">
-                Transfer #{transfer.transferNumber} • {transfer.sourceBranchName} → {transfer.destinationBranchName}
+                Transfer #{transfer.transferNumber} •{" "}
+                {transfer.sourceBranchName} → {transfer.destinationBranchName}
               </p>
             </div>
           </div>
@@ -97,7 +97,10 @@ export function DispatchTransferModal({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto flex-1 space-y-5">
+        <form
+          onSubmit={handleSubmit}
+          className="p-6 overflow-y-auto flex-1 space-y-5"
+        >
           {error && (
             <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-400 text-xs flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -112,7 +115,17 @@ export function DispatchTransferModal({
               <span>In-Transit Stock Isolation Rule</span>
             </div>
             <p className="text-zinc-400 leading-relaxed">
-              Upon dispatch, physical inventory ({totalCrates} crates / {transfer.totalRequestedUnits?.toLocaleString()} bottles) will be <span className="text-zinc-200 font-medium">immediately deducted</span> from {transfer.sourceBranchName} and marked as <span className="text-indigo-400 font-medium">IN-TRANSIT (isolated on truck)</span>. Stock will NOT be accessible at {transfer.destinationBranchName} until receipt is physically verified at the destination gate.
+              Upon dispatch, physical inventory ({totalCrates} crates /{" "}
+              {transfer.totalRequestedUnits?.toLocaleString()} bottles) will be{" "}
+              <span className="text-zinc-200 font-medium">
+                immediately deducted
+              </span>{" "}
+              from {transfer.sourceBranchName} and marked as{" "}
+              <span className="text-indigo-400 font-medium">
+                IN-TRANSIT (isolated on truck)
+              </span>
+              . Stock will NOT be accessible at {transfer.destinationBranchName}{" "}
+              until receipt is physically verified at the destination gate.
             </p>
           </div>
 
@@ -123,10 +136,16 @@ export function DispatchTransferModal({
             </h4>
             <div className="divide-y divide-zinc-800/60 text-xs">
               {transfer.items.map((item) => {
-                const crates = Math.floor(item.quantityRequested / (item.unitsPerCrate || 24));
-                const loose = item.quantityRequested % (item.unitsPerCrate || 24);
+                const crates = Math.floor(
+                  item.quantityRequested / (item.unitsPerCrate || 24),
+                );
+                const loose =
+                  item.quantityRequested % (item.unitsPerCrate || 24);
                 return (
-                  <div key={item.id} className="py-2 flex items-center justify-between">
+                  <div
+                    key={item.id}
+                    className="py-2 flex items-center justify-between"
+                  >
                     <div>
                       <span className="font-medium text-zinc-200">
                         {item.productName} — {item.variantName}

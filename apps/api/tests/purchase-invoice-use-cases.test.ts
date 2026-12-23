@@ -3,11 +3,17 @@ import { Money } from "@occd/contracts";
 import { type ProductVariantReadModel } from "../src/modules/products/application/ports/product-read.port.js";
 import { PURCHASE_INVOICE_STATUS, JOURNAL_SOURCE_MODULES } from "@occd/config";
 import { PurchaseInvoice } from "../src/modules/procurement/domain/purchase-invoice.entity.js";
-import { type PurchaseInvoiceRepositoryPort, type ListPurchaseInvoicesParams } from "../src/modules/procurement/application/ports/purchase-invoice-repository.port.js";
+import {
+  type PurchaseInvoiceRepositoryPort,
+  type ListPurchaseInvoicesParams,
+} from "../src/modules/procurement/application/ports/purchase-invoice-repository.port.js";
 import { type SupplierRepositoryPort } from "../src/modules/procurement/application/ports/supplier-repository.port.js";
 import { type GoodsReceiptRepositoryPort } from "../src/modules/procurement/application/ports/goods-receipt-repository.port.js";
 import { type InventoryValuationRepositoryPort } from "../src/modules/procurement/application/ports/inventory-valuation-repository.port.js";
-import { type BranchReadPort, type BranchReadModel } from "../src/modules/inventory/application/ports/branch-read.port.js";
+import {
+  type BranchReadPort,
+  type BranchReadModel,
+} from "../src/modules/inventory/application/ports/branch-read.port.js";
 import { type ProductReadPort } from "../src/modules/products/application/ports/product-read.port.js";
 import { type AccountRepositoryPort } from "../src/modules/finance/application/ports/account.repository.port.js";
 import { Supplier } from "../src/modules/procurement/domain/supplier.entity.js";
@@ -44,16 +50,24 @@ class InMemoryInvoiceRepo implements PurchaseInvoiceRepositoryPort {
     return null;
   }
 
-  async findBySupplierInvoiceNumber(supplierId: string, supplierInvoiceNumber: string): Promise<PurchaseInvoice | null> {
+  async findBySupplierInvoiceNumber(
+    supplierId: string,
+    supplierInvoiceNumber: string,
+  ): Promise<PurchaseInvoice | null> {
     for (const inv of this.invoices.values()) {
-      if (inv.supplierId === supplierId && inv.supplierInvoiceNumber === supplierInvoiceNumber) {
+      if (
+        inv.supplierId === supplierId &&
+        inv.supplierInvoiceNumber === supplierInvoiceNumber
+      ) {
         return inv;
       }
     }
     return null;
   }
 
-  async findByGoodsReceiptId(goodsReceiptId: string): Promise<PurchaseInvoice | null> {
+  async findByGoodsReceiptId(
+    goodsReceiptId: string,
+  ): Promise<PurchaseInvoice | null> {
     for (const inv of this.invoices.values()) {
       if (inv.goodsReceiptId === goodsReceiptId) return inv;
     }
@@ -65,7 +79,9 @@ class InMemoryInvoiceRepo implements PurchaseInvoiceRepositoryPort {
     return invoice;
   }
 
-  async list(params: ListPurchaseInvoicesParams): Promise<{ invoices: PurchaseInvoice[]; total: number }> {
+  async list(
+    params: ListPurchaseInvoicesParams,
+  ): Promise<{ invoices: PurchaseInvoice[]; total: number }> {
     let result = Array.from(this.invoices.values());
     if (params.branchId) {
       result = result.filter((i) => i.branchId === params.branchId);
@@ -88,7 +104,11 @@ class InMemorySupplierRepo implements Partial<SupplierRepositoryPort> {
     return this.suppliers.get(id) ?? null;
   }
 
-  async updateBalances(id: string, payableDeltaMinor: bigint, advanceDeltaMinor: bigint): Promise<void> {
+  async updateBalances(
+    id: string,
+    payableDeltaMinor: bigint,
+    advanceDeltaMinor: bigint,
+  ): Promise<void> {
     const s = this.suppliers.get(id);
     if (!s) return;
     if (payableDeltaMinor > 0n) {
@@ -126,35 +146,54 @@ class InMemoryValuationRepo implements InventoryValuationRepositoryPort {
     return `${branchId}:${variantId}`;
   }
 
-  async findByBranchAndVariant(branchId: string, variantId: string): Promise<InventoryValuation | null> {
+  async findByBranchAndVariant(
+    branchId: string,
+    variantId: string,
+  ): Promise<InventoryValuation | null> {
     return this.valuations.get(this.makeKey(branchId, variantId)) ?? null;
   }
 
-  async findByBranchAndVariantForUpdate(branchId: string, variantId: string): Promise<InventoryValuation | null> {
+  async findByBranchAndVariantForUpdate(
+    branchId: string,
+    variantId: string,
+  ): Promise<InventoryValuation | null> {
     return this.valuations.get(this.makeKey(branchId, variantId)) ?? null;
   }
 
   async save(valuation: InventoryValuation): Promise<InventoryValuation> {
-    this.valuations.set(this.makeKey(valuation.branchId, valuation.variantId), valuation);
+    this.valuations.set(
+      this.makeKey(valuation.branchId, valuation.variantId),
+      valuation,
+    );
     return valuation;
   }
 
   async listByBranch(branchId: string): Promise<InventoryValuation[]> {
-    return Array.from(this.valuations.values()).filter((v) => v.branchId === branchId);
+    return Array.from(this.valuations.values()).filter(
+      (v) => v.branchId === branchId,
+    );
   }
 }
 
 class InMemoryBranchReadAdapter implements BranchReadPort {
   constructor(private branch: BranchReadModel) {}
-  async getBranchById(id: string) { return id === this.branch.id ? this.branch : null; }
-  async getBranchesByIds(branchIds: string[]) { return branchIds.includes(this.branch.id) ? [this.branch] : []; }
-  async listBranches() { return [this.branch]; }
+  async getBranchById(id: string) {
+    return id === this.branch.id ? this.branch : null;
+  }
+  async getBranchesByIds(branchIds: string[]) {
+    return branchIds.includes(this.branch.id) ? [this.branch] : [];
+  }
+  async listBranches() {
+    return [this.branch];
+  }
 }
 
 class InMemoryProductReadAdapter implements Partial<ProductReadPort> {
   constructor(private variants: ProductVariantReadModel[]) {}
   async getVariantsByIds(ids: string[]) {
-    return ids.map((id) => this.variants.find((v) => v.variantId === id)).filter(Boolean) as ProductVariantReadModel[];
+    return ids
+      .map((id) => this.variants.find((v) => v.variantId === id))
+      .filter(Boolean) as ProductVariantReadModel[];
   }
 }
 
@@ -327,7 +366,7 @@ describe("Milestone 7 - Slice 8: Purchase Invoice Processing & GL Posting Use Ca
       branchAdapter,
       productAdapter as unknown as ProductReadPort,
       postJournalUseCaseMock,
-      accountRepo as unknown as AccountRepositoryPort
+      accountRepo as unknown as AccountRepositoryPort,
     );
 
     getInvoiceUseCase = new GetPurchaseInvoiceUseCase(invoiceRepo);
@@ -349,7 +388,7 @@ describe("Milestone 7 - Slice 8: Purchase Invoice Processing & GL Posting Use Ca
           { variantId: variantId2, quantity: 100, unitCost: "30.00" }, // base: 3000.00
         ],
       },
-      userId
+      userId,
     );
 
     // 1. Invoice verification
@@ -379,8 +418,12 @@ describe("Milestone 7 - Slice 8: Purchase Invoice Processing & GL Posting Use Ca
 
     // Must have Debit 1040 (Merchandise Inventory) and Credit 2010 (Accounts Payable)
     expect(journal.lines).toHaveLength(2);
-    const debitLine = journal.lines.find((l: any) => l.debitAmount === "7500.00");
-    const creditLine = journal.lines.find((l: any) => l.creditAmount === "7500.00");
+    const debitLine = journal.lines.find(
+      (l: any) => l.debitAmount === "7500.00",
+    );
+    const creditLine = journal.lines.find(
+      (l: any) => l.creditAmount === "7500.00",
+    );
 
     expect(debitLine).toBeDefined();
     expect(creditLine).toBeDefined();
@@ -388,8 +431,14 @@ describe("Milestone 7 - Slice 8: Purchase Invoice Processing & GL Posting Use Ca
     expect(creditLine.debitAmount).toBe("0.00");
 
     // 3. AVCO & Inventory Valuation Verification
-    const val1 = await valuationRepo.findByBranchAndVariant(branchId, variantId1);
-    const val2 = await valuationRepo.findByBranchAndVariant(branchId, variantId2);
+    const val1 = await valuationRepo.findByBranchAndVariant(
+      branchId,
+      variantId1,
+    );
+    const val2 = await valuationRepo.findByBranchAndVariant(
+      branchId,
+      variantId2,
+    );
 
     expect(val1).not.toBeNull();
     expect(val1?.quantityOnHand).toBe(100);
@@ -417,7 +466,7 @@ describe("Milestone 7 - Slice 8: Purchase Invoice Processing & GL Posting Use Ca
         dueDate: "2026-10-13",
         items: [{ variantId: variantId1, quantity: 50, unitCost: "40.00" }],
       },
-      userId
+      userId,
     );
 
     await expect(
@@ -430,8 +479,8 @@ describe("Milestone 7 - Slice 8: Purchase Invoice Processing & GL Posting Use Ca
           dueDate: "2026-10-13",
           items: [{ variantId: variantId1, quantity: 50, unitCost: "40.00" }],
         },
-        userId
-      )
+        userId,
+      ),
     ).rejects.toThrow("has already been processed");
   });
 
@@ -446,7 +495,7 @@ describe("Milestone 7 - Slice 8: Purchase Invoice Processing & GL Posting Use Ca
         dueDate: "2026-10-13",
         items: [{ variantId: variantId1, quantity: 100, unitCost: "40.00" }],
       },
-      userId
+      userId,
     );
 
     await expect(
@@ -460,8 +509,8 @@ describe("Milestone 7 - Slice 8: Purchase Invoice Processing & GL Posting Use Ca
           dueDate: "2026-10-13",
           items: [{ variantId: variantId1, quantity: 100, unitCost: "40.00" }],
         },
-        userId
-      )
+        userId,
+      ),
     ).rejects.toThrow("has already been billed");
   });
 
@@ -475,7 +524,7 @@ describe("Milestone 7 - Slice 8: Purchase Invoice Processing & GL Posting Use Ca
         dueDate: "2026-10-13",
         items: [{ variantId: variantId1, quantity: 50, unitCost: "40.00" }],
       },
-      userId
+      userId,
     );
 
     const retrieved = await getInvoiceUseCase.execute(created.id);

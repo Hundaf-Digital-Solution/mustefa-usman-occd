@@ -19,7 +19,7 @@ export function createApp(): Express {
     crossOriginResourcePolicy({
       // The operations app and this API are separate Vercel hosts.
       policy: "cross-origin",
-    })
+    }),
   );
 
   // Cookie parser
@@ -33,7 +33,7 @@ export function createApp(): Express {
         return callback(new Error("Not allowed by CORS"));
       },
       credentials: true,
-    })
+    }),
   );
 
   // Body parsers

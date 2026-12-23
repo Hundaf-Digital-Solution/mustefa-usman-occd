@@ -1,5 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { db, closeDatabaseConnections, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  closeDatabaseConnections,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   productCategoriesTable,
@@ -65,13 +69,19 @@ describe("Database & Core Domain Foundation Tests", () => {
       await db.delete(salesTable).where(eq(salesTable.id, id));
     }
     for (const id of cleanup.movementIds) {
-      await db.delete(inventoryMovementsTable).where(eq(inventoryMovementsTable.id, id));
+      await db
+        .delete(inventoryMovementsTable)
+        .where(eq(inventoryMovementsTable.id, id));
     }
     for (const id of cleanup.warehouseBalanceIds) {
-      await db.delete(inventoryWarehouseBalancesTable).where(eq(inventoryWarehouseBalancesTable.id, id));
+      await db
+        .delete(inventoryWarehouseBalancesTable)
+        .where(eq(inventoryWarehouseBalancesTable.id, id));
     }
     for (const id of cleanup.vehicleBalanceIds) {
-      await db.delete(inventoryVehicleBalancesTable).where(eq(inventoryVehicleBalancesTable.id, id));
+      await db
+        .delete(inventoryVehicleBalancesTable)
+        .where(eq(inventoryVehicleBalancesTable.id, id));
     }
     for (const id of cleanup.driverIds) {
       await db.delete(driversTable).where(eq(driversTable.id, id));
@@ -86,7 +96,9 @@ describe("Database & Core Domain Foundation Tests", () => {
       await db.delete(customersTable).where(eq(customersTable.id, id));
     }
     for (const id of cleanup.variantIds) {
-      await db.delete(productVariantsTable).where(eq(productVariantsTable.id, id));
+      await db
+        .delete(productVariantsTable)
+        .where(eq(productVariantsTable.id, id));
     }
     for (const id of cleanup.productIds) {
       await db.delete(productsTable).where(eq(productsTable.id, id));
@@ -95,7 +107,9 @@ describe("Database & Core Domain Foundation Tests", () => {
       await db.delete(brandsTable).where(eq(brandsTable.id, id));
     }
     for (const id of cleanup.categoryIds) {
-      await db.delete(productCategoriesTable).where(eq(productCategoriesTable.id, id));
+      await db
+        .delete(productCategoriesTable)
+        .where(eq(productCategoriesTable.id, id));
     }
     for (const id of cleanup.branchIds) {
       await db.delete(branchesTable).where(eq(branchesTable.id, id));
@@ -238,13 +252,14 @@ describe("Database & Core Domain Foundation Tests", () => {
     cleanup.warehouseBalanceIds.push(warehouseBalance!.id);
 
     // Verify relational lookup
-    const balanceWithDetails = await db.query.inventoryWarehouseBalancesTable.findFirst({
-      where: (wb, { eq }) => eq(wb.id, warehouseBalance!.id),
-      with: {
-        branch: true,
-        variant: true,
-      },
-    });
+    const balanceWithDetails =
+      await db.query.inventoryWarehouseBalancesTable.findFirst({
+        where: (wb, { eq }) => eq(wb.id, warehouseBalance!.id),
+        with: {
+          branch: true,
+          variant: true,
+        },
+      });
 
     expect(balanceWithDetails?.branch.name).toBe("Test Bale Regional Depot");
     expect(balanceWithDetails?.variant.sizeVolume).toBe("350ml");
@@ -289,7 +304,8 @@ describe("Database & Core Domain Foundation Tests", () => {
         email: `${username}@occd.et`,
         phone: "+251912345678",
         role: SYSTEM_ROLES.DRIVER,
-        passwordHash: "$argon2id$v=19$m=65536,t=3,p=4$dummy_test_hash_for_schema_verification",
+        passwordHash:
+          "$argon2id$v=19$m=65536,t=3,p=4$dummy_test_hash_for_schema_verification",
         isActive: true,
       })
       .returning();
@@ -433,7 +449,9 @@ describe("Database & Core Domain Foundation Tests", () => {
     });
 
     expect(saleWithItems?.items.length).toBe(1);
-    expect(saleWithItems?.items[0]!.variant.name).toBe("Coca-Cola 350ml RGB Glass Bottle");
+    expect(saleWithItems?.items[0]!.variant.name).toBe(
+      "Coca-Cola 350ml RGB Glass Bottle",
+    );
   });
 
   it("9. Payments support existing payment methods (CASH, CREDIT, BANK_TRANSFER, MOBILE_TRANSFER)", async () => {

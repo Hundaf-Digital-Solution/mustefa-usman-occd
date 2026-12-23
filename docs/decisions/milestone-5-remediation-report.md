@@ -1,4 +1,5 @@
 # OCCD — Milestone 5 Remediation Report
+
 ## Sales Security, Concurrency & Idempotency Hardening
 
 - **System**: Mustefa Usman OCCD Soft Drinks Distribution System
@@ -11,25 +12,26 @@
 
 ## 1. Executive Summary
 
-Following the comprehensive independent code audit of Milestone 5 (*Sales Workflows & Customer Credit Management*), six critical security, concurrency, and data integrity blockers were identified. These vulnerabilities precluded Milestone 5 from serving as a sound foundation for Milestone 6 (Finance, Accounting & Banking Integration).
+Following the comprehensive independent code audit of Milestone 5 (_Sales Workflows & Customer Credit Management_), six critical security, concurrency, and data integrity blockers were identified. These vulnerabilities precluded Milestone 5 from serving as a sound foundation for Milestone 6 (Finance, Accounting & Banking Integration).
 
 A rigorous, minimal, and surgical remediation was executed adhering strictly to the clean/hexagonal modular monolith architecture, Drizzle ORM conventions, and PostgreSQL transactional semantics. All 6 blockers have been definitively resolved and verified through automated integration and concurrency test suites.
 
 ### Key Quality Metrics
 
-| Quality Gate | Command | Result | Details |
-|---|---|---|---|
-| **Test Suite** | `pnpm test` | **PASS** | 25/25 test files passed, 503 API tests + 10 Web tests (513 total tests) |
-| **Type Checking** | `pnpm typecheck` | **PASS** | 7/7 packages clean (Zero TS errors) |
-| **Linter** | `pnpm lint` | **PASS** | 5/5 tasks clean (Zero ESLint warnings or errors) |
-| **Production Build** | `pnpm build` | **PASS** | All 7 packages compiled cleanly (Next.js App Router + Express API) |
-| **Database Migration** | `pnpm --filter @occd/api db:migrate` | **APPLIED** | `0003_watery_arclight.sql` applied cleanly to PostgreSQL 16 |
+| Quality Gate           | Command                              | Result      | Details                                                                 |
+| ---------------------- | ------------------------------------ | ----------- | ----------------------------------------------------------------------- |
+| **Test Suite**         | `pnpm test`                          | **PASS**    | 25/25 test files passed, 503 API tests + 10 Web tests (513 total tests) |
+| **Type Checking**      | `pnpm typecheck`                     | **PASS**    | 7/7 packages clean (Zero TS errors)                                     |
+| **Linter**             | `pnpm lint`                          | **PASS**    | 5/5 tasks clean (Zero ESLint warnings or errors)                        |
+| **Production Build**   | `pnpm build`                         | **PASS**    | All 7 packages compiled cleanly (Next.js App Router + Express API)      |
+| **Database Migration** | `pnpm --filter @occd/api db:migrate` | **APPLIED** | `0003_watery_arclight.sql` applied cleanly to PostgreSQL 16             |
 
 ---
 
 ## 2. Remediated Audit Blockers (Detailed Engineering Breakdown)
 
 ### Blocker 1: Monotonic Document Numbering Under High Concurrency
+
 - **Audit Finding**: Both `DrizzleSaleRepository.generateNextSaleNumber` and `DrizzlePaymentRepository.generateNextPaymentNumber` used table-wide `COUNT(*)` queries (`count() from sales` / `count() from payments`). Under concurrent requests, two transactions saw identical counts and generated colliding document numbers. Furthermore, count-based sequences could not be rolled back and suffered performance degradation as tables scaled.
 - **Remediation Implementation**:
   1. Created a dedicated database table `document_sequences` (`apps/api/src/infrastructure/database/schema/document-sequences.schema.ts`):
@@ -44,6 +46,7 @@ A rigorous, minimal, and surgical remediation was executed adhering strictly to 
 ---
 
 ### Blocker 2: Driver & Vehicle Authorization Spoofing Vulnerability
+
 - **Audit Finding**: In `ProcessRouteSaleUseCase`, client requests could supply arbitrary `driverId` and `vehicleId`. The server accepted client-supplied IDs without verifying whether the authenticated user was assigned to that driver record or vehicle, enabling driver impersonation and inventory theft from arbitrary vehicles.
 - **Remediation Implementation**:
   1. Updated `ProcessRouteSaleUseCase.execute` (`apps/api/src/modules/sales/application/use-cases/process-route-sale.use-case.ts`):
@@ -57,6 +60,7 @@ A rigorous, minimal, and surgical remediation was executed adhering strictly to 
 ---
 
 ### Blocker 3: Sales & Payment Mutation Idempotency
+
 - **Audit Finding**: Network retries or double clicks on `POST /api/v1/sales/counter`, `POST /api/v1/sales/route`, or `POST /api/v1/payments` resulted in duplicate orders, duplicate stock deductions, and duplicate credit balance reductions.
 - **Remediation Implementation**:
   1. Created `idempotency_keys` table (`apps/api/src/infrastructure/database/schema/idempotency-keys.schema.ts`):
@@ -73,6 +77,7 @@ A rigorous, minimal, and surgical remediation was executed adhering strictly to 
 ---
 
 ### Blocker 4: Cross-Branch Customer Isolation
+
 - **Audit Finding**: While customers were linked to a `branchId`, operations including `updateCustomer`, `processCounterSale`, `processRouteSale`, and `recordPayment` allowed cross-branch operations if an operator knew a customer's UUID.
 - **Remediation Implementation**:
   1. `UpdateCustomerUseCase`:
@@ -90,6 +95,7 @@ A rigorous, minimal, and surgical remediation was executed adhering strictly to 
 ---
 
 ### Blocker 5: Concurrent Payment Overpayment & Lock Ordering
+
 - **Audit Finding**: Payments on credit sales read the sale record without row-level locking. Simultaneous payment requests on the same credit sale could both succeed, causing `paidAmount > totalAmount` and corrupting customer credit balances.
 - **Remediation Implementation**:
   1. Added `findByIdForUpdate` to `SaleRepositoryPort` and implemented in `DrizzleSaleRepository` using `.for("update")`.
@@ -104,6 +110,7 @@ A rigorous, minimal, and surgical remediation was executed adhering strictly to 
 ---
 
 ### Blocker 6: Product Catalog Price Overrides Restricted to Admins
+
 - **Audit Finding**: Drivers and staff could submit arbitrary `unitPrice` in sales line items, allowing unauthorized discounting or price gouging.
 - **Remediation Implementation**:
   1. In both `ProcessRouteSaleUseCase` and `ProcessCounterSaleUseCase`:
@@ -118,16 +125,19 @@ A rigorous, minimal, and surgical remediation was executed adhering strictly to 
 ## 3. Files Modified & Created
 
 ### A. Contracts Package (`packages/contracts`)
+
 - `packages/contracts/src/sales/sale.contract.ts`: Added optional `idempotencyKey` to `CreateRouteSaleInputSchema` and `CreateCounterSaleInputSchema`.
 - `packages/contracts/src/sales/payment.contract.ts`: Added optional `idempotencyKey` to `CreatePaymentInputSchema`.
 
 ### B. Database Schemas & Migrations (`apps/api/src/infrastructure/database`)
+
 - `apps/api/src/infrastructure/database/schema/document-sequences.schema.ts` **[NEW]**: Defined `documentSequencesTable` with composite unique index on `(branchCode, documentType)`.
 - `apps/api/src/infrastructure/database/schema/idempotency-keys.schema.ts` **[NEW]**: Defined `idempotencyKeysTable` with composite unique index on `(operationType, idempotencyKey)`, user/branch references, and canonical SHA-256 `requestHash`.
 - `apps/api/src/infrastructure/database/schema/index.ts`: Exported both tables.
 - `apps/api/src/infrastructure/database/migrations/0003_watery_arclight.sql` **[NEW]**: Migration DDL generated via `drizzle-kit generate` and applied via `pnpm db:migrate`.
 
 ### C. Repositories & Ports (`apps/api/src/modules/sales`)
+
 - `apps/api/src/modules/sales/application/ports/sale-repository.port.ts`: Added `findByIdForUpdate(id, client)`.
 - `apps/api/src/modules/sales/infrastructure/drizzle-sale.repository.ts`: Implemented `findByIdForUpdate` with `.for("update")`; replaced count-based sequence with atomic upsert on `documentSequencesTable`.
 - `apps/api/src/modules/sales/infrastructure/drizzle-payment.repository.ts`: Replaced count-based sequence with atomic upsert on `documentSequencesTable`.
@@ -135,15 +145,18 @@ A rigorous, minimal, and surgical remediation was executed adhering strictly to 
 - `apps/api/src/modules/sales/infrastructure/index.ts`: Exported `DrizzleIdempotencyRepository`.
 
 ### D. Application Use Cases (`apps/api/src/modules/sales/application/use-cases`)
+
 - `apps/api/src/modules/sales/application/use-cases/update-customer.use-case.ts`: Enforces `customer.branchId === operatorBranchId`.
 - `apps/api/src/modules/sales/application/use-cases/process-counter-sale.use-case.ts`: Customer branch isolation, admin-only price overrides, idempotency integration.
 - `apps/api/src/modules/sales/application/use-cases/process-route-sale.use-case.ts`: Authoritative driver resolution, vehicle verification, anti-spoofing, customer branch isolation, admin-only price overrides, idempotency integration.
 - `apps/api/src/modules/sales/application/use-cases/record-payment.use-case.ts`: Two-phase locking (`Sale` then `Customer`), overpayment guard, customer branch isolation, idempotency integration.
 
 ### E. Presentation Controllers (`apps/api/src/modules/sales/presentation`)
+
 - `apps/api/src/modules/sales/presentation/sales.controller.ts`: Extracted `Idempotency-Key` HTTP headers; passed authenticated user identity and branch context; enforced branch isolation guards on customer reads and creation.
 
 ### F. Tests (`apps/api/tests`)
+
 - `apps/api/tests/sales-remediation.test.ts` **[NEW]**: 24 comprehensive integration and concurrency tests covering all 6 audit blockers end-to-end against PostgreSQL 16.
 - `apps/api/tests/sales-presentation.test.ts`: Added controller unit tests for HTTP idempotency headers and branch isolation guards.
 

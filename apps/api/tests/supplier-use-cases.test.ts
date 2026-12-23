@@ -32,7 +32,7 @@ class InMemorySupplierRepository implements SupplierRepositoryPort {
   async updateBalances(
     id: string,
     payableDeltaMinor: bigint,
-    advanceDeltaMinor: bigint
+    advanceDeltaMinor: bigint,
   ): Promise<void> {
     const s = this.suppliers.get(id);
     if (!s) throw new Error(`Supplier ${id} not found`);
@@ -52,7 +52,9 @@ class InMemorySupplierRepository implements SupplierRepositoryPort {
     this.suppliers.set(id, new Supplier(s.toJSON()));
   }
 
-  async list(query: ListSuppliersQuery): Promise<{ suppliers: Supplier[]; total: number }> {
+  async list(
+    query: ListSuppliersQuery,
+  ): Promise<{ suppliers: Supplier[]; total: number }> {
     let result = Array.from(this.suppliers.values());
 
     if (query.isActive !== undefined) {
@@ -66,7 +68,7 @@ class InMemorySupplierRepository implements SupplierRepositoryPort {
           s.name.toLowerCase().includes(q) ||
           s.code.toLowerCase().includes(q) ||
           s.phone.toLowerCase().includes(q) ||
-          (s.tin && s.tin.toLowerCase().includes(q))
+          (s.tin && s.tin.toLowerCase().includes(q)),
       );
     }
 
@@ -128,7 +130,7 @@ describe("Milestone 7: Supplier Application Use Cases", () => {
           code: "sup-harar-01",
           name: "Harar Brewery Second Entry",
           phone: "+251911889900",
-        })
+        }),
       ).rejects.toThrow("Supplier with code 'SUP-HARAR-01' already exists");
     });
   });
@@ -156,8 +158,10 @@ describe("Milestone 7: Supplier Application Use Cases", () => {
       await expect(
         updateUseCase.execute("00000000-0000-0000-0000-000000000099", {
           name: "Non-existent",
-        })
-      ).rejects.toThrow("Supplier with id '00000000-0000-0000-0000-000000000099' not found");
+        }),
+      ).rejects.toThrow(
+        "Supplier with id '00000000-0000-0000-0000-000000000099' not found",
+      );
     });
   });
 
@@ -176,8 +180,10 @@ describe("Milestone 7: Supplier Application Use Cases", () => {
 
     it("should throw when supplier ID does not exist", async () => {
       await expect(
-        getUseCase.execute("00000000-0000-0000-0000-000000000099")
-      ).rejects.toThrow("Supplier with id '00000000-0000-0000-0000-000000000099' not found");
+        getUseCase.execute("00000000-0000-0000-0000-000000000099"),
+      ).rejects.toThrow(
+        "Supplier with id '00000000-0000-0000-0000-000000000099' not found",
+      );
     });
   });
 

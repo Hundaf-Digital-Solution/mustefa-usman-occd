@@ -6,7 +6,10 @@ import {
 } from "../../../infrastructure/database/schema/customer-advances.schema.js";
 import { type DbClient } from "./sales-infrastructure.types.js";
 import { Money } from "@occd/contracts";
-import { BusinessRuleError, NotFoundError } from "../../../shared/errors/app-error.js";
+import {
+  BusinessRuleError,
+  NotFoundError,
+} from "../../../shared/errors/app-error.js";
 
 export class DrizzleCustomerAdvanceRepository {
   constructor(private readonly defaultDb: DbClient) {}
@@ -21,12 +24,14 @@ export class DrizzleCustomerAdvanceRepository {
       paymentId: string;
       amount: string;
     },
-    client?: unknown
+    client?: unknown,
   ): Promise<CustomerAdvanceRow> {
     const db = this.getClient(client);
     const amt = Money.fromDecimal(data.amount);
     if (!amt.isPositive()) {
-      throw new BusinessRuleError("Advance amount must be strictly greater than zero.");
+      throw new BusinessRuleError(
+        "Advance amount must be strictly greater than zero.",
+      );
     }
 
     const [row] = await db
@@ -49,7 +54,7 @@ export class DrizzleCustomerAdvanceRepository {
 
   async findActiveByCustomerIdForUpdate(
     customerId: string,
-    client: unknown
+    client: unknown,
   ): Promise<CustomerAdvanceRow[]> {
     const db = this.getClient(client);
     return db
@@ -59,8 +64,8 @@ export class DrizzleCustomerAdvanceRepository {
         and(
           eq(customerAdvancesTable.customerId, customerId),
           eq(customerAdvancesTable.status, "ACTIVE"),
-          gt(customerAdvancesTable.remainingAmount, "0.00")
-        )
+          gt(customerAdvancesTable.remainingAmount, "0.00"),
+        ),
       )
       .orderBy(asc(customerAdvancesTable.createdAt))
       .for("update");
@@ -69,7 +74,7 @@ export class DrizzleCustomerAdvanceRepository {
   async applyAdvance(
     advanceId: string,
     deltaAmount: string,
-    client: unknown
+    client: unknown,
   ): Promise<CustomerAdvanceRow> {
     const db = this.getClient(client);
     const delta = Money.fromDecimal(deltaAmount);
@@ -85,13 +90,15 @@ export class DrizzleCustomerAdvanceRepository {
       .limit(1);
 
     if (!row) {
-      throw new NotFoundError(`Customer advance record '${advanceId}' not found.`);
+      throw new NotFoundError(
+        `Customer advance record '${advanceId}' not found.`,
+      );
     }
 
     const remaining = Money.fromDecimal(row.remainingAmount);
     if (delta.greaterThan(remaining)) {
       throw new BusinessRuleError(
-        `Cannot apply ${delta.toFixed(2)} ETB against advance tranche with only ${remaining.toFixed(2)} ETB remaining.`
+        `Cannot apply ${delta.toFixed(2)} ETB against advance tranche with only ${remaining.toFixed(2)} ETB remaining.`,
       );
     }
 
@@ -120,7 +127,7 @@ export class DrizzleCustomerAdvanceRepository {
       appliedAmount: string;
       appliedByUserId: string;
     },
-    client: unknown
+    client: unknown,
   ): Promise<void> {
     const db = this.getClient(client);
     await db.insert(customerAdvanceApplicationsTable).values({
@@ -131,7 +138,10 @@ export class DrizzleCustomerAdvanceRepository {
     });
   }
 
-  async getTotalAvailableAdvance(customerId: string, client?: unknown): Promise<Money> {
+  async getTotalAvailableAdvance(
+    customerId: string,
+    client?: unknown,
+  ): Promise<Money> {
     const db = this.getClient(client);
     const [result] = await db
       .select({
@@ -141,8 +151,8 @@ export class DrizzleCustomerAdvanceRepository {
       .where(
         and(
           eq(customerAdvancesTable.customerId, customerId),
-          eq(customerAdvancesTable.status, "ACTIVE")
-        )
+          eq(customerAdvancesTable.status, "ACTIVE"),
+        ),
       );
 
     return Money.fromDecimal(result?.total || "0.00");

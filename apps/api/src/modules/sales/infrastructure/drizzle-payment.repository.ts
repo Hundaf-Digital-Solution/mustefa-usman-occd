@@ -1,7 +1,13 @@
 import { eq, and, count, desc, asc, gte, lte, sql } from "drizzle-orm";
-import { paymentsTable, PaymentRow } from "../../../infrastructure/database/schema/payments.schema.js";
+import {
+  paymentsTable,
+  PaymentRow,
+} from "../../../infrastructure/database/schema/payments.schema.js";
 import { documentSequencesTable } from "../../../infrastructure/database/schema/document-sequences.schema.js";
-import { PaymentRepositoryPort, ListPaymentsParams } from "../application/ports/payment-repository.port.js";
+import {
+  PaymentRepositoryPort,
+  ListPaymentsParams,
+} from "../application/ports/payment-repository.port.js";
 import { Payment } from "../domain/payment.entity.js";
 import { type DbClient } from "./sales-infrastructure.types.js";
 
@@ -24,7 +30,10 @@ export class DrizzlePaymentRepository implements PaymentRepositoryPort {
     return this.mapToEntity(rows[0]!);
   }
 
-  async findByPaymentNumber(paymentNumber: string, client?: unknown): Promise<Payment | null> {
+  async findByPaymentNumber(
+    paymentNumber: string,
+    client?: unknown,
+  ): Promise<Payment | null> {
     const db = this.getClient(client);
     const rows = await db
       .select()
@@ -38,7 +47,7 @@ export class DrizzlePaymentRepository implements PaymentRepositoryPort {
 
   async list(
     params: ListPaymentsParams,
-    client?: unknown
+    client?: unknown,
   ): Promise<{ payments: Payment[]; total: number }> {
     const db = this.getClient(client);
     const page = Math.max(1, params.page || 1);
@@ -60,7 +69,9 @@ export class DrizzlePaymentRepository implements PaymentRepositoryPort {
       conditions.push(eq(paymentsTable.paymentMethod, params.paymentMethod));
     }
     if (params.startDate) {
-      conditions.push(gte(paymentsTable.paymentDate, new Date(params.startDate)));
+      conditions.push(
+        gte(paymentsTable.paymentDate, new Date(params.startDate)),
+      );
     }
     if (params.endDate) {
       conditions.push(lte(paymentsTable.paymentDate, new Date(params.endDate)));
@@ -76,9 +87,12 @@ export class DrizzlePaymentRepository implements PaymentRepositoryPort {
     const total = countResult?.total || 0;
 
     const orderCol =
-      params.sortBy === "amount" ? paymentsTable.amount : paymentsTable.paymentDate;
+      params.sortBy === "amount"
+        ? paymentsTable.amount
+        : paymentsTable.paymentDate;
 
-    const orderDirection = params.sortOrder === "asc" ? asc(orderCol) : desc(orderCol);
+    const orderDirection =
+      params.sortOrder === "asc" ? asc(orderCol) : desc(orderCol);
 
     const rows = await db
       .select()
@@ -127,9 +141,15 @@ export class DrizzlePaymentRepository implements PaymentRepositoryPort {
     return payment;
   }
 
-  async generateNextPaymentNumber(branchCode: string, client?: unknown): Promise<string> {
+  async generateNextPaymentNumber(
+    branchCode: string,
+    client?: unknown,
+  ): Promise<string> {
     const db = this.getClient(client);
-    const cleanBranch = branchCode.replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase();
+    const cleanBranch = branchCode
+      .replace(/[^A-Za-z0-9]/g, "")
+      .slice(0, 4)
+      .toUpperCase();
     const prefix = `PAY-${cleanBranch}-`;
 
     const result = await db
@@ -141,7 +161,10 @@ export class DrizzlePaymentRepository implements PaymentRepositoryPort {
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({
-        target: [documentSequencesTable.branchCode, documentSequencesTable.documentType],
+        target: [
+          documentSequencesTable.branchCode,
+          documentSequencesTable.documentType,
+        ],
         set: {
           currentValue: sql`${documentSequencesTable.currentValue} + 1`,
           updatedAt: new Date(),

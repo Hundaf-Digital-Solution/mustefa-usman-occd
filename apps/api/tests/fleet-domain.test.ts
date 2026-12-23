@@ -20,7 +20,10 @@ import {
   VehicleReturnDocumentEntity,
   VehicleReturnLineEntity,
 } from "../src/modules/fleet/domain/vehicle-return.entity.js";
-import { ValidationError, BusinessRuleError } from "../src/shared/errors/app-error.js";
+import {
+  ValidationError,
+  BusinessRuleError,
+} from "../src/shared/errors/app-error.js";
 
 describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
   const branchA = randomUUID();
@@ -53,7 +56,9 @@ describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
 
     it("toBaseUnits should throw ValidationError for negative values", () => {
       expect(() => toBaseUnits({ crates: -1 }, 24)).toThrow(ValidationError);
-      expect(() => toBaseUnits({ looseUnits: -5 }, 24)).toThrow(ValidationError);
+      expect(() => toBaseUnits({ looseUnits: -5 }, 24)).toThrow(
+        ValidationError,
+      );
     });
   });
 
@@ -111,7 +116,7 @@ describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
           code: "TRK-01",
           plateNumber: "ET-3-12345",
           capacityCrates: 100,
-        })
+        }),
       ).toThrow(ValidationError);
 
       expect(() =>
@@ -120,7 +125,7 @@ describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
           code: "",
           plateNumber: "ET-3-12345",
           capacityCrates: 100,
-        })
+        }),
       ).toThrow(ValidationError);
 
       expect(() =>
@@ -129,7 +134,7 @@ describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
           code: "TRK-01",
           plateNumber: "",
           capacityCrates: 100,
-        })
+        }),
       ).toThrow(ValidationError);
 
       expect(() =>
@@ -138,7 +143,7 @@ describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
           code: "TRK-01",
           plateNumber: "ET-3-12345",
           capacityCrates: 0,
-        })
+        }),
       ).toThrow(ValidationError);
 
       expect(() =>
@@ -147,7 +152,7 @@ describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
           code: "TRK-01",
           plateNumber: "ET-3-12345",
           capacityCrates: 2500,
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -192,8 +197,12 @@ describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
         capacityCrates: 200,
       });
 
-      expect(() => vehicle.changeStatus(VEHICLE_STATUS.MAINTENANCE, 48)).toThrow(BusinessRuleError);
-      expect(() => vehicle.changeStatus(VEHICLE_STATUS.RETIRED, 12)).toThrow(BusinessRuleError);
+      expect(() =>
+        vehicle.changeStatus(VEHICLE_STATUS.MAINTENANCE, 48),
+      ).toThrow(BusinessRuleError);
+      expect(() => vehicle.changeStatus(VEHICLE_STATUS.RETIRED, 12)).toThrow(
+        BusinessRuleError,
+      );
     });
 
     it("should enforce zero stock when deactivating", () => {
@@ -239,7 +248,9 @@ describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
       });
 
       expect(() => vehicle.validateCrateCapacity(150)).not.toThrow();
-      expect(() => vehicle.validateCrateCapacity(151)).toThrow(BusinessRuleError);
+      expect(() => vehicle.validateCrateCapacity(151)).toThrow(
+        BusinessRuleError,
+      );
       expect(() => vehicle.validateCrateCapacity(0)).toThrow(ValidationError);
       expect(() => vehicle.validateCrateCapacity(-5)).toThrow(ValidationError);
     });
@@ -322,7 +333,7 @@ describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
           branchId: branchB, // Different branch!
           status: VEHICLE_STATUS.ACTIVE,
           isActive: true,
-        })
+        }),
       ).toThrow(BusinessRuleError);
     });
 
@@ -339,7 +350,7 @@ describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
           branchId: branchA,
           status: VEHICLE_STATUS.MAINTENANCE,
           isActive: true,
-        })
+        }),
       ).toThrow(BusinessRuleError);
 
       expect(() =>
@@ -348,7 +359,7 @@ describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
           branchId: branchA,
           status: VEHICLE_STATUS.ACTIVE,
           isActive: false,
-        })
+        }),
       ).toThrow(BusinessRuleError);
     });
 
@@ -368,8 +379,8 @@ describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
             status: VEHICLE_STATUS.ACTIVE,
             isActive: true,
           },
-          new Date("2026-09-09")
-        )
+          new Date("2026-09-09"),
+        ),
       ).toThrow(BusinessRuleError);
     });
 
@@ -390,7 +401,7 @@ describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
           branchId: branchA,
           status: VEHICLE_STATUS.ACTIVE,
           isActive: true,
-        })
+        }),
       ).toThrow(BusinessRuleError);
 
       driver.activate();
@@ -427,7 +438,7 @@ describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
           vehicleId,
           variantId: variantA,
           quantityOnHand: -10,
-        })
+        }),
       ).toThrow(ValidationError);
 
       expect(() =>
@@ -435,7 +446,7 @@ describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
           vehicleId,
           variantId: variantA,
           quantityOnHand: 12.5,
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -513,7 +524,7 @@ describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
           crates: 0,
           looseUnits: 0,
           unitsPerCrate: 24,
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -575,7 +586,9 @@ describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
       doc.setLines([line]);
 
       // Capacity is 20 crates, but doc has 25 crates!
-      expect(() => doc.confirm(confirmedByUserId, 20)).toThrow(BusinessRuleError);
+      expect(() => doc.confirm(confirmedByUserId, 20)).toThrow(
+        BusinessRuleError,
+      );
       expect(doc.status).toBe(VEHICLE_LOADING_STATUS.DRAFT);
     });
 
@@ -668,7 +681,7 @@ describe("Milestone 4 — Fleet Domain Layer & Invariants Test Suite", () => {
           driverId,
           receivedByUserId,
           lines: [],
-        })
+        }),
       ).toThrow(ValidationError);
     });
   });

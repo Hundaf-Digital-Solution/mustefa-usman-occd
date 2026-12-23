@@ -35,7 +35,11 @@ import {
 import { InitializeOpeningValuationUseCase } from "../application/use-cases/initialize-opening-valuation.use-case.js";
 import { GetInventoryValuationUseCase } from "../application/use-cases/get-inventory-valuation.use-case.js";
 import { ListInventoryValuationsUseCase } from "../application/use-cases/list-inventory-valuations.use-case.js";
-import { ValidationError, NotFoundError, AuthorizationError } from "../../../shared/errors/app-error.js";
+import {
+  ValidationError,
+  NotFoundError,
+  AuthorizationError,
+} from "../../../shared/errors/app-error.js";
 import { SYSTEM_ROLES } from "@occd/config";
 
 export class ProcurementController {
@@ -59,12 +63,19 @@ export class ProcurementController {
     private readonly applySupplierAdvanceUseCase: ApplySupplierAdvanceUseCase,
     private readonly initializeOpeningValuationUseCase: InitializeOpeningValuationUseCase,
     private readonly getInventoryValuationUseCase: GetInventoryValuationUseCase,
-    private readonly listInventoryValuationsUseCase: ListInventoryValuationsUseCase
+    private readonly listInventoryValuationsUseCase: ListInventoryValuationsUseCase,
   ) {}
 
   private getUserInfo(req: AppRequest) {
     const resolved = req.user?.resolved;
-    const fallback = req.user as { role?: string; branchId?: string | null; id?: string; userId?: string } | undefined;
+    const fallback = req.user as
+      | {
+          role?: string;
+          branchId?: string | null;
+          id?: string;
+          userId?: string;
+        }
+      | undefined;
     return {
       id: resolved?.id || req.user?.userId || fallback?.id || "",
       role: resolved?.role || fallback?.role,
@@ -79,16 +90,26 @@ export class ProcurementController {
     return val;
   }
 
-  private enforceBranchAccess(user: { role?: string; branchId?: string | null }, branchId?: string | null): string {
+  private enforceBranchAccess(
+    user: { role?: string; branchId?: string | null },
+    branchId?: string | null,
+  ): string {
     if (user.role === SYSTEM_ROLES.SUPER_ADMIN) {
-      if (!branchId) throw new ValidationError("branchId query parameter is required for SUPER_ADMIN.");
+      if (!branchId)
+        throw new ValidationError(
+          "branchId query parameter is required for SUPER_ADMIN.",
+        );
       return branchId;
     }
     if (!user.branchId) {
-      throw new AuthorizationError("User is not associated with any active branch.");
+      throw new AuthorizationError(
+        "User is not associated with any active branch.",
+      );
     }
     if (branchId && branchId !== user.branchId) {
-      throw new AuthorizationError("Access denied to another branch's procurement resources.");
+      throw new AuthorizationError(
+        "Access denied to another branch's procurement resources.",
+      );
     }
     return user.branchId;
   }
@@ -97,7 +118,11 @@ export class ProcurementController {
   // Supplier Handlers
   // ==========================================
 
-  createSupplier = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  createSupplier = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const input = CreateSupplierInputSchema.parse(req.body);
       const result = await this.createSupplierUseCase.execute(input);
@@ -111,7 +136,11 @@ export class ProcurementController {
     }
   };
 
-  updateSupplier = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  updateSupplier = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const id = this.getParamId(req);
       const input = UpdateSupplierInputSchema.parse(req.body);
@@ -126,7 +155,11 @@ export class ProcurementController {
     }
   };
 
-  getSupplier = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  getSupplier = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const id = this.getParamId(req);
       const result = await this.getSupplierUseCase.execute(id);
@@ -143,7 +176,11 @@ export class ProcurementController {
     }
   };
 
-  listSuppliers = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  listSuppliers = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const query = ListSuppliersQuerySchema.parse(req.query);
       const result = await this.listSuppliersUseCase.execute(query);
@@ -161,13 +198,20 @@ export class ProcurementController {
   // Purchase Order Handlers
   // ==========================================
 
-  createPurchaseOrder = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  createPurchaseOrder = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const input = CreatePurchaseOrderInputSchema.parse(req.body);
       const user = this.getUserInfo(req);
       this.enforceBranchAccess(user, input.branchId);
 
-      const result = await this.createPurchaseOrderUseCase.execute(input, user.id);
+      const result = await this.createPurchaseOrderUseCase.execute(
+        input,
+        user.id,
+      );
       const response: ApiResponse<typeof result> = {
         success: true,
         data: result,
@@ -178,11 +222,18 @@ export class ProcurementController {
     }
   };
 
-  approvePurchaseOrder = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  approvePurchaseOrder = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const id = this.getParamId(req);
       const user = this.getUserInfo(req);
-      const result = await this.approvePurchaseOrderUseCase.execute(id, user.id);
+      const result = await this.approvePurchaseOrderUseCase.execute(
+        id,
+        user.id,
+      );
       const response: ApiResponse<typeof result> = {
         success: true,
         data: result,
@@ -193,7 +244,11 @@ export class ProcurementController {
     }
   };
 
-  getPurchaseOrder = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  getPurchaseOrder = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const id = this.getParamId(req);
       const result = await this.getPurchaseOrderUseCase.execute(id);
@@ -210,16 +265,27 @@ export class ProcurementController {
     }
   };
 
-  listPurchaseOrders = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  listPurchaseOrders = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
       const reqBranch = req.query.branchId as string | undefined;
-      const effectiveBranchId = user.role === SYSTEM_ROLES.SUPER_ADMIN ? reqBranch : user.branchId ?? undefined;
+      const effectiveBranchId =
+        user.role === SYSTEM_ROLES.SUPER_ADMIN
+          ? reqBranch
+          : (user.branchId ?? undefined);
 
       const page = req.query.page ? parseInt(req.query.page as string, 10) : 1;
-      const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 20;
+      const limit = req.query.limit
+        ? parseInt(req.query.limit as string, 10)
+        : 20;
       const supplierId = req.query.supplierId as string | undefined;
-      const status = req.query.status as any;
+      const status = req.query.status as Parameters<
+        typeof this.listPurchaseOrdersUseCase.execute
+      >[0]["status"];
 
       const result = await this.listPurchaseOrdersUseCase.execute({
         branchId: effectiveBranchId,
@@ -243,7 +309,11 @@ export class ProcurementController {
   // Goods Receipt Handlers
   // ==========================================
 
-  receiveGoods = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  receiveGoods = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const input = CreateGoodsReceiptInputSchema.parse(req.body);
       const user = this.getUserInfo(req);
@@ -259,7 +329,11 @@ export class ProcurementController {
     }
   };
 
-  getGoodsReceipt = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  getGoodsReceipt = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const id = this.getParamId(req);
       const result = await this.getGoodsReceiptUseCase.execute(id);
@@ -276,14 +350,23 @@ export class ProcurementController {
     }
   };
 
-  listGoodsReceipts = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  listGoodsReceipts = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
       const reqBranch = req.query.branchId as string | undefined;
-      const effectiveBranchId = user.role === SYSTEM_ROLES.SUPER_ADMIN ? reqBranch : user.branchId ?? undefined;
+      const effectiveBranchId =
+        user.role === SYSTEM_ROLES.SUPER_ADMIN
+          ? reqBranch
+          : (user.branchId ?? undefined);
 
       const page = req.query.page ? parseInt(req.query.page as string, 10) : 1;
-      const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 20;
+      const limit = req.query.limit
+        ? parseInt(req.query.limit as string, 10)
+        : 20;
       const purchaseOrderId = req.query.purchaseOrderId as string | undefined;
       const supplierId = req.query.supplierId as string | undefined;
 
@@ -309,13 +392,20 @@ export class ProcurementController {
   // Purchase Invoice Handlers
   // ==========================================
 
-  postPurchaseInvoice = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  postPurchaseInvoice = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const input = CreatePurchaseInvoiceInputSchema.parse(req.body);
       const user = this.getUserInfo(req);
       this.enforceBranchAccess(user, input.branchId);
 
-      const result = await this.postPurchaseInvoiceUseCase.execute(input, user.id);
+      const result = await this.postPurchaseInvoiceUseCase.execute(
+        input,
+        user.id,
+      );
       const response: ApiResponse<typeof result> = {
         success: true,
         data: result,
@@ -326,7 +416,11 @@ export class ProcurementController {
     }
   };
 
-  getPurchaseInvoice = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  getPurchaseInvoice = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const id = this.getParamId(req);
       const result = await this.getPurchaseInvoiceUseCase.execute(id);
@@ -343,16 +437,27 @@ export class ProcurementController {
     }
   };
 
-  listPurchaseInvoices = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  listPurchaseInvoices = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
       const reqBranch = req.query.branchId as string | undefined;
-      const effectiveBranchId = user.role === SYSTEM_ROLES.SUPER_ADMIN ? reqBranch : user.branchId ?? undefined;
+      const effectiveBranchId =
+        user.role === SYSTEM_ROLES.SUPER_ADMIN
+          ? reqBranch
+          : (user.branchId ?? undefined);
 
       const page = req.query.page ? parseInt(req.query.page as string, 10) : 1;
-      const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 20;
+      const limit = req.query.limit
+        ? parseInt(req.query.limit as string, 10)
+        : 20;
       const supplierId = req.query.supplierId as string | undefined;
-      const status = req.query.status as any;
+      const status = req.query.status as Parameters<
+        typeof this.listPurchaseInvoicesUseCase.execute
+      >[0]["paymentStatus"];
 
       const result = await this.listPurchaseInvoicesUseCase.execute({
         branchId: effectiveBranchId,
@@ -376,13 +481,20 @@ export class ProcurementController {
   // Supplier Settlements & Advances
   // ==========================================
 
-  recordSupplierPayment = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  recordSupplierPayment = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const input = CreateSupplierPaymentInputSchema.parse(req.body);
       const user = this.getUserInfo(req);
       this.enforceBranchAccess(user, input.branchId);
 
-      const result = await this.recordSupplierPaymentUseCase.execute(input, user.id);
+      const result = await this.recordSupplierPaymentUseCase.execute(
+        input,
+        user.id,
+      );
       const response: ApiResponse<typeof result> = {
         success: true,
         data: result,
@@ -393,13 +505,20 @@ export class ProcurementController {
     }
   };
 
-  recordSupplierAdvance = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  recordSupplierAdvance = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const input = CreateSupplierAdvanceInputSchema.parse(req.body);
       const user = this.getUserInfo(req);
       this.enforceBranchAccess(user, input.branchId);
 
-      const result = await this.recordSupplierAdvanceUseCase.execute(input, user.id);
+      const result = await this.recordSupplierAdvanceUseCase.execute(
+        input,
+        user.id,
+      );
       const response: ApiResponse<typeof result> = {
         success: true,
         data: result,
@@ -410,12 +529,19 @@ export class ProcurementController {
     }
   };
 
-  applySupplierAdvance = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  applySupplierAdvance = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const input = ApplySupplierAdvanceInputSchema.parse(req.body);
       const user = this.getUserInfo(req);
 
-      const result = await this.applySupplierAdvanceUseCase.execute(input, user.id);
+      const result = await this.applySupplierAdvanceUseCase.execute(
+        input,
+        user.id,
+      );
       const response: ApiResponse<typeof result> = {
         success: true,
         data: result,
@@ -430,13 +556,20 @@ export class ProcurementController {
   // Opening Valuation Cutover & Inventory Valuations
   // ==========================================
 
-  initializeOpeningValuation = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  initializeOpeningValuation = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const input = InitializeOpeningValuationInputSchema.parse(req.body);
       const user = this.getUserInfo(req);
       this.enforceBranchAccess(user, input.branchId);
 
-      const result = await this.initializeOpeningValuationUseCase.execute(input, user.id);
+      const result = await this.initializeOpeningValuationUseCase.execute(
+        input,
+        user.id,
+      );
       const response: ApiResponse<typeof result> = {
         success: true,
         data: result,
@@ -447,15 +580,27 @@ export class ProcurementController {
     }
   };
 
-  getInventoryValuation = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  getInventoryValuation = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const variantId = this.getParamId(req, "variantId");
       const user = this.getUserInfo(req);
-      const branchId = this.enforceBranchAccess(user, req.query.branchId as string | undefined);
+      const branchId = this.enforceBranchAccess(
+        user,
+        req.query.branchId as string | undefined,
+      );
 
-      const result = await this.getInventoryValuationUseCase.execute(branchId, variantId);
+      const result = await this.getInventoryValuationUseCase.execute(
+        branchId,
+        variantId,
+      );
       if (!result) {
-        throw new NotFoundError(`Inventory valuation not found for variant '${variantId}' at branch '${branchId}'`);
+        throw new NotFoundError(
+          `Inventory valuation not found for variant '${variantId}' at branch '${branchId}'`,
+        );
       }
       const response: ApiResponse<typeof result> = {
         success: true,
@@ -467,12 +612,20 @@ export class ProcurementController {
     }
   };
 
-  listInventoryValuations = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  listInventoryValuations = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
-      const branchId = this.enforceBranchAccess(user, req.query.branchId as string | undefined);
+      const branchId = this.enforceBranchAccess(
+        user,
+        req.query.branchId as string | undefined,
+      );
 
-      const result = await this.listInventoryValuationsUseCase.execute(branchId);
+      const result =
+        await this.listInventoryValuationsUseCase.execute(branchId);
       const response: ApiResponse<typeof result> = {
         success: true,
         data: result,

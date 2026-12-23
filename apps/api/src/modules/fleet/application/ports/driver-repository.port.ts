@@ -1,5 +1,8 @@
 import { DriverEntity } from "../../domain/driver.entity.js";
-import { DriverFilterOptions, PaginatedResult } from "../../domain/fleet.types.js";
+import {
+  DriverFilterOptions,
+  PaginatedResult,
+} from "../../domain/fleet.types.js";
 
 /**
  * Port for Driver persistence operations

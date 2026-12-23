@@ -87,7 +87,8 @@ export function EditUserModal({
       onSuccess();
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to update user profile.";
+      const msg =
+        err instanceof Error ? err.message : "Failed to update user profile.";
       setError(msg);
     } finally {
       setIsLoading(false);
@@ -104,8 +105,12 @@ export function EditUserModal({
               <Edit2 className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-slate-100">Edit Staff Personnel</h2>
-              <p className="text-xs font-mono text-slate-400">@{user.username}</p>
+              <h2 className="text-base font-semibold text-slate-100">
+                Edit Staff Personnel
+              </h2>
+              <p className="text-xs font-mono text-slate-400">
+                @{user.username}
+              </p>
             </div>
           </div>
           <button
@@ -144,24 +149,34 @@ export function EditUserModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Role Selection */}
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Assigned Role</label>
+              <label className="block text-xs font-medium text-slate-300 mb-1">
+                Assigned Role
+              </label>
               <div className="relative">
                 <ShieldCheck className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
-                  disabled={!isSuperAdmin && caller?.role !== SYSTEM_ROLES.BRANCH_ADMIN}
+                  disabled={
+                    !isSuperAdmin && caller?.role !== SYSTEM_ROLES.BRANCH_ADMIN
+                  }
                   className="w-full pl-9 pr-3 py-2 text-sm bg-slate-950 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {isSuperAdmin && (
                     <>
-                      <option value={SYSTEM_ROLES.SUPER_ADMIN}>Super Admin</option>
-                      <option value={SYSTEM_ROLES.BRANCH_ADMIN}>Branch Admin</option>
+                      <option value={SYSTEM_ROLES.SUPER_ADMIN}>
+                        Super Admin
+                      </option>
+                      <option value={SYSTEM_ROLES.BRANCH_ADMIN}>
+                        Branch Admin
+                      </option>
                     </>
                   )}
                   <option value={SYSTEM_ROLES.SALES}>Salesperson</option>
                   <option value={SYSTEM_ROLES.DRIVER}>Route Driver</option>
-                  <option value={SYSTEM_ROLES.CASHIER}>Cashier & Accountant</option>
+                  <option value={SYSTEM_ROLES.CASHIER}>
+                    Cashier & Accountant
+                  </option>
                 </select>
               </div>
             </div>
@@ -193,7 +208,9 @@ export function EditUserModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Email */}
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Email Address</label>
+              <label className="block text-xs font-medium text-slate-300 mb-1">
+                Email Address
+              </label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input
@@ -207,7 +224,9 @@ export function EditUserModal({
 
             {/* Phone */}
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Phone Number</label>
+              <label className="block text-xs font-medium text-slate-300 mb-1">
+                Phone Number
+              </label>
               <div className="relative">
                 <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input

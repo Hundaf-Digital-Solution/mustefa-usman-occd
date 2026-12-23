@@ -13,17 +13,23 @@ export interface ListPurchaseInvoicesParams {
 
 export interface PurchaseInvoiceRepositoryPort {
   findById(id: string, client?: unknown): Promise<PurchaseInvoice | null>;
-  findByNumber(invoiceNumber: string, client?: unknown): Promise<PurchaseInvoice | null>;
+  findByNumber(
+    invoiceNumber: string,
+    client?: unknown,
+  ): Promise<PurchaseInvoice | null>;
   findBySupplierInvoiceNumber(
     supplierId: string,
     supplierInvoiceNumber: string,
-    client?: unknown
+    client?: unknown,
   ): Promise<PurchaseInvoice | null>;
-  findByGoodsReceiptId(goodsReceiptId: string, client?: unknown): Promise<PurchaseInvoice | null>;
+  findByGoodsReceiptId(
+    goodsReceiptId: string,
+    client?: unknown,
+  ): Promise<PurchaseInvoice | null>;
   generateInvoiceNumber(branchCode: string, client?: unknown): Promise<string>;
   save(invoice: PurchaseInvoice, client?: unknown): Promise<PurchaseInvoice>;
   list(
     params: ListPurchaseInvoicesParams,
-    client?: unknown
+    client?: unknown,
   ): Promise<{ invoices: PurchaseInvoice[]; total: number }>;
 }

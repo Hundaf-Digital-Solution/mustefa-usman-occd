@@ -8,11 +8,7 @@ export interface StockHandoverLineItem {
 }
 
 export type StockHandoverStatus =
-  | "REQUESTED"
-  | "PENDING_ACCEPTANCE"
-  | "ACCEPTED"
-  | "DISPUTED"
-  | "REJECTED";
+  "REQUESTED" | "PENDING_ACCEPTANCE" | "ACCEPTED" | "DISPUTED" | "REJECTED";
 
 export interface StockHandoverItem {
   id: string;
@@ -210,12 +206,11 @@ export function getStockHandovers(branchId?: string): StockHandoverItem[] {
   return list;
 }
 
-
 export function getPendingHandover(
   userIdOrPlate: string,
   channel: "BRANCH_COUNTER" | "VEHICLE",
   branchId?: string,
-  driverUserId?: string
+  driverUserId?: string,
 ): StockHandoverItem | null {
   const all = getStockHandovers(branchId);
   const target = userIdOrPlate?.trim().toLowerCase() || "";
@@ -229,7 +224,11 @@ export function getPendingHandover(
         if (!target) return true;
         const rId = (h.recipientId || "").toLowerCase();
         const rName = (h.recipientName || "").toLowerCase();
-        return rId === target || rName.includes(target) || (extraId && rId === extraId);
+        return (
+          rId === target ||
+          rName.includes(target) ||
+          (extraId && rId === extraId)
+        );
       }
       if (channel === "VEHICLE") {
         if (h.channel !== "VEHICLE") return false;
@@ -238,7 +237,11 @@ export function getPendingHandover(
         const rId = (h.recipientId || "").toLowerCase();
         const rName = (h.recipientName || "").toLowerCase();
 
-        const matchPlate = target && (vPlate === target || vPlate.includes(target) || target.includes(vPlate));
+        const matchPlate =
+          target &&
+          (vPlate === target ||
+            vPlate.includes(target) ||
+            target.includes(vPlate));
         const matchRecipient =
           (target && (rId === target || rName.includes(target))) ||
           (extraId && (rId === extraId || rName.includes(extraId)));
@@ -254,7 +257,7 @@ export function getAcceptedHandovers(
   userIdOrPlate: string,
   channel: "BRANCH_COUNTER" | "VEHICLE",
   branchId?: string,
-  driverUserId?: string
+  driverUserId?: string,
 ): StockHandoverItem[] {
   const all = getStockHandovers(branchId);
   const target = userIdOrPlate?.trim().toLowerCase() || "";
@@ -267,7 +270,9 @@ export function getAcceptedHandovers(
       if (!target) return true;
       const rId = (h.recipientId || "").toLowerCase();
       const rName = (h.recipientName || "").toLowerCase();
-      return rId === target || rName.includes(target) || (extraId && rId === extraId);
+      return (
+        rId === target || rName.includes(target) || (extraId && rId === extraId)
+      );
     }
     if (channel === "VEHICLE") {
       if (h.channel !== "VEHICLE") return false;
@@ -276,7 +281,11 @@ export function getAcceptedHandovers(
       const rId = (h.recipientId || "").toLowerCase();
       const rName = (h.recipientName || "").toLowerCase();
 
-      const matchPlate = target && (vPlate === target || vPlate.includes(target) || target.includes(vPlate));
+      const matchPlate =
+        target &&
+        (vPlate === target ||
+          vPlate.includes(target) ||
+          target.includes(vPlate));
       const matchRecipient =
         (target && (rId === target || rName.includes(target))) ||
         (extraId && (rId === extraId || rName.includes(extraId)));
@@ -298,16 +307,24 @@ export function saveStockHandover(handover: StockHandoverItem): void {
   }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    window.dispatchEvent(new CustomEvent("occd_stock_handover_updated", { detail: handover }));
+    window.dispatchEvent(
+      new CustomEvent("occd_stock_handover_updated", { detail: handover }),
+    );
   } catch (err) {
     console.error("Failed to save stock handover:", err);
   }
 }
 
-export function acceptStockHandover(id: string, acceptedBy: string): StockHandoverItem | null {
+export function acceptStockHandover(
+  id: string,
+  acceptedBy: string,
+): StockHandoverItem | null {
   const all = getStockHandovers();
   let updatedItem: StockHandoverItem | null = null;
-  const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const timeStr = new Date().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
   const updated = all.map((h) => {
     if (h.id === id) {
@@ -328,7 +345,11 @@ export function acceptStockHandover(id: string, acceptedBy: string): StockHandov
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       if (updatedItem) {
-        window.dispatchEvent(new CustomEvent("occd_stock_handover_updated", { detail: updatedItem }));
+        window.dispatchEvent(
+          new CustomEvent("occd_stock_handover_updated", {
+            detail: updatedItem,
+          }),
+        );
       }
     } catch (err) {
       console.error("Failed to accept stock handover:", err);
@@ -337,7 +358,10 @@ export function acceptStockHandover(id: string, acceptedBy: string): StockHandov
   return updatedItem;
 }
 
-export function disputeStockHandover(id: string, reason: string): StockHandoverItem | null {
+export function disputeStockHandover(
+  id: string,
+  reason: string,
+): StockHandoverItem | null {
   const all = getStockHandovers();
   let updatedItem: StockHandoverItem | null = null;
 
@@ -359,7 +383,11 @@ export function disputeStockHandover(id: string, reason: string): StockHandoverI
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       if (updatedItem) {
-        window.dispatchEvent(new CustomEvent("occd_stock_handover_updated", { detail: updatedItem }));
+        window.dispatchEvent(
+          new CustomEvent("occd_stock_handover_updated", {
+            detail: updatedItem,
+          }),
+        );
       }
     } catch (err) {
       console.error("Failed to dispute stock handover:", err);
@@ -380,14 +408,20 @@ export function resetStockHandoversForTest(): void {
 }
 
 export function createStockHandover(
-  data: Omit<StockHandoverItem, "id" | "handoverNumber" | "status" | "dispatchedAt"> & {
+  data: Omit<
+    StockHandoverItem,
+    "id" | "handoverNumber" | "status" | "dispatchedAt"
+  > & {
     status?: StockHandoverStatus;
     dispatchedAt?: string;
-  }
+  },
 ): StockHandoverItem {
   const all = getStockHandovers();
   const nextNum = String(all.length + 1).padStart(3, "0");
-  const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const timeStr = new Date().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
   const newItem: StockHandoverItem = {
     ...data,
@@ -402,13 +436,19 @@ export function createStockHandover(
 }
 
 export function requestStaffTopUp(
-  data: Omit<StockHandoverItem, "id" | "handoverNumber" | "status" | "dispatchedAt" | "dispatchedBy"> & {
+  data: Omit<
+    StockHandoverItem,
+    "id" | "handoverNumber" | "status" | "dispatchedAt" | "dispatchedBy"
+  > & {
     status?: "REQUESTED";
-  }
+  },
 ): StockHandoverItem {
   const all = getStockHandovers();
   const nextNum = String(all.length + 1).padStart(3, "0");
-  const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const timeStr = new Date().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
   const newItem: StockHandoverItem = {
     ...data,
@@ -424,14 +464,20 @@ export function requestStaffTopUp(
 
   saveStockHandover(newItem);
   if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("occd_topup_requested", { detail: newItem }));
+    window.dispatchEvent(
+      new CustomEvent("occd_topup_requested", { detail: newItem }),
+    );
   }
   return newItem;
 }
 
-export function getPendingStaffTopUpRequests(branchId?: string): StockHandoverItem[] {
+export function getPendingStaffTopUpRequests(
+  branchId?: string,
+): StockHandoverItem[] {
   const all = getStockHandovers(branchId);
-  return all.filter((item) => item.type === "MIDDAY_TOPUP" && item.status === "REQUESTED");
+  return all.filter(
+    (item) => item.type === "MIDDAY_TOPUP" && item.status === "REQUESTED",
+  );
 }
 
 export function getStaffTopUpRequests(branchId?: string): StockHandoverItem[] {
@@ -443,7 +489,7 @@ export function getStaffActiveRequest(
   userIdOrPlate: string,
   channel: "BRANCH_COUNTER" | "VEHICLE",
   branchId?: string,
-  driverUserId?: string
+  driverUserId?: string,
 ): StockHandoverItem | null {
   const all = getStockHandovers(branchId);
   const target = userIdOrPlate?.trim().toLowerCase() || "";
@@ -457,7 +503,11 @@ export function getStaffActiveRequest(
         if (!target) return true;
         const rId = (h.recipientId || "").toLowerCase();
         const rName = (h.recipientName || "").toLowerCase();
-        return rId === target || rName.includes(target) || (extraId && rId === extraId);
+        return (
+          rId === target ||
+          rName.includes(target) ||
+          (extraId && rId === extraId)
+        );
       }
       if (channel === "VEHICLE") {
         if (h.channel !== "VEHICLE") return false;
@@ -466,7 +516,11 @@ export function getStaffActiveRequest(
         const rId = (h.recipientId || "").toLowerCase();
         const rName = (h.recipientName || "").toLowerCase();
 
-        const matchPlate = target && (vPlate === target || vPlate.includes(target) || target.includes(vPlate));
+        const matchPlate =
+          target &&
+          (vPlate === target ||
+            vPlate.includes(target) ||
+            target.includes(vPlate));
         const matchRecipient =
           (target && (rId === target || rName.includes(target))) ||
           (extraId && (rId === extraId || rName.includes(extraId)));
@@ -484,19 +538,27 @@ export function assignAndDispatchTopUpRequest(
     items?: StockHandoverLineItem[];
     adminNote?: string;
     adminName: string;
-  }
+  },
 ): StockHandoverItem | null {
   const all = getStockHandovers();
   let updatedItem: StockHandoverItem | null = null;
-  const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const timeStr = new Date().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
   const updated = all.map((h) => {
     if (h.id === id) {
-      const itemsToUse = options.items && options.items.length > 0 ? options.items : h.items;
-      const totalCrates = itemsToUse.reduce((sum, it) => sum + (it.crates || 0), 0);
+      const itemsToUse =
+        options.items && options.items.length > 0 ? options.items : h.items;
+      const totalCrates = itemsToUse.reduce(
+        (sum, it) => sum + (it.crates || 0),
+        0,
+      );
       const totalUnits = itemsToUse.reduce(
-        (sum, it) => sum + (it.totalUnits || it.crates * 24 + (it.looseUnits || 0)),
-        0
+        (sum, it) =>
+          sum + (it.totalUnits || it.crates * 24 + (it.looseUnits || 0)),
+        0,
       );
 
       updatedItem = {
@@ -505,7 +567,8 @@ export function assignAndDispatchTopUpRequest(
         totalCrates,
         totalUnits,
         status: "PENDING_ACCEPTANCE" as const,
-        adminResponseNote: options.adminNote || `Approved and staged by ${options.adminName}`,
+        adminResponseNote:
+          options.adminNote || `Approved and staged by ${options.adminName}`,
         respondedAt: timeStr,
         respondedBy: options.adminName,
         dispatchedBy: options.adminName,
@@ -523,7 +586,9 @@ export function assignAndDispatchTopUpRequest(
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       if (updatedItem) {
         window.dispatchEvent(
-          new CustomEvent("occd_stock_handover_updated", { detail: updatedItem })
+          new CustomEvent("occd_stock_handover_updated", {
+            detail: updatedItem,
+          }),
         );
       }
     } catch (err) {
@@ -536,7 +601,7 @@ export function assignAndDispatchTopUpRequest(
 export function respondToStaffTopUpRequest(
   id: string,
   adminResponseNote: string,
-  adminName: string
+  adminName: string,
 ): StockHandoverItem | null {
   return assignAndDispatchTopUpRequest(id, {
     adminNote: adminResponseNote,
@@ -547,11 +612,14 @@ export function respondToStaffTopUpRequest(
 export function rejectStaffTopUpRequest(
   id: string,
   rejectionReason: string,
-  adminName: string
+  adminName: string,
 ): StockHandoverItem | null {
   const all = getStockHandovers();
   let updatedItem: StockHandoverItem | null = null;
-  const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const timeStr = new Date().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
   const updated = all.map((h) => {
     if (h.id === id) {
@@ -575,7 +643,9 @@ export function rejectStaffTopUpRequest(
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       if (updatedItem) {
         window.dispatchEvent(
-          new CustomEvent("occd_stock_handover_updated", { detail: updatedItem })
+          new CustomEvent("occd_stock_handover_updated", {
+            detail: updatedItem,
+          }),
         );
       }
     } catch (err) {
@@ -584,5 +654,3 @@ export function rejectStaffTopUpRequest(
   }
   return updatedItem;
 }
-
-

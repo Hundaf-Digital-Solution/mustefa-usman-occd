@@ -12,8 +12,12 @@ function BranchAssignStockContent() {
   const searchParams = useSearchParams();
   const { branch, accessToken } = useAuth();
 
-  const queryMode = searchParams.get("mode") === "MIDDAY_TOPUP" ? "MIDDAY_TOPUP" : "MORNING_STAGING";
-  const queryTarget = searchParams.get("target") === "VEHICLE" ? "VEHICLE" : "BRANCH_COUNTER";
+  const queryMode =
+    searchParams.get("mode") === "MIDDAY_TOPUP"
+      ? "MIDDAY_TOPUP"
+      : "MORNING_STAGING";
+  const queryTarget =
+    searchParams.get("target") === "VEHICLE" ? "VEHICLE" : "BRANCH_COUNTER";
 
   const branchName = branch?.name || "Bale Robe Regional Depot";
   const branchId = branch?.id || "";
@@ -43,8 +47,16 @@ function BranchAssignStockContent() {
 
 export default function BranchStockAssignPage() {
   return (
-    <ProtectedRoute allowedRoles={[SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.SUPER_ADMIN]}>
-      <Suspense fallback={<div className="p-8 text-center text-slate-400">Loading stock assignment desk...</div>}>
+    <ProtectedRoute
+      allowedRoles={[SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.SUPER_ADMIN]}
+    >
+      <Suspense
+        fallback={
+          <div className="p-8 text-center text-slate-400">
+            Loading stock assignment desk...
+          </div>
+        }
+      >
         <BranchAssignStockContent />
       </Suspense>
     </ProtectedRoute>

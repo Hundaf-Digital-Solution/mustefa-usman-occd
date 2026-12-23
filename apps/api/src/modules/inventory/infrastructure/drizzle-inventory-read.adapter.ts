@@ -1,5 +1,8 @@
 import { eq, and, inArray } from "drizzle-orm";
-import { DatabaseInstance, db } from "../../../infrastructure/database/client.js";
+import {
+  DatabaseInstance,
+  db,
+} from "../../../infrastructure/database/client.js";
 import { inventoryWarehouseBalancesTable } from "../../../infrastructure/database/schema/inventory.schema.js";
 import {
   InventoryReadPort,
@@ -14,7 +17,10 @@ import {
 export class DrizzleInventoryReadAdapter implements InventoryReadPort {
   constructor(private readonly dbInstance: DatabaseInstance = db) {}
 
-  async getAvailableStock(branchId: string, variantId: string): Promise<number> {
+  async getAvailableStock(
+    branchId: string,
+    variantId: string,
+  ): Promise<number> {
     const rows = await this.dbInstance
       .select({
         quantityOnHand: inventoryWarehouseBalancesTable.quantityOnHand,
@@ -24,8 +30,8 @@ export class DrizzleInventoryReadAdapter implements InventoryReadPort {
       .where(
         and(
           eq(inventoryWarehouseBalancesTable.branchId, branchId),
-          eq(inventoryWarehouseBalancesTable.variantId, variantId)
-        )
+          eq(inventoryWarehouseBalancesTable.variantId, variantId),
+        ),
       )
       .limit(1);
 
@@ -36,7 +42,7 @@ export class DrizzleInventoryReadAdapter implements InventoryReadPort {
 
   async checkStockAvailability(
     branchId: string,
-    items: Array<{ variantId: string; quantity: number }>
+    items: Array<{ variantId: string; quantity: number }>,
   ): Promise<boolean> {
     if (items.length === 0) return true;
 
@@ -59,12 +65,14 @@ export class DrizzleInventoryReadAdapter implements InventoryReadPort {
 
   async getWarehouseBalances(
     branchId: string,
-    variantIds?: string[]
+    variantIds?: string[],
   ): Promise<VariantStockAvailability[]> {
     const conditions = [eq(inventoryWarehouseBalancesTable.branchId, branchId)];
 
     if (variantIds && variantIds.length > 0) {
-      conditions.push(inArray(inventoryWarehouseBalancesTable.variantId, variantIds));
+      conditions.push(
+        inArray(inventoryWarehouseBalancesTable.variantId, variantIds),
+      );
     }
 
     const rows = await this.dbInstance

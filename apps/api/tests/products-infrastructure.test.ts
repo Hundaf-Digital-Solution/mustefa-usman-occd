@@ -1,6 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   productCategoriesTable,
   brandsTable,
@@ -41,7 +44,9 @@ describe("Milestone 2B: Product Catalog Infrastructure Repositories", () => {
     if (!isDbOnline) return;
 
     for (const id of cleanup.variantIds) {
-      await db.delete(productVariantsTable).where(eq(productVariantsTable.id, id));
+      await db
+        .delete(productVariantsTable)
+        .where(eq(productVariantsTable.id, id));
     }
     for (const id of cleanup.productIds) {
       await db.delete(productsTable).where(eq(productsTable.id, id));
@@ -50,7 +55,9 @@ describe("Milestone 2B: Product Catalog Infrastructure Repositories", () => {
       await db.delete(brandsTable).where(eq(brandsTable.id, id));
     }
     for (const id of cleanup.categoryIds) {
-      await db.delete(productCategoriesTable).where(eq(productCategoriesTable.id, id));
+      await db
+        .delete(productCategoriesTable)
+        .where(eq(productCategoriesTable.id, id));
     }
   });
 
@@ -250,7 +257,9 @@ describe("Milestone 2B: Product Catalog Infrastructure Repositories", () => {
       expect(result.total).toBeGreaterThanOrEqual(1);
       expect(result.page).toBe(1);
       expect(result.items.length).toBeGreaterThanOrEqual(1);
-      expect(result.items.some((item) => item.product.id === productId)).toBe(true);
+      expect(result.items.some((item) => item.product.id === productId)).toBe(
+        true,
+      );
     });
 
     it("should update product and variant details", async () => {

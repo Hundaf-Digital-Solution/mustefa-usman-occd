@@ -46,6 +46,9 @@ export async function closeDatabaseConnections(): Promise<void> {
     await migrationClient.end({ timeout: 5 });
     logger.info("Database connection pools closed successfully");
   } catch (error) {
-    logger.error({ err: error }, "Error while closing database connection pools");
+    logger.error(
+      { err: error },
+      "Error while closing database connection pools",
+    );
   }
 }

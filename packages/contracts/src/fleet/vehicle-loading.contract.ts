@@ -26,35 +26,65 @@ export const VehicleReturnTypeEnum = z.nativeEnum(VEHICLE_RETURN_TYPE);
 export const VehicleLoadingLineItemInputSchema = z
   .object({
     variantId: z.string().uuid("Invalid variant UUID"),
-    units: z.number().int("Units must be an integer").positive("Units must be a positive integer").optional(),
-    crates: z.number().int("Crates must be an integer").nonnegative("Crates cannot be negative").optional(),
-    looseUnits: z.number().int("Loose units must be an integer").nonnegative("Loose units cannot be negative").optional(),
-    batchNumber: z.string().trim().max(100, "Batch number must not exceed 100 characters").optional().nullable(),
+    units: z
+      .number()
+      .int("Units must be an integer")
+      .positive("Units must be a positive integer")
+      .optional(),
+    crates: z
+      .number()
+      .int("Crates must be an integer")
+      .nonnegative("Crates cannot be negative")
+      .optional(),
+    looseUnits: z
+      .number()
+      .int("Loose units must be an integer")
+      .nonnegative("Loose units cannot be negative")
+      .optional(),
+    batchNumber: z
+      .string()
+      .trim()
+      .max(100, "Batch number must not exceed 100 characters")
+      .optional()
+      .nullable(),
   })
   .refine(
     (data) => {
       const hasUnits = data.units !== undefined && data.units > 0;
       const hasCratesOrLoose =
-        (data.crates !== undefined && data.crates > 0) || (data.looseUnits !== undefined && data.looseUnits > 0);
+        (data.crates !== undefined && data.crates > 0) ||
+        (data.looseUnits !== undefined && data.looseUnits > 0);
       return hasUnits || hasCratesOrLoose;
     },
     {
-      message: "Must provide either positive units or positive crates/loose units",
+      message:
+        "Must provide either positive units or positive crates/loose units",
       path: ["units"],
-    }
+    },
   );
 
-export type VehicleLoadingLineItemInput = z.infer<typeof VehicleLoadingLineItemInputSchema>;
+export type VehicleLoadingLineItemInput = z.infer<
+  typeof VehicleLoadingLineItemInputSchema
+>;
 
 export const RecordVehicleLoadingInputSchema = z.object({
   branchId: z.string().uuid("Invalid source branch UUID"),
   vehicleId: z.string().uuid("Invalid target vehicle UUID"),
   driverId: z.string().uuid("Invalid driver UUID"),
-  notes: z.string().trim().max(500, "Notes must not exceed 500 characters").optional().nullable(),
-  items: z.array(VehicleLoadingLineItemInputSchema).min(1, "Loading manifest must contain at least one item"),
+  notes: z
+    .string()
+    .trim()
+    .max(500, "Notes must not exceed 500 characters")
+    .optional()
+    .nullable(),
+  items: z
+    .array(VehicleLoadingLineItemInputSchema)
+    .min(1, "Loading manifest must contain at least one item"),
 });
 
-export type RecordVehicleLoadingInput = z.infer<typeof RecordVehicleLoadingInputSchema>;
+export type RecordVehicleLoadingInput = z.infer<
+  typeof RecordVehicleLoadingInputSchema
+>;
 
 export const VehicleLoadingLineDtoSchema = z.object({
   id: z.string().uuid("Invalid line UUID"),
@@ -99,7 +129,9 @@ export const VehicleLoadingDocumentDtoSchema = z.object({
   updatedAt: z.union([z.date(), z.string()]),
 });
 
-export type VehicleLoadingDocumentDto = z.infer<typeof VehicleLoadingDocumentDtoSchema>;
+export type VehicleLoadingDocumentDto = z.infer<
+  typeof VehicleLoadingDocumentDtoSchema
+>;
 
 export const VehicleLoadingsQuerySchema = PaginationQuerySchema.extend({
   branchId: z.string().uuid("Invalid branch UUID").optional(),
@@ -122,35 +154,65 @@ export const VehicleReturnLineItemInputSchema = z
   .object({
     variantId: z.string().uuid("Invalid variant UUID"),
     returnType: VehicleReturnTypeEnum,
-    units: z.number().int("Units must be an integer").positive("Units must be a positive integer").optional(),
-    crates: z.number().int("Crates must be an integer").nonnegative("Crates cannot be negative").optional(),
-    looseUnits: z.number().int("Loose units must be an integer").nonnegative("Loose units cannot be negative").optional(),
-    batchNumber: z.string().trim().max(100, "Batch number must not exceed 100 characters").optional().nullable(),
+    units: z
+      .number()
+      .int("Units must be an integer")
+      .positive("Units must be a positive integer")
+      .optional(),
+    crates: z
+      .number()
+      .int("Crates must be an integer")
+      .nonnegative("Crates cannot be negative")
+      .optional(),
+    looseUnits: z
+      .number()
+      .int("Loose units must be an integer")
+      .nonnegative("Loose units cannot be negative")
+      .optional(),
+    batchNumber: z
+      .string()
+      .trim()
+      .max(100, "Batch number must not exceed 100 characters")
+      .optional()
+      .nullable(),
   })
   .refine(
     (data) => {
       const hasUnits = data.units !== undefined && data.units > 0;
       const hasCratesOrLoose =
-        (data.crates !== undefined && data.crates > 0) || (data.looseUnits !== undefined && data.looseUnits > 0);
+        (data.crates !== undefined && data.crates > 0) ||
+        (data.looseUnits !== undefined && data.looseUnits > 0);
       return hasUnits || hasCratesOrLoose;
     },
     {
-      message: "Must provide either positive units or positive crates/loose units",
+      message:
+        "Must provide either positive units or positive crates/loose units",
       path: ["units"],
-    }
+    },
   );
 
-export type VehicleReturnLineItemInput = z.infer<typeof VehicleReturnLineItemInputSchema>;
+export type VehicleReturnLineItemInput = z.infer<
+  typeof VehicleReturnLineItemInputSchema
+>;
 
 export const RecordVehicleReturnInputSchema = z.object({
   branchId: z.string().uuid("Invalid branch UUID"),
   vehicleId: z.string().uuid("Invalid vehicle UUID"),
   driverId: z.string().uuid("Invalid driver UUID"),
-  notes: z.string().trim().max(500, "Notes must not exceed 500 characters").optional().nullable(),
-  items: z.array(VehicleReturnLineItemInputSchema).min(1, "Return manifest must contain at least one item"),
+  notes: z
+    .string()
+    .trim()
+    .max(500, "Notes must not exceed 500 characters")
+    .optional()
+    .nullable(),
+  items: z
+    .array(VehicleReturnLineItemInputSchema)
+    .min(1, "Return manifest must contain at least one item"),
 });
 
-export type RecordVehicleReturnInput = z.infer<typeof RecordVehicleReturnInputSchema>;
+export type RecordVehicleReturnInput = z.infer<
+  typeof RecordVehicleReturnInputSchema
+>;
 
 export const VehicleReturnLineDtoSchema = z.object({
   id: z.string().uuid("Invalid return line UUID"),
@@ -193,7 +255,9 @@ export const VehicleReturnDocumentDtoSchema = z.object({
   createdAt: z.union([z.date(), z.string()]),
 });
 
-export type VehicleReturnDocumentDto = z.infer<typeof VehicleReturnDocumentDtoSchema>;
+export type VehicleReturnDocumentDto = z.infer<
+  typeof VehicleReturnDocumentDtoSchema
+>;
 
 export const VehicleReturnsQuerySchema = PaginationQuerySchema.extend({
   branchId: z.string().uuid("Invalid branch UUID").optional(),

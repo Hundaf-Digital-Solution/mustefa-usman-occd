@@ -8,7 +8,7 @@ export abstract class AppError extends Error {
 
   constructor(
     message: string,
-    public readonly details?: unknown
+    public readonly details?: unknown,
   ) {
     super(message);
     Object.setPrototypeOf(this, new.target.prototype);
@@ -73,7 +73,10 @@ export class ConflictError extends AppError {
   public readonly statusCode = 409;
   public readonly errorCode = "CONFLICT";
 
-  constructor(message: string = "Resource conflict occurred", details?: unknown) {
+  constructor(
+    message: string = "Resource conflict occurred",
+    details?: unknown,
+  ) {
     super(message, details);
   }
 }

@@ -25,7 +25,7 @@ import { STANDARD_ACCOUNTS } from "../../modules/finance/domain/standard-account
 
 /**
  * Clean Database Reset & Baseline Seeding Script
- * 
+ *
  * 1. Truncates all transactional, inventory, catalog, and mock test tables.
  * 2. Seeds canonical operational branches (Bale Robe & Ginir).
  * 3. Seeds the official Chart of Accounts (STANDARD_ACCOUNTS).
@@ -37,7 +37,9 @@ import { STANDARD_ACCOUNTS } from "../../modules/finance/domain/standard-account
  * 9. Seeds delivery vehicles and local customer profiles.
  */
 export async function resetDatabaseClean(): Promise<void> {
-  console.log("🧹 Starting Complete Database Purge (Clearing all mock test data)...");
+  console.log(
+    "🧹 Starting Complete Database Purge (Clearing all mock test data)...",
+  );
 
   // Truncate all tables with CASCADE
   const tablesToTruncate = [
@@ -97,7 +99,9 @@ export async function resetDatabaseClean(): Promise<void> {
     "system_settings",
   ];
 
-  await queryClient.unsafe(`TRUNCATE TABLE ${tablesToTruncate.join(", ")} RESTART IDENTITY CASCADE;`);
+  await queryClient.unsafe(
+    `TRUNCATE TABLE ${tablesToTruncate.join(", ")} RESTART IDENTITY CASCADE;`,
+  );
   console.log("✅ All mock and test data truncated successfully.");
 
   // 1. Insert Canonical Operational Branches
@@ -129,7 +133,12 @@ export async function resetDatabaseClean(): Promise<void> {
   if (!robeBranch || !ginirBranch) {
     throw new Error("Failed to insert canonical branches.");
   }
-  console.log("✅ Canonical branches inserted:", robeBranch.name, "and", ginirBranch.name);
+  console.log(
+    "✅ Canonical branches inserted:",
+    robeBranch.name,
+    "and",
+    ginirBranch.name,
+  );
 
   // 2. Insert Standard Chart of Accounts
   console.log("📊 Seeding Standard Chart of Accounts (COA)...");
@@ -172,8 +181,18 @@ export async function resetDatabaseClean(): Promise<void> {
   }
 
   const monthNames = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December"
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
   ];
 
   for (let i = 0; i < 12; i++) {
@@ -190,7 +209,9 @@ export async function resetDatabaseClean(): Promise<void> {
       status: "OPEN",
     });
   }
-  console.log("✅ Seeded Fiscal Year 2026 with 12 open monthly accounting periods.");
+  console.log(
+    "✅ Seeded Fiscal Year 2026 with 12 open monthly accounting periods.",
+  );
 
   // 4. Pre-seed Operational Cash Drawers & Central Accounts
   console.log("💰 Seeding Cash Drawers & Operating Bank Accounts...");
@@ -252,7 +273,9 @@ export async function resetDatabaseClean(): Promise<void> {
       isActive: true,
     });
   }
-  console.log("✅ Seeded 2 Branch Cash Drawers, 1 CBE Bank Account, and 1 Telebirr Wallet.");
+  console.log(
+    "✅ Seeded 2 Branch Cash Drawers, 1 CBE Bank Account, and 1 Telebirr Wallet.",
+  );
 
   // 5. Seed Canonical User Accounts
   console.log("👤 Seeding Official Role Accounts with Argon2 Hashes...");
@@ -344,10 +367,14 @@ export async function resetDatabaseClean(): Promise<void> {
         licenseNumber: "DL-ROBE-2026-001",
         isActive: true,
       });
-      console.log(`✅ Created driver profile for ${account.fullName} (unassigned, ready for manual vehicle assignment)`);
+      console.log(
+        `✅ Created driver profile for ${account.fullName} (unassigned, ready for manual vehicle assignment)`,
+      );
     }
 
-    console.log(`✅ Created ${account.role}: ${account.email} (Username: ${account.username})`);
+    console.log(
+      `✅ Created ${account.role}: ${account.email} (Username: ${account.username})`,
+    );
   }
 
   // 6. Seed Official Soft Drink Product Catalog
@@ -402,7 +429,13 @@ export async function resetDatabaseClean(): Promise<void> {
     })
     .returning();
 
-  if (!csdCategory || !mweCategory || !cocaBrand || !amboBrand || !predatorBrand) {
+  if (
+    !csdCategory ||
+    !mweCategory ||
+    !cocaBrand ||
+    !amboBrand ||
+    !predatorBrand
+  ) {
     throw new Error("Failed to seed product categories and brands");
   }
 
@@ -604,10 +637,14 @@ export async function resetDatabaseClean(): Promise<void> {
     throw new Error("Failed to seed product variants");
   }
 
-  console.log("✅ Seeded 6 Canonical Soft Drink Products & Packaging Variants.");
+  console.log(
+    "✅ Seeded 6 Canonical Soft Drink Products & Packaging Variants.",
+  );
 
   // 7. Seed Realistic Initial Warehouse Inventory Balances & Movements
-  console.log("📦 Seeding Initial Warehouse Inventory for Bale Robe & Ginir Depots...");
+  console.log(
+    "📦 Seeding Initial Warehouse Inventory for Bale Robe & Ginir Depots...",
+  );
   const superAdmin = await db.query.usersTable.findFirst({
     where: (u, { eq }) => eq(u.username, "superadmin"),
   });
@@ -674,7 +711,9 @@ export async function resetDatabaseClean(): Promise<void> {
       });
     }
   }
-  console.log("✅ Seeded Initial Warehouse Balances: 3,800 crates in Bale Robe & 1,050 crates in Ginir.");
+  console.log(
+    "✅ Seeded Initial Warehouse Balances: 3,800 crates in Bale Robe & 1,050 crates in Ginir.",
+  );
 
   // 8. Seed Delivery Vehicles & Assign Driver Bekele
   console.log("🚚 Seeding Delivery Vehicles...");
@@ -691,17 +730,15 @@ export async function resetDatabaseClean(): Promise<void> {
     })
     .returning();
 
-  await db
-    .insert(vehiclesTable)
-    .values({
-      branchId: robeBranch.id,
-      plateNumber: "ET-3-91823",
-      code: "TRK-02",
-      model: "Isuzu FSR (7.5 Ton Heavy Transport)",
-      capacityCrates: 500,
-      status: VEHICLE_STATUS.ACTIVE,
-      isActive: true,
-    });
+  await db.insert(vehiclesTable).values({
+    branchId: robeBranch.id,
+    plateNumber: "ET-3-91823",
+    code: "TRK-02",
+    model: "Isuzu FSR (7.5 Ton Heavy Transport)",
+    capacityCrates: 500,
+    status: VEHICLE_STATUS.ACTIVE,
+    isActive: true,
+  });
 
   // Assign TRK-01 to Driver Bekele
   const bekeleUser = await db.query.usersTable.findFirst({
@@ -713,7 +750,9 @@ export async function resetDatabaseClean(): Promise<void> {
       .update(driversTable)
       .set({ assignedVehicleId: truck1.id })
       .where(eq(driversTable.userId, bekeleUser.id));
-    console.log(`✅ Assigned Vehicle TRK-01 (${truck1.plateNumber}) to Driver Bekele Tadesse.`);
+    console.log(
+      `✅ Assigned Vehicle TRK-01 (${truck1.plateNumber}) to Driver Bekele Tadesse.`,
+    );
 
     // Seed initial loaded stock on TRK-01 (180 crates: 100 Coca-Cola, 50 Fanta, 30 Sprite)
     await db.insert(inventoryVehicleBalancesTable).values([
@@ -733,7 +772,9 @@ export async function resetDatabaseClean(): Promise<void> {
         quantityOnHand: 30 * 24, // 720 bottles = 30 crates
       },
     ]);
-    console.log(`✅ Loaded TRK-01 with initial 180 crates (Coca-Cola, Fanta, Sprite).`);
+    console.log(
+      `✅ Loaded TRK-01 with initial 180 crates (Coca-Cola, Fanta, Sprite).`,
+    );
   }
 
   // 9. Seed Canonical Local Customers in Bale Robe
@@ -773,30 +814,43 @@ export async function resetDatabaseClean(): Promise<void> {
       isActive: true,
     },
   ]);
-  console.log("✅ Seeded 3 Authentic Retail & Wholesale Customers in Bale Robe (Universal Credit: 25,000 ETB).");
+  console.log(
+    "✅ Seeded 3 Authentic Retail & Wholesale Customers in Bale Robe (Universal Credit: 25,000 ETB).",
+  );
 
   // 10. Seed Universal Credit Limit System Setting
   console.log("⚙️ Seeding Universal Credit Limit System Setting...");
   await db.insert(systemSettingsTable).values({
     key: "UNIVERSAL_CREDIT_LIMIT",
     value: "25000.00",
-    description: "Strict flat credit ceiling in ETB applied to all customer profiles across all branches",
+    description:
+      "Strict flat credit ceiling in ETB applied to all customer profiles across all branches",
     updatedByUserId: adminId || null,
   });
   console.log("✅ Seeded Universal Credit Limit Setting: 25,000.00 ETB.");
 
-
-  console.log("\n🎉 Database successfully purged and initialized with clean, realistic operational data!");
+  console.log(
+    "\n🎉 Database successfully purged and initialized with clean, realistic operational data!",
+  );
   console.log("   • Depots: 2 (Bale Robe Regional Depot & Ginir Branch)");
   console.log("   • Products: 6 Canonical Beverage SKUs");
-  console.log("   • Stock on Hand: 3,800 crates (Bale Robe) + 1,050 crates (Ginir)");
-  console.log("   • Delivery Vehicles: 2 Isuzu Fleet Trucks (TRK-01 assigned to Bekele)");
+  console.log(
+    "   • Stock on Hand: 3,800 crates (Bale Robe) + 1,050 crates (Ginir)",
+  );
+  console.log(
+    "   • Delivery Vehicles: 2 Isuzu Fleet Trucks (TRK-01 assigned to Bekele)",
+  );
   console.log("   • Customers: 3 Verified Regional Retailers");
-  console.log("   • Persona Logins: SuperAdmin123!, RobeAdmin123!, DriverPass123!, FinancePass123!\n");
+  console.log(
+    "   • Persona Logins: SuperAdmin123!, RobeAdmin123!, DriverPass123!, FinancePass123!\n",
+  );
 }
 
 // Execute standalone if called directly
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   resetDatabaseClean()
     .then(async () => {
       await closeDatabaseConnections();

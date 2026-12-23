@@ -43,95 +43,129 @@ export default function BranchInvoicesPage() {
     : user?.branchId || branch?.id || branches[0]?.id || "";
 
   const activeBranch = branches.find((b) => b.id === activeBranchId);
-  const branchName = activeBranch?.name || branch?.name || (branches.length > 0 ? branches[0].name : "Regional Depot");
+  const branchName =
+    activeBranch?.name ||
+    branch?.name ||
+    (branches.length > 0 ? branches[0].name : "Regional Depot");
 
   const [sales, setSales] = useState<SaleDto[]>([]);
   const [loading, setLoading] = useState(false);
 
   // Filters & Search
-  const [channelFilter, setChannelFilter] = useState<"ALL" | "VEHICLE" | "COUNTER">("ALL");
-  const [paymentFilter, setPaymentFilter] = useState<"ALL" | "PAID" | "CREDIT" | "PARTIAL">("ALL");
+  const [channelFilter, setChannelFilter] = useState<
+    "ALL" | "VEHICLE" | "COUNTER"
+  >("ALL");
+  const [paymentFilter, setPaymentFilter] = useState<
+    "ALL" | "PAID" | "CREDIT" | "PARTIAL"
+  >("ALL");
   const [searchTerm, setSearchTerm] = useState("");
 
   // Inspect specific receipt or customer ledger
-  const [selectedSaleDetail, setSelectedSaleDetail] = useState<SaleDto | null>(null);
-  const [selectedCustomerForLedger, setSelectedCustomerForLedger] = useState<CustomerDto | null>(null);
+  const [selectedSaleDetail, setSelectedSaleDetail] = useState<SaleDto | null>(
+    null,
+  );
+  const [selectedCustomerForLedger, setSelectedCustomerForLedger] =
+    useState<CustomerDto | null>(null);
 
-  const loadSales = useCallback(async (isManual = false) => {
-    if (!accessToken) return;
-    setLoading(true);
-    try {
-      const q = activeBranchId ? `?branchId=${activeBranchId}&limit=100` : "?limit=100";
-      let res = await fetchApi<{ items: SaleDto[]; total: number } | SaleDto[] | { data: SaleDto[] }>(
-        `/sales${q}`,
-        {},
-        accessToken
-      );
-      let list = Array.isArray(res)
-        ? res
-        : "items" in res && Array.isArray(res.items)
-        ? res.items
-        : "data" in res && Array.isArray(res.data)
-        ? res.data
-        : [];
+  const loadSales = useCallback(
+    async (isManual = false) => {
+      if (!accessToken) return;
+      setLoading(true);
+      try {
+        const q = activeBranchId
+          ? `?branchId=${activeBranchId}&limit=100`
+          : "?limit=100";
+        const res = await fetchApi<
+          { items: SaleDto[]; total: number } | SaleDto[] | { data: SaleDto[] }
+        >(`/sales${q}`, {}, accessToken);
+        let list = Array.isArray(res)
+          ? res
+          : "items" in res && Array.isArray(res.items)
+            ? res.items
+            : "data" in res && Array.isArray(res.data)
+              ? res.data
+              : [];
 
-      // If empty for this specific query, fetch global sales
-      if (list.length === 0) {
-        try {
-          const fallbackRes = await fetchApi<any>("/sales?limit=100", {}, accessToken);
-          const fallbackList = Array.isArray(fallbackRes)
-            ? fallbackRes
-            : fallbackRes?.items || fallbackRes?.data || [];
-          if (fallbackList.length > 0) {
-            list = fallbackList;
+        // If empty for this specific query, fetch global sales
+        if (list.length === 0) {
+          try {
+            const fallbackRes = await fetchApi<
+              { items?: SaleDto[]; data?: SaleDto[] } | SaleDto[]
+            >("/sales?limit=100", {}, accessToken);
+            const fallbackList = Array.isArray(fallbackRes)
+              ? fallbackRes
+              : fallbackRes?.items || fallbackRes?.data || [];
+            if (fallbackList.length > 0) {
+              list = fallbackList;
+            }
+          } catch {
+            // Ignore
           }
-        } catch {
-          // Ignore
         }
-      }
 
-      setSales(list);
-      if (isManual) {
-        toast.success("Sales invoices ledger refreshed");
+        setSales(list);
+        if (isManual) {
+          toast.success("Sales invoices ledger refreshed");
+        }
+      } catch (err: unknown) {
+        console.error("Failed to load sales invoices:", err);
+        if (isManual) {
+          toast.error("Failed to refresh sales invoices");
+        }
+      } finally {
+        setLoading(false);
       }
-    } catch (err: unknown) {
-      console.error("Failed to load sales invoices:", err);
-      if (isManual) {
-        toast.error("Failed to refresh sales invoices");
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [accessToken, activeBranchId, toast]);
+    },
+    [accessToken, activeBranchId, toast],
+  );
 
   useEffect(() => {
     loadSales();
   }, [loadSales]);
 
   // Breakdown metrics
-  const driverSales = useMemo(() => sales.filter((s) => s.channel === "VEHICLE"), [sales]);
-  const counterSales = useMemo(() => sales.filter((s) => s.channel !== "VEHICLE"), [sales]);
+  const driverSales = useMemo(
+    () => sales.filter((s) => s.channel === "VEHICLE"),
+    [sales],
+  );
+  const counterSales = useMemo(
+    () => sales.filter((s) => s.channel !== "VEHICLE"),
+    [sales],
+  );
 
   const totalRevenue = useMemo(
-    () => sales.reduce((sum, s) => sum + parseFloat(s.netAmount || s.totalAmount || "0"), 0),
-    [sales]
+    () =>
+      sales.reduce(
+        (sum, s) => sum + parseFloat(s.netAmount || s.totalAmount || "0"),
+        0,
+      ),
+    [sales],
   );
   const driverRevenue = useMemo(
-    () => driverSales.reduce((sum, s) => sum + parseFloat(s.netAmount || s.totalAmount || "0"), 0),
-    [driverSales]
+    () =>
+      driverSales.reduce(
+        (sum, s) => sum + parseFloat(s.netAmount || s.totalAmount || "0"),
+        0,
+      ),
+    [driverSales],
   );
   const counterRevenue = useMemo(
-    () => counterSales.reduce((sum, s) => sum + parseFloat(s.netAmount || s.totalAmount || "0"), 0),
-    [counterSales]
+    () =>
+      counterSales.reduce(
+        (sum, s) => sum + parseFloat(s.netAmount || s.totalAmount || "0"),
+        0,
+      ),
+    [counterSales],
   );
 
   const totalCashPaid = useMemo(
     () => sales.reduce((sum, s) => sum + parseFloat(s.paidAmount || "0"), 0),
-    [sales]
+    [sales],
   );
   const totalShopDebt = useMemo(
-    () => sales.reduce((sum, s) => sum + parseFloat(s.outstandingAmount || "0"), 0),
-    [sales]
+    () =>
+      sales.reduce((sum, s) => sum + parseFloat(s.outstandingAmount || "0"), 0),
+    [sales],
   );
 
   const totalCratesCirculated = useMemo(() => {
@@ -139,8 +173,9 @@ export default function BranchInvoicesPage() {
       return (
         sum +
         (s.items || []).reduce(
-          (sub, it) => sub + Math.floor((it.quantity || 0) / (it.unitsPerCrate || 24)),
-          0
+          (sub, it) =>
+            sub + Math.floor((it.quantity || 0) / (it.unitsPerCrate || 24)),
+          0,
         )
       );
     }, 0);
@@ -155,8 +190,13 @@ export default function BranchInvoicesPage() {
 
       // 2. Payment Status
       if (paymentFilter === "PAID" && s.paymentStatus !== "PAID") return false;
-      if (paymentFilter === "CREDIT" && parseFloat(s.outstandingAmount || "0") <= 0) return false;
-      if (paymentFilter === "PARTIAL" && s.paymentStatus !== "PARTIAL") return false;
+      if (
+        paymentFilter === "CREDIT" &&
+        parseFloat(s.outstandingAmount || "0") <= 0
+      )
+        return false;
+      if (paymentFilter === "PARTIAL" && s.paymentStatus !== "PARTIAL")
+        return false;
 
       // 3. Multi-field Search
       if (searchTerm.trim()) {
@@ -219,7 +259,11 @@ export default function BranchInvoicesPage() {
             className="bg-transparent text-xs text-white font-medium outline-none cursor-pointer"
           >
             {branches.map((b) => (
-              <option key={b.id} value={b.id} className="bg-slate-900 text-white">
+              <option
+                key={b.id}
+                value={b.id}
+                className="bg-slate-900 text-white"
+              >
                 {b.name} ({b.code})
               </option>
             ))}
@@ -304,7 +348,10 @@ export default function BranchInvoicesPage() {
                 ETB {driverRevenue.toFixed(2)}
               </div>
               <div className="text-[11px] text-slate-400 font-mono">
-                {driverSales.length} Route deliveries • Driver: {driverSales[0]?.driverName || driverSales[0]?.soldByUserName || "Route Drivers"}
+                {driverSales.length} Route deliveries • Driver:{" "}
+                {driverSales[0]?.driverName ||
+                  driverSales[0]?.soldByUserName ||
+                  "Route Drivers"}
               </div>
             </div>
 
@@ -322,7 +369,8 @@ export default function BranchInvoicesPage() {
                 ETB {counterRevenue.toFixed(2)}
               </div>
               <div className="text-[11px] text-slate-400 font-mono">
-                {counterSales.length} Walk-in sales • Seller: {counterSales[0]?.soldByUserName || "Counter Sales Staff"}
+                {counterSales.length} Walk-in sales • Seller:{" "}
+                {counterSales[0]?.soldByUserName || "Counter Sales Staff"}
               </div>
             </div>
 
@@ -334,13 +382,17 @@ export default function BranchInvoicesPage() {
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs font-mono">
                 <div className="bg-slate-950 p-2 rounded-xl border border-slate-800">
-                  <span className="text-slate-500 block text-[9px] uppercase">Cash Paid</span>
+                  <span className="text-slate-500 block text-[9px] uppercase">
+                    Cash Paid
+                  </span>
                   <strong className="text-emerald-400 text-sm font-bold">
                     ETB {totalCashPaid.toFixed(2)}
                   </strong>
                 </div>
                 <div className="bg-slate-950 p-2 rounded-xl border border-slate-800">
-                  <span className="text-slate-500 block text-[9px] uppercase">Shop Debt</span>
+                  <span className="text-slate-500 block text-[9px] uppercase">
+                    Shop Debt
+                  </span>
                   <strong className="text-amber-400 text-sm font-bold">
                     ETB {totalShopDebt.toFixed(2)}
                   </strong>
@@ -398,7 +450,11 @@ export default function BranchInvoicesPage() {
                 <Filter className="w-3.5 h-3.5 text-slate-500" />
                 <select
                   value={paymentFilter}
-                  onChange={(e) => setPaymentFilter(e.target.value as any)}
+                  onChange={(e) =>
+                    setPaymentFilter(
+                      e.target.value as "ALL" | "PAID" | "CREDIT" | "PARTIAL",
+                    )
+                  }
                   className="bg-slate-950 border border-slate-800 text-slate-200 text-xs font-medium rounded-xl px-3 py-2 outline-none cursor-pointer"
                 >
                   <option value="ALL">All Payments</option>
@@ -408,7 +464,9 @@ export default function BranchInvoicesPage() {
                 </select>
               </div>
 
-              {(searchTerm || channelFilter !== "ALL" || paymentFilter !== "ALL") && (
+              {(searchTerm ||
+                channelFilter !== "ALL" ||
+                paymentFilter !== "ALL") && (
                 <button
                   type="button"
                   onClick={() => {
@@ -473,15 +531,22 @@ export default function BranchInvoicesPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-800/60">
                     {filteredSales.map((s) => {
-                      const bottleMatch = s.notes?.match(/\[BOTTLE:\s*([^\]]+)\]/);
+                      const bottleMatch = s.notes?.match(
+                        /\[BOTTLE:\s*([^\]]+)\]/,
+                      );
                       const bInfo = bottleMatch ? bottleMatch[1] : null;
 
-                      const total = parseFloat(s.netAmount || s.totalAmount || "0");
+                      const total = parseFloat(
+                        s.netAmount || s.totalAmount || "0",
+                      );
                       const cash = parseFloat(s.paidAmount || "0");
                       const debt = parseFloat(s.outstandingAmount || "0");
 
                       return (
-                        <tr key={s.id} className="hover:bg-slate-800/40 transition">
+                        <tr
+                          key={s.id}
+                          className="hover:bg-slate-800/40 transition"
+                        >
                           {/* Invoice # & Date */}
                           <td
                             className="py-3.5 px-4 font-medium cursor-pointer group"
@@ -510,7 +575,9 @@ export default function BranchInvoicesPage() {
                             title={`Click to view all transactions for ${s.customerName}`}
                           >
                             <div className="font-bold text-white group-hover:text-amber-400 flex items-center gap-1.5 transition">
-                              <span>{s.customerName || "Walk-in Retailer"}</span>
+                              <span>
+                                {s.customerName || "Walk-in Retailer"}
+                              </span>
                               <ArrowUpRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-amber-400 transition" />
                             </div>
                             {s.customerBusinessName && (
@@ -529,10 +596,21 @@ export default function BranchInvoicesPage() {
                               <div className="space-y-0.5">
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30">
                                   <Truck className="w-3 h-3" />
-                                  <span>Route Truck ({s.vehiclePlateNumber || s.vehicleCode || "Delivery Truck"})</span>
+                                  <span>
+                                    Route Truck (
+                                    {s.vehiclePlateNumber ||
+                                      s.vehicleCode ||
+                                      "Delivery Truck"}
+                                    )
+                                  </span>
                                 </span>
                                 <div className="text-[11px] text-slate-300">
-                                  Driver: <strong className="text-white">{s.driverName || s.soldByUserName || "Route Driver"}</strong>
+                                  Driver:{" "}
+                                  <strong className="text-white">
+                                    {s.driverName ||
+                                      s.soldByUserName ||
+                                      "Route Driver"}
+                                  </strong>
                                 </div>
                               </div>
                             ) : (
@@ -542,7 +620,10 @@ export default function BranchInvoicesPage() {
                                   <span>Depot Counter POS</span>
                                 </span>
                                 <div className="text-[11px] text-slate-300">
-                                  Seller: <strong className="text-white">{s.soldByUserName || "Counter Sales Staff"}</strong>
+                                  Seller:{" "}
+                                  <strong className="text-white">
+                                    {s.soldByUserName || "Counter Sales Staff"}
+                                  </strong>
                                 </div>
                               </div>
                             )}
@@ -556,7 +637,9 @@ export default function BranchInvoicesPage() {
                                 <span>{bInfo}</span>
                               </span>
                             ) : (
-                              <span className="text-[10px] text-slate-500 font-mono">1-to-1 Swapped</span>
+                              <span className="text-[10px] text-slate-500 font-mono">
+                                1-to-1 Swapped
+                              </span>
                             )}
                           </td>
 
@@ -582,8 +665,8 @@ export default function BranchInvoicesPage() {
                                 s.paymentStatus === "PAID"
                                   ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
                                   : s.paymentStatus === "PARTIAL"
-                                  ? "bg-cyan-500/15 text-cyan-400 border border-cyan-500/30"
-                                  : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
+                                    ? "bg-cyan-500/15 text-cyan-400 border border-cyan-500/30"
+                                    : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
                               }`}
                             >
                               {s.paymentStatus || "PAID"}

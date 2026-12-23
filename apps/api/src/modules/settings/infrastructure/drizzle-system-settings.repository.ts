@@ -25,7 +25,10 @@ export class DrizzleSystemSettingsRepository implements SystemSettingsRepository
         updatedByName: usersTable.fullName,
       })
       .from(systemSettingsTable)
-      .leftJoin(usersTable, eq(systemSettingsTable.updatedByUserId, usersTable.id))
+      .leftJoin(
+        usersTable,
+        eq(systemSettingsTable.updatedByUserId, usersTable.id),
+      )
       .where(eq(systemSettingsTable.key, UNIVERSAL_CREDIT_LIMIT_KEY))
       .limit(1);
 
@@ -46,7 +49,7 @@ export class DrizzleSystemSettingsRepository implements SystemSettingsRepository
 
   async updateUniversalCreditLimit(
     amount: string,
-    updatedByUserId?: string
+    updatedByUserId?: string,
   ): Promise<UniversalCreditLimitResult> {
     const formattedAmount = parseFloat(amount).toFixed(2);
     const now = new Date();
@@ -58,7 +61,8 @@ export class DrizzleSystemSettingsRepository implements SystemSettingsRepository
         .values({
           key: UNIVERSAL_CREDIT_LIMIT_KEY,
           value: formattedAmount,
-          description: "Universal customer credit limit ceiling enforced enterprise-wide",
+          description:
+            "Universal customer credit limit ceiling enforced enterprise-wide",
           updatedByUserId: updatedByUserId || null,
           createdAt: now,
           updatedAt: now,

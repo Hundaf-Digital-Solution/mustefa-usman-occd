@@ -16,13 +16,15 @@ export class RejectStockAllocationUseCase {
 
   async execute(
     input: RejectStockAllocationCommand,
-    reviewedByUserId: string
+    reviewedByUserId: string,
   ): Promise<StockAllocationRequestDto> {
     const allocationRepo = new DrizzleStockAllocationRepository(this.db);
     const request = await allocationRepo.findById(input.id);
 
     if (!request) {
-      throw new NotFoundError(`Stock allocation request with ID '${input.id}' not found.`);
+      throw new NotFoundError(
+        `Stock allocation request with ID '${input.id}' not found.`,
+      );
     }
 
     request.reject(reviewedByUserId, input.rejectionReason);

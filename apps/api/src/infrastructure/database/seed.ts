@@ -6,7 +6,7 @@ import { logger } from "../../config/logger.js";
 
 /**
  * Foundational Database Seed Script
- * 
+ *
  * Inserts the two authorized initial OCCD branches (Bale Robe & Ginir)
  * in an idempotent fashion without populating mock users, arbitrary products, or fake credentials.
  */
@@ -24,13 +24,17 @@ export async function seedFoundationalData(): Promise<void> {
           code: initialBranch.code,
           name: initialBranch.name,
           region: "Oromia Regional State",
-          zone: initialBranch.code === "BALE_ROBE" ? "Bale Zone" : "East Bale Zone",
+          zone:
+            initialBranch.code === "BALE_ROBE" ? "Bale Zone" : "East Bale Zone",
           address: `${initialBranch.name} Warehouse Depot`,
           isActive: true,
         });
         logger.info({ branch: initialBranch.code }, "Inserted initial branch");
       } else {
-        logger.info({ branch: initialBranch.code }, "Branch already exists, skipping");
+        logger.info(
+          { branch: initialBranch.code },
+          "Branch already exists, skipping",
+        );
       }
     }
 
@@ -42,7 +46,10 @@ export async function seedFoundationalData(): Promise<void> {
 }
 
 // Execute standalone if called directly
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   seedFoundationalData()
     .then(async () => {
       await closeDatabaseConnections();

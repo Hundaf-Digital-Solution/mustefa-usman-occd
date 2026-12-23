@@ -36,7 +36,9 @@ export class DrizzleDriverRepository implements DriverRepositoryPort {
     return this.mapToEntity(rows[0]!);
   }
 
-  async findByAssignedVehicleId(vehicleId: string): Promise<DriverEntity | null> {
+  async findByAssignedVehicleId(
+    vehicleId: string,
+  ): Promise<DriverEntity | null> {
     const rows = await this.db
       .select()
       .from(driversTable)
@@ -47,7 +49,9 @@ export class DrizzleDriverRepository implements DriverRepositoryPort {
     return this.mapToEntity(rows[0]!);
   }
 
-  async findByLicenseNumber(licenseNumber: string): Promise<DriverEntity | null> {
+  async findByLicenseNumber(
+    licenseNumber: string,
+  ): Promise<DriverEntity | null> {
     const rows = await this.db
       .select()
       .from(driversTable)
@@ -58,7 +62,9 @@ export class DrizzleDriverRepository implements DriverRepositoryPort {
     return this.mapToEntity(rows[0]!);
   }
 
-  async list(filter?: DriverFilterOptions): Promise<PaginatedResult<DriverEntity>> {
+  async list(
+    filter?: DriverFilterOptions,
+  ): Promise<PaginatedResult<DriverEntity>> {
     const page = Math.max(1, filter?.page || 1);
     const limit = Math.min(100, Math.max(1, filter?.limit || 20));
     const offset = (page - 1) * limit;

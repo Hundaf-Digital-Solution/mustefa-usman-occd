@@ -36,15 +36,18 @@ export function SalesTable({
       !term ||
       s.saleNumber.toLowerCase().includes(term) ||
       (s.customerName && s.customerName.toLowerCase().includes(term)) ||
-      (s.customerBusinessName && s.customerBusinessName.toLowerCase().includes(term)) ||
+      (s.customerBusinessName &&
+        s.customerBusinessName.toLowerCase().includes(term)) ||
       (s.customerPhone && s.customerPhone.toLowerCase().includes(term)) ||
       (s.driverName && s.driverName.toLowerCase().includes(term)) ||
-      (s.vehiclePlateNumber && s.vehiclePlateNumber.toLowerCase().includes(term)) ||
+      (s.vehiclePlateNumber &&
+        s.vehiclePlateNumber.toLowerCase().includes(term)) ||
       (s.vehicleCode && s.vehicleCode.toLowerCase().includes(term)) ||
       (s.soldByUserName && s.soldByUserName.toLowerCase().includes(term)) ||
       (s.notes && s.notes.toLowerCase().includes(term));
 
-    const matchesChannel = channelFilter === "ALL" || s.channel === channelFilter;
+    const matchesChannel =
+      channelFilter === "ALL" || s.channel === channelFilter;
     const matchesStatus =
       statusFilter === "ALL" ||
       s.paymentStatus === statusFilter ||
@@ -76,7 +79,9 @@ export function SalesTable({
 
     filtered.forEach((sale) => {
       const rawDate = sale.createdAt ? new Date(sale.createdAt) : new Date();
-      const dateKey = !isNaN(rawDate.getTime()) ? rawDate.toISOString().slice(0, 10) : "Unknown Date";
+      const dateKey = !isNaN(rawDate.getTime())
+        ? rawDate.toISOString().slice(0, 10)
+        : "Unknown Date";
 
       if (!groupsMap[dateKey]) {
         const isToday = dateKey === today;
@@ -113,14 +118,20 @@ export function SalesTable({
       groupsMap[dateKey].items.push(sale);
       groupsMap[dateKey].totalAmount += parseFloat(sale.totalAmount || "0");
       groupsMap[dateKey].totalPaid += parseFloat(sale.paidAmount || "0");
-      groupsMap[dateKey].totalOutstanding += parseFloat(sale.outstandingAmount || "0");
+      groupsMap[dateKey].totalOutstanding += parseFloat(
+        sale.outstandingAmount || "0",
+      );
     });
 
     // Sort groups descending by dateKey
-    return Object.values(groupsMap).sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+    return Object.values(groupsMap).sort((a, b) =>
+      b.dateKey.localeCompare(a.dateKey),
+    );
   }, [filtered]);
 
-  const hasActiveFilters = Boolean(searchTerm || channelFilter !== "ALL" || statusFilter !== "ALL");
+  const hasActiveFilters = Boolean(
+    searchTerm || channelFilter !== "ALL" || statusFilter !== "ALL",
+  );
 
   return (
     <div className="space-y-4">
@@ -225,7 +236,10 @@ export function SalesTable({
                   <React.Fragment key={group.dateKey}>
                     {/* Date Category Divider Header Banner */}
                     <tr className="bg-slate-950/80 border-y border-slate-800">
-                      <td colSpan={showBranchColumn ? 9 : 8} className="py-2 px-4">
+                      <td
+                        colSpan={showBranchColumn ? 9 : 8}
+                        className="py-2 px-4"
+                      >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <div
@@ -233,8 +247,8 @@ export function SalesTable({
                                 group.isToday
                                   ? "bg-emerald-500/20 text-emerald-400"
                                   : group.isYesterday
-                                  ? "bg-blue-500/20 text-blue-400"
-                                  : "bg-slate-800 text-slate-400"
+                                    ? "bg-blue-500/20 text-blue-400"
+                                    : "bg-slate-800 text-slate-400"
                               }`}
                             >
                               <Calendar className="w-3.5 h-3.5" />
@@ -255,8 +269,12 @@ export function SalesTable({
                           </div>
                           <div className="flex items-center gap-3 text-[11px]">
                             <span className="text-slate-400">
-                              <strong className="text-white font-mono">{group.items.length}</strong>{" "}
-                              {group.items.length === 1 ? "Invoice" : "Invoices"}
+                              <strong className="text-white font-mono">
+                                {group.items.length}
+                              </strong>{" "}
+                              {group.items.length === 1
+                                ? "Invoice"
+                                : "Invoices"}
                             </span>
                             <span className="text-slate-600">•</span>
                             <span className="text-slate-300 font-mono">
@@ -274,10 +292,13 @@ export function SalesTable({
                                 <span className="text-slate-600">•</span>
                                 <span className="text-amber-400 font-mono font-semibold">
                                   Debt: ETB{" "}
-                                  {group.totalOutstanding.toLocaleString(undefined, {
-                                    minimumFractionDigits: 2,
-                                    maximumFractionDigits: 2,
-                                  })}
+                                  {group.totalOutstanding.toLocaleString(
+                                    undefined,
+                                    {
+                                      minimumFractionDigits: 2,
+                                      maximumFractionDigits: 2,
+                                    },
+                                  )}
                                 </span>
                               </>
                             )}
@@ -290,7 +311,9 @@ export function SalesTable({
                     {group.items.map((s) => {
                       const total = parseFloat(s.totalAmount || "0");
                       const paid = parseFloat(s.paidAmount || "0");
-                      const outstanding = parseFloat(s.outstandingAmount || "0");
+                      const outstanding = parseFloat(
+                        s.outstandingAmount || "0",
+                      );
 
                       return (
                         <tr
@@ -325,12 +348,22 @@ export function SalesTable({
                               <div className="space-y-1">
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/15 text-blue-400 border border-blue-500/20">
                                   <Truck className="w-3 h-3" />
-                                  <span>Route ({s.vehiclePlateNumber || s.vehicleCode || "Truck"})</span>
+                                  <span>
+                                    Route (
+                                    {s.vehiclePlateNumber ||
+                                      s.vehicleCode ||
+                                      "Truck"}
+                                    )
+                                  </span>
                                 </span>
                                 <div className="text-[11px] text-slate-300 font-medium">
-                                  <span className="text-slate-500 text-[10px]">Driver: </span>
+                                  <span className="text-slate-500 text-[10px]">
+                                    Driver:{" "}
+                                  </span>
                                   <strong className="text-white font-semibold">
-                                    {s.driverName || s.soldByUserName || "Route Driver"}
+                                    {s.driverName ||
+                                      s.soldByUserName ||
+                                      "Route Driver"}
                                   </strong>
                                 </div>
                               </div>
@@ -341,7 +374,9 @@ export function SalesTable({
                                   <span>Counter POS</span>
                                 </span>
                                 <div className="text-[11px] text-slate-300 font-medium">
-                                  <span className="text-slate-500 text-[10px]">Sales Staff: </span>
+                                  <span className="text-slate-500 text-[10px]">
+                                    Sales Staff:{" "}
+                                  </span>
                                   <strong className="text-white font-semibold">
                                     {s.soldByUserName || "Counter Sales"}
                                   </strong>
@@ -369,7 +404,9 @@ export function SalesTable({
                           <td className="py-3.5 px-4 text-right font-mono font-black">
                             <span
                               className={
-                                outstanding > 0 ? "text-amber-400" : "text-slate-400"
+                                outstanding > 0
+                                  ? "text-amber-400"
+                                  : "text-slate-400"
                               }
                             >
                               ETB {outstanding.toFixed(2)}
@@ -382,8 +419,8 @@ export function SalesTable({
                                 s.paymentStatus === "PAID"
                                   ? "bg-emerald-500/15 text-emerald-400"
                                   : s.paymentStatus === "PARTIAL"
-                                  ? "bg-amber-500/15 text-amber-400"
-                                  : "bg-red-500/15 text-red-400"
+                                    ? "bg-amber-500/15 text-amber-400"
+                                    : "bg-red-500/15 text-red-400"
                               }`}
                             >
                               {s.paymentStatus === "PAID" ? (

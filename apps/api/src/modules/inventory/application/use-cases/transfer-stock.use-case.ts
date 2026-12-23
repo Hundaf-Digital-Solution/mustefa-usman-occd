@@ -38,10 +38,12 @@ export class TransferStockUseCase {
   constructor(
     private readonly transactionPort: InventoryTransactionPort,
     private readonly productReadPort: ProductReadPort,
-    private readonly branchReadPort?: BranchReadPort
+    private readonly branchReadPort?: BranchReadPort,
   ) {}
 
-  async execute(command: TransferStockCommand): Promise<StockTransferResultDto> {
+  async execute(
+    command: TransferStockCommand,
+  ): Promise<StockTransferResultDto> {
     const sourceBranchId = command.sourceBranchId?.trim();
     const destinationBranchId = command.destinationBranchId?.trim();
 
@@ -52,10 +54,14 @@ export class TransferStockUseCase {
       throw new ValidationError("Destination branch ID is required");
     }
     if (sourceBranchId === destinationBranchId) {
-      throw new ValidationError("Source and destination branches cannot be the same");
+      throw new ValidationError(
+        "Source and destination branches cannot be the same",
+      );
     }
     if (!Array.isArray(command.items) || command.items.length === 0) {
-      throw new ValidationError("Transfer manifest must contain at least one item");
+      throw new ValidationError(
+        "Transfer manifest must contain at least one item",
+      );
     }
 
     let sourceBranch: BranchReadModel | null = null;
@@ -64,45 +70,66 @@ export class TransferStockUseCase {
     if (this.branchReadPort) {
       sourceBranch = await this.branchReadPort.getBranchById(sourceBranchId);
       if (!sourceBranch) {
-        throw new NotFoundError(`Source branch with ID ${sourceBranchId} not found`);
+        throw new NotFoundError(
+          `Source branch with ID ${sourceBranchId} not found`,
+        );
       }
       if (!sourceBranch.isActive) {
-        throw new BusinessRuleError(`Cannot transfer stock from inactive source branch ${sourceBranch.name}`);
+        throw new BusinessRuleError(
+          `Cannot transfer stock from inactive source branch ${sourceBranch.name}`,
+        );
       }
 
-      destinationBranch = await this.branchReadPort.getBranchById(destinationBranchId);
+      destinationBranch =
+        await this.branchReadPort.getBranchById(destinationBranchId);
       if (!destinationBranch) {
-        throw new NotFoundError(`Destination branch with ID ${destinationBranchId} not found`);
+        throw new NotFoundError(
+          `Destination branch with ID ${destinationBranchId} not found`,
+        );
       }
       if (!destinationBranch.isActive) {
-        throw new BusinessRuleError(`Cannot transfer stock to inactive destination branch ${destinationBranch.name}`);
+        throw new BusinessRuleError(
+          `Cannot transfer stock to inactive destination branch ${destinationBranch.name}`,
+        );
       }
     }
 
-    const variantIds = Array.from(new Set(command.items.map((i) => i.variantId.trim())));
+    const variantIds = Array.from(
+      new Set(command.items.map((i) => i.variantId.trim())),
+    );
     const variants = await this.productReadPort.getVariantsByIds(variantIds);
     const variantMap = new Map(variants.map((v) => [v.variantId, v]));
 
     for (const item of command.items) {
       if (!variantMap.has(item.variantId.trim())) {
-        throw new NotFoundError(`Product variant with ID ${item.variantId} not found in catalog`);
+        throw new NotFoundError(
+          `Product variant with ID ${item.variantId} not found in catalog`,
+        );
       }
     }
 
     const transferId = randomUUID();
 
     return await this.transactionPort.runInTransaction(async (uow) => {
-      const sourceBalances = await uow.warehouseBalances.findManyByBranchAndVariantsForUpdate(
-        sourceBranchId,
-        variantIds
-      );
-      const destBalances = await uow.warehouseBalances.findManyByBranchAndVariantsForUpdate(
-        destinationBranchId,
-        variantIds
-      );
+      const sourceBalances =
+        await uow.warehouseBalances.findManyByBranchAndVariantsForUpdate(
+          sourceBranchId,
+          variantIds,
+        );
+      const destBalances =
+        await uow.warehouseBalances.findManyByBranchAndVariantsForUpdate(
+          destinationBranchId,
+          variantIds,
+        );
 
-      const sourceBalancesToPersist = new Map<string, WarehouseInventoryBalanceEntity>(sourceBalances);
-      const destBalancesToPersist = new Map<string, WarehouseInventoryBalanceEntity>(destBalances);
+      const sourceBalancesToPersist = new Map<
+        string,
+        WarehouseInventoryBalanceEntity
+      >(sourceBalances);
+      const destBalancesToPersist = new Map<
+        string,
+        WarehouseInventoryBalanceEntity
+      >(destBalances);
 
       const sourceMovements: InventoryMovementEntity[] = [];
       const destMovements: InventoryMovementEntity[] = [];
@@ -117,12 +144,12 @@ export class TransferStockUseCase {
             crates: item.crates,
             looseUnits: item.looseUnits,
           },
-          variant.unitsPerCrate
+          variant.unitsPerCrate,
         );
 
         if (units <= 0) {
           throw new ValidationError(
-            `Transfer quantity for variant ${variant.sku} must be greater than zero`
+            `Transfer quantity for variant ${variant.sku} must be greater than zero`,
           );
         }
 
@@ -132,7 +159,7 @@ export class TransferStockUseCase {
         if (!sourceBalance || sourceBalance.availableQuantity < units) {
           const available = sourceBalance ? sourceBalance.availableQuantity : 0;
           throw new BusinessRuleError(
-            `Insufficient available stock for variant ${variant.sku} at source branch. Required: ${units}, Available: ${available}`
+            `Insufficient available stock for variant ${variant.sku} at source branch. Required: ${units}, Available: ${available}`,
           );
         }
 
@@ -161,7 +188,9 @@ export class TransferStockUseCase {
           referenceType: "STOCK_TRANSFER",
           referenceId: transferId,
           batchNumber: item.batchNumber?.trim() || null,
-          notes: command.notes?.trim() || `Inter-branch transfer to ${destinationBranch?.name ?? destinationBranchId}`,
+          notes:
+            command.notes?.trim() ||
+            `Inter-branch transfer to ${destinationBranch?.name ?? destinationBranchId}`,
         });
         sourceMovements.push(outMovement);
 
@@ -175,7 +204,9 @@ export class TransferStockUseCase {
           referenceType: "STOCK_TRANSFER",
           referenceId: transferId,
           batchNumber: item.batchNumber?.trim() || null,
-          notes: command.notes?.trim() || `Inter-branch transfer from ${sourceBranch?.name ?? sourceBranchId}`,
+          notes:
+            command.notes?.trim() ||
+            `Inter-branch transfer from ${sourceBranch?.name ?? sourceBranchId}`,
         });
         destMovements.push(inMovement);
       }
@@ -190,10 +221,10 @@ export class TransferStockUseCase {
       const savedMovements = await uow.movements.saveBatch(allMovements);
 
       const savedSourceMovements = savedMovements.filter(
-        (m) => m.movementType === STOCK_MOVEMENT_TYPES.TRANSFER_OUT
+        (m) => m.movementType === STOCK_MOVEMENT_TYPES.TRANSFER_OUT,
       );
       const savedDestMovements = savedMovements.filter(
-        (m) => m.movementType === STOCK_MOVEMENT_TYPES.TRANSFER_IN
+        (m) => m.movementType === STOCK_MOVEMENT_TYPES.TRANSFER_IN,
       );
 
       return {
@@ -203,16 +234,24 @@ export class TransferStockUseCase {
         itemsCount: command.items.length,
         totalUnitsTransferred,
         sourceMovements: savedSourceMovements.map((m) =>
-          InventoryDtoMapper.toInventoryMovementDto(m, variantMap.get(m.variantId), {
-            sourceBranch,
-            destinationBranch,
-          })
+          InventoryDtoMapper.toInventoryMovementDto(
+            m,
+            variantMap.get(m.variantId),
+            {
+              sourceBranch,
+              destinationBranch,
+            },
+          ),
         ),
         destinationMovements: savedDestMovements.map((m) =>
-          InventoryDtoMapper.toInventoryMovementDto(m, variantMap.get(m.variantId), {
-            sourceBranch,
-            destinationBranch,
-          })
+          InventoryDtoMapper.toInventoryMovementDto(
+            m,
+            variantMap.get(m.variantId),
+            {
+              sourceBranch,
+              destinationBranch,
+            },
+          ),
         ),
         createdAt: new Date(),
       };

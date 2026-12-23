@@ -1,13 +1,16 @@
 import { Response, NextFunction } from "express";
 import { AppRequest } from "../../../shared/types/index.js";
-import { AuthenticationError, AuthorizationError } from "../../../shared/errors/app-error.js";
+import {
+  AuthenticationError,
+  AuthorizationError,
+} from "../../../shared/errors/app-error.js";
 import { TokenServicePort } from "../application/ports/token-service.port.js";
 import { AuthUserRepositoryPort } from "../application/ports/auth-user-repository.port.js";
 import { SYSTEM_ROLES, type SystemRole } from "@occd/config";
 
 export function createAuthMiddleware(
   tokenService: TokenServicePort,
-  userRepository: AuthUserRepositoryPort
+  userRepository: AuthUserRepositoryPort,
 ) {
   /**
    * Primary Stateless Authentication Guard (Section 12 & 13)
@@ -18,17 +21,21 @@ export function createAuthMiddleware(
   const requireAuth = (
     req: AppRequest,
     _res: Response,
-    next: NextFunction
+    next: NextFunction,
   ): void => {
     try {
       const authHeader = req.headers.authorization;
       if (!authHeader || !authHeader.startsWith("Bearer ")) {
-        throw new AuthenticationError("Authentication required: Missing Bearer token");
+        throw new AuthenticationError(
+          "Authentication required: Missing Bearer token",
+        );
       }
 
       const token = authHeader.substring(7).trim();
       if (!token) {
-        throw new AuthenticationError("Authentication required: Empty Bearer token");
+        throw new AuthenticationError(
+          "Authentication required: Empty Bearer token",
+        );
       }
 
       // Verify JWT signature and expiration statelessly in memory
@@ -52,7 +59,9 @@ export function createAuthMiddleware(
    */
   const getAuthoritativeUser = async (req: AppRequest) => {
     if (!req.user?.userId) {
-      throw new AuthenticationError("Authentication required before authorization");
+      throw new AuthenticationError(
+        "Authentication required before authorization",
+      );
     }
 
     if (req.user.resolved) {
@@ -61,11 +70,15 @@ export function createAuthMiddleware(
 
     const user = await userRepository.findById(req.user.userId);
     if (!user) {
-      throw new AuthenticationError("Authentication failed: User identity no longer exists");
+      throw new AuthenticationError(
+        "Authentication failed: User identity no longer exists",
+      );
     }
 
     if (!user.isActive) {
-      throw new AuthenticationError("Authentication failed: User account is inactive");
+      throw new AuthenticationError(
+        "Authentication failed: User account is inactive",
+      );
     }
 
     req.user.resolved = {
@@ -86,13 +99,17 @@ export function createAuthMiddleware(
    * Resolves server-side user and verifies authoritative role matches allowed roles
    */
   const requireRole = (...allowedRoles: SystemRole[]) => {
-    return async (req: AppRequest, _res: Response, next: NextFunction): Promise<void> => {
+    return async (
+      req: AppRequest,
+      _res: Response,
+      next: NextFunction,
+    ): Promise<void> => {
       try {
         const user = await getAuthoritativeUser(req);
 
         if (!allowedRoles.includes(user.role as SystemRole)) {
           throw new AuthorizationError(
-            `Access forbidden: Role '${user.role}' does not possess required privileges`
+            `Access forbidden: Role '${user.role}' does not possess required privileges`,
           );
         }
 
@@ -110,9 +127,13 @@ export function createAuthMiddleware(
    * BRANCH_ADMIN and DRIVER are strictly bound to their assigned branch.
    */
   const requireBranchAccess = (
-    extractBranchId: (req: AppRequest) => string | undefined | null
+    extractBranchId: (req: AppRequest) => string | undefined | null,
   ) => {
-    return async (req: AppRequest, _res: Response, next: NextFunction): Promise<void> => {
+    return async (
+      req: AppRequest,
+      _res: Response,
+      next: NextFunction,
+    ): Promise<void> => {
       try {
         const user = await getAuthoritativeUser(req);
 
@@ -128,13 +149,15 @@ export function createAuthMiddleware(
 
         // User must have an assigned branch
         if (!user.branchId) {
-          throw new AuthorizationError("Forbidden: User does not have an assigned branch context");
+          throw new AuthorizationError(
+            "Forbidden: User does not have an assigned branch context",
+          );
         }
 
         // Must match assigned branch
         if (user.branchId !== requestedBranchId) {
           throw new AuthorizationError(
-            "Forbidden: You are not authorized to access operational data for this branch"
+            "Forbidden: You are not authorized to access operational data for this branch",
           );
         }
 

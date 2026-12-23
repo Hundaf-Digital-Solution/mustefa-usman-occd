@@ -65,7 +65,10 @@ export class DrizzleExpenseRepository implements ExpenseRepositoryPort {
     return this.mapToEntity(row);
   }
 
-  async findByIdForUpdate(id: string, client?: unknown): Promise<Expense | null> {
+  async findByIdForUpdate(
+    id: string,
+    client?: unknown,
+  ): Promise<Expense | null> {
     const db = this.getClient(client);
     const [row] = await db
       .select()
@@ -78,7 +81,10 @@ export class DrizzleExpenseRepository implements ExpenseRepositoryPort {
     return this.mapToEntity(row);
   }
 
-  async findByExpenseNumber(expenseNumber: string, client?: unknown): Promise<Expense | null> {
+  async findByExpenseNumber(
+    expenseNumber: string,
+    client?: unknown,
+  ): Promise<Expense | null> {
     const db = this.getClient(client);
     const [row] = await db
       .select()
@@ -90,10 +96,16 @@ export class DrizzleExpenseRepository implements ExpenseRepositoryPort {
     return this.mapToEntity(row);
   }
 
-  async generateNextExpenseNumber(branchCode?: string | null, client?: unknown): Promise<string> {
+  async generateNextExpenseNumber(
+    branchCode?: string | null,
+    client?: unknown,
+  ): Promise<string> {
     const db = this.getClient(client);
     const cleanBranch = branchCode
-      ? branchCode.replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase()
+      ? branchCode
+          .replace(/[^A-Za-z0-9]/g, "")
+          .slice(0, 4)
+          .toUpperCase()
       : "CENTRAL";
     const prefix = `EXP-${cleanBranch}-`;
 
@@ -106,7 +118,10 @@ export class DrizzleExpenseRepository implements ExpenseRepositoryPort {
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({
-        target: [documentSequencesTable.branchCode, documentSequencesTable.documentType],
+        target: [
+          documentSequencesTable.branchCode,
+          documentSequencesTable.documentType,
+        ],
         set: {
           currentValue: sql`${documentSequencesTable.currentValue} + 1`,
           updatedAt: new Date(),
@@ -118,7 +133,10 @@ export class DrizzleExpenseRepository implements ExpenseRepositoryPort {
     return `${prefix}${seq.toString().padStart(5, "0")}`;
   }
 
-  async list(params: ListExpensesQuery, client?: unknown): Promise<{ expenses: ExpenseDto[]; total: number }> {
+  async list(
+    params: ListExpensesQuery,
+    client?: unknown,
+  ): Promise<{ expenses: ExpenseDto[]; total: number }> {
     const db = this.getClient(client);
 
     const conditions = [];
@@ -129,10 +147,20 @@ export class DrizzleExpenseRepository implements ExpenseRepositoryPort {
       conditions.push(eq(expensesTable.status, params.status));
     }
     if (params.startDate) {
-      conditions.push(gte(expensesTable.createdAt, new Date(`${params.startDate}T00:00:00.000Z`)));
+      conditions.push(
+        gte(
+          expensesTable.createdAt,
+          new Date(`${params.startDate}T00:00:00.000Z`),
+        ),
+      );
     }
     if (params.endDate) {
-      conditions.push(lte(expensesTable.createdAt, new Date(`${params.endDate}T23:59:59.999Z`)));
+      conditions.push(
+        lte(
+          expensesTable.createdAt,
+          new Date(`${params.endDate}T23:59:59.999Z`),
+        ),
+      );
     }
     if (params.search) {
       const pattern = `%${params.search}%`;
@@ -140,8 +168,8 @@ export class DrizzleExpenseRepository implements ExpenseRepositoryPort {
         or(
           ilike(expensesTable.expenseNumber, pattern),
           ilike(expensesTable.payee, pattern),
-          ilike(expensesTable.description, pattern)
-        )
+          ilike(expensesTable.description, pattern),
+        ),
       );
     }
 
@@ -177,10 +205,22 @@ export class DrizzleExpenseRepository implements ExpenseRepositoryPort {
       })
       .from(expensesTable)
       .leftJoin(branchesTable, eq(expensesTable.branchId, branchesTable.id))
-      .leftJoin(chartOfAccountsTable, eq(expensesTable.categoryAccountId, chartOfAccountsTable.id))
-      .leftJoin(financialAccountsTable, eq(expensesTable.financialAccountId, financialAccountsTable.id))
-      .leftJoin(createdByUser, eq(expensesTable.createdByUserId, createdByUser.id))
-      .leftJoin(approvedByUser, eq(expensesTable.approvedByUserId, approvedByUser.id))
+      .leftJoin(
+        chartOfAccountsTable,
+        eq(expensesTable.categoryAccountId, chartOfAccountsTable.id),
+      )
+      .leftJoin(
+        financialAccountsTable,
+        eq(expensesTable.financialAccountId, financialAccountsTable.id),
+      )
+      .leftJoin(
+        createdByUser,
+        eq(expensesTable.createdByUserId, createdByUser.id),
+      )
+      .leftJoin(
+        approvedByUser,
+        eq(expensesTable.approvedByUserId, approvedByUser.id),
+      )
       .where(whereClause)
       .orderBy(desc(expensesTable.createdAt))
       .limit(limit)
@@ -229,10 +269,22 @@ export class DrizzleExpenseRepository implements ExpenseRepositoryPort {
       })
       .from(expensesTable)
       .leftJoin(branchesTable, eq(expensesTable.branchId, branchesTable.id))
-      .leftJoin(chartOfAccountsTable, eq(expensesTable.categoryAccountId, chartOfAccountsTable.id))
-      .leftJoin(financialAccountsTable, eq(expensesTable.financialAccountId, financialAccountsTable.id))
-      .leftJoin(createdByUser, eq(expensesTable.createdByUserId, createdByUser.id))
-      .leftJoin(approvedByUser, eq(expensesTable.approvedByUserId, approvedByUser.id))
+      .leftJoin(
+        chartOfAccountsTable,
+        eq(expensesTable.categoryAccountId, chartOfAccountsTable.id),
+      )
+      .leftJoin(
+        financialAccountsTable,
+        eq(expensesTable.financialAccountId, financialAccountsTable.id),
+      )
+      .leftJoin(
+        createdByUser,
+        eq(expensesTable.createdByUserId, createdByUser.id),
+      )
+      .leftJoin(
+        approvedByUser,
+        eq(expensesTable.approvedByUserId, approvedByUser.id),
+      )
       .where(eq(expensesTable.id, id))
       .limit(1);
 

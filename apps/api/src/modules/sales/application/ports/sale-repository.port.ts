@@ -20,9 +20,15 @@ export interface ListSalesParams {
 export interface SaleRepositoryPort {
   findById(id: string, client?: unknown): Promise<Sale | null>;
   findByIdForUpdate(id: string, client?: unknown): Promise<Sale | null>;
-  findUnpaidByCustomerIdForUpdate(customerId: string, client?: unknown): Promise<Sale[]>;
+  findUnpaidByCustomerIdForUpdate(
+    customerId: string,
+    client?: unknown,
+  ): Promise<Sale[]>;
   findBySaleNumber(saleNumber: string, client?: unknown): Promise<Sale | null>;
-  list(params: ListSalesParams, client?: unknown): Promise<{ sales: Sale[]; total: number }>;
+  list(
+    params: ListSalesParams,
+    client?: unknown,
+  ): Promise<{ sales: Sale[]; total: number }>;
   save(sale: Sale, client?: unknown): Promise<Sale>;
   generateNextSaleNumber(branchCode: string, client?: unknown): Promise<string>;
 }

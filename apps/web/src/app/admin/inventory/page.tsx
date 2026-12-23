@@ -30,10 +30,14 @@ export default function AdminInventoryPage() {
   const { showToast } = useToast();
 
   // Active view tab: "balances" | "movements"
-  const [activeTab, setActiveTab] = useState<"balances" | "movements">("balances");
+  const [activeTab, setActiveTab] = useState<"balances" | "movements">(
+    "balances",
+  );
 
   // Selected branch
-  const [selectedBranchId, setSelectedBranchId] = useState<string>(branches[0]?.id || "");
+  const [selectedBranchId, setSelectedBranchId] = useState<string>(
+    branches[0]?.id || "",
+  );
 
   // Interactive guide toggle
   const [showGuide, setShowGuide] = useState(true);
@@ -85,7 +89,9 @@ export default function AdminInventoryPage() {
       {/* Sleek Compact Depot Switcher Dropdown */}
       <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5 shrink-0 shadow-sm">
         <Warehouse className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-        <span className="text-xs text-slate-400 font-medium hidden sm:inline">Depot:</span>
+        <span className="text-xs text-slate-400 font-medium hidden sm:inline">
+          Depot:
+        </span>
         <select
           value={selectedBranchId}
           onChange={(e) => setSelectedBranchId(e.target.value)}
@@ -180,7 +186,7 @@ export default function AdminInventoryPage() {
                 setIsReceiptOpen(false);
                 triggerRefresh();
                 showToast(
-                  `Stock receipt completed: +${res.totalUnitsReceived.toLocaleString()} units received into ${activeBranch?.name || "depot"}!`
+                  `Stock receipt completed: +${res.totalUnitsReceived.toLocaleString()} units received into ${activeBranch?.name || "depot"}!`,
                 );
               }}
             />
@@ -199,7 +205,7 @@ export default function AdminInventoryPage() {
                 setIsTransferOpen(false);
                 triggerRefresh();
                 showToast(
-                  `Inter-branch transfer executed: ${res.totalUnitsTransferred.toLocaleString()} bottles dispatched successfully!`
+                  `Inter-branch transfer executed: ${res.totalUnitsTransferred.toLocaleString()} bottles dispatched successfully!`,
                 );
               }}
             />
@@ -217,7 +223,7 @@ export default function AdminInventoryPage() {
                 setIsAdjustmentOpen(false);
                 triggerRefresh();
                 showToast(
-                  `Stock adjustment recorded: Balance updated to ${res.balance.quantityOnHand.toLocaleString()} bottles.`
+                  `Stock adjustment recorded: Balance updated to ${res.balance.quantityOnHand.toLocaleString()} bottles.`,
                 );
               }}
             />
@@ -236,7 +242,7 @@ export default function AdminInventoryPage() {
                 setIsOpeningBalanceOpen(false);
                 triggerRefresh();
                 showToast(
-                  `Opening balance recorded: Initialized ${res.itemsCount} beverage variants for ${activeBranch?.name || "depot"}!`
+                  `Opening balance recorded: Initialized ${res.itemsCount} beverage variants for ${activeBranch?.name || "depot"}!`,
                 );
               }}
             />
@@ -259,7 +265,8 @@ export default function AdminInventoryPage() {
                     </span>
                   </div>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    How each warehouse action works in your beverage distribution workflow:
+                    How each warehouse action works in your beverage
+                    distribution workflow:
                   </p>
                 </div>
               </div>
@@ -290,11 +297,16 @@ export default function AdminInventoryPage() {
                     <div className="w-6 h-6 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400">
                       <PackageCheck className="w-3.5 h-3.5" />
                     </div>
-                    <span className="text-xs font-bold text-emerald-400">1. Receive Stock</span>
+                    <span className="text-xs font-bold text-emerald-400">
+                      1. Receive Stock
+                    </span>
                   </div>
-                  <p className="text-xs font-medium text-slate-200 mb-1">Factory Trailer Intake</p>
+                  <p className="text-xs font-medium text-slate-200 mb-1">
+                    Factory Trailer Intake
+                  </p>
                   <p className="text-[11px] text-slate-400 leading-relaxed">
-                    Use when a trailer from the bottling plant arrives at Bale Robe or Ginir. Adds physical crates to depot stock.
+                    Use when a trailer from the bottling plant arrives at Bale
+                    Robe or Ginir. Adds physical crates to depot stock.
                   </p>
                 </div>
 
@@ -304,11 +316,16 @@ export default function AdminInventoryPage() {
                     <div className="w-6 h-6 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-400">
                       <ArrowRightLeft className="w-3.5 h-3.5" />
                     </div>
-                    <span className="text-xs font-bold text-blue-400">2. Transfer</span>
+                    <span className="text-xs font-bold text-blue-400">
+                      2. Transfer
+                    </span>
                   </div>
-                  <p className="text-xs font-medium text-slate-200 mb-1">Inter-Depot Movement</p>
+                  <p className="text-xs font-medium text-slate-200 mb-1">
+                    Inter-Depot Movement
+                  </p>
                   <p className="text-[11px] text-slate-400 leading-relaxed">
-                    Move crates between Bale Robe Regional Depot and Ginir Branch. Automatically updates balances on both sides.
+                    Move crates between Bale Robe Regional Depot and Ginir
+                    Branch. Automatically updates balances on both sides.
                   </p>
                 </div>
 
@@ -318,11 +335,16 @@ export default function AdminInventoryPage() {
                     <div className="w-6 h-6 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400">
                       <SlidersHorizontal className="w-3.5 h-3.5" />
                     </div>
-                    <span className="text-xs font-bold text-amber-400">3. Adjust</span>
+                    <span className="text-xs font-bold text-amber-400">
+                      3. Adjust
+                    </span>
                   </div>
-                  <p className="text-xs font-medium text-slate-200 mb-1">Audits & Breakages</p>
+                  <p className="text-xs font-medium text-slate-200 mb-1">
+                    Audits & Breakages
+                  </p>
                   <p className="text-[11px] text-slate-400 leading-relaxed">
-                    Log broken bottles, shrinkage, or reconcile on-hand crates after performing a weekly physical count.
+                    Log broken bottles, shrinkage, or reconcile on-hand crates
+                    after performing a weekly physical count.
                   </p>
                 </div>
 
@@ -332,11 +354,16 @@ export default function AdminInventoryPage() {
                     <div className="w-6 h-6 rounded-lg bg-red-500/10 flex items-center justify-center text-red-400">
                       <Sparkles className="w-3.5 h-3.5" />
                     </div>
-                    <span className="text-xs font-bold text-red-400">4. Opening Stock</span>
+                    <span className="text-xs font-bold text-red-400">
+                      4. Opening Stock
+                    </span>
                   </div>
-                  <p className="text-xs font-medium text-slate-200 mb-1">Baseline Setup</p>
+                  <p className="text-xs font-medium text-slate-200 mb-1">
+                    Baseline Setup
+                  </p>
                   <p className="text-[11px] text-slate-400 leading-relaxed">
-                    Initialize starting balance when launching a new depot or onboarding a new drink SKU to the catalog.
+                    Initialize starting balance when launching a new depot or
+                    onboarding a new drink SKU to the catalog.
                   </p>
                 </div>
               </div>
@@ -363,7 +390,9 @@ export default function AdminInventoryPage() {
                     }`}
                   >
                     <span>{b.name}</span>
-                    <span className="text-[10px] opacity-75 font-mono">({b.code})</span>
+                    <span className="text-[10px] opacity-75 font-mono">
+                      ({b.code})
+                    </span>
                   </button>
                 ))}
               </div>
@@ -407,7 +436,9 @@ export default function AdminInventoryPage() {
                 />
               ) : (
                 <div className="text-center py-12 text-slate-500 text-xs">
-                  {loadingBranches ? "Loading branches..." : "Please select a branch to view inventory balances."}
+                  {loadingBranches
+                    ? "Loading branches..."
+                    : "Please select a branch to view inventory balances."}
                 </div>
               )}
             </div>

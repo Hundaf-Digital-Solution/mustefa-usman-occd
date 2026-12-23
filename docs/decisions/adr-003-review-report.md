@@ -47,6 +47,7 @@
 ## 3. Final JWT Structure
 
 ### Specifications
+
 - **Algorithm**: `HS256` (HMAC SHA-256)
 - **Lifetime**: `15m` (900 seconds)
 - **Header**:
@@ -75,12 +76,13 @@
 
 ## 4. Final Browser Token Strategy
 
-| Token | Storage Medium | Transport Method | Lifetime | Protection Mechanisms |
-|---|---|---|---|---|
-| **Access Token** | Application Memory (SPA State / React Context) | `Authorization: Bearer <token>` header | 10–15 Minutes | Inaccessible to persistent browser storage; purged on tab close |
-| **Refresh Token** | `HttpOnly` Cookie (`occd_refresh_token`) | Automatic browser cookie header (Scoped to `/api/v1/auth`) | 7 Days | `HttpOnly`, `Secure` (in prod), `SameSite="Lax"`, Path-restricted |
+| Token             | Storage Medium                                 | Transport Method                                           | Lifetime      | Protection Mechanisms                                             |
+| ----------------- | ---------------------------------------------- | ---------------------------------------------------------- | ------------- | ----------------------------------------------------------------- |
+| **Access Token**  | Application Memory (SPA State / React Context) | `Authorization: Bearer <token>` header                     | 10–15 Minutes | Inaccessible to persistent browser storage; purged on tab close   |
+| **Refresh Token** | `HttpOnly` Cookie (`occd_refresh_token`)       | Automatic browser cookie header (Scoped to `/api/v1/auth`) | 7 Days        | `HttpOnly`, `Secure` (in prod), `SameSite="Lax"`, Path-restricted |
 
 ### Client Session Lifecycle
+
 1. **Login**: Client submits credentials to `/api/v1/auth/login`. Response delivers the short-lived access token in the JSON body (held in memory) and sets the `occd_refresh_token` cookie as `HttpOnly`.
 2. **Authenticated Requests**: Client sends the in-memory access token in the `Authorization: Bearer` header.
 3. **Silent Refresh**: When the access token expires, or upon application initialization/page reload, the client invokes `POST /api/v1/auth/refresh` with `credentials: "include"`. The server validates the cookie, rotates the session, sets a new cookie, and returns a fresh in-memory access token.
@@ -91,12 +93,14 @@
 ## 5. Final RBAC Strategy
 
 ### Canonical System Roles (`packages/config`)
+
 1. **`SUPER_ADMIN`**: Global executive privileges across all branches, configurations, user management, and audit logs.
 2. **`BRANCH_ADMIN`**: Management of assigned branch inventory, local counter sales, and driver vehicle loading.
 3. **`DRIVER`**: Field vehicle sales, stock handovers, customer invoices, and daily cash collection.
 4. **`FINANCE`**: Cross-branch or headquarters financial reconciliation, credit accounts, bank deposits, and payment approvals.
 
 ### Authorization Workflow
+
 - Roles are never parsed from client payloads.
 - Middleware (`requireAuth`) resolves the user from the database via `sub`.
 - Middleware (`requireRole(...allowedRoles)`) checks whether the user's authoritative `users.role` satisfies the required role:
@@ -108,6 +112,7 @@
 ## 6. Final Branch Authorization Strategy
 
 ### Security Model & Authority Chain
+
 ```
 ┌────────────────────────────────────────────────────────┐
 │             Authenticated Principal (sub)              │
@@ -140,6 +145,7 @@
 ```
 
 ### Protection Against Parameter Tampering
+
 - Changing `branchId`, `branch_id`, `vehicleId`, or `customerId` in request query strings or JSON bodies cannot bypass branch isolation.
 - If a `BRANCH_ADMIN` or `DRIVER` attempts to query or mutate an entity outside their authoritative branch, the request is rejected immediately with `403 Forbidden` (`FORBIDDEN_CROSS_BRANCH_ACCESS`).
 
@@ -159,4 +165,5 @@
 ---
 
 ## Conclusion & Stop Condition
+
 ADR 003 has been reviewed and updated in full alignment with the requested security constraints and architecture adjustments. No implementation code has been modified. Awaiting the next instruction.

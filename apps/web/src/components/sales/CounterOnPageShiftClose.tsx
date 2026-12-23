@@ -41,12 +41,12 @@ export function CounterOnPageShiftClose({
   // Check if there is already a submitted handover today for counter sales
   const existingHandovers = getShiftHandovers();
   const counterActiveHandover = existingHandovers.find(
-    (h) => h.userId === userId && h.channel === "COUNTER" && h.branchId === branchId
+    (h) =>
+      h.userId === userId && h.channel === "COUNTER" && h.branchId === branchId,
   );
 
-  const [submittedHandover, setSubmittedHandover] = useState<ShiftHandoverItem | null>(
-    counterActiveHandover || null
-  );
+  const [submittedHandover, setSubmittedHandover] =
+    useState<ShiftHandoverItem | null>(counterActiveHandover || null);
 
   // Filter sales to counter / direct depot transactions
   const counterSales = useMemo(() => {
@@ -57,7 +57,13 @@ export function CounterOnPageShiftClose({
   const productsSoldMap = useMemo(() => {
     const map: Record<
       string,
-      { productName: string; packagingType: string; crates: number; looseUnits: number; totalUnits: number }
+      {
+        productName: string;
+        packagingType: string;
+        crates: number;
+        looseUnits: number;
+        totalUnits: number;
+      }
     > = {};
 
     counterSales.forEach((s) => {
@@ -136,7 +142,9 @@ export function CounterOnPageShiftClose({
 
     // Total crates sold in RGB glass
     const totalRgbCrates = productsSoldMap
-      .filter((p) => p.packagingType === "RGB" || p.packagingType?.includes("Glass"))
+      .filter(
+        (p) => p.packagingType === "RGB" || p.packagingType?.includes("Glass"),
+      )
       .reduce((sum, p) => sum + p.crates, 0);
 
     // If no notes, default to full exchange
@@ -152,7 +160,9 @@ export function CounterOnPageShiftClose({
   }, [counterSales, productsSoldMap]);
 
   // Local state for editable cash count and notes
-  const [countedCash, setCountedCash] = useState<string>(financeTotals.cash.toString());
+  const [countedCash, setCountedCash] = useState<string>(
+    financeTotals.cash.toString(),
+  );
   const [closingNotes, setClosingNotes] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -177,7 +187,10 @@ export function CounterOnPageShiftClose({
         channel: "COUNTER",
         branchId,
         branchName,
-        submittedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        submittedAt: new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
         status: "SUBMITTED",
         productsSold: productsSoldMap,
         finance: {
@@ -191,12 +204,16 @@ export function CounterOnPageShiftClose({
           bottleCreditCrates: bottleTotals.bottleCredit,
           totalCirculationCrates: bottleTotals.totalCirculation,
         },
-        notes: closingNotes || `Counter sales shift closed. Physical cash counted ETB ${countedCash}.`,
+        notes:
+          closingNotes ||
+          `Counter sales shift closed. Physical cash counted ETB ${countedCash}.`,
       };
 
       saveShiftHandover(handoverItem);
       setSubmittedHandover(handoverItem);
-      toast.success(`Shift handover ${handoverItem.shiftNumber} submitted successfully to Cashier Tigist!`);
+      toast.success(
+        `Shift handover ${handoverItem.shiftNumber} submitted successfully to Cashier Tigist!`,
+      );
       if (onShiftSubmitted) {
         onShiftSubmitted(handoverItem);
       }
@@ -211,13 +228,15 @@ export function CounterOnPageShiftClose({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-semibold">
-            <CheckSquare className="w-3.5 h-3.5" /> Counter Sales Shift Closing & Settlement
+            <CheckSquare className="w-3.5 h-3.5" /> Counter Sales Shift Closing
+            & Settlement
           </div>
           <h2 className="text-xl sm:text-2xl font-black text-white">
             Daily Counter Handover to Cashier Tigist
           </h2>
           <p className="text-xs text-slate-400">
-            Auto-collated products sold, cash drawer reconciliation & empty crate exchange for{" "}
+            Auto-collated products sold, cash drawer reconciliation & empty
+            crate exchange for{" "}
             <strong className="text-slate-200">{branchName}</strong>
           </p>
         </div>
@@ -227,17 +246,25 @@ export function CounterOnPageShiftClose({
           {submittedHandover?.status === "VERIFIED" ? (
             <div className="flex items-center gap-2 bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 px-3.5 py-2 rounded-2xl text-xs font-bold shadow-lg shadow-emerald-950/40">
               <UserCheck className="w-4 h-4" />
-              <span>Shift Verified by Cashier Tigist ({submittedHandover.verifiedAt})</span>
+              <span>
+                Shift Verified by Cashier Tigist ({submittedHandover.verifiedAt}
+                )
+              </span>
             </div>
           ) : submittedHandover?.status === "SUBMITTED" ? (
             <div className="flex items-center gap-2 bg-amber-500/15 border border-amber-500/30 text-amber-400 px-3.5 py-2 rounded-2xl text-xs font-bold animate-pulse">
               <Clock className="w-4 h-4" />
-              <span>Awaiting Cashier Sign-off (Submitted {submittedHandover.submittedAt})</span>
+              <span>
+                Awaiting Cashier Sign-off (Submitted{" "}
+                {submittedHandover.submittedAt})
+              </span>
             </div>
           ) : (
             <div className="flex items-center gap-2 bg-slate-800 border border-slate-700 text-slate-300 px-3.5 py-2 rounded-2xl text-xs font-bold">
               <Clock className="w-4 h-4 text-slate-400" />
-              <span>Shift In Progress ({counterSales.length} counter sales today)</span>
+              <span>
+                Shift In Progress ({counterSales.length} counter sales today)
+              </span>
             </div>
           )}
         </div>
@@ -269,15 +296,23 @@ export function CounterOnPageShiftClose({
                   className="flex items-center justify-between bg-slate-900/80 p-2.5 rounded-xl border border-slate-800 text-xs"
                 >
                   <div>
-                    <span className="font-bold text-white">{p.productName}</span>
+                    <span className="font-bold text-white">
+                      {p.productName}
+                    </span>
                     <span className="block text-[10px] text-slate-400">
-                      {p.packagingType === "RGB" ? "🔴 Glass Bottle (RGB)" : "🔵 Plastic (PET)"}
+                      {p.packagingType === "RGB"
+                        ? "🔴 Glass Bottle (RGB)"
+                        : "🔵 Plastic (PET)"}
                     </span>
                   </div>
                   <div className="text-right font-mono">
-                    <span className="font-black text-white">{p.crates} crt</span>
+                    <span className="font-black text-white">
+                      {p.crates} crt
+                    </span>
                     {p.looseUnits > 0 && (
-                      <span className="text-[10px] text-slate-400 block">+{p.looseUnits} btl</span>
+                      <span className="text-[10px] text-slate-400 block">
+                        +{p.looseUnits} btl
+                      </span>
                     )}
                   </div>
                 </div>
@@ -301,8 +336,12 @@ export function CounterOnPageShiftClose({
           <div className="space-y-2 text-xs">
             <div className="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/20 p-2.5 rounded-xl">
               <div>
-                <span className="font-bold text-emerald-400 block">Physical Cash in Drawer</span>
-                <span className="text-[10px] text-slate-400">To physically count & hand to Cashier</span>
+                <span className="font-bold text-emerald-400 block">
+                  Physical Cash in Drawer
+                </span>
+                <span className="text-[10px] text-slate-400">
+                  To physically count & hand to Cashier
+                </span>
               </div>
               <span className="text-sm font-black font-mono text-emerald-400">
                 ETB {financeTotals.cash.toFixed(2)}
@@ -311,8 +350,12 @@ export function CounterOnPageShiftClose({
 
             <div className="flex items-center justify-between bg-indigo-500/10 border border-indigo-500/20 p-2.5 rounded-xl">
               <div>
-                <span className="font-bold text-indigo-400 block">Digital Transfers</span>
-                <span className="text-[10px] text-slate-400">Telebirr / CBE verified slips</span>
+                <span className="font-bold text-indigo-400 block">
+                  Digital Transfers
+                </span>
+                <span className="text-[10px] text-slate-400">
+                  Telebirr / CBE verified slips
+                </span>
               </div>
               <span className="text-sm font-black font-mono text-indigo-400">
                 ETB {financeTotals.transfer.toFixed(2)}
@@ -321,8 +364,12 @@ export function CounterOnPageShiftClose({
 
             <div className="flex items-center justify-between bg-amber-500/10 border border-amber-500/20 p-2.5 rounded-xl">
               <div>
-                <span className="font-bold text-amber-400 block">Customer Credit Issued</span>
-                <span className="text-[10px] text-slate-400">Recorded to customer AR ledgers</span>
+                <span className="font-bold text-amber-400 block">
+                  Customer Credit Issued
+                </span>
+                <span className="text-[10px] text-slate-400">
+                  Recorded to customer AR ledgers
+                </span>
               </div>
               <span className="text-sm font-black font-mono text-amber-400">
                 ETB {financeTotals.credit.toFixed(2)}
@@ -346,8 +393,12 @@ export function CounterOnPageShiftClose({
           <div className="space-y-2 text-xs">
             <div className="flex items-center justify-between bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
               <div>
-                <span className="font-bold text-emerald-400 block">Physical Empties Returned</span>
-                <span className="text-[10px] text-slate-400">Stocked into depot yard</span>
+                <span className="font-bold text-emerald-400 block">
+                  Physical Empties Returned
+                </span>
+                <span className="text-[10px] text-slate-400">
+                  Stocked into depot yard
+                </span>
               </div>
               <span className="text-sm font-black font-mono text-emerald-400">
                 {bottleTotals.emptiesReturned} Crates
@@ -356,8 +407,12 @@ export function CounterOnPageShiftClose({
 
             <div className="flex items-center justify-between bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
               <div>
-                <span className="font-bold text-amber-400 block">Customer Bottle Credit</span>
-                <span className="text-[10px] text-slate-400">Empties still owed by walk-ins</span>
+                <span className="font-bold text-amber-400 block">
+                  Customer Bottle Credit
+                </span>
+                <span className="text-[10px] text-slate-400">
+                  Empties still owed by walk-ins
+                </span>
               </div>
               <span className="text-sm font-black font-mono text-amber-400">
                 {bottleTotals.bottleCredit} Crates
@@ -372,7 +427,10 @@ export function CounterOnPageShiftClose({
       </div>
 
       {/* 3. CONFIRMATION & 1-CLICK HANDOVER FORM */}
-      <form onSubmit={handleSubmitHandover} className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4">
+      <form
+        onSubmit={handleSubmitHandover}
+        className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4"
+      >
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
           Handover Confirmation to Cashier
         </h3>
@@ -392,7 +450,8 @@ export function CounterOnPageShiftClose({
               placeholder="0.00"
             />
             <span className="text-[10px] text-slate-500 mt-1 block">
-              System expected cash from counter sales: ETB {financeTotals.cash.toFixed(2)}
+              System expected cash from counter sales: ETB{" "}
+              {financeTotals.cash.toFixed(2)}
             </span>
           </div>
 
@@ -418,35 +477,56 @@ export function CounterOnPageShiftClose({
               <span>Physical Unsold Crates Handback to Warehouse</span>
             </span>
             <span className="font-mono font-bold text-emerald-400 text-sm">
-              {Math.max(0, allocatedCrates - productsSoldMap.reduce((s, p) => s + p.crates, 0))} Crates to Return
+              {Math.max(
+                0,
+                allocatedCrates -
+                  productsSoldMap.reduce((s, p) => s + p.crates, 0),
+              )}{" "}
+              Crates to Return
             </span>
           </div>
           <div className="grid grid-cols-3 gap-2 text-[11px] font-mono text-slate-400 pt-1">
             <div className="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800/80">
-              <span className="text-slate-500 block text-[9px] uppercase font-bold">Opening Quota</span>
-              <strong className="text-white text-xs">{allocatedCrates} crt</strong>
+              <span className="text-slate-500 block text-[9px] uppercase font-bold">
+                Opening Quota
+              </span>
+              <strong className="text-white text-xs">
+                {allocatedCrates} crt
+              </strong>
             </div>
             <div className="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800/80">
-              <span className="text-slate-500 block text-[9px] uppercase font-bold">Sold on Invoices</span>
+              <span className="text-slate-500 block text-[9px] uppercase font-bold">
+                Sold on Invoices
+              </span>
               <strong className="text-amber-400 text-xs">
                 {productsSoldMap.reduce((s, p) => s + p.crates, 0)} crt
               </strong>
             </div>
             <div className="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800/80">
-              <span className="text-slate-500 block text-[9px] uppercase font-bold">Return to Bay 1</span>
+              <span className="text-slate-500 block text-[9px] uppercase font-bold">
+                Return to Bay 1
+              </span>
               <strong className="text-emerald-400 text-xs">
-                {Math.max(0, allocatedCrates - productsSoldMap.reduce((s, p) => s + p.crates, 0))} crt
+                {Math.max(
+                  0,
+                  allocatedCrates -
+                    productsSoldMap.reduce((s, p) => s + p.crates, 0),
+                )}{" "}
+                crt
               </strong>
             </div>
           </div>
           <p className="text-[10px] text-slate-400 pt-1">
-            ✓ Depot Admin / Store Manager receives the physical unsold crates back into Bay 1 storage.
+            ✓ Depot Admin / Store Manager receives the physical unsold crates
+            back into Bay 1 storage.
           </p>
         </div>
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
           <div className="text-xs text-slate-400">
-            Recipient: <strong className="text-white">Cashier Tigist (Cash Office)</strong> • Shift will appear immediately for verification.
+            Recipient:{" "}
+            <strong className="text-white">Cashier Tigist (Cash Office)</strong>{" "}
+            • Shift will appear immediately for verification.
           </div>
 
           <button
@@ -463,8 +543,8 @@ export function CounterOnPageShiftClose({
               {submittedHandover?.status === "VERIFIED"
                 ? "Shift Already Verified"
                 : submittedHandover?.status === "SUBMITTED"
-                ? "Re-Submit Updated Shift to Cashier"
-                : "Submit Shift Handover to Cashier Tigist"}
+                  ? "Re-Submit Updated Shift to Cashier"
+                  : "Submit Shift Handover to Cashier Tigist"}
             </span>
           </button>
         </div>

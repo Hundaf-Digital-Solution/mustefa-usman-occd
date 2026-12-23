@@ -39,6 +39,7 @@ occd-distribution/
 ## 3. High-Level Operational Flows
 
 ### Channel 1: Vehicle Sales & Mobile Distribution
+
 ```mermaid
 sequenceDiagram
     autonumber
@@ -62,6 +63,7 @@ sequenceDiagram
 ```
 
 ### Channel 2: Branch Direct Counter Sales
+
 ```mermaid
 sequenceDiagram
     autonumber

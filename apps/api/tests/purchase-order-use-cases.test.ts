@@ -1,8 +1,17 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { type PurchaseOrderRepositoryPort, type ListPurchaseOrdersParams } from "../src/modules/procurement/application/ports/purchase-order-repository.port.js";
+import {
+  type PurchaseOrderRepositoryPort,
+  type ListPurchaseOrdersParams,
+} from "../src/modules/procurement/application/ports/purchase-order-repository.port.js";
 import { type SupplierRepositoryPort } from "../src/modules/procurement/application/ports/supplier-repository.port.js";
-import { type BranchReadPort, type BranchReadModel } from "../src/modules/inventory/application/ports/branch-read.port.js";
-import { type ProductReadPort, type ProductVariantReadModel } from "../src/modules/products/application/ports/product-read.port.js";
+import {
+  type BranchReadPort,
+  type BranchReadModel,
+} from "../src/modules/inventory/application/ports/branch-read.port.js";
+import {
+  type ProductReadPort,
+  type ProductVariantReadModel,
+} from "../src/modules/products/application/ports/product-read.port.js";
 import { PurchaseOrder } from "../src/modules/procurement/domain/purchase-order.entity.js";
 import { Supplier } from "../src/modules/procurement/domain/supplier.entity.js";
 import { CreatePurchaseOrderUseCase } from "../src/modules/procurement/application/use-cases/create-purchase-order.use-case.js";
@@ -38,7 +47,9 @@ class InMemoryPoRepository implements PurchaseOrderRepositoryPort {
     return po;
   }
 
-  async list(params: ListPurchaseOrdersParams): Promise<{ purchaseOrders: PurchaseOrder[]; total: number }> {
+  async list(
+    params: ListPurchaseOrdersParams,
+  ): Promise<{ purchaseOrders: PurchaseOrder[]; total: number }> {
     let result = Array.from(this.orders.values());
     if (params.branchId) {
       result = result.filter((o) => o.branchId === params.branchId);
@@ -56,7 +67,9 @@ class InMemoryPoRepository implements PurchaseOrderRepositoryPort {
     const offset = (page - 1) * limit;
 
     return {
-      purchaseOrders: result.slice(offset, offset + limit).map((o) => new PurchaseOrder(o.toJSON())),
+      purchaseOrders: result
+        .slice(offset, offset + limit)
+        .map((o) => new PurchaseOrder(o.toJSON())),
       total,
     };
   }
@@ -85,7 +98,10 @@ class InMemorySupplierRepo implements SupplierRepositoryPort {
   }
   async updateBalances(): Promise<void> {}
   async list(): Promise<{ suppliers: Supplier[]; total: number }> {
-    return { suppliers: Array.from(this.suppliers.values()), total: this.suppliers.size };
+    return {
+      suppliers: Array.from(this.suppliers.values()),
+      total: this.suppliers.size,
+    };
   }
 }
 
@@ -100,7 +116,9 @@ class InMemoryBranchReadAdapter implements BranchReadPort {
     return this.branches.get(branchId) ?? null;
   }
   async getBranchesByIds(branchIds: string[]): Promise<BranchReadModel[]> {
-    return branchIds.map((id) => this.branches.get(id)).filter(Boolean) as BranchReadModel[];
+    return branchIds
+      .map((id) => this.branches.get(id))
+      .filter(Boolean) as BranchReadModel[];
   }
   async listBranches(): Promise<BranchReadModel[]> {
     return Array.from(this.branches.values());
@@ -114,11 +132,17 @@ class InMemoryProductReadAdapter implements Partial<ProductReadPort> {
     initial.forEach((v) => this.variants.set(v.variantId, v));
   }
 
-  async getVariantById(variantId: string): Promise<ProductVariantReadModel | null> {
+  async getVariantById(
+    variantId: string,
+  ): Promise<ProductVariantReadModel | null> {
     return this.variants.get(variantId) ?? null;
   }
-  async getVariantsByIds(variantIds: string[]): Promise<ProductVariantReadModel[]> {
-    return variantIds.map((id) => this.variants.get(id)).filter(Boolean) as ProductVariantReadModel[];
+  async getVariantsByIds(
+    variantIds: string[],
+  ): Promise<ProductVariantReadModel[]> {
+    return variantIds
+      .map((id) => this.variants.get(id))
+      .filter(Boolean) as ProductVariantReadModel[];
   }
 }
 
@@ -184,7 +208,7 @@ describe("Milestone 7: Purchase Order Use Cases & Invariant Verification", () =>
       poRepo,
       supplierRepo,
       branchAdapter,
-      productAdapter as unknown as ProductReadPort
+      productAdapter as unknown as ProductReadPort,
     );
     approvePoUseCase = new ApprovePurchaseOrderUseCase(poRepo);
     getPoUseCase = new GetPurchaseOrderUseCase(poRepo);
@@ -210,7 +234,7 @@ describe("Milestone 7: Purchase Order Use Cases & Invariant Verification", () =>
             },
           ],
         },
-        "55555555-5555-5555-5555-555555555555"
+        "55555555-5555-5555-5555-555555555555",
       );
 
       expect(result.id).toBeDefined();
@@ -238,8 +262,10 @@ describe("Milestone 7: Purchase Order Use Cases & Invariant Verification", () =>
               unitCost: "38.50",
             },
           ],
-        })
-      ).rejects.toThrow("Branch with ID '99999999-9999-9999-9999-999999999999' not found");
+        }),
+      ).rejects.toThrow(
+        "Branch with ID '99999999-9999-9999-9999-999999999999' not found",
+      );
     });
 
     it("should reject creation if supplier is not found", async () => {
@@ -255,8 +281,10 @@ describe("Milestone 7: Purchase Order Use Cases & Invariant Verification", () =>
               unitCost: "38.50",
             },
           ],
-        })
-      ).rejects.toThrow("Supplier with ID '88888888-8888-8888-8888-888888888888' not found");
+        }),
+      ).rejects.toThrow(
+        "Supplier with ID '88888888-8888-8888-8888-888888888888' not found",
+      );
     });
   });
 
@@ -275,12 +303,17 @@ describe("Milestone 7: Purchase Order Use Cases & Invariant Verification", () =>
             },
           ],
         },
-        "55555555-5555-5555-5555-555555555555"
+        "55555555-5555-5555-5555-555555555555",
       );
 
-      const approved = await approvePoUseCase.execute(created.id, "66666666-6666-6666-6666-666666666666");
+      const approved = await approvePoUseCase.execute(
+        created.id,
+        "66666666-6666-6666-6666-666666666666",
+      );
       expect(approved.status).toBe(PURCHASE_ORDER_STATUS.APPROVED);
-      expect(approved.approvedByUserId).toBe("66666666-6666-6666-6666-666666666666");
+      expect(approved.approvedByUserId).toBe(
+        "66666666-6666-6666-6666-666666666666",
+      );
       expect(approved.approvedAt).toBeDefined();
 
       // Critical Architectural Verification: PO approval produces 0 GL entries
@@ -294,7 +327,13 @@ describe("Milestone 7: Purchase Order Use Cases & Invariant Verification", () =>
         branchId: testBranch.id,
         supplierId: testSupplier.id,
         orderDate: "2026-09-13",
-        items: [{ variantId: testVariant.variantId, quantityOrdered: 50, unitCost: "40.00" }],
+        items: [
+          {
+            variantId: testVariant.variantId,
+            quantityOrdered: 50,
+            unitCost: "40.00",
+          },
+        ],
       });
 
       const retrieved = await getPoUseCase.execute(po1.id);

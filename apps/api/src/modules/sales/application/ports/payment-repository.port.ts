@@ -16,8 +16,17 @@ export interface ListPaymentsParams {
 
 export interface PaymentRepositoryPort {
   findById(id: string, client?: unknown): Promise<Payment | null>;
-  findByPaymentNumber(paymentNumber: string, client?: unknown): Promise<Payment | null>;
-  list(params: ListPaymentsParams, client?: unknown): Promise<{ payments: Payment[]; total: number }>;
+  findByPaymentNumber(
+    paymentNumber: string,
+    client?: unknown,
+  ): Promise<Payment | null>;
+  list(
+    params: ListPaymentsParams,
+    client?: unknown,
+  ): Promise<{ payments: Payment[]; total: number }>;
   save(payment: Payment, client?: unknown): Promise<Payment>;
-  generateNextPaymentNumber(branchCode: string, client?: unknown): Promise<string>;
+  generateNextPaymentNumber(
+    branchCode: string,
+    client?: unknown,
+  ): Promise<string>;
 }

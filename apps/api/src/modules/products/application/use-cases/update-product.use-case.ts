@@ -4,7 +4,10 @@ import {
 } from "../ports/product-repository.port.js";
 import { CategoryRepositoryPort } from "../ports/category-repository.port.js";
 import { BrandRepositoryPort } from "../ports/brand-repository.port.js";
-import { NotFoundError, ValidationError } from "../../../../shared/errors/app-error.js";
+import {
+  NotFoundError,
+  ValidationError,
+} from "../../../../shared/errors/app-error.js";
 
 export interface UpdateProductInput {
   id: string;
@@ -22,7 +25,7 @@ export class UpdateProductUseCase {
   constructor(
     private readonly productRepository: ProductRepositoryPort,
     private readonly categoryRepository: CategoryRepositoryPort,
-    private readonly brandRepository: BrandRepositoryPort
+    private readonly brandRepository: BrandRepositoryPort,
   ) {}
 
   async execute(input: UpdateProductInput): Promise<ProductAggregate> {
@@ -42,7 +45,9 @@ export class UpdateProductUseCase {
       const targetCategoryId = input.categoryId.trim();
       const category = await this.categoryRepository.findById(targetCategoryId);
       if (!category) {
-        throw new NotFoundError(`Category with ID '${targetCategoryId}' not found`);
+        throw new NotFoundError(
+          `Category with ID '${targetCategoryId}' not found`,
+        );
       }
     }
 
@@ -74,7 +79,8 @@ export class UpdateProductUseCase {
     await this.productRepository.update(product);
 
     // 7. Retrieve refreshed aggregate with relations
-    const updatedAggregate = await this.productRepository.findByIdWithDetails(id);
+    const updatedAggregate =
+      await this.productRepository.findByIdWithDetails(id);
     if (!updatedAggregate) {
       throw new NotFoundError(`Product with ID '${id}' not found after update`);
     }

@@ -1,10 +1,12 @@
 # Milestone 4: Vehicle Fleet & Mobile Inventory Loading
+
 ## Slice 4 Implementation & Verification Report
 
 **Status:** COMPLETE & FULLY VERIFIED  
 **Date:** September 9, 2026  
 **Scope:** Slice 4 — Database Schemas & Infrastructure Repositories (`apps/api`)  
 **Previous Slices:**
+
 - Slice 1 — Discovery & Architecture Planning (Approved & Authoritative)
 - Slice 2 — Shared Contracts (Completed & Verified)
 - Slice 3 — Domain Layer & Application Ports (Completed & Verified)
@@ -16,6 +18,7 @@
 In accordance with the approved Milestone 4 Discovery & Architecture Report, **Slice 4 — Database Schemas & Infrastructure Repositories** delivers the physical database schema migrations, Drizzle ORM table definitions, relations, and production-ready infrastructure repository implementations for vehicle fleet management, driver assignments, vehicle mobile inventory balances, vehicle loading documents, evening return reconciliation, and inter-module read adapters.
 
 Key architectural achievements in this slice:
+
 1. **Schema Evolution & Migration:** Upgraded `vehicles` table with unique `code`, operational `status`, and non-null `capacity_crates` defaults. Created `vehicle_loading_documents`, `vehicle_loading_lines`, `vehicle_return_documents`, and `vehicle_return_lines` tables with foreign keys and query indexes. Executed migration `0002_flimsy_paper_doll.sql` cleanly against PostgreSQL 16 on port 5435.
 2. **Pessimistic Concurrency & Row Locking:** Implemented `findByVehicleAndVariantForUpdate()` and `findManyByVehicleAndVariantsForUpdate()` on `DrizzleVehicleBalanceRepository` utilizing `.for("update")` row-level locks, ensuring transactional safety and deadlock-free dual-phase updates.
 3. **Transaction-Aware Repositories:** All Drizzle repositories accept `DbClient` (`DatabaseInstance` or transaction context `tx`), seamlessly supporting atomic multi-entity orchestration.
@@ -27,6 +30,7 @@ Key architectural achievements in this slice:
 ### 2. Delivered Components
 
 #### A. Database Schema & Migration (`apps/api/src/infrastructure/database/`)
+
 - **`vehicles.schema.ts`**:
   - Added `code` column: `varchar("code", { length: 50 }).notNull().unique()`.
   - Added `status` column: `varchar("status", { length: 50 }).$type<VehicleStatus>().default("ACTIVE").notNull()`.
@@ -41,6 +45,7 @@ Key architectural achievements in this slice:
 - **Migration `0002_flimsy_paper_doll.sql`**: Generated and migrated cleanly to PostgreSQL 16.
 
 #### B. Infrastructure Repositories (`apps/api/src/modules/fleet/infrastructure/`)
+
 - **`fleet-infrastructure.types.ts`**: Common `DbClient` union type (`DatabaseInstance | tx`).
 - **`DrizzleVehicleRepository` (`drizzle-vehicle.repository.ts`)**:
   - Implements `VehicleRepositoryPort`.
@@ -68,7 +73,9 @@ Key architectural achievements in this slice:
 ### 3. Automated Verification & Quality Gates
 
 #### A. Dedicated Infrastructure Integration Tests (`apps/api/tests/fleet-infrastructure.test.ts`)
+
 A comprehensive integration test suite of **29 test cases** was executed against PostgreSQL 16 on port 5435:
+
 - **Vehicle Repository (7 tests):** Save new vehicle, find by ID, find by uppercase code, find by plate number, paginated list with branch/status filtering, update on save, `exists()` check.
 - **Driver Repository (6 tests):** Save new driver, find by ID / user ID, find by license number, dynamic vehicle assignment, list with filters, `exists()` check.
 - **Vehicle Balance Repository (5 tests):** Save balance, retrieve by vehicle/variant, `FOR UPDATE` lock inside transaction, batch lock `findManyByVehicleAndVariantsForUpdate`, total units calculation, listing by vehicle.
@@ -78,13 +85,13 @@ A comprehensive integration test suite of **29 test cases** was executed against
 
 #### B. Full Monorepo Quality Gates Summary
 
-| Quality Gate | Command | Result | Details |
-|---|---|:---:|---|
-| **Dedicated Infra Tests** | `pnpm --filter @occd/api test tests/fleet-infrastructure.test.ts` | **PASSED** | **29 / 29 passed** against PostgreSQL 16 |
-| **Workspace Linter** | `pnpm run lint` | **PASSED** | 0 warnings, 0 errors across 7 packages |
-| **Workspace Typecheck** | `pnpm run typecheck` | **PASSED** | 7/7 packages clean, 0 type errors |
-| **Full Monorepo Test Suite** | `pnpm turbo run test --force` | **PASSED** | **373 / 373 tests passed** across 17 test files (0 failures) |
-| **Production Build** | `pnpm run build` | **PASSED** | All packages, Next.js web portal, and public website built successfully |
+| Quality Gate                 | Command                                                           |   Result   | Details                                                                 |
+| ---------------------------- | ----------------------------------------------------------------- | :--------: | ----------------------------------------------------------------------- |
+| **Dedicated Infra Tests**    | `pnpm --filter @occd/api test tests/fleet-infrastructure.test.ts` | **PASSED** | **29 / 29 passed** against PostgreSQL 16                                |
+| **Workspace Linter**         | `pnpm run lint`                                                   | **PASSED** | 0 warnings, 0 errors across 7 packages                                  |
+| **Workspace Typecheck**      | `pnpm run typecheck`                                              | **PASSED** | 7/7 packages clean, 0 type errors                                       |
+| **Full Monorepo Test Suite** | `pnpm turbo run test --force`                                     | **PASSED** | **373 / 373 tests passed** across 17 test files (0 failures)            |
+| **Production Build**         | `pnpm run build`                                                  | **PASSED** | All packages, Next.js web portal, and public website built successfully |
 
 ---
 

@@ -21,7 +21,8 @@ export default function AdminDispatchPage() {
     }
   }, [branches, selectedBranchId]);
 
-  const selectedBranch = branches.find((b) => b.id === selectedBranchId) || branches[0];
+  const selectedBranch =
+    branches.find((b) => b.id === selectedBranchId) || branches[0];
   const branchName = selectedBranch?.name || "Bale Robe Regional Depot";
   const branchId = selectedBranch?.id || "";
 
@@ -39,7 +40,11 @@ export default function AdminDispatchPage() {
               className="bg-transparent text-xs font-semibold text-white focus:outline-none cursor-pointer"
             >
               {branches.map((b) => (
-                <option key={b.id} value={b.id} className="bg-slate-900 text-white">
+                <option
+                  key={b.id}
+                  value={b.id}
+                  className="bg-slate-900 text-white"
+                >
                   {b.name}
                 </option>
               ))}
@@ -49,12 +54,16 @@ export default function AdminDispatchPage() {
       >
         <div className="w-full space-y-6">
           {branchId ? (
-            <MorningShiftOpeningPanel branchName={branchName} branchId={branchId} />
+            <MorningShiftOpeningPanel
+              branchName={branchName}
+              branchId={branchId}
+            />
           ) : (
             <div className="p-8 text-center text-slate-400 bg-slate-900/90 border border-slate-800 rounded-3xl">
               {loading
                 ? "Loading branches..."
-                : error || "No operational branches found. Create a branch before dispatching stock."}
+                : error ||
+                  "No operational branches found. Create a branch before dispatching stock."}
             </div>
           )}
         </div>

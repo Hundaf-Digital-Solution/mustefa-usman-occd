@@ -47,13 +47,23 @@ export class FinancialAccount {
       throw new BusinessRuleError("Financial account ID is required.");
     }
     if (!this.props.name || this.props.name.trim().length < 3) {
-      throw new BusinessRuleError("Financial account name must be at least 3 characters.");
+      throw new BusinessRuleError(
+        "Financial account name must be at least 3 characters.",
+      );
     }
-    if (!["CASH_DRAWER", "BANK_ACCOUNT", "DIGITAL_WALLET"].includes(this.props.accountType)) {
-      throw new BusinessRuleError(`Invalid financial account type: ${this.props.accountType}`);
+    if (
+      !["CASH_DRAWER", "BANK_ACCOUNT", "DIGITAL_WALLET"].includes(
+        this.props.accountType,
+      )
+    ) {
+      throw new BusinessRuleError(
+        `Invalid financial account type: ${this.props.accountType}`,
+      );
     }
     if (!this.props.glAccountId) {
-      throw new BusinessRuleError("Linked GL account ID is required for financial account.");
+      throw new BusinessRuleError(
+        "Linked GL account ID is required for financial account.",
+      );
     }
   }
 

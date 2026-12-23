@@ -29,10 +29,10 @@ export interface ProductVariantReadModel {
 
 /**
  * Public Inter-Module Read Port
- * 
+ *
  * Downstream modules (Inventory, Sales, Driver Loading, Reconciliation) MUST interact
  * with the Products bounded context strictly through this port.
- * 
+ *
  * Direct queries to products_* Drizzle schemas or internal product repositories are forbidden.
  */
 export interface ProductReadPort {

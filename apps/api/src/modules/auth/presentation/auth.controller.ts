@@ -11,7 +11,10 @@ import {
   RefreshTokenResponse,
   CurrentUserResponse,
 } from "@occd/contracts";
-import { AuthenticationError, AuthorizationError } from "../../../shared/errors/app-error.js";
+import {
+  AuthenticationError,
+  AuthorizationError,
+} from "../../../shared/errors/app-error.js";
 import { env } from "../../../config/env.js";
 import { isAllowedOrigin } from "../../../config/cors.js";
 import { loginRateLimiter } from "./login-rate-limiter.middleware.js";
@@ -21,7 +24,7 @@ export class AuthController {
     private readonly loginUseCase: LoginUseCase,
     private readonly refreshTokenUseCase: RefreshTokenUseCase,
     private readonly logoutUseCase: LogoutUseCase,
-    private readonly getCurrentUserUseCase: GetCurrentUserUseCase
+    private readonly getCurrentUserUseCase: GetCurrentUserUseCase,
   ) {}
 
   /**
@@ -42,7 +45,7 @@ export class AuthController {
   login = async (
     req: AppRequest,
     res: Response<ApiResponse<LoginResponse>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     const clientIp = req.ip || req.socket.remoteAddress || "unknown";
     try {
@@ -84,18 +87,23 @@ export class AuthController {
   refresh = async (
     req: AppRequest,
     res: Response<ApiResponse<RefreshTokenResponse>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       this.validateCsrf(req);
 
       // Extract refresh token exclusively from HttpOnly cookie (Section 9)
-      const rawCookieToken = (req.cookies as Record<string, string> | undefined)?.occd_refresh_token;
+      const rawCookieToken = (req.cookies as Record<string, string> | undefined)
+        ?.occd_refresh_token;
       if (!rawCookieToken) {
-        throw new AuthenticationError("Authentication failed: Missing refresh cookie");
+        throw new AuthenticationError(
+          "Authentication failed: Missing refresh cookie",
+        );
       }
 
-      const result = await this.refreshTokenUseCase.execute({ refreshToken: rawCookieToken });
+      const result = await this.refreshTokenUseCase.execute({
+        refreshToken: rawCookieToken,
+      });
 
       // Rotate HttpOnly cookie
       const isProduction = env.NODE_ENV === "production";
@@ -124,12 +132,13 @@ export class AuthController {
   logout = async (
     req: AppRequest,
     res: Response<ApiResponse<{ success: boolean }>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       this.validateCsrf(req);
 
-      const rawCookieToken = (req.cookies as Record<string, string> | undefined)?.occd_refresh_token;
+      const rawCookieToken = (req.cookies as Record<string, string> | undefined)
+        ?.occd_refresh_token;
       if (rawCookieToken) {
         await this.logoutUseCase.execute(rawCookieToken);
       }
@@ -160,7 +169,7 @@ export class AuthController {
   me = async (
     req: AppRequest,
     res: Response<ApiResponse<CurrentUserResponse>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       if (!req.user?.userId) {

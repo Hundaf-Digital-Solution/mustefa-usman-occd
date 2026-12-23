@@ -6,7 +6,10 @@ import { BRANCHES_DATA } from "@/data/branches";
 
 export function BranchNetwork() {
   return (
-    <section id="branches" className="py-20 sm:py-28 bg-slate-900 text-white relative overflow-hidden">
+    <section
+      id="branches"
+      className="py-20 sm:py-28 bg-slate-900 text-white relative overflow-hidden"
+    >
       {/* Decorative red arc backdrop */}
       <div className="absolute -bottom-40 -right-40 w-[600px] h-[600px] bg-occd-red-600/15 rounded-full blur-[140px] pointer-events-none" />
 
@@ -55,7 +58,10 @@ export function BranchNetwork() {
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300">
                     {branch.capabilities.map((cap, i) => (
-                      <div key={i} className="flex items-start gap-2 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
+                      <div
+                        key={i}
+                        className="flex items-start gap-2 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800"
+                      >
                         <CheckCircle2 className="w-3.5 h-3.5 text-occd-red-400 shrink-0 mt-0.5" />
                         <span>{cap}</span>
                       </div>
@@ -94,7 +100,9 @@ export function BranchNetwork() {
                 Multi-Branch Scalable Architecture
               </h4>
               <p className="text-xs sm:text-sm text-slate-400 max-w-xl">
-                Mustefa Usman OCCD is engineered to support future branch additions seamlessly across new zones, establishing standardized inventory management and vehicle operations in every hub.
+                Mustefa Usman OCCD is engineered to support future branch
+                additions seamlessly across new zones, establishing standardized
+                inventory management and vehicle operations in every hub.
               </p>
             </div>
           </div>

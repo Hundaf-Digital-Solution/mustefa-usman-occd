@@ -47,8 +47,8 @@ export class DrizzleCategoryRepository implements CategoryRepositoryPort {
       conditions.push(
         or(
           ilike(productCategoriesTable.name, term),
-          ilike(productCategoriesTable.code, term)
-        )!
+          ilike(productCategoriesTable.code, term),
+        )!,
       );
     }
 
@@ -115,4 +115,3 @@ export class DrizzleCategoryRepository implements CategoryRepositoryPort {
     });
   }
 }
-

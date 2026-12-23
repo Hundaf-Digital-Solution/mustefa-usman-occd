@@ -23,11 +23,11 @@ type DbClient = typeof db;
 export class DrizzleGoodsReceiptRepository implements GoodsReceiptRepositoryPort {
   constructor(private readonly defaultDb: DbClient) {}
 
-  private getClient(client?: any): DbClient {
+  private getClient(client?: unknown): DbClient {
     return (client as DbClient) ?? this.defaultDb;
   }
 
-  async generateGrnNumber(branchCode: string, client?: any): Promise<string> {
+  async generateGrnNumber(branchCode: string, client?: unknown): Promise<string> {
     const db = this.getClient(client);
 
     const [seq] = await db
@@ -38,7 +38,10 @@ export class DrizzleGoodsReceiptRepository implements GoodsReceiptRepositoryPort
         currentValue: 1,
       })
       .onConflictDoUpdate({
-        target: [documentSequencesTable.branchCode, documentSequencesTable.documentType],
+        target: [
+          documentSequencesTable.branchCode,
+          documentSequencesTable.documentType,
+        ],
         set: {
           currentValue: sql`${documentSequencesTable.currentValue} + 1`,
           updatedAt: new Date(),
@@ -50,7 +53,7 @@ export class DrizzleGoodsReceiptRepository implements GoodsReceiptRepositoryPort
     return `GRN-${branchCode.toUpperCase()}-${padded}`;
   }
 
-  async findById(id: string, client?: any): Promise<GoodsReceipt | null> {
+  async findById(id: string, client?: unknown): Promise<GoodsReceipt | null> {
     const db = this.getClient(client);
 
     const [grnRow] = await db
@@ -62,9 +65,18 @@ export class DrizzleGoodsReceiptRepository implements GoodsReceiptRepositoryPort
         receivedByName: usersTable.fullName,
       })
       .from(goodsReceiptsTable)
-      .leftJoin(suppliersTable, eq(goodsReceiptsTable.supplierId, suppliersTable.id))
-      .leftJoin(branchesTable, eq(goodsReceiptsTable.branchId, branchesTable.id))
-      .leftJoin(usersTable, eq(goodsReceiptsTable.receivedByUserId, usersTable.id))
+      .leftJoin(
+        suppliersTable,
+        eq(goodsReceiptsTable.supplierId, suppliersTable.id),
+      )
+      .leftJoin(
+        branchesTable,
+        eq(goodsReceiptsTable.branchId, branchesTable.id),
+      )
+      .leftJoin(
+        usersTable,
+        eq(goodsReceiptsTable.receivedByUserId, usersTable.id),
+      )
       .where(eq(goodsReceiptsTable.id, id))
       .limit(1);
 
@@ -77,7 +89,10 @@ export class DrizzleGoodsReceiptRepository implements GoodsReceiptRepositoryPort
         variantName: productVariantsTable.name,
       })
       .from(goodsReceiptLinesTable)
-      .leftJoin(productVariantsTable, eq(goodsReceiptLinesTable.variantId, productVariantsTable.id))
+      .leftJoin(
+        productVariantsTable,
+        eq(goodsReceiptLinesTable.variantId, productVariantsTable.id),
+      )
       .where(eq(goodsReceiptLinesTable.goodsReceiptId, id));
 
     return this.mapToEntity(grnRow.grn, lineRows, {
@@ -88,7 +103,10 @@ export class DrizzleGoodsReceiptRepository implements GoodsReceiptRepositoryPort
     });
   }
 
-  async findByNumber(grnNumber: string, client?: any): Promise<GoodsReceipt | null> {
+  async findByNumber(
+    grnNumber: string,
+    client?: unknown,
+  ): Promise<GoodsReceipt | null> {
     const db = this.getClient(client);
 
     const [grnRow] = await db
@@ -100,9 +118,18 @@ export class DrizzleGoodsReceiptRepository implements GoodsReceiptRepositoryPort
         receivedByName: usersTable.fullName,
       })
       .from(goodsReceiptsTable)
-      .leftJoin(suppliersTable, eq(goodsReceiptsTable.supplierId, suppliersTable.id))
-      .leftJoin(branchesTable, eq(goodsReceiptsTable.branchId, branchesTable.id))
-      .leftJoin(usersTable, eq(goodsReceiptsTable.receivedByUserId, usersTable.id))
+      .leftJoin(
+        suppliersTable,
+        eq(goodsReceiptsTable.supplierId, suppliersTable.id),
+      )
+      .leftJoin(
+        branchesTable,
+        eq(goodsReceiptsTable.branchId, branchesTable.id),
+      )
+      .leftJoin(
+        usersTable,
+        eq(goodsReceiptsTable.receivedByUserId, usersTable.id),
+      )
       .where(eq(goodsReceiptsTable.grnNumber, grnNumber))
       .limit(1);
 
@@ -115,7 +142,10 @@ export class DrizzleGoodsReceiptRepository implements GoodsReceiptRepositoryPort
         variantName: productVariantsTable.name,
       })
       .from(goodsReceiptLinesTable)
-      .leftJoin(productVariantsTable, eq(goodsReceiptLinesTable.variantId, productVariantsTable.id))
+      .leftJoin(
+        productVariantsTable,
+        eq(goodsReceiptLinesTable.variantId, productVariantsTable.id),
+      )
       .where(eq(goodsReceiptLinesTable.goodsReceiptId, grnRow.grn.id));
 
     return this.mapToEntity(grnRow.grn, lineRows, {
@@ -126,7 +156,7 @@ export class DrizzleGoodsReceiptRepository implements GoodsReceiptRepositoryPort
     });
   }
 
-  async save(grn: GoodsReceipt, client?: any): Promise<GoodsReceipt> {
+  async save(grn: GoodsReceipt, client?: unknown): Promise<GoodsReceipt> {
     const db = this.getClient(client);
     const json = grn.toJSON();
 
@@ -171,7 +201,7 @@ export class DrizzleGoodsReceiptRepository implements GoodsReceiptRepositoryPort
           batchNumber: item.batchNumber ?? null,
           createdAt: item.createdAt,
           updatedAt: item.updatedAt,
-        }))
+        })),
       );
     }
 
@@ -180,7 +210,7 @@ export class DrizzleGoodsReceiptRepository implements GoodsReceiptRepositoryPort
 
   async list(
     params: ListGoodsReceiptsParams,
-    client?: any
+    client?: unknown,
   ): Promise<{ goodsReceipts: GoodsReceipt[]; total: number }> {
     const db = this.getClient(client);
     const page = params.page ?? 1;
@@ -192,13 +222,20 @@ export class DrizzleGoodsReceiptRepository implements GoodsReceiptRepositoryPort
       conditions.push(eq(goodsReceiptsTable.branchId, params.branchId));
     }
     if (params.purchaseOrderId) {
-      conditions.push(eq(goodsReceiptsTable.purchaseOrderId, params.purchaseOrderId));
+      conditions.push(
+        eq(goodsReceiptsTable.purchaseOrderId, params.purchaseOrderId),
+      );
     }
     if (params.supplierId) {
       conditions.push(eq(goodsReceiptsTable.supplierId, params.supplierId));
     }
     if (params.status) {
-      conditions.push(eq(goodsReceiptsTable.status, params.status as any));
+      conditions.push(
+        eq(
+          goodsReceiptsTable.status,
+          params.status as typeof goodsReceiptsTable.$inferSelect.status,
+        ),
+      );
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
@@ -217,9 +254,18 @@ export class DrizzleGoodsReceiptRepository implements GoodsReceiptRepositoryPort
         receivedByName: usersTable.fullName,
       })
       .from(goodsReceiptsTable)
-      .leftJoin(suppliersTable, eq(goodsReceiptsTable.supplierId, suppliersTable.id))
-      .leftJoin(branchesTable, eq(goodsReceiptsTable.branchId, branchesTable.id))
-      .leftJoin(usersTable, eq(goodsReceiptsTable.receivedByUserId, usersTable.id))
+      .leftJoin(
+        suppliersTable,
+        eq(goodsReceiptsTable.supplierId, suppliersTable.id),
+      )
+      .leftJoin(
+        branchesTable,
+        eq(goodsReceiptsTable.branchId, branchesTable.id),
+      )
+      .leftJoin(
+        usersTable,
+        eq(goodsReceiptsTable.receivedByUserId, usersTable.id),
+      )
       .where(whereClause)
       .orderBy(desc(goodsReceiptsTable.createdAt))
       .limit(limit)
@@ -238,7 +284,10 @@ export class DrizzleGoodsReceiptRepository implements GoodsReceiptRepositoryPort
         variantName: productVariantsTable.name,
       })
       .from(goodsReceiptLinesTable)
-      .leftJoin(productVariantsTable, eq(goodsReceiptLinesTable.variantId, productVariantsTable.id))
+      .leftJoin(
+        productVariantsTable,
+        eq(goodsReceiptLinesTable.variantId, productVariantsTable.id),
+      )
       .where(inArray(goodsReceiptLinesTable.goodsReceiptId, grnIds));
 
     const linesByGrnId = new Map<string, typeof allLines>();
@@ -254,7 +303,7 @@ export class DrizzleGoodsReceiptRepository implements GoodsReceiptRepositoryPort
         branchName: r.branchName ?? undefined,
         branchCode: r.branchCode ?? undefined,
         receivedByName: r.receivedByName ?? undefined,
-      })
+      }),
     );
 
     return {
@@ -275,7 +324,7 @@ export class DrizzleGoodsReceiptRepository implements GoodsReceiptRepositoryPort
       branchName?: string;
       branchCode?: string;
       receivedByName?: string;
-    }
+    },
   ): GoodsReceipt {
     const items: GoodsReceiptItemProps[] = lineRows.map((r) => ({
       id: r.line.id,

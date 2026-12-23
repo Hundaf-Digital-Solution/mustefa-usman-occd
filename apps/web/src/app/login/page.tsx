@@ -6,7 +6,20 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LoginRequestSchema, LoginRequest } from "@occd/contracts";
 import { useAuth, getRoleRedirectPath } from "@/lib/auth-context";
-import { ShieldCheck, Lock, User, AlertCircle, Loader2, Eye, EyeOff, Sparkles, Building, Landmark, Truck, Receipt } from "lucide-react";
+import {
+  ShieldCheck,
+  Lock,
+  User,
+  AlertCircle,
+  Loader2,
+  Eye,
+  EyeOff,
+  Sparkles,
+  Building,
+  Landmark,
+  Truck,
+  Receipt,
+} from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -44,7 +57,10 @@ export default function LoginPage() {
       const targetPath = getRoleRedirectPath(authenticatedUser.role);
       router.push(targetPath);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Authentication failed. Please check your credentials.";
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Authentication failed. Please check your credentials.";
       setErrorMessage(message);
     }
   };
@@ -80,9 +96,12 @@ export default function LoginPage() {
         <div className="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5 space-y-2">
           <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400">
             <span className="flex items-center gap-1 text-slate-300">
-              <Sparkles className="w-3 h-3 text-red-400" /> Quick 1-Click Demo Login
+              <Sparkles className="w-3 h-3 text-red-400" /> Quick 1-Click Demo
+              Login
             </span>
-            <span className="text-[10px] text-slate-500">Auto-authenticates</span>
+            <span className="text-[10px] text-slate-500">
+              Auto-authenticates
+            </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             <button
@@ -93,8 +112,12 @@ export default function LoginPage() {
             >
               <ShieldCheck className="w-4 h-4 text-red-400 shrink-0" />
               <div className="min-w-0">
-                <div className="text-xs font-bold text-white group-hover:text-red-300 truncate">Super Admin</div>
-                <div className="text-[10px] text-slate-400 truncate">Enterprise Scope</div>
+                <div className="text-xs font-bold text-white group-hover:text-red-300 truncate">
+                  Super Admin
+                </div>
+                <div className="text-[10px] text-slate-400 truncate">
+                  Enterprise Scope
+                </div>
               </div>
             </button>
 
@@ -106,8 +129,12 @@ export default function LoginPage() {
             >
               <Building className="w-4 h-4 text-amber-400 shrink-0" />
               <div className="min-w-0">
-                <div className="text-xs font-bold text-white group-hover:text-amber-300 truncate">Depot Manager</div>
-                <div className="text-[10px] text-slate-400 truncate">Bale Robe Admin</div>
+                <div className="text-xs font-bold text-white group-hover:text-amber-300 truncate">
+                  Depot Manager
+                </div>
+                <div className="text-[10px] text-slate-400 truncate">
+                  Bale Robe Admin
+                </div>
               </div>
             </button>
 
@@ -119,34 +146,50 @@ export default function LoginPage() {
             >
               <Receipt className="w-4 h-4 text-orange-400 shrink-0" />
               <div className="min-w-0">
-                <div className="text-xs font-bold text-white group-hover:text-orange-300 truncate">Counter Sales</div>
-                <div className="text-[10px] text-slate-400 truncate">Walk-in POS Specialist</div>
+                <div className="text-xs font-bold text-white group-hover:text-orange-300 truncate">
+                  Counter Sales
+                </div>
+                <div className="text-[10px] text-slate-400 truncate">
+                  Walk-in POS Specialist
+                </div>
               </div>
             </button>
 
             <button
               type="button"
               disabled={isSubmitting}
-              onClick={() => handleQuickLogin("driver_bekele", "DriverPass123!")}
+              onClick={() =>
+                handleQuickLogin("driver_bekele", "DriverPass123!")
+              }
               className="flex items-center gap-2 p-2 rounded-xl bg-slate-800/80 hover:bg-cyan-600/20 hover:border-cyan-500/50 border border-slate-700/60 text-left transition group"
             >
               <Truck className="w-4 h-4 text-cyan-400 shrink-0" />
               <div className="min-w-0">
-                <div className="text-xs font-bold text-white group-hover:text-cyan-300 truncate">Route Driver</div>
-                <div className="text-[10px] text-slate-400 truncate">Mobile Truck POS</div>
+                <div className="text-xs font-bold text-white group-hover:text-cyan-300 truncate">
+                  Route Driver
+                </div>
+                <div className="text-[10px] text-slate-400 truncate">
+                  Mobile Truck POS
+                </div>
               </div>
             </button>
 
             <button
               type="button"
               disabled={isSubmitting}
-              onClick={() => handleQuickLogin("cashier_tigist", "CashierPass123!")}
+              onClick={() =>
+                handleQuickLogin("cashier_tigist", "CashierPass123!")
+              }
               className="flex items-center gap-2 p-2 rounded-xl bg-slate-800/80 hover:bg-emerald-600/20 hover:border-emerald-500/50 border border-slate-700/60 text-left transition group col-span-2 sm:col-span-1"
             >
               <Landmark className="w-4 h-4 text-emerald-400 shrink-0" />
               <div className="min-w-0">
-                <div className="text-xs font-bold text-white group-hover:text-emerald-300 truncate">Cashier Tigist</div>
-                <div className="text-[10px] text-slate-400 truncate">Cashier Verification Desk</div>
+                <div className="text-xs font-bold text-white group-hover:text-emerald-300 truncate">
+                  Cashier Tigist
+                </div>
+                <div className="text-[10px] text-slate-400 truncate">
+                  Cashier Verification Desk
+                </div>
               </div>
             </button>
           </div>
@@ -182,7 +225,9 @@ export default function LoginPage() {
               />
             </div>
             {errors.identifier && (
-              <p className="text-xs text-red-400 mt-1">{errors.identifier.message}</p>
+              <p className="text-xs text-red-400 mt-1">
+                {errors.identifier.message}
+              </p>
             )}
           </div>
 
@@ -209,11 +254,17 @@ export default function LoginPage() {
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-200 transition"
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
               </button>
             </div>
             {errors.password && (
-              <p className="text-xs text-red-400 mt-1">{errors.password.message}</p>
+              <p className="text-xs text-red-400 mt-1">
+                {errors.password.message}
+              </p>
             )}
             <div className="flex items-center justify-end pt-1">
               <button
@@ -251,20 +302,32 @@ export default function LoginPage() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-mono text-[10px]">
             <div className="bg-slate-900/80 p-1.5 rounded-lg border border-slate-800">
-              <span className="text-orange-400 font-bold block">Counter Sales:</span>
-              <span className="text-slate-300">sales_abebe</span> • <span className="text-slate-400">SalesPass123!</span>
+              <span className="text-orange-400 font-bold block">
+                Counter Sales:
+              </span>
+              <span className="text-slate-300">sales_abebe</span> •{" "}
+              <span className="text-slate-400">SalesPass123!</span>
             </div>
             <div className="bg-slate-900/80 p-1.5 rounded-lg border border-slate-800">
-              <span className="text-amber-400 font-bold block">Depot Manager:</span>
-              <span className="text-slate-300">robe_admin</span> • <span className="text-slate-400">RobeAdmin123!</span>
+              <span className="text-amber-400 font-bold block">
+                Depot Manager:
+              </span>
+              <span className="text-slate-300">robe_admin</span> •{" "}
+              <span className="text-slate-400">RobeAdmin123!</span>
             </div>
             <div className="bg-slate-900/80 p-1.5 rounded-lg border border-slate-800">
-              <span className="text-cyan-400 font-bold block">Route Driver:</span>
-              <span className="text-slate-300">driver_bekele</span> • <span className="text-slate-400">DriverPass123!</span>
+              <span className="text-cyan-400 font-bold block">
+                Route Driver:
+              </span>
+              <span className="text-slate-300">driver_bekele</span> •{" "}
+              <span className="text-slate-400">DriverPass123!</span>
             </div>
             <div className="bg-slate-900/80 p-1.5 rounded-lg border border-slate-800">
-              <span className="text-emerald-400 font-bold block">Cashier & Accountant:</span>
-              <span className="text-slate-300">cashier_tigist</span> • <span className="text-slate-400">CashierPass123!</span>
+              <span className="text-emerald-400 font-bold block">
+                Cashier & Accountant:
+              </span>
+              <span className="text-slate-300">cashier_tigist</span> •{" "}
+              <span className="text-slate-400">CashierPass123!</span>
             </div>
           </div>
         </div>
@@ -286,22 +349,38 @@ export default function LoginPage() {
                 <Lock className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-white">Forgot Password Assistance</h3>
-                <p className="text-[11px] text-slate-400">Self-service temporary reset workflow</p>
+                <h3 className="text-sm font-bold text-white">
+                  Forgot Password Assistance
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Self-service temporary reset workflow
+                </p>
               </div>
             </div>
 
             <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
               <p>
-                To maintain regional depot data security, passwords cannot be reset via insecure email links.
+                To maintain regional depot data security, passwords cannot be
+                reset via insecure email links.
               </p>
               <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 space-y-1.5 text-[11px]">
-                <strong className="text-amber-400 block font-semibold">How to reset your password:</strong>
+                <strong className="text-amber-400 block font-semibold">
+                  How to reset your password:
+                </strong>
                 <ol className="list-decimal pl-4 space-y-1 text-slate-300">
-                  <li>Contact your <strong>Depot Administrator</strong> or <strong>Super Admin</strong>.</li>
-                  <li>They will generate an instant <strong>Temporary Password</strong> for your account.</li>
+                  <li>
+                    Contact your <strong>Depot Administrator</strong> or{" "}
+                    <strong>Super Admin</strong>.
+                  </li>
+                  <li>
+                    They will generate an instant{" "}
+                    <strong>Temporary Password</strong> for your account.
+                  </li>
                   <li>Sign in with your temporary password.</li>
-                  <li>You will be immediately prompted to set your new personal permanent password.</li>
+                  <li>
+                    You will be immediately prompted to set your new personal
+                    permanent password.
+                  </li>
                 </ol>
               </div>
             </div>

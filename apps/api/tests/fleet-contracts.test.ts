@@ -80,7 +80,9 @@ describe("Milestone 4: Fleet & Mobile Inventory Shared Contracts", () => {
         capacityCrates: 0,
       };
 
-      expect(() => CreateVehicleInputSchema.parse(input)).toThrow(/greater than zero/);
+      expect(() => CreateVehicleInputSchema.parse(input)).toThrow(
+        /greater than zero/,
+      );
     });
 
     it("should reject CreateVehicleInput with invalid UUID", () => {
@@ -91,7 +93,9 @@ describe("Milestone 4: Fleet & Mobile Inventory Shared Contracts", () => {
         capacityCrates: 300,
       };
 
-      expect(() => CreateVehicleInputSchema.parse(input)).toThrow(/Invalid branch UUID/);
+      expect(() => CreateVehicleInputSchema.parse(input)).toThrow(
+        /Invalid branch UUID/,
+      );
     });
 
     it("should validate UpdateVehicleInputSchema with partial fields", () => {
@@ -211,7 +215,9 @@ describe("Milestone 4: Fleet & Mobile Inventory Shared Contracts", () => {
         updatedAt: new Date().toISOString(),
       };
 
-      expect(() => VehicleBalanceDtoSchema.parse(balance)).toThrow(/non-negative/);
+      expect(() => VehicleBalanceDtoSchema.parse(balance)).toThrow(
+        /non-negative/,
+      );
     });
 
     it("should validate VehicleBalancesQuerySchema", () => {
@@ -262,7 +268,7 @@ describe("Milestone 4: Fleet & Mobile Inventory Shared Contracts", () => {
       };
 
       expect(() => VehicleLoadingLineItemInputSchema.parse(item)).toThrow(
-        /Must provide either positive units or positive crates\/loose units/
+        /Must provide either positive units or positive crates\/loose units/,
       );
     });
 
@@ -292,7 +298,7 @@ describe("Milestone 4: Fleet & Mobile Inventory Shared Contracts", () => {
       };
 
       expect(() => RecordVehicleLoadingInputSchema.parse(manifest)).toThrow(
-        /Loading manifest must contain at least one item/
+        /Loading manifest must contain at least one item/,
       );
     });
 

@@ -80,7 +80,7 @@ export function StockTransferListTable({
       const res = await fetchApiWithResponse<StockTransferDto[]>(
         `/inventory/transfers?${params.toString()}`,
         {},
-        accessToken
+        accessToken,
       );
 
       setTransfers(res.data || []);
@@ -92,7 +92,8 @@ export function StockTransferListTable({
         setTotalPages(1);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to load stock transfers";
+      const msg =
+        err instanceof Error ? err.message : "Failed to load stock transfers";
       setError(msg);
     } finally {
       setLoading(false);
@@ -109,8 +110,10 @@ export function StockTransferListTable({
     return (
       t.transferNumber?.toLowerCase().includes(q) ||
       (t.sourceBranchName && t.sourceBranchName.toLowerCase().includes(q)) ||
-      (t.destinationBranchName && t.destinationBranchName.toLowerCase().includes(q)) ||
-      (t.vehiclePlateNumber && t.vehiclePlateNumber.toLowerCase().includes(q)) ||
+      (t.destinationBranchName &&
+        t.destinationBranchName.toLowerCase().includes(q)) ||
+      (t.vehiclePlateNumber &&
+        t.vehiclePlateNumber.toLowerCase().includes(q)) ||
       (t.driverName && t.driverName.toLowerCase().includes(q)) ||
       (t.notes && t.notes.toLowerCase().includes(q))
     );
@@ -279,20 +282,29 @@ export function StockTransferListTable({
                 <td colSpan={8} className="py-12 text-center text-zinc-500">
                   <div className="flex flex-col items-center justify-center gap-2">
                     <Boxes className="w-8 h-8 text-zinc-600" />
-                    <span className="font-medium">No stock transfers found</span>
+                    <span className="font-medium">
+                      No stock transfers found
+                    </span>
                     <span className="text-zinc-600 text-xs">
-                      Try adjusting filters or click &quot;New Transfer&quot; to create an inter-branch transfer order.
+                      Try adjusting filters or click &quot;New Transfer&quot; to
+                      create an inter-branch transfer order.
                     </span>
                   </div>
                 </td>
               </tr>
             ) : (
               filteredTransfers.map((transfer) => {
-                const totalCrates = Math.floor((transfer.totalRequestedUnits || 0) / 24);
-                const effectiveBranchId = branchId || branch?.id || user?.branchId;
-                const isOriginBranch = effectiveBranchId === transfer.sourceBranchId;
-                const isDestBranch = effectiveBranchId === transfer.destinationBranchId;
-                const canManage = isSuperAdmin || isOriginBranch || isDestBranch;
+                const totalCrates = Math.floor(
+                  (transfer.totalRequestedUnits || 0) / 24,
+                );
+                const effectiveBranchId =
+                  branchId || branch?.id || user?.branchId;
+                const isOriginBranch =
+                  effectiveBranchId === transfer.sourceBranchId;
+                const isDestBranch =
+                  effectiveBranchId === transfer.destinationBranchId;
+                const canManage =
+                  isSuperAdmin || isOriginBranch || isDestBranch;
 
                 return (
                   <tr
@@ -312,7 +324,8 @@ export function StockTransferListTable({
                         </span>
                         <ArrowRightLeft className="w-3 h-3 text-zinc-500 shrink-0" />
                         <span className="font-medium text-amber-400">
-                          {transfer.destinationBranchName || "Destination Depot"}
+                          {transfer.destinationBranchName ||
+                            "Destination Depot"}
                         </span>
                       </div>
                       {transfer.notes && (
@@ -323,7 +336,9 @@ export function StockTransferListTable({
                     </td>
 
                     {/* Status */}
-                    <td className="py-3.5 px-4">{getStatusBadge(transfer.status)}</td>
+                    <td className="py-3.5 px-4">
+                      {getStatusBadge(transfer.status)}
+                    </td>
 
                     {/* Fleet / Driver */}
                     <td className="py-3.5 px-4">
@@ -337,14 +352,17 @@ export function StockTransferListTable({
                           </span>
                         </div>
                       ) : (
-                        <span className="text-zinc-500 italic">Pending Assignment</span>
+                        <span className="text-zinc-500 italic">
+                          Pending Assignment
+                        </span>
                       )}
                     </td>
 
                     {/* Items & Crates */}
                     <td className="py-3.5 px-4 text-right">
                       <div className="font-semibold text-zinc-100">
-                        {transfer.items.length} {transfer.items.length === 1 ? "variant" : "variants"}
+                        {transfer.items.length}{" "}
+                        {transfer.items.length === 1 ? "variant" : "variants"}
                       </div>
                       <div className="text-[11px] text-zinc-400">
                         {transfer.status === STOCK_TRANSFER_STATUS.RECEIVED
@@ -362,7 +380,9 @@ export function StockTransferListTable({
                             {transfer.totalDamagedUnits} bottles
                           </span>
                         ) : (
-                          <span className="text-emerald-400 font-medium text-xs">0 breakage</span>
+                          <span className="text-emerald-400 font-medium text-xs">
+                            0 breakage
+                          </span>
                         )
                       ) : (
                         <span className="text-zinc-600">—</span>
@@ -393,20 +413,22 @@ export function StockTransferListTable({
                         </button>
 
                         {/* Approve Button (when REQUESTED) */}
-                        {transfer.status === STOCK_TRANSFER_STATUS.REQUESTED && canManage && (
-                          <button
-                            type="button"
-                            onClick={() => onApprove(transfer)}
-                            className="px-2 py-1 bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 border border-blue-500/40 rounded text-[11px] font-semibold transition-colors"
-                            title="Approve transfer order"
-                          >
-                            Approve
-                          </button>
-                        )}
+                        {transfer.status === STOCK_TRANSFER_STATUS.REQUESTED &&
+                          canManage && (
+                            <button
+                              type="button"
+                              onClick={() => onApprove(transfer)}
+                              className="px-2 py-1 bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 border border-blue-500/40 rounded text-[11px] font-semibold transition-colors"
+                              title="Approve transfer order"
+                            >
+                              Approve
+                            </button>
+                          )}
 
                         {/* Dispatch Button (when APPROVED or REQUESTED) */}
                         {(transfer.status === STOCK_TRANSFER_STATUS.APPROVED ||
-                          transfer.status === STOCK_TRANSFER_STATUS.REQUESTED) &&
+                          transfer.status ===
+                            STOCK_TRANSFER_STATUS.REQUESTED) &&
                           canManage && (
                             <button
                               type="button"
@@ -460,11 +482,16 @@ export function StockTransferListTable({
       {totalPages > 1 && (
         <div className="p-3 border-t border-zinc-800 bg-zinc-950/40 flex items-center justify-between text-xs text-zinc-400">
           <div>
-            Showing <span className="font-semibold text-zinc-200">{(page - 1) * limit + 1}</span> to{" "}
+            Showing{" "}
+            <span className="font-semibold text-zinc-200">
+              {(page - 1) * limit + 1}
+            </span>{" "}
+            to{" "}
             <span className="font-semibold text-zinc-200">
               {Math.min(page * limit, total)}
             </span>{" "}
-            of <span className="font-semibold text-zinc-200">{total}</span> transfers
+            of <span className="font-semibold text-zinc-200">{total}</span>{" "}
+            transfers
           </div>
           <div className="flex items-center gap-1">
             <button

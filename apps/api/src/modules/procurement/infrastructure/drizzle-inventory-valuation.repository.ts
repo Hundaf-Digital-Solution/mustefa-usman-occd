@@ -12,14 +12,14 @@ type DbClient = typeof db;
 export class DrizzleInventoryValuationRepository implements InventoryValuationRepositoryPort {
   constructor(private readonly defaultDb: DbClient) {}
 
-  private getClient(client?: any): DbClient {
+  private getClient(client?: unknown): DbClient {
     return (client as DbClient) ?? this.defaultDb;
   }
 
   async findByBranchAndVariant(
     branchId: string,
     variantId: string,
-    client?: any
+    client?: unknown,
   ): Promise<InventoryValuation | null> {
     const db = this.getClient(client);
 
@@ -29,8 +29,8 @@ export class DrizzleInventoryValuationRepository implements InventoryValuationRe
       .where(
         and(
           eq(inventoryValuationsTable.branchId, branchId),
-          eq(inventoryValuationsTable.variantId, variantId)
-        )
+          eq(inventoryValuationsTable.variantId, variantId),
+        ),
       )
       .limit(1);
 
@@ -41,7 +41,7 @@ export class DrizzleInventoryValuationRepository implements InventoryValuationRe
   async findByBranchAndVariantForUpdate(
     branchId: string,
     variantId: string,
-    client?: any
+    client?: unknown,
   ): Promise<InventoryValuation | null> {
     const db = this.getClient(client);
 
@@ -51,8 +51,8 @@ export class DrizzleInventoryValuationRepository implements InventoryValuationRe
       .where(
         and(
           eq(inventoryValuationsTable.branchId, branchId),
-          eq(inventoryValuationsTable.variantId, variantId)
-        )
+          eq(inventoryValuationsTable.variantId, variantId),
+        ),
       )
       .for("update")
       .limit(1);
@@ -61,7 +61,10 @@ export class DrizzleInventoryValuationRepository implements InventoryValuationRe
     return this.mapToEntity(rows[0]!);
   }
 
-  async save(valuation: InventoryValuation, client?: any): Promise<InventoryValuation> {
+  async save(
+    valuation: InventoryValuation,
+    client?: unknown,
+  ): Promise<InventoryValuation> {
     const db = this.getClient(client);
     const json = valuation.toJSON();
 
@@ -77,7 +80,10 @@ export class DrizzleInventoryValuationRepository implements InventoryValuationRe
         updatedAt: json.updatedAt,
       })
       .onConflictDoUpdate({
-        target: [inventoryValuationsTable.branchId, inventoryValuationsTable.variantId],
+        target: [
+          inventoryValuationsTable.branchId,
+          inventoryValuationsTable.variantId,
+        ],
         set: {
           quantityOnHand: json.quantityOnHand,
           totalCostValue: json.totalCostValue,
@@ -89,7 +95,10 @@ export class DrizzleInventoryValuationRepository implements InventoryValuationRe
     return valuation;
   }
 
-  async listByBranch(branchId: string, client?: any): Promise<InventoryValuation[]> {
+  async listByBranch(
+    branchId: string,
+    client?: unknown,
+  ): Promise<InventoryValuation[]> {
     const db = this.getClient(client);
 
     const rows = await db

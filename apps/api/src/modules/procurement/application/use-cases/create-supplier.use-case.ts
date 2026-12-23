@@ -15,7 +15,9 @@ export class CreateSupplierUseCase {
 
     const existing = await this.supplierRepo.findByCode(validated.code);
     if (existing) {
-      throw new Error(`Supplier with code '${validated.code.toUpperCase()}' already exists`);
+      throw new Error(
+        `Supplier with code '${validated.code.toUpperCase()}' already exists`,
+      );
     }
 
     const supplier = Supplier.create({

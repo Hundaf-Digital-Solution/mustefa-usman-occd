@@ -10,7 +10,8 @@ import { MidDayTopUpForm } from "@/components/common/MidDayTopUpForm";
 export default function CounterSalesTopUpPage() {
   const { user, branch } = useAuth();
 
-  const recipientName = user?.fullName || user?.username || "Counter Sales Staff";
+  const recipientName =
+    user?.fullName || user?.username || "Counter Sales Staff";
   const recipientId = user?.id || user?.username || "";
   const branchId = branch?.id || user?.branchId || "";
   const branchName = branch?.name || "Branch Depot";

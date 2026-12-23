@@ -1,21 +1,27 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { Money } from "@occd/contracts";
-import {
-  PURCHASE_INVOICE_STATUS,
-  SUPPLIER_ADVANCE_STATUS,
-} from "@occd/config";
+import { PURCHASE_INVOICE_STATUS, SUPPLIER_ADVANCE_STATUS } from "@occd/config";
 import { Supplier } from "../src/modules/procurement/domain/supplier.entity.js";
 import { PurchaseInvoice } from "../src/modules/procurement/domain/purchase-invoice.entity.js";
 import { SupplierPayment } from "../src/modules/procurement/domain/supplier-payment.entity.js";
 import { SupplierAdvance } from "../src/modules/procurement/domain/supplier-advance.entity.js";
 import { Account } from "../src/modules/finance/domain/account.entity.js";
-import { type SupplierPaymentRepositoryPort, type ListSupplierPaymentsParams } from "../src/modules/procurement/application/ports/supplier-payment-repository.port.js";
-import { type SupplierAdvanceRepositoryPort, type SaveSupplierAdvanceApplicationParams } from "../src/modules/procurement/application/ports/supplier-advance-repository.port.js";
+import {
+  type SupplierPaymentRepositoryPort,
+  type ListSupplierPaymentsParams,
+} from "../src/modules/procurement/application/ports/supplier-payment-repository.port.js";
+import {
+  type SupplierAdvanceRepositoryPort,
+  type SaveSupplierAdvanceApplicationParams,
+} from "../src/modules/procurement/application/ports/supplier-advance-repository.port.js";
 import { type SupplierRepositoryPort } from "../src/modules/procurement/application/ports/supplier-repository.port.js";
 import { type PurchaseInvoiceRepositoryPort } from "../src/modules/procurement/application/ports/purchase-invoice-repository.port.js";
 import { type FinancialAccountRepositoryPort } from "../src/modules/finance/application/ports/financial-account.repository.port.js";
 import { type FinancialAccount } from "../src/modules/finance/domain/financial-account.entity.js";
-import { type BranchReadPort, type BranchReadModel } from "../src/modules/inventory/application/ports/branch-read.port.js";
+import {
+  type BranchReadPort,
+  type BranchReadModel,
+} from "../src/modules/inventory/application/ports/branch-read.port.js";
 import { type AccountRepositoryPort } from "../src/modules/finance/application/ports/account.repository.port.js";
 import { RecordSupplierPaymentUseCase } from "../src/modules/procurement/application/use-cases/record-supplier-payment.use-case.js";
 import { RecordSupplierAdvanceUseCase } from "../src/modules/procurement/application/use-cases/record-supplier-advance.use-case.js";
@@ -51,10 +57,14 @@ class InMemoryPaymentRepo implements SupplierPaymentRepositoryPort {
     return payment;
   }
 
-  async list(params: ListSupplierPaymentsParams): Promise<{ payments: SupplierPayment[]; total: number }> {
+  async list(
+    params: ListSupplierPaymentsParams,
+  ): Promise<{ payments: SupplierPayment[]; total: number }> {
     let list = Array.from(this.payments.values());
-    if (params.branchId) list = list.filter((p) => p.branchId === params.branchId);
-    if (params.supplierId) list = list.filter((p) => p.supplierId === params.supplierId);
+    if (params.branchId)
+      list = list.filter((p) => p.branchId === params.branchId);
+    if (params.supplierId)
+      list = list.filter((p) => p.supplierId === params.supplierId);
     return { payments: list, total: list.length };
   }
 }
@@ -78,13 +88,17 @@ class InMemoryAdvanceRepo implements SupplierAdvanceRepositoryPort {
     return advance;
   }
 
-  async saveApplication(app: SaveSupplierAdvanceApplicationParams): Promise<void> {
+  async saveApplication(
+    app: SaveSupplierAdvanceApplicationParams,
+  ): Promise<void> {
     this.applications.push(app);
   }
 
   async listActiveBySupplier(supplierId: string): Promise<SupplierAdvance[]> {
     return Array.from(this.advances.values()).filter(
-      (a) => a.supplierId === supplierId && a.status === SUPPLIER_ADVANCE_STATUS.ACTIVE
+      (a) =>
+        a.supplierId === supplierId &&
+        a.status === SUPPLIER_ADVANCE_STATUS.ACTIVE,
     );
   }
 }
@@ -117,7 +131,11 @@ class InMemorySupplierRepo implements Partial<SupplierRepositoryPort> {
     return this.suppliers.get(id) ?? null;
   }
 
-  async updateBalances(id: string, payableDeltaMinor: bigint, advanceDeltaMinor: bigint): Promise<void> {
+  async updateBalances(
+    id: string,
+    payableDeltaMinor: bigint,
+    advanceDeltaMinor: bigint,
+  ): Promise<void> {
     const s = this.suppliers.get(id);
     if (!s) return;
     if (payableDeltaMinor !== 0n) {
@@ -167,9 +185,15 @@ class InMemoryFinancialAccountRepo implements Partial<FinancialAccountRepository
 
 class InMemoryBranchReadAdapter implements BranchReadPort {
   constructor(private branch: BranchReadModel) {}
-  async getBranchById(id: string) { return id === this.branch.id ? this.branch : null; }
-  async getBranchesByIds(branchIds: string[]) { return branchIds.includes(this.branch.id) ? [this.branch] : []; }
-  async listBranches() { return [this.branch]; }
+  async getBranchById(id: string) {
+    return id === this.branch.id ? this.branch : null;
+  }
+  async getBranchesByIds(branchIds: string[]) {
+    return branchIds.includes(this.branch.id) ? [this.branch] : [];
+  }
+  async listBranches() {
+    return [this.branch];
+  }
 }
 
 class InMemoryAccountRepo implements Partial<AccountRepositoryPort> {
@@ -286,7 +310,9 @@ describe("Milestone 7 - Slice 9: Supplier Settlement & Advance Management Use Ca
     s.recordPayable(Money.fromDecimal("10000.00"));
     supplierRepo = new InMemorySupplierRepo([s]);
 
-    financialAccountRepo = new InMemoryFinancialAccountRepo([testFinancialAccount]);
+    financialAccountRepo = new InMemoryFinancialAccountRepo([
+      testFinancialAccount,
+    ]);
     branchAdapter = new InMemoryBranchReadAdapter(testBranch);
     accountRepo = new InMemoryAccountRepo();
 
@@ -309,7 +335,7 @@ describe("Milestone 7 - Slice 9: Supplier Settlement & Advance Management Use Ca
       financialAccountRepo as unknown as FinancialAccountRepositoryPort,
       branchAdapter,
       postJournalUseCaseMock,
-      accountRepo as unknown as AccountRepositoryPort
+      accountRepo as unknown as AccountRepositoryPort,
     );
 
     recordAdvanceUseCase = new RecordSupplierAdvanceUseCase(
@@ -320,7 +346,7 @@ describe("Milestone 7 - Slice 9: Supplier Settlement & Advance Management Use Ca
       financialAccountRepo as unknown as FinancialAccountRepositoryPort,
       branchAdapter,
       postJournalUseCaseMock,
-      accountRepo as unknown as AccountRepositoryPort
+      accountRepo as unknown as AccountRepositoryPort,
     );
 
     applyAdvanceUseCase = new ApplySupplierAdvanceUseCase(
@@ -329,7 +355,7 @@ describe("Milestone 7 - Slice 9: Supplier Settlement & Advance Management Use Ca
       invoiceRepo as unknown as PurchaseInvoiceRepositoryPort,
       supplierRepo as unknown as SupplierRepositoryPort,
       postJournalUseCaseMock,
-      accountRepo as unknown as AccountRepositoryPort
+      accountRepo as unknown as AccountRepositoryPort,
     );
   });
 
@@ -346,7 +372,7 @@ describe("Milestone 7 - Slice 9: Supplier Settlement & Advance Management Use Ca
           paymentDate: "2026-09-14",
           allocations: [{ invoiceId, amount: "4000.00" }],
         },
-        userId
+        userId,
       );
 
       // Verify payment aggregate
@@ -390,8 +416,8 @@ describe("Milestone 7 - Slice 9: Supplier Settlement & Advance Management Use Ca
             paymentMethod: "BANK_TRANSFER",
             paymentDate: "2026-09-14",
           },
-          userId
-        )
+          userId,
+        ),
       ).rejects.toThrow("Insufficient funds in financial account");
     });
   });
@@ -408,7 +434,7 @@ describe("Milestone 7 - Slice 9: Supplier Settlement & Advance Management Use Ca
           transactionReference: "ADV-DEP-1122",
           paymentDate: "2026-09-14",
         },
-        userId
+        userId,
       );
 
       // Verify advance record
@@ -448,7 +474,7 @@ describe("Milestone 7 - Slice 9: Supplier Settlement & Advance Management Use Ca
           paymentMethod: "BANK_TRANSFER",
           paymentDate: "2026-09-14",
         },
-        userId
+        userId,
       );
 
       postedJournals = []; // reset journal recorder
@@ -461,13 +487,15 @@ describe("Milestone 7 - Slice 9: Supplier Settlement & Advance Management Use Ca
           advanceId: advanceResult.id,
           amount: "5000.00",
         },
-        userId
+        userId,
       );
 
       // Verify invoice: 10,000.00 - 5,000.00 = 5,000.00 outstanding
       expect(updatedInvoice.paidAmount).toBe("5000.00");
       expect(updatedInvoice.outstandingAmount).toBe("5000.00");
-      expect(updatedInvoice.paymentStatus).toBe(PURCHASE_INVOICE_STATUS.PARTIAL);
+      expect(updatedInvoice.paymentStatus).toBe(
+        PURCHASE_INVOICE_STATUS.PARTIAL,
+      );
 
       // Verify advance fully consumed
       const adv = await advanceRepo.findById(advanceResult.id);

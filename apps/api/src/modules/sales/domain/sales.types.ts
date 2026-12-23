@@ -1,7 +1,4 @@
-import {
-  type SalesChannel,
-  type PaymentMethod,
-} from "@occd/config";
+import { type SalesChannel, type PaymentMethod } from "@occd/config";
 import { type PaymentStatus } from "@occd/contracts";
 
 export type { SalesChannel, PaymentMethod, PaymentStatus };

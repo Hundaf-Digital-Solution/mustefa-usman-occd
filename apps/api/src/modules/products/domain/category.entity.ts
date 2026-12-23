@@ -31,14 +31,17 @@ export class CategoryEntity {
     private _description: string | null,
     private _isActive: boolean,
     private readonly _createdAt: Date,
-    private _updatedAt: Date
+    private _updatedAt: Date,
   ) {}
 
   public static create(props: CreateCategoryProps): CategoryEntity {
     const id = props.id || randomUUID();
     const code = props.code?.trim();
     const name = props.name?.trim();
-    const description = props.description !== undefined ? (props.description?.trim() || null) : null;
+    const description =
+      props.description !== undefined
+        ? props.description?.trim() || null
+        : null;
     const isActive = props.isActive !== undefined ? props.isActive : true;
     const now = new Date();
 
@@ -53,7 +56,7 @@ export class CategoryEntity {
       description,
       isActive,
       props.createdAt || now,
-      props.updatedAt || now
+      props.updatedAt || now,
     );
   }
 
@@ -65,7 +68,7 @@ export class CategoryEntity {
       primitive.description,
       primitive.isActive,
       primitive.createdAt,
-      primitive.updatedAt
+      primitive.updatedAt,
     );
   }
 
@@ -147,7 +150,7 @@ export class CategoryEntity {
     }
     if (!SLUG_REGEX.test(code)) {
       throw new ValidationError(
-        `Category code '${code}' must be uppercase alphanumeric with dashes or underscores (e.g. RGB, SOFT_DRINKS)`
+        `Category code '${code}' must be uppercase alphanumeric with dashes or underscores (e.g. RGB, SOFT_DRINKS)`,
       );
     }
   }
@@ -163,7 +166,9 @@ export class CategoryEntity {
 
   private static validateDescription(description: string | null): void {
     if (description && description.length > 500) {
-      throw new ValidationError("Category description must not exceed 500 characters");
+      throw new ValidationError(
+        "Category description must not exceed 500 characters",
+      );
     }
   }
 }

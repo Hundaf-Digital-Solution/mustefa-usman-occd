@@ -78,6 +78,13 @@
       "when": 1789688400007,
       "tag": "0010_mighty_mauler",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797958334700,
+      "tag": "0011_lowly_bill_hollister",
+      "breakpoints": true
     }
   ]
 }

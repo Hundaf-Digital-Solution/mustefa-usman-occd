@@ -57,7 +57,10 @@ export function VehicleSection() {
                 </h3>
 
                 <p className="text-sm text-red-100 leading-relaxed">
-                  Our mobile sales drivers serve as trusted brand ambassadors, ensuring neighborhood retail shops, cafes, and restaurants receive fresh, cold beverages without having to travel to distant wholesale markets.
+                  Our mobile sales drivers serve as trusted brand ambassadors,
+                  ensuring neighborhood retail shops, cafes, and restaurants
+                  receive fresh, cold beverages without having to travel to
+                  distant wholesale markets.
                 </p>
               </div>
 

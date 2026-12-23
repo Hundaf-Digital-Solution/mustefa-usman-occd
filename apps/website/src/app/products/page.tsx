@@ -46,7 +46,9 @@ export default function ProductsPage() {
             </h1>
 
             <p className="text-base sm:text-lg md:text-xl text-white/90 max-w-2xl mx-auto leading-relaxed font-medium">
-              From global favorites to Ethiopia’s timeless highland sparkling mineral water, explore our full distribution lineup available in returnable glass and versatile PET packs.
+              From global favorites to Ethiopia’s timeless highland sparkling
+              mineral water, explore our full distribution lineup available in
+              returnable glass and versatile PET packs.
             </p>
 
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -86,7 +88,9 @@ export default function ProductsPage() {
               100% Factory Direct Quality Guarantee
             </h2>
             <p className="text-slate-300 text-base leading-relaxed">
-              Every crate delivered by Mustefa Usman OCCD comes directly from authorized regional bottling plants with complete batch verification, sealed carbonation, and proper pallet handling.
+              Every crate delivered by Mustefa Usman OCCD comes directly from
+              authorized regional bottling plants with complete batch
+              verification, sealed carbonation, and proper pallet handling.
             </p>
             <div className="pt-2">
               <Link

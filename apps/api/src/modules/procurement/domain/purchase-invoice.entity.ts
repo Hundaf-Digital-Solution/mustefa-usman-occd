@@ -23,7 +23,12 @@ export class PurchaseInvoice {
   public static create(
     params: Omit<
       PurchaseInvoiceProps,
-      "id" | "paidAmount" | "outstandingAmount" | "paymentStatus" | "createdAt" | "updatedAt"
+      | "id"
+      | "paidAmount"
+      | "outstandingAmount"
+      | "paymentStatus"
+      | "createdAt"
+      | "updatedAt"
     > & {
       id?: string;
       paidAmount?: string;
@@ -31,7 +36,7 @@ export class PurchaseInvoice {
       paymentStatus?: PurchaseInvoiceProps["paymentStatus"];
       createdAt?: Date;
       updatedAt?: Date;
-    }
+    },
   ): PurchaseInvoice {
     const id = params.id ?? crypto.randomUUID();
     const now = new Date();
@@ -72,7 +77,10 @@ export class PurchaseInvoice {
     if (!this.props.invoiceNumber) {
       throw new Error("Purchase invoice number is required");
     }
-    if (!this.props.supplierInvoiceNumber || this.props.supplierInvoiceNumber.trim().length === 0) {
+    if (
+      !this.props.supplierInvoiceNumber ||
+      this.props.supplierInvoiceNumber.trim().length === 0
+    ) {
       throw new Error("Supplier invoice number is required");
     }
     if (!this.props.supplierId) {
@@ -97,11 +105,15 @@ export class PurchaseInvoice {
 
     for (const item of this.props.items) {
       if (item.quantity <= 0) {
-        throw new Error(`Quantity for item ${item.variantId} must be greater than zero`);
+        throw new Error(
+          `Quantity for item ${item.variantId} must be greater than zero`,
+        );
       }
       const unitCost = Money.fromDecimal(item.unitCost);
       if (unitCost.isNegative()) {
-        throw new Error(`Unit cost for item ${item.variantId} cannot be negative`);
+        throw new Error(
+          `Unit cost for item ${item.variantId} cannot be negative`,
+        );
       }
 
       const itemBaseTotal = unitCost.multiply(item.quantity);
@@ -117,14 +129,14 @@ export class PurchaseInvoice {
     const subtotal = Money.fromDecimal(this.props.subtotalAmount);
     if (!subtotal.equals(calculatedSubtotal)) {
       throw new Error(
-        `Subtotal mismatch: header is ${this.props.subtotalAmount}, sum of items is ${calculatedSubtotal.toFixed(2)}`
+        `Subtotal mismatch: header is ${this.props.subtotalAmount}, sum of items is ${calculatedSubtotal.toFixed(2)}`,
       );
     }
 
     const freight = Money.fromDecimal(this.props.freightAmount);
     if (!freight.equals(calculatedFreight)) {
       throw new Error(
-        `Freight allocation mismatch: header freight is ${this.props.freightAmount}, sum of item allocations is ${calculatedFreight.toFixed(2)}`
+        `Freight allocation mismatch: header freight is ${this.props.freightAmount}, sum of item allocations is ${calculatedFreight.toFixed(2)}`,
       );
     }
 
@@ -132,7 +144,7 @@ export class PurchaseInvoice {
     const expectedTotal = subtotal.add(freight);
     if (!total.equals(expectedTotal)) {
       throw new Error(
-        `Total mismatch: header is ${this.props.totalAmount}, expected (subtotal + freight) is ${expectedTotal.toFixed(2)}`
+        `Total mismatch: header is ${this.props.totalAmount}, expected (subtotal + freight) is ${expectedTotal.toFixed(2)}`,
       );
     }
   }
@@ -147,7 +159,7 @@ export class PurchaseInvoice {
 
     if (amount.greaterThan(currentOutstanding)) {
       throw new Error(
-        `Payment amount (${amount.toFixed(2)}) exceeds outstanding invoice balance (${currentOutstanding.toFixed(2)})`
+        `Payment amount (${amount.toFixed(2)}) exceeds outstanding invoice balance (${currentOutstanding.toFixed(2)})`,
       );
     }
 
@@ -175,28 +187,72 @@ export class PurchaseInvoice {
   }
 
   // Getters
-  public get id(): string { return this.props.id; }
-  public get invoiceNumber(): string { return this.props.invoiceNumber; }
-  public get supplierInvoiceNumber(): string { return this.props.supplierInvoiceNumber; }
-  public get supplierId(): string { return this.props.supplierId; }
-  public get supplierName(): string | undefined { return this.props.supplierName; }
-  public get branchId(): string { return this.props.branchId; }
-  public get branchName(): string | undefined { return this.props.branchName; }
-  public get branchCode(): string | undefined { return this.props.branchCode; }
-  public get goodsReceiptId(): string | null | undefined { return this.props.goodsReceiptId; }
-  public get grnNumber(): string | undefined { return this.props.grnNumber; }
-  public get invoiceDate(): string { return this.props.invoiceDate; }
-  public get dueDate(): string { return this.props.dueDate; }
-  public get subtotalAmount(): string { return this.props.subtotalAmount; }
-  public get freightAmount(): string { return this.props.freightAmount; }
-  public get totalAmount(): string { return this.props.totalAmount; }
-  public get paidAmount(): string { return this.props.paidAmount; }
-  public get outstandingAmount(): string { return this.props.outstandingAmount; }
-  public get paymentStatus(): PurchaseInvoiceProps["paymentStatus"] { return this.props.paymentStatus; }
-  public get journalEntryId(): string | null | undefined { return this.props.journalEntryId; }
-  public get items(): PurchaseInvoiceItemProps[] { return [...this.props.items]; }
-  public get createdAt(): Date { return this.props.createdAt; }
-  public get updatedAt(): Date { return this.props.updatedAt; }
+  public get id(): string {
+    return this.props.id;
+  }
+  public get invoiceNumber(): string {
+    return this.props.invoiceNumber;
+  }
+  public get supplierInvoiceNumber(): string {
+    return this.props.supplierInvoiceNumber;
+  }
+  public get supplierId(): string {
+    return this.props.supplierId;
+  }
+  public get supplierName(): string | undefined {
+    return this.props.supplierName;
+  }
+  public get branchId(): string {
+    return this.props.branchId;
+  }
+  public get branchName(): string | undefined {
+    return this.props.branchName;
+  }
+  public get branchCode(): string | undefined {
+    return this.props.branchCode;
+  }
+  public get goodsReceiptId(): string | null | undefined {
+    return this.props.goodsReceiptId;
+  }
+  public get grnNumber(): string | undefined {
+    return this.props.grnNumber;
+  }
+  public get invoiceDate(): string {
+    return this.props.invoiceDate;
+  }
+  public get dueDate(): string {
+    return this.props.dueDate;
+  }
+  public get subtotalAmount(): string {
+    return this.props.subtotalAmount;
+  }
+  public get freightAmount(): string {
+    return this.props.freightAmount;
+  }
+  public get totalAmount(): string {
+    return this.props.totalAmount;
+  }
+  public get paidAmount(): string {
+    return this.props.paidAmount;
+  }
+  public get outstandingAmount(): string {
+    return this.props.outstandingAmount;
+  }
+  public get paymentStatus(): PurchaseInvoiceProps["paymentStatus"] {
+    return this.props.paymentStatus;
+  }
+  public get journalEntryId(): string | null | undefined {
+    return this.props.journalEntryId;
+  }
+  public get items(): PurchaseInvoiceItemProps[] {
+    return [...this.props.items];
+  }
+  public get createdAt(): Date {
+    return this.props.createdAt;
+  }
+  public get updatedAt(): Date {
+    return this.props.updatedAt;
+  }
 
   public toJSON(): PurchaseInvoiceProps {
     return {

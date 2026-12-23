@@ -27,13 +27,17 @@ export default function AdminProductsPage() {
 
   // On-page action states
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
-  const [productToEdit, setProductToEdit] = useState<ProductDetailDto | null>(null);
+  const [productToEdit, setProductToEdit] = useState<ProductDetailDto | null>(
+    null,
+  );
 
   const [isVariantFormOpen, setIsVariantFormOpen] = useState(false);
   const [variantProductId, setVariantProductId] = useState<string>("");
   const [variantToEdit, setVariantToEdit] = useState<VariantDto | null>(null);
 
-  const [catBrandType, setCatBrandType] = useState<"category" | "brand" | null>(null);
+  const [catBrandType, setCatBrandType] = useState<"category" | "brand" | null>(
+    null,
+  );
   const [seeding, setSeeding] = useState(false);
 
   // Trigger table refresh after modifications
@@ -77,11 +81,12 @@ export default function AdminProductsPage() {
       const res = await seedOfficialBeverageCatalog(accessToken);
       showToast(
         `Official Catalog Loaded! ${res.productsCreated} products, ${res.variantsCreated} SKUs, ${res.categoriesCreated} categories, and ${res.brandsCreated} brands.`,
-        "success"
+        "success",
       );
       refresh();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to load beverage catalog";
+      const msg =
+        err instanceof Error ? err.message : "Failed to load beverage catalog";
       showToast(msg, "error");
     } finally {
       setSeeding(false);
@@ -97,8 +102,14 @@ export default function AdminProductsPage() {
         className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 hover:text-amber-300 rounded-xl border border-amber-500/30 transition whitespace-nowrap shrink-0 disabled:opacity-50"
         title="Automatically load official Coca-Cola & Ambo Mineral Water product line"
       >
-        {seeding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 text-amber-400" />}
-        <span>{seeding ? "Loading Catalog..." : "⚡ Quick Load Coca-Cola & Ambo"}</span>
+        {seeding ? (
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+        ) : (
+          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+        )}
+        <span>
+          {seeding ? "Loading Catalog..." : "⚡ Quick Load Coca-Cola & Ambo"}
+        </span>
       </button>
 
       <button
@@ -153,9 +164,12 @@ export default function AdminProductsPage() {
                 <Package className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-sm font-bold text-white">Centralized Master Catalog</h2>
+                <h2 className="text-sm font-bold text-white">
+                  Centralized Master Catalog
+                </h2>
                 <p className="text-xs text-slate-400">
-                  Products defined here are immediately accessible for inventory intake and sales across Bale Robe and Ginir depots.
+                  Products defined here are immediately accessible for inventory
+                  intake and sales across Bale Robe and Ginir depots.
                 </p>
               </div>
             </div>
@@ -166,8 +180,16 @@ export default function AdminProductsPage() {
               disabled={seeding}
               className="flex items-center gap-2 px-4 py-2 text-xs font-bold bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white rounded-xl shadow-md shadow-red-900/20 transition shrink-0 disabled:opacity-50"
             >
-              {seeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4 text-amber-200" />}
-              <span>{seeding ? "Loading Master Catalog..." : "Populate Official Coca-Cola & Ambo Catalog"}</span>
+              {seeding ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Sparkles className="w-4 h-4 text-amber-200" />
+              )}
+              <span>
+                {seeding
+                  ? "Loading Master Catalog..."
+                  : "Populate Official Coca-Cola & Ambo Catalog"}
+              </span>
             </button>
           </div>
 

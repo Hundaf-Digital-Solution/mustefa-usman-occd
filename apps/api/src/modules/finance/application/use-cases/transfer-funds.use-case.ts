@@ -4,8 +4,16 @@ import { type FinancialTransferRepositoryPort } from "../ports/financial-transfe
 import { type FinancialAccountRepositoryPort } from "../ports/financial-account.repository.port.js";
 import { FinancialAccountTransaction } from "../../domain/financial-account-transaction.entity.js";
 import { PostJournalEntryUseCase } from "./post-journal-entry.use-case.js";
-import { type CreateTransferInput, type FinancialTransferDto, Money } from "@occd/contracts";
-import { BusinessRuleError, NotFoundError, AuthorizationError } from "../../../../shared/errors/app-error.js";
+import {
+  type CreateTransferInput,
+  type FinancialTransferDto,
+  Money,
+} from "@occd/contracts";
+import {
+  BusinessRuleError,
+  NotFoundError,
+  AuthorizationError,
+} from "../../../../shared/errors/app-error.js";
 import { JOURNAL_SOURCE_MODULES, SYSTEM_ROLES } from "@occd/config";
 
 type DbClient = PostgresJsDatabase<Record<string, unknown>>;
@@ -20,24 +28,28 @@ export class TransferFundsUseCase {
     private readonly defaultDb: DbClient,
     private readonly transferRepo: FinancialTransferRepositoryPort,
     private readonly financialAccountRepo: FinancialAccountRepositoryPort,
-    private readonly postJournalEntryUseCase: PostJournalEntryUseCase
+    private readonly postJournalEntryUseCase: PostJournalEntryUseCase,
   ) {}
 
   async execute(
     input: CreateTransferInput,
     userId: string,
     client?: unknown,
-    userContext?: UserContext
+    userContext?: UserContext,
   ): Promise<FinancialTransferDto> {
     const runInTx = async (tx: DbClient): Promise<FinancialTransferDto> => {
       // 1. Invariant check: source != destination
       if (input.sourceAccountId === input.destinationAccountId) {
-        throw new BusinessRuleError("Source and destination financial accounts must be distinct.");
+        throw new BusinessRuleError(
+          "Source and destination financial accounts must be distinct.",
+        );
       }
 
       const transferAmount = Money.fromDecimal(input.amount);
       if (!transferAmount.isPositive()) {
-        throw new BusinessRuleError("Transfer amount must be strictly greater than zero.");
+        throw new BusinessRuleError(
+          "Transfer amount must be strictly greater than zero.",
+        );
       }
 
       // 2. Deadlock-free row locking in strict lexicographical UUID order
@@ -45,44 +57,69 @@ export class TransferFundsUseCase {
         input.sourceAccountId < input.destinationAccountId
           ? [input.sourceAccountId, input.destinationAccountId]
           : [input.destinationAccountId, input.sourceAccountId];
-      const firstLocked = await this.financialAccountRepo.findByIdForUpdate(firstId, tx);
-      const secondLocked = await this.financialAccountRepo.findByIdForUpdate(secondId, tx);
+      const firstLocked = await this.financialAccountRepo.findByIdForUpdate(
+        firstId,
+        tx,
+      );
+      const secondLocked = await this.financialAccountRepo.findByIdForUpdate(
+        secondId,
+        tx,
+      );
 
       if (!firstLocked) {
-        throw new NotFoundError(`Financial account with ID ${firstId} not found.`);
+        throw new NotFoundError(
+          `Financial account with ID ${firstId} not found.`,
+        );
       }
       if (!secondLocked) {
-        throw new NotFoundError(`Financial account with ID ${secondId} not found.`);
+        throw new NotFoundError(
+          `Financial account with ID ${secondId} not found.`,
+        );
       }
 
-      const sourceAccount = firstId === input.sourceAccountId ? firstLocked : secondLocked;
-      const destAccount = firstId === input.destinationAccountId ? firstLocked : secondLocked;
+      const sourceAccount =
+        firstId === input.sourceAccountId ? firstLocked : secondLocked;
+      const destAccount =
+        firstId === input.destinationAccountId ? firstLocked : secondLocked;
 
       // Branch authorization check for BRANCH_ADMIN
       if (userContext?.role === SYSTEM_ROLES.BRANCH_ADMIN) {
         if (!userContext.branchId) {
-          throw new AuthorizationError("Branch admin must be assigned to a branch.");
+          throw new AuthorizationError(
+            "Branch admin must be assigned to a branch.",
+          );
         }
         if (sourceAccount.branchId !== userContext.branchId) {
-          throw new AuthorizationError("Branch admin cannot transfer funds from a financial account belonging to another branch.");
+          throw new AuthorizationError(
+            "Branch admin cannot transfer funds from a financial account belonging to another branch.",
+          );
         }
-        if (destAccount.branchId && destAccount.branchId !== userContext.branchId) {
-          throw new AuthorizationError("Branch admin cannot transfer funds to an unauthorized branch account.");
+        if (
+          destAccount.branchId &&
+          destAccount.branchId !== userContext.branchId
+        ) {
+          throw new AuthorizationError(
+            "Branch admin cannot transfer funds to an unauthorized branch account.",
+          );
         }
       }
 
       if (!sourceAccount.isActive) {
-        throw new BusinessRuleError(`Source account "${sourceAccount.name}" is inactive.`);
+        throw new BusinessRuleError(
+          `Source account "${sourceAccount.name}" is inactive.`,
+        );
       }
       if (!destAccount.isActive) {
-        throw new BusinessRuleError(`Destination account "${destAccount.name}" is inactive.`);
+        throw new BusinessRuleError(
+          `Destination account "${destAccount.name}" is inactive.`,
+        );
       }
 
       // 3. Verify sufficient balance on source account
       const sourceBalance = Money.fromDecimal(sourceAccount.currentBalance);
       if (sourceBalance.lessThan(transferAmount)) {
         throw new BusinessRuleError(
-          `Insufficient funds in source account "${sourceAccount.name}". Available: ${sourceBalance.toFixed(2)}, Required: ${transferAmount.toFixed(2)}.`
+          `Insufficient funds in source account "${sourceAccount.name}". Available: ${sourceBalance.toFixed(2)}, Required: ${transferAmount.toFixed(2)}.`,
         );
       }
 
@@ -91,11 +128,20 @@ export class TransferFundsUseCase {
       const destBalance = Money.fromDecimal(destAccount.currentBalance);
       const newDestBal = destBalance.add(transferAmount);
 
-      await this.financialAccountRepo.updateBalance(sourceAccount.id, newSourceBal, tx);
-      await this.financialAccountRepo.updateBalance(destAccount.id, newDestBal, tx);
+      await this.financialAccountRepo.updateBalance(
+        sourceAccount.id,
+        newSourceBal,
+        tx,
+      );
+      await this.financialAccountRepo.updateBalance(
+        destAccount.id,
+        newDestBal,
+        tx,
+      );
 
       // 5. Generate transfer sequence number
-      const transferNumber = await this.transferRepo.generateNextTransferNumber(tx);
+      const transferNumber =
+        await this.transferRepo.generateNextTransferNumber(tx);
 
       // 6. Post Synchronous General Ledger Journal Entry
       // Dr. Destination Account GL Asset (e.g. CBE Bank 1020)
@@ -130,7 +176,7 @@ export class TransferFundsUseCase {
           ],
         },
         userId,
-        tx
+        tx,
       );
 
       // 7. Record Ledger Transactions on source and destination accounts

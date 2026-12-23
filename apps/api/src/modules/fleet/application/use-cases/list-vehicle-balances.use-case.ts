@@ -8,10 +8,13 @@ export class ListVehicleBalancesUseCase {
   constructor(
     private readonly vehicleRepo: VehicleRepositoryPort,
     private readonly balanceRepo: VehicleBalanceRepositoryPort,
-    private readonly productReadPort: ProductReadPort
+    private readonly productReadPort: ProductReadPort,
   ) {}
 
-  async execute(vehicleId: string, query?: VehicleBalancesQuery): Promise<VehicleBalanceDto[]> {
+  async execute(
+    vehicleId: string,
+    query?: VehicleBalancesQuery,
+  ): Promise<VehicleBalanceDto[]> {
     const vehicle = await this.vehicleRepo.findById(vehicleId);
     if (!vehicle) {
       throw new NotFoundError(`Vehicle with ID '${vehicleId}' not found.`);
@@ -27,7 +30,8 @@ export class ListVehicleBalancesUseCase {
     }
 
     const variantIds = balances.map((b) => b.variantId);
-    const catalogVariants = await this.productReadPort.getVariantsByIds(variantIds);
+    const catalogVariants =
+      await this.productReadPort.getVariantsByIds(variantIds);
     const variantMap = new Map(catalogVariants.map((v) => [v.variantId, v]));
 
     return balances.map((b) => {

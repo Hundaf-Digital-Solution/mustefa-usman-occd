@@ -1,6 +1,9 @@
 import { BrandRepositoryPort } from "../ports/brand-repository.port.js";
 import { BrandEntity } from "../../domain/brand.entity.js";
-import { ConflictError, ValidationError } from "../../../../shared/errors/app-error.js";
+import {
+  ConflictError,
+  ValidationError,
+} from "../../../../shared/errors/app-error.js";
 
 export interface CreateBrandInput {
   code: string;

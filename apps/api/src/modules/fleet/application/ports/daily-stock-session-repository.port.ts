@@ -21,10 +21,20 @@ export interface PaginatedDailyStockSessions {
 
 export interface DailyStockSessionRepositoryPort {
   findById(id: string): Promise<DailyStockSessionEntity | null>;
-  findBySessionNumber(sessionNumber: string): Promise<DailyStockSessionEntity | null>;
-  findActiveSession(branchId: string, vehicleId: string, date: string): Promise<DailyStockSessionEntity | null>;
-  findActiveByVehicleId(vehicleId: string): Promise<DailyStockSessionEntity | null>;
-  list(filter?: DailyStockSessionFilterOptions): Promise<PaginatedDailyStockSessions>;
+  findBySessionNumber(
+    sessionNumber: string,
+  ): Promise<DailyStockSessionEntity | null>;
+  findActiveSession(
+    branchId: string,
+    vehicleId: string,
+    date: string,
+  ): Promise<DailyStockSessionEntity | null>;
+  findActiveByVehicleId(
+    vehicleId: string,
+  ): Promise<DailyStockSessionEntity | null>;
+  list(
+    filter?: DailyStockSessionFilterOptions,
+  ): Promise<PaginatedDailyStockSessions>;
   save(session: DailyStockSessionEntity): Promise<DailyStockSessionEntity>;
   generateNextSessionNumber(branchCode: string): Promise<string>;
 }

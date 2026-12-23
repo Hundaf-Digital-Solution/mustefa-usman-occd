@@ -75,19 +75,25 @@ export function ReceiptModal({ sale, isOpen, onClose }: ReceiptModalProps) {
           {/* Receipt Info Grid */}
           <div className="grid grid-cols-2 gap-4 text-xs bg-slate-800/40 print:bg-gray-50 p-4 rounded-2xl border border-slate-700/60 print:border-gray-200">
             <div>
-              <div className="text-slate-400 print:text-gray-500 font-medium">Receipt / Sale No:</div>
+              <div className="text-slate-400 print:text-gray-500 font-medium">
+                Receipt / Sale No:
+              </div>
               <div className="font-mono font-bold text-sm text-white print:text-black">
                 {sale.saleNumber}
               </div>
             </div>
             <div className="text-right">
-              <div className="text-slate-400 print:text-gray-500 font-medium">Date & Time:</div>
+              <div className="text-slate-400 print:text-gray-500 font-medium">
+                Date & Time:
+              </div>
               <div className="font-medium text-white print:text-black">
                 {new Date(sale.createdAt).toLocaleString()}
               </div>
             </div>
             <div>
-              <div className="text-slate-400 print:text-gray-500 font-medium">Customer:</div>
+              <div className="text-slate-400 print:text-gray-500 font-medium">
+                Customer:
+              </div>
               <div className="font-bold text-white print:text-black">
                 {sale.customerName || "Customer"}
               </div>
@@ -98,12 +104,15 @@ export function ReceiptModal({ sale, isOpen, onClose }: ReceiptModalProps) {
               )}
               {sale.customerPhone && (
                 <div className="text-[11px] text-slate-400 print:text-gray-600 flex items-center gap-1 mt-0.5">
-                  <Phone className="w-3 h-3 text-slate-500" /> {sale.customerPhone}
+                  <Phone className="w-3 h-3 text-slate-500" />{" "}
+                  {sale.customerPhone}
                 </div>
               )}
             </div>
             <div className="text-right">
-              <div className="text-slate-400 print:text-gray-500 font-medium">Sales Channel:</div>
+              <div className="text-slate-400 print:text-gray-500 font-medium">
+                Sales Channel:
+              </div>
               <div className="inline-flex items-center gap-1 font-bold text-white print:text-black">
                 {sale.channel === "VEHICLE" ? (
                   <>
@@ -131,26 +140,44 @@ export function ReceiptModal({ sale, isOpen, onClose }: ReceiptModalProps) {
               <thead>
                 <tr className="border-b border-slate-700/80 print:border-gray-300 text-slate-400 print:text-gray-600">
                   <th className="py-2 px-1 font-semibold">Item & Packaging</th>
-                  <th className="py-2 px-1 font-semibold text-center">Breakdown</th>
-                  <th className="py-2 px-1 font-semibold text-right">Qty (Units)</th>
-                  <th className="py-2 px-1 font-semibold text-right">Unit Price</th>
-                  <th className="py-2 px-1 font-semibold text-right">Subtotal</th>
+                  <th className="py-2 px-1 font-semibold text-center">
+                    Breakdown
+                  </th>
+                  <th className="py-2 px-1 font-semibold text-right">
+                    Qty (Units)
+                  </th>
+                  <th className="py-2 px-1 font-semibold text-right">
+                    Unit Price
+                  </th>
+                  <th className="py-2 px-1 font-semibold text-right">
+                    Subtotal
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 print:divide-gray-200">
                 {sale.items && sale.items.length > 0 ? (
                   sale.items.map((item) => (
-                    <tr key={item.id} className="text-slate-200 print:text-black">
+                    <tr
+                      key={item.id}
+                      className="text-slate-200 print:text-black"
+                    >
                       <td className="py-2.5 px-1 font-medium">
-                        <div>{item.productName || item.variantName || "Beverage Item"}</div>
+                        <div>
+                          {item.productName ||
+                            item.variantName ||
+                            "Beverage Item"}
+                        </div>
                         <div className="text-[10px] text-slate-400 print:text-gray-500 font-mono">
-                          {item.packagingType || "RGB"} • {item.sizeVolume || ""}
+                          {item.packagingType || "RGB"} •{" "}
+                          {item.sizeVolume || ""}
                         </div>
                       </td>
                       <td className="py-2.5 px-1 text-center font-mono text-[11px] text-slate-300 print:text-gray-700">
                         {item.crateQuantityFormatted || "-"}
                       </td>
-                      <td className="py-2.5 px-1 text-right font-bold">{item.quantity}</td>
+                      <td className="py-2.5 px-1 text-right font-bold">
+                        {item.quantity}
+                      </td>
                       <td className="py-2.5 px-1 text-right font-mono">
                         ETB {parseFloat(item.unitPrice).toFixed(2)}
                       </td>
@@ -199,7 +226,9 @@ export function ReceiptModal({ sale, isOpen, onClose }: ReceiptModalProps) {
               </span>
             </div>
             <div className="flex justify-between items-center text-sm border-t border-slate-800 print:border-gray-200 pt-2">
-              <span className="font-bold text-slate-300 print:text-black">Balance Due / Credit:</span>
+              <span className="font-bold text-slate-300 print:text-black">
+                Balance Due / Credit:
+              </span>
               <span
                 className={`font-mono font-black ${
                   parseFloat(sale.outstandingAmount) > 0
@@ -212,75 +241,84 @@ export function ReceiptModal({ sale, isOpen, onClose }: ReceiptModalProps) {
             </div>
           </div>
 
-            {/* Bottle & Empties Return Status */}
-            {(() => {
-              const bottleMatch = sale.notes?.match(/\[BOTTLE:\s*([^\]]+)\]/);
-              if (!bottleMatch) return null;
-              const bInfo = bottleMatch[1];
-              const isFull = bInfo.includes("FULL_EXCHANGE");
-              const isCredit = bInfo.includes("BOTTLE_CREDIT");
+          {/* Bottle & Empties Return Status */}
+          {(() => {
+            const bottleMatch = sale.notes?.match(/\[BOTTLE:\s*([^\]]+)\]/);
+            if (!bottleMatch) return null;
+            const bInfo = bottleMatch[1];
+            const isFull = bInfo.includes("FULL_EXCHANGE");
+            const isCredit = bInfo.includes("BOTTLE_CREDIT");
 
-              return (
-                <div className="pt-2 border-t border-slate-800/80 print:border-gray-200">
-                  <div className="flex items-center justify-between text-xs p-2.5 rounded-xl bg-slate-800/40 print:bg-gray-100 border border-slate-700/60 print:border-gray-300">
-                    <div className="flex items-center gap-1.5 font-semibold text-slate-200 print:text-black">
-                      <Wine className="w-3.5 h-3.5 text-cyan-400 print:text-gray-700" />
-                      <span>Bottle Swap:</span>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                          isFull
-                            ? "bg-emerald-500/20 text-emerald-400 print:text-green-800"
-                            : isCredit
+            return (
+              <div className="pt-2 border-t border-slate-800/80 print:border-gray-200">
+                <div className="flex items-center justify-between text-xs p-2.5 rounded-xl bg-slate-800/40 print:bg-gray-100 border border-slate-700/60 print:border-gray-300">
+                  <div className="flex items-center gap-1.5 font-semibold text-slate-200 print:text-black">
+                    <Wine className="w-3.5 h-3.5 text-cyan-400 print:text-gray-700" />
+                    <span>Bottle Swap:</span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                        isFull
+                          ? "bg-emerald-500/20 text-emerald-400 print:text-green-800"
+                          : isCredit
                             ? "bg-rose-500/20 text-rose-400 print:text-red-800"
                             : "bg-amber-500/20 text-amber-400 print:text-amber-800"
-                        }`}
-                      >
-                        {isFull ? "Full 1-to-1 Exchange" : isCredit ? "Bottle Credit (No Empties)" : "Partial Exchange"}
-                      </span>
-                    </div>
-                    <div className="font-mono text-[11px] text-slate-300 print:text-gray-700">
-                      {bInfo.replace(/^(FULL_EXCHANGE|PARTIAL|BOTTLE_CREDIT)\s*\|\s*/, "")}
-                    </div>
+                      }`}
+                    >
+                      {isFull
+                        ? "Full 1-to-1 Exchange"
+                        : isCredit
+                          ? "Bottle Credit (No Empties)"
+                          : "Partial Exchange"}
+                    </span>
+                  </div>
+                  <div className="font-mono text-[11px] text-slate-300 print:text-gray-700">
+                    {bInfo.replace(
+                      /^(FULL_EXCHANGE|PARTIAL|BOTTLE_CREDIT)\s*\|\s*/,
+                      "",
+                    )}
                   </div>
                 </div>
-              );
-            })()}
+              </div>
+            );
+          })()}
 
-            {/* Payment Status Badge */}
-            <div className="pt-2 flex items-center justify-between border-t border-slate-800/80 print:border-gray-200">
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-400 print:text-gray-600 font-medium">
-                  Payment Status:
-                </span>
-                <span
-                  className={`px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1 ${
-                    isPaid
-                      ? "bg-emerald-500/20 text-emerald-400 print:bg-green-100 print:text-green-800"
-                      : isPartial
+          {/* Payment Status Badge */}
+          <div className="pt-2 flex items-center justify-between border-t border-slate-800/80 print:border-gray-200">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-400 print:text-gray-600 font-medium">
+                Payment Status:
+              </span>
+              <span
+                className={`px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1 ${
+                  isPaid
+                    ? "bg-emerald-500/20 text-emerald-400 print:bg-green-100 print:text-green-800"
+                    : isPartial
                       ? "bg-amber-500/20 text-amber-400 print:bg-amber-100 print:text-amber-800"
                       : "bg-red-500/20 text-red-400 print:bg-red-100 print:text-red-800"
-                  }`}
-                >
-                  {isPaid ? (
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                  ) : isPartial ? (
-                    <Clock className="w-3.5 h-3.5" />
-                  ) : (
-                    <AlertCircle className="w-3.5 h-3.5" />
-                  )}
-                  <span>{sale.paymentStatus}</span>
-                </span>
-              </div>
-              {sale.notes && (
-                <div className="text-[11px] text-slate-400 print:text-gray-500 italic max-w-xs truncate">
-                  Note: {sale.notes.replace(/\[BOTTLE:\s*([^\]]+)\]\s*(•\s*)?/, "")}
-                </div>
-              )}
+                }`}
+              >
+                {isPaid ? (
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                ) : isPartial ? (
+                  <Clock className="w-3.5 h-3.5" />
+                ) : (
+                  <AlertCircle className="w-3.5 h-3.5" />
+                )}
+                <span>{sale.paymentStatus}</span>
+              </span>
             </div>
+            {sale.notes && (
+              <div className="text-[11px] text-slate-400 print:text-gray-500 italic max-w-xs truncate">
+                Note:{" "}
+                {sale.notes.replace(/\[BOTTLE:\s*([^\]]+)\]\s*(•\s*)?/, "")}
+              </div>
+            )}
+          </div>
 
           {/* Footer Note */}
           <div className="text-center text-[10px] text-slate-500 print:text-gray-500 pt-4 border-t border-slate-800 print:border-gray-200">
-            Thank you for your business! Empty crates and RGB glass bottles must be returned upon next delivery.
+            Thank you for your business! Empty crates and RGB glass bottles must
+            be returned upon next delivery.
           </div>
         </div>
       </div>

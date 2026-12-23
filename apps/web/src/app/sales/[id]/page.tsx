@@ -31,12 +31,15 @@ export default function SaleDetailPage() {
         const res = await fetchApi<{ sale: SaleDto } | SaleDto>(
           `/sales/${saleId}`,
           {},
-          accessToken
+          accessToken,
         );
         const data = "sale" in res ? res.sale : res;
         setSale(data);
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : "Failed to load transaction audit details.";
+        const msg =
+          err instanceof Error
+            ? err.message
+            : "Failed to load transaction audit details.";
         setError(msg);
       } finally {
         setLoading(false);
@@ -80,8 +83,12 @@ export default function SaleDetailPage() {
           ) : error || !sale ? (
             <div className="bg-rose-500/10 border border-rose-500/30 rounded-3xl p-8 text-center space-y-3">
               <AlertCircle className="w-8 h-8 text-rose-400 mx-auto" />
-              <h3 className="text-base font-bold text-rose-400">Unable to load transaction</h3>
-              <p className="text-xs text-slate-400">{error || "Transaction not found."}</p>
+              <h3 className="text-base font-bold text-rose-400">
+                Unable to load transaction
+              </h3>
+              <p className="text-xs text-slate-400">
+                {error || "Transaction not found."}
+              </p>
               <button
                 onClick={() => router.back()}
                 className="mt-2 px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-700 transition"
@@ -90,10 +97,7 @@ export default function SaleDetailPage() {
               </button>
             </div>
           ) : (
-            <TransactionDetailView
-              sale={sale}
-              onClose={() => router.back()}
-            />
+            <TransactionDetailView sale={sale} onClose={() => router.back()} />
           )}
         </div>
       </AppShell>

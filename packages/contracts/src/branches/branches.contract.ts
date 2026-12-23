@@ -29,8 +29,15 @@ export const CreateBranchSchema = z.object({
     .trim()
     .min(2, "Branch code must be at least 2 characters")
     .max(50)
-    .regex(/^[A-Z0-9_-]+$/, "Branch code must be uppercase alphanumeric (e.g. BALE_ROBE, GINIR)"),
-  name: z.string().trim().min(2, "Branch name must be at least 2 characters").max(150),
+    .regex(
+      /^[A-Z0-9_-]+$/,
+      "Branch code must be uppercase alphanumeric (e.g. BALE_ROBE, GINIR)",
+    ),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Branch name must be at least 2 characters")
+    .max(150),
   region: z.string().trim().min(2, "Region is required").max(100),
   zone: z.string().trim().max(100).optional().nullable(),
   address: z.string().trim().max(500).optional().nullable(),
@@ -44,7 +51,12 @@ export type CreateBranchInput = z.infer<typeof CreateBranchSchema>;
  * Update Branch Request Schema
  */
 export const UpdateBranchSchema = z.object({
-  name: z.string().trim().min(2, "Branch name must be at least 2 characters").max(150).optional(),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Branch name must be at least 2 characters")
+    .max(150)
+    .optional(),
   region: z.string().trim().min(2, "Region is required").max(100).optional(),
   zone: z.string().trim().max(100).optional().nullable(),
   address: z.string().trim().max(500).optional().nullable(),

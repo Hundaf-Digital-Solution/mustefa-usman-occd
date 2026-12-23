@@ -9,13 +9,29 @@ describe("Milestone 7: Landed Cost Allocation Engine Unit Tests", () => {
 
   it("should allocate freight by quantity without penny loss", () => {
     const items = [
-      { variantId: variant1, quantity: 500, unitCost: Money.fromDecimal("40.00") }, // 50%
-      { variantId: variant2, quantity: 300, unitCost: Money.fromDecimal("40.00") }, // 30%
-      { variantId: variant3, quantity: 200, unitCost: Money.fromDecimal("40.00") }, // 20%
+      {
+        variantId: variant1,
+        quantity: 500,
+        unitCost: Money.fromDecimal("40.00"),
+      }, // 50%
+      {
+        variantId: variant2,
+        quantity: 300,
+        unitCost: Money.fromDecimal("40.00"),
+      }, // 30%
+      {
+        variantId: variant3,
+        quantity: 200,
+        unitCost: Money.fromDecimal("40.00"),
+      }, // 20%
     ];
     const freight = Money.fromDecimal("1000.00");
 
-    const result = LandedCostAllocationService.allocate(items, freight, "QUANTITY");
+    const result = LandedCostAllocationService.allocate(
+      items,
+      freight,
+      "QUANTITY",
+    );
 
     expect(result.subtotalAmount).toBe("40000.00");
     expect(result.freightAmount).toBe("1000.00");
@@ -40,13 +56,29 @@ describe("Milestone 7: Landed Cost Allocation Engine Unit Tests", () => {
   it("should allocate non-divisible freight amounts using Hamilton's largest-remainder method", () => {
     // 100 ETB freight over 3 items (each qty 100) -> 33.34, 33.33, 33.33
     const items = [
-      { variantId: variant1, quantity: 100, unitCost: Money.fromDecimal("50.00") },
-      { variantId: variant2, quantity: 100, unitCost: Money.fromDecimal("50.00") },
-      { variantId: variant3, quantity: 100, unitCost: Money.fromDecimal("50.00") },
+      {
+        variantId: variant1,
+        quantity: 100,
+        unitCost: Money.fromDecimal("50.00"),
+      },
+      {
+        variantId: variant2,
+        quantity: 100,
+        unitCost: Money.fromDecimal("50.00"),
+      },
+      {
+        variantId: variant3,
+        quantity: 100,
+        unitCost: Money.fromDecimal("50.00"),
+      },
     ];
     const freight = Money.fromDecimal("100.00");
 
-    const result = LandedCostAllocationService.allocate(items, freight, "QUANTITY");
+    const result = LandedCostAllocationService.allocate(
+      items,
+      freight,
+      "QUANTITY",
+    );
 
     const sumAllocated = result.items
       .map((i) => Money.fromDecimal(i.allocatedFreight))
@@ -61,12 +93,24 @@ describe("Milestone 7: Landed Cost Allocation Engine Unit Tests", () => {
 
   it("should allocate freight by value across differing price points", () => {
     const items = [
-      { variantId: variant1, quantity: 100, unitCost: Money.fromDecimal("10.00") }, // subtotal: 1,000 (10%)
-      { variantId: variant2, quantity: 100, unitCost: Money.fromDecimal("90.00") }, // subtotal: 9,000 (90%)
+      {
+        variantId: variant1,
+        quantity: 100,
+        unitCost: Money.fromDecimal("10.00"),
+      }, // subtotal: 1,000 (10%)
+      {
+        variantId: variant2,
+        quantity: 100,
+        unitCost: Money.fromDecimal("90.00"),
+      }, // subtotal: 9,000 (90%)
     ];
     const freight = Money.fromDecimal("1000.00");
 
-    const result = LandedCostAllocationService.allocate(items, freight, "VALUE");
+    const result = LandedCostAllocationService.allocate(
+      items,
+      freight,
+      "VALUE",
+    );
 
     expect(result.items[0]!.allocatedFreight).toBe("100.00"); // 10% of 1000
     expect(result.items[1]!.allocatedFreight).toBe("900.00"); // 90% of 1000
@@ -82,10 +126,20 @@ describe("Milestone 7: Landed Cost Allocation Engine Unit Tests", () => {
   });
 
   it("should allocate 100% of freight to a single item", () => {
-    const items = [{ variantId: variant1, quantity: 238, unitCost: Money.fromDecimal("40.00") }];
+    const items = [
+      {
+        variantId: variant1,
+        quantity: 238,
+        unitCost: Money.fromDecimal("40.00"),
+      },
+    ];
     const freight = Money.fromDecimal("480.00");
 
-    const result = LandedCostAllocationService.allocate(items, freight, "QUANTITY");
+    const result = LandedCostAllocationService.allocate(
+      items,
+      freight,
+      "QUANTITY",
+    );
 
     expect(result.items[0]!.allocatedFreight).toBe("480.00");
     expect(result.items[0]!.lineTotal).toBe("10000.00");
@@ -94,7 +148,13 @@ describe("Milestone 7: Landed Cost Allocation Engine Unit Tests", () => {
   });
 
   it("should handle zero freight correctly", () => {
-    const items = [{ variantId: variant1, quantity: 100, unitCost: Money.fromDecimal("45.50") }];
+    const items = [
+      {
+        variantId: variant1,
+        quantity: 100,
+        unitCost: Money.fromDecimal("45.50"),
+      },
+    ];
     const freight = Money.zero();
 
     const result = LandedCostAllocationService.allocate(items, freight);
@@ -106,22 +166,34 @@ describe("Milestone 7: Landed Cost Allocation Engine Unit Tests", () => {
   });
 
   it("should reject invalid inputs", () => {
-    expect(() => LandedCostAllocationService.allocate([], Money.fromDecimal("100.00"))).toThrow(
-      "Cannot allocate landed cost across an empty item list"
-    );
+    expect(() =>
+      LandedCostAllocationService.allocate([], Money.fromDecimal("100.00")),
+    ).toThrow("Cannot allocate landed cost across an empty item list");
 
     expect(() =>
       LandedCostAllocationService.allocate(
-        [{ variantId: variant1, quantity: 100, unitCost: Money.fromDecimal("50.00") }],
-        Money.fromDecimal("-50.00")
-      )
+        [
+          {
+            variantId: variant1,
+            quantity: 100,
+            unitCost: Money.fromDecimal("50.00"),
+          },
+        ],
+        Money.fromDecimal("-50.00"),
+      ),
     ).toThrow("Freight amount cannot be negative");
 
     expect(() =>
       LandedCostAllocationService.allocate(
-        [{ variantId: variant1, quantity: 0, unitCost: Money.fromDecimal("50.00") }],
-        Money.fromDecimal("50.00")
-      )
+        [
+          {
+            variantId: variant1,
+            quantity: 0,
+            unitCost: Money.fromDecimal("50.00"),
+          },
+        ],
+        Money.fromDecimal("50.00"),
+      ),
     ).toThrow("has non-positive quantity");
   });
 });

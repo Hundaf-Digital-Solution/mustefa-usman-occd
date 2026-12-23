@@ -1,5 +1,10 @@
 import { CreateCounterSaleInput, SaleDto, SaleItemDto } from "@occd/contracts";
-import { STOCK_MOVEMENT_TYPES, SALES_CHANNELS, SYSTEM_ROLES, type PaymentMethod } from "@occd/config";
+import {
+  STOCK_MOVEMENT_TYPES,
+  SALES_CHANNELS,
+  SYSTEM_ROLES,
+  type PaymentMethod,
+} from "@occd/config";
 import { DatabaseInstance } from "../../../../infrastructure/database/client.js";
 import { BranchReadPort } from "../../../inventory/application/ports/branch-read.port.js";
 import { ProductReadPort } from "../../../products/application/ports/product-read.port.js";
@@ -9,11 +14,18 @@ import { DrizzlePaymentRepository } from "../../infrastructure/drizzle-payment.r
 import { DrizzleCustomerAdvanceRepository } from "../../infrastructure/drizzle-customer-advance.repository.js";
 import { DrizzleWarehouseBalanceRepository } from "../../../inventory/infrastructure/drizzle-warehouse-balance.repository.js";
 import { DrizzleInventoryMovementRepository } from "../../../inventory/infrastructure/drizzle-inventory-movement.repository.js";
-import { DrizzleIdempotencyRepository, computeRequestHash } from "../../infrastructure/drizzle-idempotency.repository.js";
+import {
+  DrizzleIdempotencyRepository,
+  computeRequestHash,
+} from "../../infrastructure/drizzle-idempotency.repository.js";
 import { Sale } from "../../domain/sale.entity.js";
 import { Payment } from "../../domain/payment.entity.js";
 import { InventoryMovementEntity } from "../../../inventory/domain/inventory-movement.entity.js";
-import { NotFoundError, BusinessRuleError, AuthorizationError } from "../../../../shared/errors/app-error.js";
+import {
+  NotFoundError,
+  BusinessRuleError,
+  AuthorizationError,
+} from "../../../../shared/errors/app-error.js";
 import { FinanceAccountingService } from "../../../finance/application/services/finance-accounting.service.js";
 
 export class ProcessCounterSaleUseCase {
@@ -21,18 +33,20 @@ export class ProcessCounterSaleUseCase {
     private readonly db: DatabaseInstance,
     private readonly branchReadPort: BranchReadPort,
     private readonly productReadPort: ProductReadPort,
-    private readonly financeAccountingService?: FinanceAccountingService
+    private readonly financeAccountingService?: FinanceAccountingService,
   ) {}
 
   async execute(
     input: CreateCounterSaleInput,
     soldByUserId: string,
     operatorBranchId?: string,
-    userRole?: string
+    userRole?: string,
   ): Promise<SaleDto> {
     const branchId = input.branchId || operatorBranchId;
     if (!branchId) {
-      throw new BusinessRuleError("Branch ID must be specified for counter sales.");
+      throw new BusinessRuleError(
+        "Branch ID must be specified for counter sales.",
+      );
     }
 
     const branch = await this.branchReadPort.getBranchById(branchId);
@@ -49,7 +63,7 @@ export class ProcessCounterSaleUseCase {
         "COUNTER_SALE",
         idempotencyKey,
         soldByUserId,
-        requestHash
+        requestHash,
       );
       if (existing) {
         return existing;
@@ -58,12 +72,15 @@ export class ProcessCounterSaleUseCase {
 
     // 2. Resolve Product Catalog details and prices
     const variantIds = [...new Set(input.items.map((i) => i.variantId))];
-    const catalogVariants = await this.productReadPort.getVariantsByIds(variantIds);
+    const catalogVariants =
+      await this.productReadPort.getVariantsByIds(variantIds);
     const variantMap = new Map(catalogVariants.map((v) => [v.variantId, v]));
 
     for (const vId of variantIds) {
       if (!variantMap.has(vId)) {
-        throw new NotFoundError(`Product variant '${vId}' not found in catalog.`);
+        throw new NotFoundError(
+          `Product variant '${vId}' not found in catalog.`,
+        );
       }
     }
 
@@ -74,14 +91,19 @@ export class ProcessCounterSaleUseCase {
 
       if (item.unitPrice !== undefined && item.unitPrice.trim() !== "") {
         if (item.unitPrice !== v.unitPrice) {
-          if (userRole !== SYSTEM_ROLES.SUPER_ADMIN && userRole !== SYSTEM_ROLES.BRANCH_ADMIN) {
+          if (
+            userRole !== SYSTEM_ROLES.SUPER_ADMIN &&
+            userRole !== SYSTEM_ROLES.BRANCH_ADMIN
+          ) {
             throw new AuthorizationError(
-              `Unauthorized price override for variant '${v.sku}'. Drivers and unauthorized staff cannot override catalog prices.`
+              `Unauthorized price override for variant '${v.sku}'. Drivers and unauthorized staff cannot override catalog prices.`,
             );
           }
           const overrideNum = parseFloat(item.unitPrice);
           if (isNaN(overrideNum) || overrideNum <= 0) {
-            throw new BusinessRuleError("Unit price override must be greater than zero.");
+            throw new BusinessRuleError(
+              "Unit price override must be greater than zero.",
+            );
           }
           unitPrice = item.unitPrice;
         }
@@ -104,24 +126,32 @@ export class ProcessCounterSaleUseCase {
       const txIdempotencyRepo = new DrizzleIdempotencyRepository(tx);
 
       // Step A: Lock Customer Record
-      const customer = await customerRepo.findByIdForUpdate(input.customerId, tx);
+      const customer = await customerRepo.findByIdForUpdate(
+        input.customerId,
+        tx,
+      );
       if (!customer || !customer.isActive) {
-        throw new NotFoundError(`Active customer with ID '${input.customerId}' not found.`);
+        throw new NotFoundError(
+          `Active customer with ID '${input.customerId}' not found.`,
+        );
       }
 
       // Enforce Customer Branch Isolation
       if (customer.branchId !== branch.id) {
-        throw new BusinessRuleError("Customer does not belong to the transaction branch.");
+        throw new BusinessRuleError(
+          "Customer does not belong to the transaction branch.",
+        );
       }
 
       // Step B: Sort variant IDs lexicographically to prevent deadlocks
       const sortedVariantIds = [...variantIds].sort();
 
       // Step C: Lock Warehouse Stock Balances
-      const balanceMap = await warehouseBalanceRepo.findManyByBranchAndVariantsForUpdate(
-        branch.id,
-        sortedVariantIds
-      );
+      const balanceMap =
+        await warehouseBalanceRepo.findManyByBranchAndVariantsForUpdate(
+          branch.id,
+          sortedVariantIds,
+        );
 
       // Step D: Validate warehouse stock availability
       for (const item of preparedItems) {
@@ -130,7 +160,7 @@ export class ProcessCounterSaleUseCase {
         if (available < item.quantity) {
           const v = variantMap.get(item.variantId)!;
           throw new BusinessRuleError(
-            `Insufficient warehouse stock at depot for variant '${v.sku}' (${v.variantName}). Required: ${item.quantity} units, Available in warehouse: ${available} units.`
+            `Insufficient warehouse stock at depot for variant '${v.sku}' (${v.variantName}). Required: ${item.quantity} units, Available in warehouse: ${available} units.`,
           );
         }
       }
@@ -159,7 +189,8 @@ export class ProcessCounterSaleUseCase {
       let netDebt = outstanding;
 
       const shouldApplyAdvance = input.applyAdvance !== false;
-      const advanceDeductions: Array<{ advanceId: string; amount: number }> = [];
+      const advanceDeductions: Array<{ advanceId: string; amount: number }> =
+        [];
       const advanceRepo = new DrizzleCustomerAdvanceRepository(tx);
 
       if (shouldApplyAdvance && outstanding > 0.001) {
@@ -167,33 +198,34 @@ export class ProcessCounterSaleUseCase {
         let needed = Math.min(outstanding, availableAdvance);
 
         if (needed > 0.001) {
-          const activeAdvances = await advanceRepo.findActiveByCustomerIdForUpdate(customer.id, tx);
+          const activeAdvances =
+            await advanceRepo.findActiveByCustomerIdForUpdate(customer.id, tx);
 
-        for (const adv of activeAdvances) {
-          if (needed <= 0.001) break;
-          const rem = parseFloat(adv.remainingAmount);
-          const toDeduct = Math.min(rem, needed);
-          if (toDeduct > 0.001) {
-            advanceDeductions.push({ advanceId: adv.id, amount: toDeduct });
-            advanceApplied += toDeduct;
-            needed -= toDeduct;
+          for (const adv of activeAdvances) {
+            if (needed <= 0.001) break;
+            const rem = parseFloat(adv.remainingAmount);
+            const toDeduct = Math.min(rem, needed);
+            if (toDeduct > 0.001) {
+              advanceDeductions.push({ advanceId: adv.id, amount: toDeduct });
+              advanceApplied += toDeduct;
+              needed -= toDeduct;
+            }
+          }
+
+          if (advanceApplied > 0.001) {
+            customer.applyAdvance(advanceApplied);
+            sale.recordPayment(advanceApplied);
+            netDebt = Math.max(0, outstanding - advanceApplied);
           }
         }
-
-        if (advanceApplied > 0.001) {
-          customer.applyAdvance(advanceApplied);
-          sale.recordPayment(advanceApplied);
-          netDebt = Math.max(0, outstanding - advanceApplied);
-        }
       }
-    }
 
       if (netDebt > 0.001) {
         if (!customer.canExtendCredit(netDebt)) {
           const currentBal = parseFloat(customer.currentCreditBalance);
           const limit = parseFloat(customer.creditLimit);
           throw new BusinessRuleError(
-            `Customer credit limit exceeded. Current debt: ${currentBal.toFixed(2)} ETB, Additional debt: ${netDebt.toFixed(2)} ETB, Credit limit: ${limit.toFixed(2)} ETB.`
+            `Customer credit limit exceeded. Current debt: ${currentBal.toFixed(2)} ETB, Additional debt: ${netDebt.toFixed(2)} ETB, Credit limit: ${limit.toFixed(2)} ETB.`,
           );
         }
         customer.increaseCredit(netDebt);
@@ -225,7 +257,11 @@ export class ProcessCounterSaleUseCase {
 
       // Step J2: Persist advance drawdowns now that sale exists in database
       for (const ded of advanceDeductions) {
-        await advanceRepo.applyAdvance(ded.advanceId, ded.amount.toFixed(2), tx);
+        await advanceRepo.applyAdvance(
+          ded.advanceId,
+          ded.amount.toFixed(2),
+          tx,
+        );
         await advanceRepo.recordApplication(
           {
             advanceId: ded.advanceId,
@@ -233,25 +269,29 @@ export class ProcessCounterSaleUseCase {
             appliedAmount: ded.amount.toFixed(2),
             appliedByUserId: soldByUserId,
           },
-          tx
+          tx,
         );
       }
 
       // Step K: Record Payment Receipt if paidAmount > 0
       const immediatePaid = parseFloat(input.paidAmount ?? "0.00");
-      let resolvedPaymentMethod = (input.paymentMethod as PaymentMethod) ?? "CASH";
+      let resolvedPaymentMethod =
+        (input.paymentMethod as PaymentMethod) ?? "CASH";
       if (immediatePaid > 0.001) {
         if (resolvedPaymentMethod === "CREDIT") {
           resolvedPaymentMethod = "CASH";
         }
-        const paymentNumber = await paymentRepo.generateNextPaymentNumber(branch.code, tx);
+        const paymentNumber = await paymentRepo.generateNextPaymentNumber(
+          branch.code,
+          tx,
+        );
         const payment = Payment.create({
           paymentNumber,
           saleId: sale.id,
           customerId: customer.id,
           branchId: branch.id,
           receivedByUserId: soldByUserId,
-          amount: (input.paidAmount ?? "0.00"),
+          amount: input.paidAmount ?? "0.00",
           paymentMethod: resolvedPaymentMethod,
           transactionReference: input.transactionReference ?? null,
           notes: `Receipt for counter sale ${sale.saleNumber}`,
@@ -275,9 +315,12 @@ export class ProcessCounterSaleUseCase {
             channel: sale.channel,
             paymentMethod: resolvedPaymentMethod,
             transactionReference: input.transactionReference ?? undefined,
-            cogsItems: preparedItems.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
+            cogsItems: preparedItems.map((i) => ({
+              variantId: i.variantId,
+              quantity: i.quantity,
+            })),
           },
-          tx
+          tx,
         );
       }
 
@@ -287,7 +330,8 @@ export class ProcessCounterSaleUseCase {
         const unitsPerCrate = v?.unitsPerCrate || 1;
         const crates = Math.floor(item.quantity / unitsPerCrate);
         const loose = item.quantity % unitsPerCrate;
-        const formatted = loose === 0 ? `${crates} crt` : `${crates} crt + ${loose} btl`;
+        const formatted =
+          loose === 0 ? `${crates} crt` : `${crates} crt + ${loose} btl`;
 
         return {
           id: item.id,

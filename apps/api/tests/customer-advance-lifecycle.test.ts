@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   usersTable,
@@ -82,16 +85,19 @@ describe("Remediation 2 & 3: Customer Advance Lifecycle & Double-Entry Integrity
         customerId: journalLinesTable.customerId,
       })
       .from(journalLinesTable)
-      .innerJoin(chartOfAccountsTable, eq(journalLinesTable.accountId, chartOfAccountsTable.id))
+      .innerJoin(
+        chartOfAccountsTable,
+        eq(journalLinesTable.accountId, chartOfAccountsTable.id),
+      )
       .where(eq(journalLinesTable.journalEntryId, entry.id));
 
     const totalDebit = lines.reduce(
       (acc, l) => acc.add(Money.fromDecimal(l.debitAmount)),
-      Money.zero()
+      Money.zero(),
     );
     const totalCredit = lines.reduce(
       (acc, l) => acc.add(Money.fromDecimal(l.creditAmount)),
-      Money.zero()
+      Money.zero(),
     );
 
     return {
@@ -271,11 +277,15 @@ describe("Remediation 2 & 3: Customer Advance Lifecycle & Double-Entry Integrity
     const financialAccountRepo = new DrizzleFinancialAccountRepository(db);
     const allocationRepo = new DrizzlePaymentAllocationRepository(db);
 
-    const postJournalEntryUseCase = new PostJournalEntryUseCase(db, journalRepo, accountRepo);
+    const postJournalEntryUseCase = new PostJournalEntryUseCase(
+      db,
+      journalRepo,
+      accountRepo,
+    );
     financeService = new FinanceAccountingService(
       postJournalEntryUseCase,
       accountRepo,
-      financialAccountRepo
+      financialAccountRepo,
     );
 
     await financeService.ensureStandardAccountsExist();
@@ -350,23 +360,27 @@ describe("Remediation 2 & 3: Customer Advance Lifecycle & Double-Entry Integrity
       db,
       branchReadPort,
       productReadPort,
-      financeService
+      financeService,
     );
 
     routeSaleUseCase = new ProcessRouteSaleUseCase(
       db,
       branchReadPort,
       productReadPort,
-      financeService
+      financeService,
     );
 
     recordPaymentUseCase = new RecordPaymentUseCase(
       db,
       branchReadPort,
       financeService,
-      allocationRepo
+      allocationRepo,
     );
-    applyAdvanceUseCase = new ApplyCustomerAdvanceUseCase(db, postJournalEntryUseCase, accountRepo);
+    applyAdvanceUseCase = new ApplyCustomerAdvanceUseCase(
+      db,
+      postJournalEntryUseCase,
+      accountRepo,
+    );
   });
 
   describe("1. Customer Overpayment & Advance Creation", () => {
@@ -386,7 +400,7 @@ describe("Remediation 2 & 3: Customer Advance Lifecycle & Double-Entry Integrity
           paymentDate: new Date().toISOString().slice(0, 10),
           transactionReference: "PAY-OVER-3000",
         },
-        testUserId
+        testUserId,
       );
 
       expect(payment).toBeDefined();
@@ -449,12 +463,14 @@ describe("Remediation 2 & 3: Customer Advance Lifecycle & Double-Entry Integrity
         {
           branchId: testBranchId,
           customerId: testCustomerId,
-          items: [{ variantId: testVariantId, quantity: 100, unitPrice: "50.00" }],
+          items: [
+            { variantId: testVariantId, quantity: 100, unitPrice: "50.00" },
+          ],
           paidAmount: "0.00",
           paymentMethod: PAYMENT_METHODS.CREDIT,
           applyAdvance: true,
         },
-        testUserId
+        testUserId,
       );
 
       expect(sale).toBeDefined();
@@ -526,7 +542,7 @@ describe("Remediation 2 & 3: Customer Advance Lifecycle & Double-Entry Integrity
           paymentDate: new Date().toISOString().slice(0, 10),
           transactionReference: "PAY-FRESH-ADV-4000",
         },
-        testUserId
+        testUserId,
       );
 
       const [custBefore] = await db
@@ -543,12 +559,14 @@ describe("Remediation 2 & 3: Customer Advance Lifecycle & Double-Entry Integrity
         {
           driverId: testDriverId,
           customerId: testCustomerId,
-          items: [{ variantId: testVariantId, quantity: 50, unitPrice: "50.00" }],
+          items: [
+            { variantId: testVariantId, quantity: 50, unitPrice: "50.00" },
+          ],
           paidAmount: "0.00",
           paymentMethod: PAYMENT_METHODS.CREDIT,
           applyAdvance: true,
         },
-        testDriverUserId
+        testDriverUserId,
       );
 
       expect(sale).toBeDefined();
@@ -593,12 +611,14 @@ describe("Remediation 2 & 3: Customer Advance Lifecycle & Double-Entry Integrity
         {
           branchId: testBranchId,
           customerId: testCustomerId,
-          items: [{ variantId: testVariantId, quantity: 20, unitPrice: "50.00" }],
+          items: [
+            { variantId: testVariantId, quantity: 20, unitPrice: "50.00" },
+          ],
           paidAmount: "0.00",
           paymentMethod: PAYMENT_METHODS.CREDIT,
           applyAdvance: false,
         },
-        testUserId
+        testUserId,
       );
 
       expect(sale.totalAmount).toBe("1000.00");
@@ -611,7 +631,7 @@ describe("Remediation 2 & 3: Customer Advance Lifecycle & Double-Entry Integrity
           saleId: sale.id,
           amount: "1000.00",
         },
-        testUserId
+        testUserId,
       );
 
       expect(result.appliedAmount).toBe("1000.00");
@@ -641,7 +661,9 @@ describe("Remediation 2 & 3: Customer Advance Lifecycle & Double-Entry Integrity
       // Debit 2020 Customer Advances: 1000
       // Credit 1030 Accounts Receivable: 1000
       // Balanced!
-      const journal = await getJournalBySourceReference(`ADV-APP-${sale.saleNumber}`);
+      const journal = await getJournalBySourceReference(
+        `ADV-APP-${sale.saleNumber}`,
+      );
       expect(journal).not.toBeNull();
       expect(journal!.isBalanced).toBe(true);
 

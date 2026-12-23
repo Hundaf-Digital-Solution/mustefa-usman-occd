@@ -13,7 +13,9 @@ export class JwtTokenService implements TokenServicePort {
   constructor(secret?: string) {
     this.secret = secret || env.JWT_SECRET;
     if (!this.secret || this.secret.length < 32) {
-      throw new Error("JWT_SECRET is missing or does not meet minimum 32-character length requirement");
+      throw new Error(
+        "JWT_SECRET is missing or does not meet minimum 32-character length requirement",
+      );
     }
   }
 

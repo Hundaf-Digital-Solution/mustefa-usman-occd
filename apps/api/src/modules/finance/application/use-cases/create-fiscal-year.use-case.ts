@@ -3,17 +3,31 @@ import { AccountingPeriod } from "../../domain/accounting-period.entity.js";
 import { type FiscalCalendarRepositoryPort } from "../ports/fiscal-calendar.repository.port.js";
 import { GregorianCalendarStrategy } from "../../domain/strategies/gregorian-calendar.strategy.js";
 import { EthiopianCalendarStrategy } from "../../domain/strategies/ethiopian-calendar.strategy.js";
-import { type CreateFiscalYearInput, type FiscalYearDto } from "@occd/contracts";
-import { ConflictError, BusinessRuleError } from "../../../../shared/errors/app-error.js";
+import {
+  type CreateFiscalYearInput,
+  type FiscalYearDto,
+} from "@occd/contracts";
+import {
+  ConflictError,
+  BusinessRuleError,
+} from "../../../../shared/errors/app-error.js";
 
 export class CreateFiscalYearUseCase {
   constructor(private readonly calendarRepo: FiscalCalendarRepositoryPort) {}
 
-  async execute(input: CreateFiscalYearInput, client?: unknown): Promise<FiscalYearDto> {
+  async execute(
+    input: CreateFiscalYearInput,
+    client?: unknown,
+  ): Promise<FiscalYearDto> {
     // 1. Verify uniqueness of name
-    const existingName = await this.calendarRepo.findFiscalYearByName(input.name, client);
+    const existingName = await this.calendarRepo.findFiscalYearByName(
+      input.name,
+      client,
+    );
     if (existingName) {
-      throw new ConflictError(`Fiscal year with name "${input.name}" already exists.`);
+      throw new ConflictError(
+        `Fiscal year with name "${input.name}" already exists.`,
+      );
     }
 
     // 2. Verify non-overlapping date range for same calendar type
@@ -22,11 +36,11 @@ export class CreateFiscalYearUseCase {
       input.endDate,
       input.calendarType,
       undefined,
-      client
+      client,
     );
     if (overlapping) {
       throw new ConflictError(
-        `Fiscal year overlaps with existing ${input.calendarType} year "${overlapping.name}" (${overlapping.startDate} to ${overlapping.endDate}).`
+        `Fiscal year overlaps with existing ${input.calendarType} year "${overlapping.name}" (${overlapping.startDate} to ${overlapping.endDate}).`,
       );
     }
 
@@ -39,10 +53,14 @@ export class CreateFiscalYearUseCase {
     const periodDefs = strategy.generatePeriods(input.startDate, input.endDate);
 
     if (input.calendarType === "GREGORIAN" && periodDefs.length !== 12) {
-      throw new BusinessRuleError(`Expected 12 periods for Gregorian fiscal year, generated ${periodDefs.length}.`);
+      throw new BusinessRuleError(
+        `Expected 12 periods for Gregorian fiscal year, generated ${periodDefs.length}.`,
+      );
     }
     if (input.calendarType === "ETHIOPIAN" && periodDefs.length !== 13) {
-      throw new BusinessRuleError(`Expected 13 periods for Ethiopian fiscal year, generated ${periodDefs.length}.`);
+      throw new BusinessRuleError(
+        `Expected 13 periods for Ethiopian fiscal year, generated ${periodDefs.length}.`,
+      );
     }
 
     // 4. Create FiscalYear entity
@@ -61,11 +79,15 @@ export class CreateFiscalYearUseCase {
         name: def.name,
         startDate: def.startDate,
         endDate: def.endDate,
-      })
+      }),
     );
 
     // 6. Persist atomically
-    const saved = await this.calendarRepo.createFiscalYearWithPeriods(fiscalYear, periods, client);
+    const saved = await this.calendarRepo.createFiscalYearWithPeriods(
+      fiscalYear,
+      periods,
+      client,
+    );
 
     return {
       id: saved.id,

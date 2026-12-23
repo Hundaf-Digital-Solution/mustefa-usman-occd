@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   usersTable,
@@ -59,7 +62,9 @@ describe("Milestone 6 Slice 10: Bank & Digital Wallet Statement Reconciliation I
   beforeAll(async () => {
     isDbOnline = await checkDatabaseConnection();
     if (!isDbOnline) {
-      console.warn("PostgreSQL offline. Skipping reconciliation integration tests.");
+      console.warn(
+        "PostgreSQL offline. Skipping reconciliation integration tests.",
+      );
       return;
     }
 
@@ -124,10 +129,20 @@ describe("Milestone 6 Slice 10: Bank & Digital Wallet Statement Reconciliation I
     journalRepo = new DrizzleJournalRepository(db);
     financialAccountRepo = new DrizzleFinancialAccountRepository(db);
     reconciliationRepo = new DrizzleBankReconciliationRepository(db);
-    postJournalEntryUseCase = new PostJournalEntryUseCase(db, journalRepo, accountRepo);
+    postJournalEntryUseCase = new PostJournalEntryUseCase(
+      db,
+      journalRepo,
+      accountRepo,
+    );
 
-    submitReconciliationUseCase = new SubmitReconciliationUseCase(db, reconciliationRepo, financialAccountRepo);
-    listReconciliationsUseCase = new ListReconciliationsUseCase(reconciliationRepo);
+    submitReconciliationUseCase = new SubmitReconciliationUseCase(
+      db,
+      reconciliationRepo,
+      financialAccountRepo,
+    );
+    listReconciliationsUseCase = new ListReconciliationsUseCase(
+      reconciliationRepo,
+    );
     getReconciliationUseCase = new GetReconciliationUseCase(reconciliationRepo);
 
     // 5. Seed Accounts
@@ -172,11 +187,19 @@ describe("Milestone 6 Slice 10: Bank & Digital Wallet Statement Reconciliation I
         sourceReference: `DEP-01-${suffix}`,
         narration: "Bank deposit #1",
         lines: [
-          { accountId: bankGlAccountId, debitAmount: "15000.00", creditAmount: "0.00" },
-          { accountId: revGlAccountId, debitAmount: "0.00", creditAmount: "15000.00" },
+          {
+            accountId: bankGlAccountId,
+            debitAmount: "15000.00",
+            creditAmount: "0.00",
+          },
+          {
+            accountId: revGlAccountId,
+            debitAmount: "0.00",
+            creditAmount: "15000.00",
+          },
         ],
       },
-      testUserId
+      testUserId,
     );
 
     const tx1 = FinancialAccountTransaction.create({
@@ -198,11 +221,19 @@ describe("Milestone 6 Slice 10: Bank & Digital Wallet Statement Reconciliation I
         sourceReference: `DEP-02-${suffix}`,
         narration: "Bank deposit #2",
         lines: [
-          { accountId: bankGlAccountId, debitAmount: "10000.00", creditAmount: "0.00" },
-          { accountId: revGlAccountId, debitAmount: "0.00", creditAmount: "10000.00" },
+          {
+            accountId: bankGlAccountId,
+            debitAmount: "10000.00",
+            creditAmount: "0.00",
+          },
+          {
+            accountId: revGlAccountId,
+            debitAmount: "0.00",
+            creditAmount: "10000.00",
+          },
         ],
       },
-      testUserId
+      testUserId,
     );
 
     const tx2 = FinancialAccountTransaction.create({
@@ -230,7 +261,7 @@ describe("Milestone 6 Slice 10: Bank & Digital Wallet Statement Reconciliation I
         statementEndingBalance: "25000.00", // Exactly matches GL
         matchedTransactionIds: [tx1Id, tx2Id],
       },
-      testUserId
+      testUserId,
     );
 
     expect(rec.id).toBeDefined();
@@ -265,7 +296,7 @@ describe("Milestone 6 Slice 10: Bank & Digital Wallet Statement Reconciliation I
         statementEndingBalance: "27500.00", // 2,500 difference
         matchedTransactionIds: [],
       },
-      testUserId
+      testUserId,
     );
 
     expect(rec.id).toBeDefined();
@@ -290,8 +321,8 @@ describe("Milestone 6 Slice 10: Bank & Digital Wallet Statement Reconciliation I
           statementEndingBalance: "25000.00",
           matchedTransactionIds: [],
         },
-        testUserId
-      )
+        testUserId,
+      ),
     ).rejects.toThrow(NotFoundError);
 
     await expect(
@@ -303,8 +334,8 @@ describe("Milestone 6 Slice 10: Bank & Digital Wallet Statement Reconciliation I
           statementEndingBalance: "25000.00",
           matchedTransactionIds: [],
         },
-        testUserId
-      )
+        testUserId,
+      ),
     ).rejects.toThrow(NotFoundError);
   });
 

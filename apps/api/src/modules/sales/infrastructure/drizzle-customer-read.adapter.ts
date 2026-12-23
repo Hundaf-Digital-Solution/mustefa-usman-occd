@@ -5,14 +5,21 @@ import { Customer } from "../domain/customer.entity.js";
 export class DrizzleCustomerReadAdapter implements CustomerReadPort {
   constructor(private readonly customerRepo: CustomerRepositoryPort) {}
 
-  async getCustomerById(id: string, client?: unknown): Promise<Customer | null> {
+  async getCustomerById(
+    id: string,
+    client?: unknown,
+  ): Promise<Customer | null> {
     return this.customerRepo.findById(id, client);
   }
 
   async getCustomerCreditSummary(
     customerId: string,
-    client?: unknown
-  ): Promise<{ creditLimit: number; currentBalance: number; availableCredit: number } | null> {
+    client?: unknown,
+  ): Promise<{
+    creditLimit: number;
+    currentBalance: number;
+    availableCredit: number;
+  } | null> {
     const customer = await this.customerRepo.findById(customerId, client);
     if (!customer) return null;
 

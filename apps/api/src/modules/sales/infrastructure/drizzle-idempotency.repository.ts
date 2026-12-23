@@ -2,7 +2,10 @@ import { eq, and } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { idempotencyKeysTable } from "../../../infrastructure/database/schema/idempotency-keys.schema.js";
 import { type DbClient } from "./sales-infrastructure.types.js";
-import { ConflictError, AuthorizationError } from "../../../shared/errors/app-error.js";
+import {
+  ConflictError,
+  AuthorizationError,
+} from "../../../shared/errors/app-error.js";
 
 export function computeRequestHash(payload: unknown): string {
   function canonicalize(val: unknown): unknown {
@@ -37,7 +40,7 @@ export class DrizzleIdempotencyRepository {
     idempotencyKey: string,
     currentUserId: string,
     currentRequestHash: string,
-    client?: unknown
+    client?: unknown,
   ): Promise<T | null> {
     const db = this.getClient(client);
 
@@ -47,8 +50,8 @@ export class DrizzleIdempotencyRepository {
       .where(
         and(
           eq(idempotencyKeysTable.operationType, operationType),
-          eq(idempotencyKeysTable.idempotencyKey, idempotencyKey.trim())
-        )
+          eq(idempotencyKeysTable.idempotencyKey, idempotencyKey.trim()),
+        ),
       )
       .limit(1);
 
@@ -59,14 +62,14 @@ export class DrizzleIdempotencyRepository {
     // Verify ownership
     if (record.userId !== currentUserId) {
       throw new AuthorizationError(
-        "Idempotency key belongs to another user. Cannot reuse idempotency keys across user accounts."
+        "Idempotency key belongs to another user. Cannot reuse idempotency keys across user accounts.",
       );
     }
 
     // Verify deterministic payload equality
     if (record.requestHash !== currentRequestHash) {
       throw new ConflictError(
-        "Idempotency key collision: This idempotency key was already used with a different request payload."
+        "Idempotency key collision: This idempotency key was already used with a different request payload.",
       );
     }
 
@@ -76,7 +79,7 @@ export class DrizzleIdempotencyRepository {
 
     if (record.status === "PROCESSING") {
       throw new ConflictError(
-        "A request with this idempotency key is currently being processed. Please retry shortly."
+        "A request with this idempotency key is currently being processed. Please retry shortly.",
       );
     }
 
@@ -94,7 +97,7 @@ export class DrizzleIdempotencyRepository {
       responseData: unknown;
       resourceId: string | null;
     },
-    client?: unknown
+    client?: unknown,
   ): Promise<void> {
     const db = this.getClient(client);
 
@@ -113,7 +116,10 @@ export class DrizzleIdempotencyRepository {
         completedAt: new Date(),
       })
       .onConflictDoUpdate({
-        target: [idempotencyKeysTable.operationType, idempotencyKeysTable.idempotencyKey],
+        target: [
+          idempotencyKeysTable.operationType,
+          idempotencyKeysTable.idempotencyKey,
+        ],
         set: {
           status: "COMPLETED",
           responseCode: params.responseCode,

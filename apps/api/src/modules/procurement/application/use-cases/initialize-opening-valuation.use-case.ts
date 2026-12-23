@@ -14,7 +14,10 @@ import { JOURNAL_SOURCE_MODULES } from "@occd/config";
 import { STANDARD_ACCOUNTS } from "../../../finance/domain/standard-accounts.js";
 import { Account } from "../../../finance/domain/account.entity.js";
 import { InventoryValuation } from "../../domain/inventory-valuation.entity.js";
-import { BusinessRuleError, NotFoundError } from "../../../../shared/errors/app-error.js";
+import {
+  BusinessRuleError,
+  NotFoundError,
+} from "../../../../shared/errors/app-error.js";
 
 export class InitializeOpeningValuationUseCase {
   constructor(
@@ -23,16 +26,21 @@ export class InitializeOpeningValuationUseCase {
     private readonly branchReadPort: BranchReadPort,
     private readonly productReadPort: ProductReadPort,
     private readonly postJournalEntryUseCase: PostJournalEntryUseCase,
-    private readonly accountRepo: AccountRepositoryPort
+    private readonly accountRepo: AccountRepositoryPort,
   ) {}
 
-  private async getOrCreateAccount(code: string, client?: unknown): Promise<Account> {
+  private async getOrCreateAccount(
+    code: string,
+    client?: unknown,
+  ): Promise<Account> {
     const existing = await this.accountRepo.findByCode(code, client);
     if (existing) return existing;
 
     const def = Object.values(STANDARD_ACCOUNTS).find((d) => d.code === code);
     if (!def) {
-      throw new BusinessRuleError(`Standard account definition for code '${code}' not found.`);
+      throw new BusinessRuleError(
+        `Standard account definition for code '${code}' not found.`,
+      );
     }
 
     const account = Account.create({
@@ -48,14 +56,16 @@ export class InitializeOpeningValuationUseCase {
 
   async execute(
     input: InitializeOpeningValuationInput,
-    userId: string
+    userId: string,
   ): Promise<InventoryValuationDto[]> {
     const validated = InitializeOpeningValuationInputSchema.parse(input);
 
     // 1. Verify Branch exists and is active
     const branch = await this.branchReadPort.getBranchById(validated.branchId);
     if (!branch) {
-      throw new NotFoundError(`Branch with ID '${validated.branchId}' not found`);
+      throw new NotFoundError(
+        `Branch with ID '${validated.branchId}' not found`,
+      );
     }
     if (!branch.isActive) {
       throw new BusinessRuleError(`Branch '${branch.name}' is inactive`);
@@ -65,7 +75,9 @@ export class InitializeOpeningValuationUseCase {
     const variantIds = validated.items.map((i) => i.variantId);
     const uniqueVariantIds = new Set(variantIds);
     if (uniqueVariantIds.size !== variantIds.length) {
-      throw new BusinessRuleError("Duplicate product variant found in opening valuation manifest.");
+      throw new BusinessRuleError(
+        "Duplicate product variant found in opening valuation manifest.",
+      );
     }
 
     // 3. Verify Product Variants exist in catalog
@@ -75,7 +87,9 @@ export class InitializeOpeningValuationUseCase {
     for (const item of validated.items) {
       const v = variantMap.get(item.variantId);
       if (!v) {
-        throw new NotFoundError(`Product variant '${item.variantId}' not found in catalog`);
+        throw new NotFoundError(
+          `Product variant '${item.variantId}' not found in catalog`,
+        );
       }
       if (!v.isActive) {
         throw new BusinessRuleError(`Product variant '${v.sku}' is inactive`);
@@ -83,21 +97,22 @@ export class InitializeOpeningValuationUseCase {
     }
 
     // 4. Atomic Execution inside DB Transaction
-    return this.db.transaction(async (tx: any) => {
+    return this.db.transaction(async (tx: unknown) => {
       let totalOpeningValue = Money.zero();
       const createdValuations: InventoryValuation[] = [];
 
       for (const item of validated.items) {
         // Enforce cutover immutability: Cannot re-initialize opening valuation if already exists
-        const existing = await this.valuationRepo.findByBranchAndVariantForUpdate(
-          validated.branchId,
-          item.variantId,
-          tx
-        );
+        const existing =
+          await this.valuationRepo.findByBranchAndVariantForUpdate(
+            validated.branchId,
+            item.variantId,
+            tx,
+          );
         if (existing) {
           const v = variantMap.get(item.variantId);
           throw new BusinessRuleError(
-            `Inventory valuation already established for variant '${v?.sku ?? item.variantId}' at branch '${branch.name}'. Cannot re-initialize opening valuation.`
+            `Inventory valuation already established for variant '${v?.sku ?? item.variantId}' at branch '${branch.name}'. Cannot re-initialize opening valuation.`,
           );
         }
 
@@ -124,11 +139,11 @@ export class InitializeOpeningValuationUseCase {
       if (totalOpeningValue.isPositive()) {
         const inventoryAccount = await this.getOrCreateAccount(
           STANDARD_ACCOUNTS.MERCHANDISE_INVENTORY.code,
-          tx
+          tx,
         );
         const equityAccount = await this.getOrCreateAccount(
           STANDARD_ACCOUNTS.OPENING_BALANCE_EQUITY.code,
-          tx
+          tx,
         );
 
         const entryDate = new Date().toISOString().slice(0, 10);
@@ -157,7 +172,7 @@ export class InitializeOpeningValuationUseCase {
             ],
           },
           userId,
-          tx
+          tx,
         );
       }
 

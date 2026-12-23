@@ -1,12 +1,19 @@
 import { randomUUID } from "node:crypto";
-import { VEHICLE_LOADING_STATUS, type VehicleLoadingStatus } from "@occd/config";
-import { ValidationError, BusinessRuleError } from "../../../shared/errors/app-error.js";
+import {
+  VEHICLE_LOADING_STATUS,
+  type VehicleLoadingStatus,
+} from "@occd/config";
+import {
+  ValidationError,
+  BusinessRuleError,
+} from "../../../shared/errors/app-error.js";
 import {
   VehicleLoadingDocumentPrimitive,
   VehicleLoadingLinePrimitive,
 } from "./fleet.types.js";
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const VALID_LOADING_STATUSES = Object.values(VEHICLE_LOADING_STATUS);
 
 export interface CreateVehicleLoadingLineProps {
@@ -33,10 +40,12 @@ export class VehicleLoadingLineEntity {
     private readonly _looseUnits: number,
     private readonly _totalUnits: number,
     private readonly _batchNumber: string | null,
-    private readonly _createdAt: Date
+    private readonly _createdAt: Date,
   ) {}
 
-  public static create(props: CreateVehicleLoadingLineProps): VehicleLoadingLineEntity {
+  public static create(
+    props: CreateVehicleLoadingLineProps,
+  ): VehicleLoadingLineEntity {
     const id = props.id || randomUUID();
     const loadingDocumentId = props.loadingDocumentId?.trim();
     const variantId = props.variantId?.trim();
@@ -46,20 +55,27 @@ export class VehicleLoadingLineEntity {
     const createdAt = props.createdAt ?? new Date();
 
     VehicleLoadingLineEntity.validateId(id, "Line ID");
-    VehicleLoadingLineEntity.validateId(loadingDocumentId, "Loading Document ID");
+    VehicleLoadingLineEntity.validateId(
+      loadingDocumentId,
+      "Loading Document ID",
+    );
     VehicleLoadingLineEntity.validateId(variantId, "Variant ID");
     VehicleLoadingLineEntity.validateQuantities(crates, looseUnits);
 
     let totalUnits = props.totalUnits;
     if (totalUnits === undefined) {
       if (props.unitsPerCrate === undefined) {
-        throw new ValidationError("Either totalUnits or unitsPerCrate must be provided to calculate line total units.");
+        throw new ValidationError(
+          "Either totalUnits or unitsPerCrate must be provided to calculate line total units.",
+        );
       }
       totalUnits = crates * props.unitsPerCrate + looseUnits;
     }
 
     if (!Number.isInteger(totalUnits) || totalUnits <= 0) {
-      throw new ValidationError(`Line total units must be a positive integer. Received: ${totalUnits}`);
+      throw new ValidationError(
+        `Line total units must be a positive integer. Received: ${totalUnits}`,
+      );
     }
 
     return new VehicleLoadingLineEntity(
@@ -70,18 +86,28 @@ export class VehicleLoadingLineEntity {
       looseUnits,
       totalUnits,
       batchNumber,
-      createdAt
+      createdAt,
     );
   }
 
-  public static reconstitute(primitive: VehicleLoadingLinePrimitive): VehicleLoadingLineEntity {
+  public static reconstitute(
+    primitive: VehicleLoadingLinePrimitive,
+  ): VehicleLoadingLineEntity {
     VehicleLoadingLineEntity.validateId(primitive.id, "Line ID");
-    VehicleLoadingLineEntity.validateId(primitive.loadingDocumentId, "Loading Document ID");
+    VehicleLoadingLineEntity.validateId(
+      primitive.loadingDocumentId,
+      "Loading Document ID",
+    );
     VehicleLoadingLineEntity.validateId(primitive.variantId, "Variant ID");
-    VehicleLoadingLineEntity.validateQuantities(primitive.crates, primitive.looseUnits);
+    VehicleLoadingLineEntity.validateQuantities(
+      primitive.crates,
+      primitive.looseUnits,
+    );
 
     if (!Number.isInteger(primitive.totalUnits) || primitive.totalUnits <= 0) {
-      throw new ValidationError(`Line total units must be a positive integer. Received: ${primitive.totalUnits}`);
+      throw new ValidationError(
+        `Line total units must be a positive integer. Received: ${primitive.totalUnits}`,
+      );
     }
 
     return new VehicleLoadingLineEntity(
@@ -92,7 +118,7 @@ export class VehicleLoadingLineEntity {
       primitive.looseUnits,
       primitive.totalUnits,
       primitive.batchNumber,
-      primitive.createdAt
+      primitive.createdAt,
     );
   }
 
@@ -142,21 +168,32 @@ export class VehicleLoadingLineEntity {
     };
   }
 
-  private static validateId(id: string | undefined | null, fieldName: string): void {
+  private static validateId(
+    id: string | undefined | null,
+    fieldName: string,
+  ): void {
     if (!id || !UUID_REGEX.test(id)) {
-      throw new ValidationError(`${fieldName} must be a valid RFC 4122 UUID. Received: ${id}`);
+      throw new ValidationError(
+        `${fieldName} must be a valid RFC 4122 UUID. Received: ${id}`,
+      );
     }
   }
 
   private static validateQuantities(crates: number, looseUnits: number): void {
     if (!Number.isInteger(crates) || crates < 0) {
-      throw new ValidationError(`Crates must be a non-negative integer. Received: ${crates}`);
+      throw new ValidationError(
+        `Crates must be a non-negative integer. Received: ${crates}`,
+      );
     }
     if (!Number.isInteger(looseUnits) || looseUnits < 0) {
-      throw new ValidationError(`Loose units must be a non-negative integer. Received: ${looseUnits}`);
+      throw new ValidationError(
+        `Loose units must be a non-negative integer. Received: ${looseUnits}`,
+      );
     }
     if (crates === 0 && looseUnits === 0) {
-      throw new ValidationError("Loading line cannot have zero crates and zero loose units.");
+      throw new ValidationError(
+        "Loading line cannot have zero crates and zero loose units.",
+      );
     }
   }
 }
@@ -181,7 +218,7 @@ export interface CreateVehicleLoadingDocumentProps {
 
 /**
  * Vehicle Loading Document Aggregate Root
- * 
+ *
  * Manages inventory dispatch from warehouse to mobile vehicle.
  * Enforces business invariants: DRAFT -> CONFIRMED / CANCELLED state machine,
  * non-empty line collections, capacity validation, and immutability once confirmed.
@@ -202,10 +239,12 @@ export class VehicleLoadingDocumentEntity {
     private _notes: string | null,
     private _lines: VehicleLoadingLineEntity[],
     private readonly _createdAt: Date,
-    private _updatedAt: Date
+    private _updatedAt: Date,
   ) {}
 
-  public static create(props: CreateVehicleLoadingDocumentProps): VehicleLoadingDocumentEntity {
+  public static create(
+    props: CreateVehicleLoadingDocumentProps,
+  ): VehicleLoadingDocumentEntity {
     const id = props.id || randomUUID();
     const documentNumber = props.documentNumber?.trim();
     const branchId = props.branchId?.trim();
@@ -213,7 +252,9 @@ export class VehicleLoadingDocumentEntity {
     const driverId = props.driverId?.trim();
     const status = props.status ?? VEHICLE_LOADING_STATUS.DRAFT;
     const loadedByUserId = props.loadedByUserId?.trim();
-    const confirmedByUserId = props.confirmedByUserId ? props.confirmedByUserId.trim() : null;
+    const confirmedByUserId = props.confirmedByUserId
+      ? props.confirmedByUserId.trim()
+      : null;
     const confirmedAt = props.confirmedAt ?? null;
     const notes = props.notes ? props.notes.trim() : null;
     const lines = props.lines ?? [];
@@ -225,14 +266,26 @@ export class VehicleLoadingDocumentEntity {
     VehicleLoadingDocumentEntity.validateId(branchId, "Branch ID");
     VehicleLoadingDocumentEntity.validateId(vehicleId, "Vehicle ID");
     VehicleLoadingDocumentEntity.validateId(driverId, "Driver ID");
-    VehicleLoadingDocumentEntity.validateId(loadedByUserId, "Loaded By User ID");
+    VehicleLoadingDocumentEntity.validateId(
+      loadedByUserId,
+      "Loaded By User ID",
+    );
     if (confirmedByUserId) {
-      VehicleLoadingDocumentEntity.validateId(confirmedByUserId, "Confirmed By User ID");
+      VehicleLoadingDocumentEntity.validateId(
+        confirmedByUserId,
+        "Confirmed By User ID",
+      );
     }
     VehicleLoadingDocumentEntity.validateStatus(status);
 
-    const calculatedTotalCrates = lines.reduce((sum, line) => sum + line.crates, 0);
-    const calculatedTotalUnits = lines.reduce((sum, line) => sum + line.totalUnits, 0);
+    const calculatedTotalCrates = lines.reduce(
+      (sum, line) => sum + line.crates,
+      0,
+    );
+    const calculatedTotalUnits = lines.reduce(
+      (sum, line) => sum + line.totalUnits,
+      0,
+    );
 
     return new VehicleLoadingDocumentEntity(
       id,
@@ -249,23 +302,35 @@ export class VehicleLoadingDocumentEntity {
       notes,
       lines,
       createdAt,
-      updatedAt
+      updatedAt,
     );
   }
 
-  public static reconstitute(primitive: VehicleLoadingDocumentPrimitive): VehicleLoadingDocumentEntity {
+  public static reconstitute(
+    primitive: VehicleLoadingDocumentPrimitive,
+  ): VehicleLoadingDocumentEntity {
     VehicleLoadingDocumentEntity.validateId(primitive.id, "Document ID");
-    VehicleLoadingDocumentEntity.validateDocumentNumber(primitive.documentNumber);
+    VehicleLoadingDocumentEntity.validateDocumentNumber(
+      primitive.documentNumber,
+    );
     VehicleLoadingDocumentEntity.validateId(primitive.branchId, "Branch ID");
     VehicleLoadingDocumentEntity.validateId(primitive.vehicleId, "Vehicle ID");
     VehicleLoadingDocumentEntity.validateId(primitive.driverId, "Driver ID");
-    VehicleLoadingDocumentEntity.validateId(primitive.loadedByUserId, "Loaded By User ID");
+    VehicleLoadingDocumentEntity.validateId(
+      primitive.loadedByUserId,
+      "Loaded By User ID",
+    );
     if (primitive.confirmedByUserId) {
-      VehicleLoadingDocumentEntity.validateId(primitive.confirmedByUserId, "Confirmed By User ID");
+      VehicleLoadingDocumentEntity.validateId(
+        primitive.confirmedByUserId,
+        "Confirmed By User ID",
+      );
     }
     VehicleLoadingDocumentEntity.validateStatus(primitive.status);
 
-    const lines = (primitive.lines ?? []).map((line) => VehicleLoadingLineEntity.reconstitute(line));
+    const lines = (primitive.lines ?? []).map((line) =>
+      VehicleLoadingLineEntity.reconstitute(line),
+    );
 
     return new VehicleLoadingDocumentEntity(
       primitive.id,
@@ -282,7 +347,7 @@ export class VehicleLoadingDocumentEntity {
       primitive.notes,
       lines,
       primitive.createdAt,
-      primitive.updatedAt
+      primitive.updatedAt,
     );
   }
 
@@ -353,11 +418,16 @@ export class VehicleLoadingDocumentEntity {
   public setLines(lines: VehicleLoadingLineEntity[]): void {
     this.ensureDraft();
     if (lines.length === 0) {
-      throw new ValidationError("Loading document must have at least one line.");
+      throw new ValidationError(
+        "Loading document must have at least one line.",
+      );
     }
     this._lines = [...lines];
     this._totalCrates = this._lines.reduce((sum, line) => sum + line.crates, 0);
-    this._totalBaseUnits = this._lines.reduce((sum, line) => sum + line.totalUnits, 0);
+    this._totalBaseUnits = this._lines.reduce(
+      (sum, line) => sum + line.totalUnits,
+      0,
+    );
     this._updatedAt = new Date();
   }
 
@@ -368,18 +438,29 @@ export class VehicleLoadingDocumentEntity {
    * 2. Must contain at least one line item
    * 3. Total crates cannot exceed vehicle capacity (if provided)
    */
-  public confirm(confirmedByUserId: string, vehicleCapacityCrates?: number): void {
+  public confirm(
+    confirmedByUserId: string,
+    vehicleCapacityCrates?: number,
+  ): void {
     this.ensureDraft();
 
-    VehicleLoadingDocumentEntity.validateId(confirmedByUserId, "Confirmed By User ID");
+    VehicleLoadingDocumentEntity.validateId(
+      confirmedByUserId,
+      "Confirmed By User ID",
+    );
 
     if (this._lines.length === 0) {
-      throw new BusinessRuleError("Cannot confirm a loading document with zero lines.");
+      throw new BusinessRuleError(
+        "Cannot confirm a loading document with zero lines.",
+      );
     }
 
-    if (vehicleCapacityCrates !== undefined && this._totalCrates > vehicleCapacityCrates) {
+    if (
+      vehicleCapacityCrates !== undefined &&
+      this._totalCrates > vehicleCapacityCrates
+    ) {
       throw new BusinessRuleError(
-        `Cannot confirm loading document: total crates (${this._totalCrates}) exceeds vehicle capacity (${vehicleCapacityCrates} crates).`
+        `Cannot confirm loading document: total crates (${this._totalCrates}) exceeds vehicle capacity (${vehicleCapacityCrates} crates).`,
       );
     }
 
@@ -425,31 +506,44 @@ export class VehicleLoadingDocumentEntity {
   private ensureDraft(): void {
     if (this._status !== VEHICLE_LOADING_STATUS.DRAFT) {
       throw new BusinessRuleError(
-        `Cannot modify or transition loading document (${this._documentNumber}) in status '${this._status}'. Only DRAFT documents can be modified.`
+        `Cannot modify or transition loading document (${this._documentNumber}) in status '${this._status}'. Only DRAFT documents can be modified.`,
       );
     }
   }
 
   // Domain Invariant Validation Helpers
-  private static validateId(id: string | undefined | null, fieldName: string): void {
+  private static validateId(
+    id: string | undefined | null,
+    fieldName: string,
+  ): void {
     if (!id || !UUID_REGEX.test(id)) {
-      throw new ValidationError(`${fieldName} must be a valid RFC 4122 UUID. Received: ${id}`);
+      throw new ValidationError(
+        `${fieldName} must be a valid RFC 4122 UUID. Received: ${id}`,
+      );
     }
   }
 
-  private static validateDocumentNumber(documentNumber: string | undefined | null): void {
+  private static validateDocumentNumber(
+    documentNumber: string | undefined | null,
+  ): void {
     if (!documentNumber || documentNumber.trim().length === 0) {
-      throw new ValidationError("Document number is required and cannot be empty.");
+      throw new ValidationError(
+        "Document number is required and cannot be empty.",
+      );
     }
     if (documentNumber.length > 50) {
-      throw new ValidationError(`Document number cannot exceed 50 characters. Received: ${documentNumber}`);
+      throw new ValidationError(
+        `Document number cannot exceed 50 characters. Received: ${documentNumber}`,
+      );
     }
   }
 
-  private static validateStatus(status: VehicleLoadingStatus | undefined | null): void {
+  private static validateStatus(
+    status: VehicleLoadingStatus | undefined | null,
+  ): void {
     if (!status || !VALID_LOADING_STATUSES.includes(status)) {
       throw new ValidationError(
-        `Invalid loading status: ${status}. Expected one of: ${VALID_LOADING_STATUSES.join(", ")}`
+        `Invalid loading status: ${status}. Expected one of: ${VALID_LOADING_STATUSES.join(", ")}`,
       );
     }
   }

@@ -23,7 +23,9 @@ describe("Milestone 7: Procurement & Inventory Contracts & Schemas", () => {
     it("should export correct Purchase Order statuses", () => {
       expect(PURCHASE_ORDER_STATUS.DRAFT).toBe("DRAFT");
       expect(PURCHASE_ORDER_STATUS.APPROVED).toBe("APPROVED");
-      expect(PURCHASE_ORDER_STATUS.PARTIALLY_RECEIVED).toBe("PARTIALLY_RECEIVED");
+      expect(PURCHASE_ORDER_STATUS.PARTIALLY_RECEIVED).toBe(
+        "PARTIALLY_RECEIVED",
+      );
       expect(PURCHASE_ORDER_STATUS.FULLY_RECEIVED).toBe("FULLY_RECEIVED");
       expect(PURCHASE_ORDER_STATUS.CANCELLED).toBe("CANCELLED");
     });
@@ -42,7 +44,9 @@ describe("Milestone 7: Procurement & Inventory Contracts & Schemas", () => {
 
     it("should export correct Supplier Advance statuses", () => {
       expect(SUPPLIER_ADVANCE_STATUS.ACTIVE).toBe("ACTIVE");
-      expect(SUPPLIER_ADVANCE_STATUS.PARTIALLY_CONSUMED).toBe("PARTIALLY_CONSUMED");
+      expect(SUPPLIER_ADVANCE_STATUS.PARTIALLY_CONSUMED).toBe(
+        "PARTIALLY_CONSUMED",
+      );
       expect(SUPPLIER_ADVANCE_STATUS.FULLY_CONSUMED).toBe("FULLY_CONSUMED");
       expect(SUPPLIER_ADVANCE_STATUS.CANCELLED).toBe("CANCELLED");
     });

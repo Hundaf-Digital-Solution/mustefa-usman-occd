@@ -93,7 +93,7 @@ describe("Milestone 5 — Slice 6 & 7: Sales Presentation Layer & HTTP Endpoints
       mockRecordPaymentUseCase as any,
       mockGetSaleUseCase as any,
       mockListSalesUseCase as any,
-      mockListPaymentsUseCase as any
+      mockListPaymentsUseCase as any,
     );
 
     beforeEach(() => {
@@ -133,7 +133,7 @@ describe("Milestone 5 — Slice 6 & 7: Sales Presentation Layer & HTTP Endpoints
         expect.objectContaining({
           success: true,
           data: expect.objectContaining({ name: "Global Buyer" }),
-        })
+        }),
       );
     });
 
@@ -190,7 +190,7 @@ describe("Milestone 5 — Slice 6 & 7: Sales Presentation Layer & HTTP Endpoints
         expect.objectContaining({
           success: true,
           data: expect.objectContaining({ saleNumber: "SAL-BALE-0001" }),
-        })
+        }),
       );
     });
 
@@ -228,7 +228,7 @@ describe("Milestone 5 — Slice 6 & 7: Sales Presentation Layer & HTTP Endpoints
         expect.objectContaining({
           success: true,
           data: expect.objectContaining({ paymentStatus: "PARTIAL" }),
-        })
+        }),
       );
     });
 
@@ -263,7 +263,7 @@ describe("Milestone 5 — Slice 6 & 7: Sales Presentation Layer & HTTP Endpoints
         expect.objectContaining({
           success: true,
           data: expect.objectContaining({ paymentNumber: "PAY-BALE-0001" }),
-        })
+        }),
       );
     });
 
@@ -302,7 +302,7 @@ describe("Milestone 5 — Slice 6 & 7: Sales Presentation Layer & HTTP Endpoints
         testUserId,
         testBranchId,
         testBranchId,
-        false
+        false,
       );
     });
 
@@ -351,4 +351,3 @@ describe("Milestone 5 — Slice 6 & 7: Sales Presentation Layer & HTTP Endpoints
     });
   });
 });
-

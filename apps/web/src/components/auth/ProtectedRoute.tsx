@@ -11,7 +11,10 @@ interface ProtectedRouteProps {
   allowedRoles?: SystemRole[];
 }
 
-export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
+export function ProtectedRoute({
+  children,
+  allowedRoles,
+}: ProtectedRouteProps) {
   const { user, isAuthenticated, isLoading, logout } = useAuth();
   const router = useRouter();
 
@@ -25,7 +28,9 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-900 text-white">
         <Loader2 className="w-10 h-10 animate-spin text-red-500 mb-4" />
-        <p className="text-sm text-slate-400 font-medium">Verifying credentials & session...</p>
+        <p className="text-sm text-slate-400 font-medium">
+          Verifying credentials & session...
+        </p>
       </div>
     );
   }
@@ -34,16 +39,24 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
     return null;
   }
 
-  if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user.role as SystemRole)) {
+  if (
+    allowedRoles &&
+    allowedRoles.length > 0 &&
+    !allowedRoles.includes(user.role as SystemRole)
+  ) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-slate-50 text-slate-800">
         <div className="max-w-md w-full p-8 bg-white rounded-2xl shadow-xl border border-red-100 text-center space-y-4">
           <div className="w-14 h-14 mx-auto rounded-full bg-red-50 text-red-600 flex items-center justify-center">
             <ShieldAlert className="w-8 h-8" />
           </div>
-          <h2 className="text-xl font-bold text-slate-900">Access Restricted</h2>
+          <h2 className="text-xl font-bold text-slate-900">
+            Access Restricted
+          </h2>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Your role (<span className="font-semibold text-slate-900">{user.role}</span>) does not have authorization to view this operational zone.
+            Your role (
+            <span className="font-semibold text-slate-900">{user.role}</span>)
+            does not have authorization to view this operational zone.
           </p>
           <div className="pt-2 flex gap-3 justify-center">
             <button

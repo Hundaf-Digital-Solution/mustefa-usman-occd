@@ -1,5 +1,8 @@
 import { eq, and, count, desc, or, ilike } from "drizzle-orm";
-import { suppliersTable, type SupplierRow } from "../../../infrastructure/database/schema/suppliers.schema.js";
+import {
+  suppliersTable,
+  type SupplierRow,
+} from "../../../infrastructure/database/schema/suppliers.schema.js";
 import { type SupplierRepositoryPort } from "../application/ports/supplier-repository.port.js";
 import { Supplier } from "../domain/supplier.entity.js";
 import { Money, type ListSuppliersQuery } from "@occd/contracts";
@@ -10,11 +13,11 @@ type DbClient = typeof db;
 export class DrizzleSupplierRepository implements SupplierRepositoryPort {
   constructor(private readonly defaultDb: DbClient) {}
 
-  private getClient(client?: any): DbClient {
+  private getClient(client?: unknown): DbClient {
     return (client as DbClient) ?? this.defaultDb;
   }
 
-  async findById(id: string, client?: any): Promise<Supplier | null> {
+  async findById(id: string, client?: unknown): Promise<Supplier | null> {
     const db = this.getClient(client);
     const rows = await db
       .select()
@@ -26,7 +29,7 @@ export class DrizzleSupplierRepository implements SupplierRepositoryPort {
     return this.mapToEntity(rows[0]!);
   }
 
-  async findByCode(code: string, client?: any): Promise<Supplier | null> {
+  async findByCode(code: string, client?: unknown): Promise<Supplier | null> {
     const db = this.getClient(client);
     const rows = await db
       .select()
@@ -38,7 +41,7 @@ export class DrizzleSupplierRepository implements SupplierRepositoryPort {
     return this.mapToEntity(rows[0]!);
   }
 
-  async save(supplier: Supplier, client?: any): Promise<Supplier> {
+  async save(supplier: Supplier, client?: unknown): Promise<Supplier> {
     const db = this.getClient(client);
     const json = supplier.toJSON();
 
@@ -89,7 +92,7 @@ export class DrizzleSupplierRepository implements SupplierRepositoryPort {
     id: string,
     payableDeltaMinor: bigint,
     advanceDeltaMinor: bigint,
-    client?: any
+    client?: unknown,
   ): Promise<void> {
     const db = this.getClient(client);
 
@@ -122,7 +125,9 @@ export class DrizzleSupplierRepository implements SupplierRepositoryPort {
     await this.save(supplier, client);
   }
 
-  async list(query: ListSuppliersQuery): Promise<{ suppliers: Supplier[]; total: number }> {
+  async list(
+    query: ListSuppliersQuery,
+  ): Promise<{ suppliers: Supplier[]; total: number }> {
     const db = this.getClient();
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
@@ -141,8 +146,8 @@ export class DrizzleSupplierRepository implements SupplierRepositoryPort {
           ilike(suppliersTable.name, pattern),
           ilike(suppliersTable.code, pattern),
           ilike(suppliersTable.phone, pattern),
-          ilike(suppliersTable.tin, pattern)
-        )
+          ilike(suppliersTable.tin, pattern),
+        ),
       );
     }
 

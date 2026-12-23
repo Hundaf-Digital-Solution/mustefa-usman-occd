@@ -6,10 +6,15 @@ import { ConflictError } from "../../../../shared/errors/app-error.js";
 export class CreateAccountUseCase {
   constructor(private readonly accountRepo: AccountRepositoryPort) {}
 
-  async execute(input: CreateAccountInput, client?: unknown): Promise<AccountDto> {
+  async execute(
+    input: CreateAccountInput,
+    client?: unknown,
+  ): Promise<AccountDto> {
     const existing = await this.accountRepo.findByCode(input.code, client);
     if (existing) {
-      throw new ConflictError(`Account with code "${input.code}" already exists.`);
+      throw new ConflictError(
+        `Account with code "${input.code}" already exists.`,
+      );
     }
 
     const account = Account.create({

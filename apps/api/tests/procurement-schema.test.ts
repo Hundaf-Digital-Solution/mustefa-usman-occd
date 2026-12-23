@@ -1,5 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { db, closeDatabaseConnections, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  closeDatabaseConnections,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   usersTable,
@@ -54,7 +58,9 @@ describe("Milestone 7: Procurement & Inventory Valuation Schema Integration Test
   beforeAll(async () => {
     isDbOnline = await checkDatabaseConnection();
     if (!isDbOnline) {
-      console.warn("Database offline. Skipping procurement schema integration tests.");
+      console.warn(
+        "Database offline. Skipping procurement schema integration tests.",
+      );
       return;
     }
 
@@ -158,41 +164,73 @@ describe("Milestone 7: Procurement & Inventory Valuation Schema Integration Test
 
     // Cleanup M7 records in reverse dependency order
     if (testValuationId) {
-      await db.delete(inventoryValuationsTable).where(eq(inventoryValuationsTable.id, testValuationId));
+      await db
+        .delete(inventoryValuationsTable)
+        .where(eq(inventoryValuationsTable.id, testValuationId));
     }
     if (testAdvanceId) {
-      await db.delete(supplierAdvanceApplicationsTable).where(eq(supplierAdvanceApplicationsTable.advanceId, testAdvanceId));
-      await db.delete(supplierAdvancesTable).where(eq(supplierAdvancesTable.id, testAdvanceId));
+      await db
+        .delete(supplierAdvanceApplicationsTable)
+        .where(eq(supplierAdvanceApplicationsTable.advanceId, testAdvanceId));
+      await db
+        .delete(supplierAdvancesTable)
+        .where(eq(supplierAdvancesTable.id, testAdvanceId));
     }
     if (testPaymentId) {
-      await db.delete(supplierPaymentAllocationsTable).where(eq(supplierPaymentAllocationsTable.paymentId, testPaymentId));
-      await db.delete(supplierPaymentsTable).where(eq(supplierPaymentsTable.id, testPaymentId));
+      await db
+        .delete(supplierPaymentAllocationsTable)
+        .where(eq(supplierPaymentAllocationsTable.paymentId, testPaymentId));
+      await db
+        .delete(supplierPaymentsTable)
+        .where(eq(supplierPaymentsTable.id, testPaymentId));
     }
     if (testInvoiceId) {
-      await db.delete(purchaseInvoiceLinesTable).where(eq(purchaseInvoiceLinesTable.purchaseInvoiceId, testInvoiceId));
-      await db.delete(purchaseInvoicesTable).where(eq(purchaseInvoicesTable.id, testInvoiceId));
+      await db
+        .delete(purchaseInvoiceLinesTable)
+        .where(eq(purchaseInvoiceLinesTable.purchaseInvoiceId, testInvoiceId));
+      await db
+        .delete(purchaseInvoicesTable)
+        .where(eq(purchaseInvoicesTable.id, testInvoiceId));
     }
     if (testGoodsReceiptId) {
-      await db.delete(goodsReceiptLinesTable).where(eq(goodsReceiptLinesTable.goodsReceiptId, testGoodsReceiptId));
-      await db.delete(goodsReceiptsTable).where(eq(goodsReceiptsTable.id, testGoodsReceiptId));
+      await db
+        .delete(goodsReceiptLinesTable)
+        .where(eq(goodsReceiptLinesTable.goodsReceiptId, testGoodsReceiptId));
+      await db
+        .delete(goodsReceiptsTable)
+        .where(eq(goodsReceiptsTable.id, testGoodsReceiptId));
     }
     if (testPurchaseOrderId) {
-      await db.delete(purchaseOrderLinesTable).where(eq(purchaseOrderLinesTable.purchaseOrderId, testPurchaseOrderId));
-      await db.delete(purchaseOrdersTable).where(eq(purchaseOrdersTable.id, testPurchaseOrderId));
+      await db
+        .delete(purchaseOrderLinesTable)
+        .where(
+          eq(purchaseOrderLinesTable.purchaseOrderId, testPurchaseOrderId),
+        );
+      await db
+        .delete(purchaseOrdersTable)
+        .where(eq(purchaseOrdersTable.id, testPurchaseOrderId));
     }
     if (testSupplierId) {
-      await db.delete(suppliersTable).where(eq(suppliersTable.id, testSupplierId));
+      await db
+        .delete(suppliersTable)
+        .where(eq(suppliersTable.id, testSupplierId));
     }
 
     // Cleanup prerequisites
     if (testFinancialAccountId) {
-      await db.delete(financialAccountsTable).where(eq(financialAccountsTable.id, testFinancialAccountId));
+      await db
+        .delete(financialAccountsTable)
+        .where(eq(financialAccountsTable.id, testFinancialAccountId));
     }
     if (testGlAccountId) {
-      await db.delete(chartOfAccountsTable).where(eq(chartOfAccountsTable.id, testGlAccountId));
+      await db
+        .delete(chartOfAccountsTable)
+        .where(eq(chartOfAccountsTable.id, testGlAccountId));
     }
     if (testVariantId) {
-      await db.delete(productVariantsTable).where(eq(productVariantsTable.id, testVariantId));
+      await db
+        .delete(productVariantsTable)
+        .where(eq(productVariantsTable.id, testVariantId));
     }
     if (testProductId) {
       await db.delete(productsTable).where(eq(productsTable.id, testProductId));
@@ -201,7 +239,9 @@ describe("Milestone 7: Procurement & Inventory Valuation Schema Integration Test
       await db.delete(brandsTable).where(eq(brandsTable.id, testBrandId));
     }
     if (testCategoryId) {
-      await db.delete(productCategoriesTable).where(eq(productCategoriesTable.id, testCategoryId));
+      await db
+        .delete(productCategoriesTable)
+        .where(eq(productCategoriesTable.id, testCategoryId));
     }
     if (testUserId) {
       await db.delete(usersTable).where(eq(usersTable.id, testUserId));
@@ -241,7 +281,10 @@ describe("Milestone 7: Procurement & Inventory Valuation Schema Integration Test
     });
 
     it("should prevent duplicate supplier codes", async () => {
-      const [existing] = await db.select().from(suppliersTable).where(eq(suppliersTable.id, testSupplierId));
+      const [existing] = await db
+        .select()
+        .from(suppliersTable)
+        .where(eq(suppliersTable.id, testSupplierId));
 
       await expect(
         db.insert(suppliersTable).values({

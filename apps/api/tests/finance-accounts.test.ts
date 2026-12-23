@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   usersTable,
@@ -31,7 +34,10 @@ import { CreateFinancialAccountUseCase } from "../src/modules/finance/applicatio
 import { ListFinancialAccountsUseCase } from "../src/modules/finance/application/use-cases/list-financial-accounts.use-case.js";
 import { GetFinancialAccountUseCase } from "../src/modules/finance/application/use-cases/get-financial-account.use-case.js";
 import { ListFinancialAccountTransactionsUseCase } from "../src/modules/finance/application/use-cases/list-financial-account-transactions.use-case.js";
-import { BusinessRuleError, ConflictError } from "../src/shared/errors/app-error.js";
+import {
+  BusinessRuleError,
+  ConflictError,
+} from "../src/shared/errors/app-error.js";
 
 describe("Milestone 6 Slice 5: Provider-Agnostic Financial Accounts", () => {
   describe("FinancialAccount Domain Unit Tests", () => {
@@ -60,8 +66,12 @@ describe("Milestone 6 Slice 5: Provider-Agnostic Financial Accounts", () => {
         currentBalance: "1000.00",
       });
 
-      expect(() => account.applyDeposit(Money.zero())).toThrow(BusinessRuleError);
-      expect(() => account.applyWithdrawal(Money.fromDecimal("-10.00"))).toThrow(BusinessRuleError);
+      expect(() => account.applyDeposit(Money.zero())).toThrow(
+        BusinessRuleError,
+      );
+      expect(() =>
+        account.applyWithdrawal(Money.fromDecimal("-10.00")),
+      ).toThrow(BusinessRuleError);
     });
 
     it("should support activating and deactivating financial account", () => {
@@ -109,7 +119,7 @@ describe("Milestone 6 Slice 5: Provider-Agnostic Financial Accounts", () => {
           amount: "0.00",
           runningBalance: "0.00",
           sourceReference: "PAY-002",
-        })
+        }),
       ).toThrow(BusinessRuleError);
     });
   });
@@ -142,10 +152,15 @@ describe("Milestone 6 Slice 5: Provider-Agnostic Financial Accounts", () => {
 
       finRepo = new DrizzleFinancialAccountRepository(db);
       glRepo = new DrizzleAccountRepository(db);
-      createFinAccountUseCase = new CreateFinancialAccountUseCase(finRepo, glRepo);
+      createFinAccountUseCase = new CreateFinancialAccountUseCase(
+        finRepo,
+        glRepo,
+      );
       listFinAccountsUseCase = new ListFinancialAccountsUseCase(finRepo);
       getFinAccountUseCase = new GetFinancialAccountUseCase(finRepo);
-      listTransactionsUseCase = new ListFinancialAccountTransactionsUseCase(finRepo);
+      listTransactionsUseCase = new ListFinancialAccountTransactionsUseCase(
+        finRepo,
+      );
 
       const suffix = Date.now().toString().slice(-6);
 
@@ -256,28 +271,41 @@ describe("Milestone 6 Slice 5: Provider-Agnostic Financial Accounts", () => {
         }
 
         if (testJournalEntryId) {
-          await db.delete(journalLinesTable).where(eq(journalLinesTable.journalEntryId, testJournalEntryId));
-          await db.delete(journalEntriesTable).where(eq(journalEntriesTable.id, testJournalEntryId));
+          await db
+            .delete(journalLinesTable)
+            .where(eq(journalLinesTable.journalEntryId, testJournalEntryId));
+          await db
+            .delete(journalEntriesTable)
+            .where(eq(journalEntriesTable.id, testJournalEntryId));
         }
 
         if (createdFiscalYearIds.length > 0) {
           await db
             .delete(accountingPeriodsTable)
-            .where(inArray(accountingPeriodsTable.fiscalYearId, createdFiscalYearIds));
+            .where(
+              inArray(
+                accountingPeriodsTable.fiscalYearId,
+                createdFiscalYearIds,
+              ),
+            );
           await db
             .delete(fiscalYearsTable)
             .where(inArray(fiscalYearsTable.id, createdFiscalYearIds));
         }
 
         if (createdGlAccountIds.length > 0) {
-          await db.delete(chartOfAccountsTable).where(inArray(chartOfAccountsTable.id, createdGlAccountIds));
+          await db
+            .delete(chartOfAccountsTable)
+            .where(inArray(chartOfAccountsTable.id, createdGlAccountIds));
         }
 
         if (testUserId) {
           await db.delete(usersTable).where(eq(usersTable.id, testUserId));
         }
         if (testBranchId) {
-          await db.delete(branchesTable).where(eq(branchesTable.id, testBranchId));
+          await db
+            .delete(branchesTable)
+            .where(eq(branchesTable.id, testBranchId));
         }
       } catch (err) {
         console.error("Cleanup error in Financial Accounts tests:", err);
@@ -313,7 +341,7 @@ describe("Milestone 6 Slice 5: Provider-Agnostic Financial Accounts", () => {
           accountType: FINANCIAL_ACCOUNT_TYPES.BANK_ACCOUNT,
           name: "Invalid Bank",
           glAccountId: glRevenueAccountId, // REVENUE category
-        })
+        }),
       ).rejects.toThrow(BusinessRuleError);
     });
 
@@ -326,7 +354,7 @@ describe("Milestone 6 Slice 5: Provider-Agnostic Financial Accounts", () => {
           accountType: FINANCIAL_ACCOUNT_TYPES.CASH_DRAWER,
           name: "Second Cash Drawer",
           glAccountId: glAssetAccountId,
-        })
+        }),
       ).rejects.toThrow(ConflictError);
     });
 
@@ -420,11 +448,16 @@ describe("Milestone 6 Slice 5: Provider-Agnostic Financial Accounts", () => {
       expect(updatedAccount.currentBalance).toBe("3500.00");
 
       // 4. Verify transaction list
-      const txList = await listTransactionsUseCase.execute(targetId, { page: 1, limit: 10 });
+      const txList = await listTransactionsUseCase.execute(targetId, {
+        page: 1,
+        limit: 10,
+      });
       expect(txList.total).toBe(2);
       expect(txList.data).toHaveLength(2);
       // Ordered by createdAt desc
-      expect(txList.data[0]!.transactionType).toBe(FINANCIAL_TX_TYPES.WITHDRAWAL);
+      expect(txList.data[0]!.transactionType).toBe(
+        FINANCIAL_TX_TYPES.WITHDRAWAL,
+      );
       expect(txList.data[0]!.runningBalance).toBe("3500.00");
       expect(txList.data[1]!.transactionType).toBe(FINANCIAL_TX_TYPES.DEPOSIT);
       expect(txList.data[1]!.runningBalance).toBe("5000.00");

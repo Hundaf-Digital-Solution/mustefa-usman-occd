@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import { sql } from "drizzle-orm";
 import {
   branchesTable,
@@ -159,7 +162,9 @@ describe("Remediation 4: Financial Journal Immutability & ON DELETE RESTRICT", (
     // Attempt direct SQL DELETE on journal_entries
     let deleteError: any = null;
     try {
-      await db.execute(sql`DELETE FROM journal_entries WHERE id = ${entry!.id}`);
+      await db.execute(
+        sql`DELETE FROM journal_entries WHERE id = ${entry!.id}`,
+      );
     } catch (err: any) {
       deleteError = err;
     }

@@ -10,10 +10,20 @@ export interface SavedPaymentAllocation {
 
 export interface PaymentAllocationRepositoryPort {
   saveAllocations(
-    allocations: Array<{ paymentId: string; saleId: string; allocatedAmount: string }>,
-    client?: unknown
+    allocations: Array<{
+      paymentId: string;
+      saleId: string;
+      allocatedAmount: string;
+    }>,
+    client?: unknown,
   ): Promise<void>;
 
-  findByPaymentId(paymentId: string, client?: unknown): Promise<SavedPaymentAllocation[]>;
-  findBySaleId(saleId: string, client?: unknown): Promise<SavedPaymentAllocation[]>;
+  findByPaymentId(
+    paymentId: string,
+    client?: unknown,
+  ): Promise<SavedPaymentAllocation[]>;
+  findBySaleId(
+    saleId: string,
+    client?: unknown,
+  ): Promise<SavedPaymentAllocation[]>;
 }

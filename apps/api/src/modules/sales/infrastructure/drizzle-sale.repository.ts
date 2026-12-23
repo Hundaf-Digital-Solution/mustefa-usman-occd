@@ -6,7 +6,10 @@ import {
   SaleItemRow,
 } from "../../../infrastructure/database/schema/sales.schema.js";
 import { documentSequencesTable } from "../../../infrastructure/database/schema/document-sequences.schema.js";
-import { SaleRepositoryPort, ListSalesParams } from "../application/ports/sale-repository.port.js";
+import {
+  SaleRepositoryPort,
+  ListSalesParams,
+} from "../application/ports/sale-repository.port.js";
 import { Sale } from "../domain/sale.entity.js";
 import { SaleItem } from "../domain/sale-item.entity.js";
 import { type PaymentStatus } from "@occd/contracts";
@@ -19,7 +22,10 @@ export class DrizzleSaleRepository implements SaleRepositoryPort {
     return (client as DbClient) ?? this.defaultDb;
   }
 
-  async findUnpaidByCustomerIdForUpdate(customerId: string, client?: unknown): Promise<Sale[]> {
+  async findUnpaidByCustomerIdForUpdate(
+    customerId: string,
+    client?: unknown,
+  ): Promise<Sale[]> {
     const db = this.getClient(client);
     const saleRows = await db
       .select()
@@ -27,8 +33,8 @@ export class DrizzleSaleRepository implements SaleRepositoryPort {
       .where(
         and(
           eq(salesTable.customerId, customerId),
-          gt(salesTable.outstandingAmount, "0.00")
-        )
+          gt(salesTable.outstandingAmount, "0.00"),
+        ),
       )
       .orderBy(asc(salesTable.createdAt))
       .for("update");
@@ -82,7 +88,10 @@ export class DrizzleSaleRepository implements SaleRepositoryPort {
     return this.mapToEntity(saleRows[0]!, itemRows);
   }
 
-  async findBySaleNumber(saleNumber: string, client?: unknown): Promise<Sale | null> {
+  async findBySaleNumber(
+    saleNumber: string,
+    client?: unknown,
+  ): Promise<Sale | null> {
     const db = this.getClient(client);
     const saleRows = await db
       .select()
@@ -102,7 +111,7 @@ export class DrizzleSaleRepository implements SaleRepositoryPort {
 
   async list(
     params: ListSalesParams,
-    client?: unknown
+    client?: unknown,
   ): Promise<{ sales: Sale[]; total: number }> {
     const db = this.getClient(client);
     const page = Math.max(1, params.page || 1);
@@ -149,10 +158,11 @@ export class DrizzleSaleRepository implements SaleRepositoryPort {
       params.sortBy === "totalAmount"
         ? salesTable.totalAmount
         : params.sortBy === "netAmount"
-        ? salesTable.netAmount
-        : salesTable.createdAt;
+          ? salesTable.netAmount
+          : salesTable.createdAt;
 
-    const orderDirection = params.sortOrder === "asc" ? asc(orderCol) : desc(orderCol);
+    const orderDirection =
+      params.sortOrder === "asc" ? asc(orderCol) : desc(orderCol);
 
     const saleRows = await db
       .select()
@@ -231,16 +241,22 @@ export class DrizzleSaleRepository implements SaleRepositoryPort {
           unitPrice: item.unitPrice,
           subtotal: item.subtotal,
           createdAt: item.createdAt ?? new Date(),
-        }))
+        })),
       );
     }
 
     return sale;
   }
 
-  async generateNextSaleNumber(branchCode: string, client?: unknown): Promise<string> {
+  async generateNextSaleNumber(
+    branchCode: string,
+    client?: unknown,
+  ): Promise<string> {
     const db = this.getClient(client);
-    const cleanBranch = branchCode.replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase();
+    const cleanBranch = branchCode
+      .replace(/[^A-Za-z0-9]/g, "")
+      .slice(0, 4)
+      .toUpperCase();
     const prefix = `SAL-${cleanBranch}-`;
 
     const result = await db
@@ -252,7 +268,10 @@ export class DrizzleSaleRepository implements SaleRepositoryPort {
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({
-        target: [documentSequencesTable.branchCode, documentSequencesTable.documentType],
+        target: [
+          documentSequencesTable.branchCode,
+          documentSequencesTable.documentType,
+        ],
         set: {
           currentValue: sql`${documentSequencesTable.currentValue} + 1`,
           updatedAt: new Date(),
@@ -275,7 +294,7 @@ export class DrizzleSaleRepository implements SaleRepositoryPort {
           unitPrice: i.unitPrice,
           subtotal: i.subtotal,
           createdAt: i.createdAt,
-        })
+        }),
     );
 
     return new Sale(
@@ -298,7 +317,7 @@ export class DrizzleSaleRepository implements SaleRepositoryPort {
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
       },
-      items
+      items,
     );
   }
 }

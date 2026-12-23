@@ -1,6 +1,6 @@
 /**
  * OCCD System - Immutable Money Value Object
- * 
+ *
  * Enforces exact integer minor-unit arithmetic (cents / santim)
  * with zero binary floating-point drift, Banker's rounding (Half to Even),
  * and exact proportion allocation without penny-loss.
@@ -18,17 +18,23 @@ export class Money {
         this.minorUnits = amount;
       } else if (typeof amount === "number") {
         if (!Number.isFinite(amount) || !Number.isInteger(amount)) {
-          throw new Error(`Invalid minor units number: ${amount}. Must be an integer.`);
+          throw new Error(
+            `Invalid minor units number: ${amount}. Must be an integer.`,
+          );
         }
         this.minorUnits = BigInt(amount);
       } else if (typeof amount === "string") {
         const trimmed = amount.trim();
         if (!/^-?\d+$/.test(trimmed)) {
-          throw new Error(`Invalid minor units string: "${amount}". Must be an integer string.`);
+          throw new Error(
+            `Invalid minor units string: "${amount}". Must be an integer string.`,
+          );
         }
         this.minorUnits = BigInt(trimmed);
       } else {
-        throw new Error(`Unsupported amount type for minor units: ${typeof amount}`);
+        throw new Error(
+          `Unsupported amount type for minor units: ${typeof amount}`,
+        );
       }
     } else {
       this.minorUnits = Money.parseDecimalToMinorUnits(amount);
@@ -59,7 +65,9 @@ export class Money {
   /**
    * Parse arbitrary decimal input into exact integer minor units (scaled by 100)
    */
-  private static parseDecimalToMinorUnits(amount: number | string | bigint): bigint {
+  private static parseDecimalToMinorUnits(
+    amount: number | string | bigint,
+  ): bigint {
     if (typeof amount === "bigint") {
       return amount * Money.FACTOR;
     }
@@ -67,7 +75,9 @@ export class Money {
     let str: string;
     if (typeof amount === "number") {
       if (!Number.isFinite(amount)) {
-        throw new Error(`Cannot create Money from non-finite number: ${amount}`);
+        throw new Error(
+          `Cannot create Money from non-finite number: ${amount}`,
+        );
       }
       str = amount.toFixed(Money.SCALE);
     } else if (typeof amount === "string") {
@@ -133,7 +143,9 @@ export class Money {
       throw new Error(`Cannot multiply Money by non-finite factor: ${factor}`);
     }
 
-    const isNegativeResult = (this.minorUnits < 0n && factor > 0) || (this.minorUnits > 0n && factor < 0);
+    const isNegativeResult =
+      (this.minorUnits < 0n && factor > 0) ||
+      (this.minorUnits > 0n && factor < 0);
     const absUnits = this.minorUnits < 0n ? -this.minorUnits : this.minorUnits;
     const absFactor = Math.abs(factor);
 

@@ -1,8 +1,14 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomUUID } from "node:crypto";
 import { inArray, eq, or } from "drizzle-orm";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
-import { branchesTable, BranchRow } from "../src/infrastructure/database/schema/branches.schema.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
+import {
+  branchesTable,
+  BranchRow,
+} from "../src/infrastructure/database/schema/branches.schema.js";
 import {
   productCategoriesTable,
   brandsTable,
@@ -207,7 +213,8 @@ describe("Milestone 3 — Daily Stock Sessions & Top-Up Allocations Test Suite",
             returnedDamagedUnits: 24,
           },
         ],
-        notes: "Shift reconciled cleanly with zero stock or empties discrepancy.",
+        notes:
+          "Shift reconciled cleanly with zero stock or empties discrepancy.",
       });
 
       expect(session.status).toBe(STOCK_SESSION_STATUS.CLOSED);
@@ -304,7 +311,7 @@ describe("Milestone 3 — Daily Stock Sessions & Top-Up Allocations Test Suite",
           returnedDamagedUnits: 0,
           returnedEmptiesBottles: 0,
           itemReturns: [],
-        })
+        }),
       ).toThrow(BusinessRuleError);
     });
   });
@@ -364,7 +371,11 @@ describe("Milestone 3 — Daily Stock Sessions & Top-Up Allocations Test Suite",
         ],
       });
 
-      request.approve(reviewerId, undefined, "Approved for afternoon route extension");
+      request.approve(
+        reviewerId,
+        undefined,
+        "Approved for afternoon route extension",
+      );
 
       expect(request.status).toBe(STOCK_ALLOCATION_STATUS.APPROVED);
       expect(request.reviewedByUserId).toBe(reviewerId);
@@ -393,10 +404,15 @@ describe("Milestone 3 — Daily Stock Sessions & Top-Up Allocations Test Suite",
         ],
       });
 
-      request.reject(reviewerId, "Depot stock insufficient for this route today");
+      request.reject(
+        reviewerId,
+        "Depot stock insufficient for this route today",
+      );
 
       expect(request.status).toBe(STOCK_ALLOCATION_STATUS.REJECTED);
-      expect(request.rejectionReason).toBe("Depot stock insufficient for this route today");
+      expect(request.rejectionReason).toBe(
+        "Depot stock insufficient for this route today",
+      );
       expect(request.reviewedByUserId).toBe(reviewerId);
     });
 
@@ -422,7 +438,9 @@ describe("Milestone 3 — Daily Stock Sessions & Top-Up Allocations Test Suite",
 
       request.approve(reviewerId);
       expect(() => request.approve(reviewerId)).toThrow(BusinessRuleError);
-      expect(() => request.reject(reviewerId, "Too late")).toThrow(BusinessRuleError);
+      expect(() => request.reject(reviewerId, "Too late")).toThrow(
+        BusinessRuleError,
+      );
     });
   });
 
@@ -443,11 +461,27 @@ describe("Milestone 3 — Daily Stock Sessions & Top-Up Allocations Test Suite",
     const branchReadPort = new DrizzleBranchReadAdapter(db);
     const productReadPort = new DrizzleProductReadAdapter(db);
 
-    const startSessionUC = new StartDailyStockSessionUseCase(db, branchReadPort, productReadPort);
-    const closeSessionUC = new CloseDailyStockSessionUseCase(db, branchReadPort, productReadPort);
-    const requestAllocationUC = new RequestStockAllocationUseCase(db, branchReadPort, productReadPort);
+    const startSessionUC = new StartDailyStockSessionUseCase(
+      db,
+      branchReadPort,
+      productReadPort,
+    );
+    const closeSessionUC = new CloseDailyStockSessionUseCase(
+      db,
+      branchReadPort,
+      productReadPort,
+    );
+    const requestAllocationUC = new RequestStockAllocationUseCase(
+      db,
+      branchReadPort,
+      productReadPort,
+    );
     const approveAllocationUC = new ApproveStockAllocationUseCase(db);
-    const dispatchAllocationUC = new DispatchStockAllocationUseCase(db, branchReadPort, productReadPort);
+    const dispatchAllocationUC = new DispatchStockAllocationUseCase(
+      db,
+      branchReadPort,
+      productReadPort,
+    );
     const getSessionUC = new GetDailyStockSessionUseCase(db);
 
     beforeAll(async () => {
@@ -602,14 +636,16 @@ describe("Milestone 3 — Daily Stock Sessions & Top-Up Allocations Test Suite",
             .where(inArray(dailyStockSessionsTable.id, sessionIds));
         }
 
-        await db.delete(inventoryMovementsTable).where(
-          or(
-            eq(inventoryMovementsTable.sourceBranchId, testBranch.id),
-            eq(inventoryMovementsTable.destinationBranchId, testBranch.id),
-            eq(inventoryMovementsTable.sourceVehicleId, testVehicleId),
-            eq(inventoryMovementsTable.destinationVehicleId, testVehicleId)
-          )
-        );
+        await db
+          .delete(inventoryMovementsTable)
+          .where(
+            or(
+              eq(inventoryMovementsTable.sourceBranchId, testBranch.id),
+              eq(inventoryMovementsTable.destinationBranchId, testBranch.id),
+              eq(inventoryMovementsTable.sourceVehicleId, testVehicleId),
+              eq(inventoryMovementsTable.destinationVehicleId, testVehicleId),
+            ),
+          );
 
         const loadings = await db
           .select({ id: vehicleLoadingDocumentsTable.id })
@@ -617,8 +653,14 @@ describe("Milestone 3 — Daily Stock Sessions & Top-Up Allocations Test Suite",
           .where(eq(vehicleLoadingDocumentsTable.branchId, testBranch.id));
         const loadingIds = loadings.map((l) => l.id);
         if (loadingIds.length > 0) {
-          await db.delete(vehicleLoadingLinesTable).where(inArray(vehicleLoadingLinesTable.loadingDocumentId, loadingIds));
-          await db.delete(vehicleLoadingDocumentsTable).where(inArray(vehicleLoadingDocumentsTable.id, loadingIds));
+          await db
+            .delete(vehicleLoadingLinesTable)
+            .where(
+              inArray(vehicleLoadingLinesTable.loadingDocumentId, loadingIds),
+            );
+          await db
+            .delete(vehicleLoadingDocumentsTable)
+            .where(inArray(vehicleLoadingDocumentsTable.id, loadingIds));
         }
 
         const returns = await db
@@ -627,20 +669,45 @@ describe("Milestone 3 — Daily Stock Sessions & Top-Up Allocations Test Suite",
           .where(eq(vehicleReturnDocumentsTable.branchId, testBranch.id));
         const returnIds = returns.map((r) => r.id);
         if (returnIds.length > 0) {
-          await db.delete(vehicleReturnLinesTable).where(inArray(vehicleReturnLinesTable.returnDocumentId, returnIds));
-          await db.delete(vehicleReturnDocumentsTable).where(inArray(vehicleReturnDocumentsTable.id, returnIds));
+          await db
+            .delete(vehicleReturnLinesTable)
+            .where(
+              inArray(vehicleReturnLinesTable.returnDocumentId, returnIds),
+            );
+          await db
+            .delete(vehicleReturnDocumentsTable)
+            .where(inArray(vehicleReturnDocumentsTable.id, returnIds));
         }
 
-        await db.delete(inventoryVehicleBalancesTable).where(eq(inventoryVehicleBalancesTable.vehicleId, testVehicleId));
-        await db.delete(inventoryWarehouseBalancesTable).where(eq(inventoryWarehouseBalancesTable.branchId, testBranch.id));
+        await db
+          .delete(inventoryVehicleBalancesTable)
+          .where(eq(inventoryVehicleBalancesTable.vehicleId, testVehicleId));
+        await db
+          .delete(inventoryWarehouseBalancesTable)
+          .where(eq(inventoryWarehouseBalancesTable.branchId, testBranch.id));
         await db.delete(driversTable).where(eq(driversTable.id, testDriverId));
-        await db.delete(vehiclesTable).where(eq(vehiclesTable.id, testVehicleId));
+        await db
+          .delete(vehiclesTable)
+          .where(eq(vehiclesTable.id, testVehicleId));
         await db.delete(usersTable).where(eq(usersTable.id, testUserId));
-        if (testVariantId) await db.delete(productVariantsTable).where(eq(productVariantsTable.id, testVariantId));
-        if (testProductId) await db.delete(productsTable).where(eq(productsTable.id, testProductId));
-        if (testBrandId) await db.delete(brandsTable).where(eq(brandsTable.id, testBrandId));
-        if (testCategoryId) await db.delete(productCategoriesTable).where(eq(productCategoriesTable.id, testCategoryId));
-        if (testBranch?.id) await db.delete(branchesTable).where(eq(branchesTable.id, testBranch.id));
+        if (testVariantId)
+          await db
+            .delete(productVariantsTable)
+            .where(eq(productVariantsTable.id, testVariantId));
+        if (testProductId)
+          await db
+            .delete(productsTable)
+            .where(eq(productsTable.id, testProductId));
+        if (testBrandId)
+          await db.delete(brandsTable).where(eq(brandsTable.id, testBrandId));
+        if (testCategoryId)
+          await db
+            .delete(productCategoriesTable)
+            .where(eq(productCategoriesTable.id, testCategoryId));
+        if (testBranch?.id)
+          await db
+            .delete(branchesTable)
+            .where(eq(branchesTable.id, testBranch.id));
       } catch (err: any) {
         console.error("Cleanup error in step:", err?.message || err);
       }
@@ -664,7 +731,7 @@ describe("Milestone 3 — Daily Stock Sessions & Top-Up Allocations Test Suite",
           ],
           notes: "Morning shift start test",
         },
-        testUserId
+        testUserId,
       );
 
       expect(session).toBeDefined();
@@ -679,14 +746,18 @@ describe("Milestone 3 — Daily Stock Sessions & Top-Up Allocations Test Suite",
       const [wh] = await db
         .select()
         .from(inventoryWarehouseBalancesTable)
-        .where(inArray(inventoryWarehouseBalancesTable.variantId, [testVariantId]));
+        .where(
+          inArray(inventoryWarehouseBalancesTable.variantId, [testVariantId]),
+        );
       expect(wh?.quantityOnHand).toBe(1520);
 
       // Verify vehicle balance increased: 480
       const [vb] = await db
         .select()
         .from(inventoryVehicleBalancesTable)
-        .where(inArray(inventoryVehicleBalancesTable.vehicleId, [testVehicleId]));
+        .where(
+          inArray(inventoryVehicleBalancesTable.vehicleId, [testVehicleId]),
+        );
       expect(vb?.quantityOnHand).toBe(480);
     });
 
@@ -701,8 +772,8 @@ describe("Milestone 3 — Daily Stock Sessions & Top-Up Allocations Test Suite",
             driverId: testDriverId,
             sessionDate: "2026-09-17",
           },
-          testUserId
-        )
+          testUserId,
+        ),
       ).rejects.toThrow(BusinessRuleError);
     });
 
@@ -729,7 +800,7 @@ describe("Milestone 3 — Daily Stock Sessions & Top-Up Allocations Test Suite",
           ],
           notes: "Need 10 more crates of Coca-Cola for afternoon market route",
         },
-        testUserId
+        testUserId,
       );
 
       expect(topupRequest.status).toBe(STOCK_ALLOCATION_STATUS.REQUESTED);
@@ -742,7 +813,7 @@ describe("Milestone 3 — Daily Stock Sessions & Top-Up Allocations Test Suite",
           id: topupRequest.id,
           notes: "Approved by depot manager",
         },
-        testUserId
+        testUserId,
       );
       expect(approvedRequest.status).toBe(STOCK_ALLOCATION_STATUS.APPROVED);
 
@@ -752,7 +823,7 @@ describe("Milestone 3 — Daily Stock Sessions & Top-Up Allocations Test Suite",
           id: approvedRequest.id,
           notes: "Loaded into truck bay 2",
         },
-        testUserId
+        testUserId,
       );
       expect(dispatchedRequest.status).toBe(STOCK_ALLOCATION_STATUS.DISPATCHED);
       expect(dispatchedRequest.loadingDocumentId).toBeDefined();
@@ -761,14 +832,18 @@ describe("Milestone 3 — Daily Stock Sessions & Top-Up Allocations Test Suite",
       const [wh] = await db
         .select()
         .from(inventoryWarehouseBalancesTable)
-        .where(inArray(inventoryWarehouseBalancesTable.variantId, [testVariantId]));
+        .where(
+          inArray(inventoryWarehouseBalancesTable.variantId, [testVariantId]),
+        );
       expect(wh?.quantityOnHand).toBe(1280);
 
       // Verify vehicle balance: 480 + 240 = 720
       const [vb] = await db
         .select()
         .from(inventoryVehicleBalancesTable)
-        .where(inArray(inventoryVehicleBalancesTable.vehicleId, [testVehicleId]));
+        .where(
+          inArray(inventoryVehicleBalancesTable.vehicleId, [testVehicleId]),
+        );
       expect(vb?.quantityOnHand).toBe(720);
 
       // Verify session top-up totals updated
@@ -809,9 +884,10 @@ describe("Milestone 3 — Daily Stock Sessions & Top-Up Allocations Test Suite",
           returnedEmptiesCrates: 18,
           returnedEmptiesLooseBottles: 0,
           cashHandedIn: 300000,
-          notes: "End-of-day return successfully verified by warehouse inspector",
+          notes:
+            "End-of-day return successfully verified by warehouse inspector",
         },
-        testUserId
+        testUserId,
       );
 
       expect(closedSession.status).toBe(STOCK_SESSION_STATUS.CLOSED);
@@ -825,14 +901,18 @@ describe("Milestone 3 — Daily Stock Sessions & Top-Up Allocations Test Suite",
       const [wh] = await db
         .select()
         .from(inventoryWarehouseBalancesTable)
-        .where(inArray(inventoryWarehouseBalancesTable.variantId, [testVariantId]));
+        .where(
+          inArray(inventoryWarehouseBalancesTable.variantId, [testVariantId]),
+        );
       expect(wh?.quantityOnHand).toBe(1520);
 
       // Verify vehicle balance deducted returned units: 720 - 264 = 456
       const [vb] = await db
         .select()
         .from(inventoryVehicleBalancesTable)
-        .where(inArray(inventoryVehicleBalancesTable.vehicleId, [testVehicleId]));
+        .where(
+          inArray(inventoryVehicleBalancesTable.vehicleId, [testVehicleId]),
+        );
       expect(vb?.quantityOnHand).toBe(456);
     });
   });

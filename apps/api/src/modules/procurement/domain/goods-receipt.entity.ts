@@ -1,6 +1,9 @@
 import { GOODS_RECEIPT_STATUS, type GoodsReceiptStatus } from "@occd/config";
 import { Money } from "@occd/contracts";
-import { type GoodsReceiptProps, type GoodsReceiptItemProps } from "./goods-receipt.types.js";
+import {
+  type GoodsReceiptProps,
+  type GoodsReceiptItemProps,
+} from "./goods-receipt.types.js";
 
 export class GoodsReceipt {
   private props: GoodsReceiptProps;
@@ -11,10 +14,13 @@ export class GoodsReceipt {
   }
 
   public static create(
-    params: Omit<GoodsReceiptProps, "id" | "status" | "createdAt" | "updatedAt"> & {
+    params: Omit<
+      GoodsReceiptProps,
+      "id" | "status" | "createdAt" | "updatedAt"
+    > & {
       id?: string;
       status?: GoodsReceiptStatus;
-    }
+    },
   ): GoodsReceipt {
     const now = new Date();
     const grnId = params.id ?? crypto.randomUUID();
@@ -75,7 +81,9 @@ export class GoodsReceipt {
         throw new Error("Rejected quantity cannot be negative");
       }
       if (item.quantityAccepted === 0 && item.quantityRejected === 0) {
-        throw new Error("Line item must have either accepted or rejected quantity");
+        throw new Error(
+          "Line item must have either accepted or rejected quantity",
+        );
       }
 
       const unitCost = Money.fromDecimal(item.unitCost);
@@ -100,22 +108,54 @@ export class GoodsReceipt {
   }
 
   // Getters
-  public get id(): string { return this.props.id; }
-  public get grnNumber(): string { return this.props.grnNumber; }
-  public get purchaseOrderId(): string { return this.props.purchaseOrderId; }
-  public get supplierId(): string { return this.props.supplierId; }
-  public get supplierName(): string | undefined { return this.props.supplierName; }
-  public get branchId(): string { return this.props.branchId; }
-  public get branchCode(): string | undefined { return this.props.branchCode; }
-  public get branchName(): string | undefined { return this.props.branchName; }
-  public get supplierDeliveryNote(): string | null { return this.props.supplierDeliveryNote ?? null; }
-  public get receivedDate(): string { return this.props.receivedDate; }
-  public get receivedByUserId(): string | null { return this.props.receivedByUserId ?? null; }
-  public get receivedByName(): string | undefined { return this.props.receivedByName; }
-  public get status(): GoodsReceiptStatus { return this.props.status; }
-  public get items(): GoodsReceiptItemProps[] { return [...this.props.items]; }
-  public get createdAt(): Date { return this.props.createdAt; }
-  public get updatedAt(): Date { return this.props.updatedAt; }
+  public get id(): string {
+    return this.props.id;
+  }
+  public get grnNumber(): string {
+    return this.props.grnNumber;
+  }
+  public get purchaseOrderId(): string {
+    return this.props.purchaseOrderId;
+  }
+  public get supplierId(): string {
+    return this.props.supplierId;
+  }
+  public get supplierName(): string | undefined {
+    return this.props.supplierName;
+  }
+  public get branchId(): string {
+    return this.props.branchId;
+  }
+  public get branchCode(): string | undefined {
+    return this.props.branchCode;
+  }
+  public get branchName(): string | undefined {
+    return this.props.branchName;
+  }
+  public get supplierDeliveryNote(): string | null {
+    return this.props.supplierDeliveryNote ?? null;
+  }
+  public get receivedDate(): string {
+    return this.props.receivedDate;
+  }
+  public get receivedByUserId(): string | null {
+    return this.props.receivedByUserId ?? null;
+  }
+  public get receivedByName(): string | undefined {
+    return this.props.receivedByName;
+  }
+  public get status(): GoodsReceiptStatus {
+    return this.props.status;
+  }
+  public get items(): GoodsReceiptItemProps[] {
+    return [...this.props.items];
+  }
+  public get createdAt(): Date {
+    return this.props.createdAt;
+  }
+  public get updatedAt(): Date {
+    return this.props.updatedAt;
+  }
 
   public toJSON(): GoodsReceiptProps {
     return {

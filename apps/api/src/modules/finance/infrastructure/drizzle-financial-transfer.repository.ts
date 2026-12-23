@@ -19,7 +19,10 @@ export class DrizzleFinancialTransferRepository implements FinancialTransferRepo
     return (client as DbClient) ?? this.defaultDb;
   }
 
-  async save(transfer: FinancialTransfer, client?: unknown): Promise<FinancialTransfer> {
+  async save(
+    transfer: FinancialTransfer,
+    client?: unknown,
+  ): Promise<FinancialTransfer> {
     const db = this.getClient(client);
 
     await db
@@ -47,7 +50,10 @@ export class DrizzleFinancialTransferRepository implements FinancialTransferRepo
     return transfer;
   }
 
-  async findById(id: string, client?: unknown): Promise<FinancialTransfer | null> {
+  async findById(
+    id: string,
+    client?: unknown,
+  ): Promise<FinancialTransfer | null> {
     const db = this.getClient(client);
     const [row] = await db
       .select()
@@ -72,7 +78,10 @@ export class DrizzleFinancialTransferRepository implements FinancialTransferRepo
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({
-        target: [documentSequencesTable.branchCode, documentSequencesTable.documentType],
+        target: [
+          documentSequencesTable.branchCode,
+          documentSequencesTable.documentType,
+        ],
         set: {
           currentValue: sql`${documentSequencesTable.currentValue} + 1`,
           updatedAt: new Date(),
@@ -86,7 +95,7 @@ export class DrizzleFinancialTransferRepository implements FinancialTransferRepo
 
   async list(
     params: { limit?: number; offset?: number },
-    client?: unknown
+    client?: unknown,
   ): Promise<{ transfers: FinancialTransferDto[]; total: number }> {
     const db = this.getClient(client);
 
@@ -112,8 +121,14 @@ export class DrizzleFinancialTransferRepository implements FinancialTransferRepo
         destName: destAccount.name,
       })
       .from(financialTransfersTable)
-      .innerJoin(sourceAccount, eq(financialTransfersTable.sourceAccountId, sourceAccount.id))
-      .innerJoin(destAccount, eq(financialTransfersTable.destinationAccountId, destAccount.id))
+      .innerJoin(
+        sourceAccount,
+        eq(financialTransfersTable.sourceAccountId, sourceAccount.id),
+      )
+      .innerJoin(
+        destAccount,
+        eq(financialTransfersTable.destinationAccountId, destAccount.id),
+      )
       .orderBy(desc(financialTransfersTable.createdAt))
       .limit(limit)
       .offset(offset);
@@ -137,7 +152,10 @@ export class DrizzleFinancialTransferRepository implements FinancialTransferRepo
     return { transfers, total };
   }
 
-  async getDtoById(id: string, client?: unknown): Promise<FinancialTransferDto | null> {
+  async getDtoById(
+    id: string,
+    client?: unknown,
+  ): Promise<FinancialTransferDto | null> {
     const db = this.getClient(client);
     const sourceAccount = alias(financialAccountsTable, "source_fin");
     const destAccount = alias(financialAccountsTable, "dest_fin");
@@ -149,8 +167,14 @@ export class DrizzleFinancialTransferRepository implements FinancialTransferRepo
         destName: destAccount.name,
       })
       .from(financialTransfersTable)
-      .innerJoin(sourceAccount, eq(financialTransfersTable.sourceAccountId, sourceAccount.id))
-      .innerJoin(destAccount, eq(financialTransfersTable.destinationAccountId, destAccount.id))
+      .innerJoin(
+        sourceAccount,
+        eq(financialTransfersTable.sourceAccountId, sourceAccount.id),
+      )
+      .innerJoin(
+        destAccount,
+        eq(financialTransfersTable.destinationAccountId, destAccount.id),
+      )
       .where(eq(financialTransfersTable.id, id))
       .limit(1);
 
@@ -173,7 +197,9 @@ export class DrizzleFinancialTransferRepository implements FinancialTransferRepo
     };
   }
 
-  private mapToEntity(row: typeof financialTransfersTable.$inferSelect): FinancialTransfer {
+  private mapToEntity(
+    row: typeof financialTransfersTable.$inferSelect,
+  ): FinancialTransfer {
     return FinancialTransfer.reconstitute({
       id: row.id,
       transferNumber: row.transferNumber,

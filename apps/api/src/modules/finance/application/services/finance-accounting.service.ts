@@ -1,4 +1,8 @@
-import { type PaymentMethod, JOURNAL_SOURCE_MODULES, FINANCIAL_TX_TYPES } from "@occd/config";
+import {
+  type PaymentMethod,
+  JOURNAL_SOURCE_MODULES,
+  FINANCIAL_TX_TYPES,
+} from "@occd/config";
 import { Money, type JournalEntryDto } from "@occd/contracts";
 import { STANDARD_ACCOUNTS } from "../../domain/standard-accounts.js";
 import { Account } from "../../domain/account.entity.js";
@@ -49,7 +53,7 @@ export class FinanceAccountingService {
     private readonly postJournalUseCase: PostJournalEntryUseCase,
     private readonly accountRepo: AccountRepositoryPort,
     private readonly financialAccountRepo: FinancialAccountRepositoryPort,
-    private readonly inventoryValuationRepo?: InventoryValuationRepositoryPort
+    private readonly inventoryValuationRepo?: InventoryValuationRepositoryPort,
   ) {}
 
   async ensureStandardAccountsExist(client?: unknown): Promise<void> {
@@ -69,13 +73,18 @@ export class FinanceAccountingService {
     }
   }
 
-  async getOrCreateStandardAccount(code: string, client?: unknown): Promise<Account> {
+  async getOrCreateStandardAccount(
+    code: string,
+    client?: unknown,
+  ): Promise<Account> {
     const existing = await this.accountRepo.findByCode(code, client);
     if (existing) return existing;
 
     const def = Object.values(STANDARD_ACCOUNTS).find((d) => d.code === code);
     if (!def) {
-      throw new BusinessRuleError(`Standard account definition for code '${code}' not found.`);
+      throw new BusinessRuleError(
+        `Standard account definition for code '${code}' not found.`,
+      );
     }
 
     const account = Account.create({
@@ -93,19 +102,28 @@ export class FinanceAccountingService {
     branchId: string,
     paymentMethod: PaymentMethod,
     preferredAccountId?: string,
-    client?: unknown
+    client?: unknown,
   ): Promise<FinancialAccount> {
     if (preferredAccountId) {
-      const preferred = await this.financialAccountRepo.findById(preferredAccountId, client);
+      const preferred = await this.financialAccountRepo.findById(
+        preferredAccountId,
+        client,
+      );
       if (preferred) return preferred;
     }
 
     if (paymentMethod === "CASH") {
-      const drawer = await this.financialAccountRepo.findBranchCashDrawer(branchId, client);
+      const drawer = await this.financialAccountRepo.findBranchCashDrawer(
+        branchId,
+        client,
+      );
       if (drawer) return drawer;
 
       // Auto-create default branch cash drawer linked to GL 1010
-      const cashGlAccount = await this.getOrCreateStandardAccount(STANDARD_ACCOUNTS.CASH_ON_HAND.code, client);
+      const cashGlAccount = await this.getOrCreateStandardAccount(
+        STANDARD_ACCOUNTS.CASH_ON_HAND.code,
+        client,
+      );
       const newDrawer = FinancialAccount.create({
         branchId,
         accountType: "CASH_DRAWER",
@@ -120,12 +138,15 @@ export class FinanceAccountingService {
     if (paymentMethod === "BANK_TRANSFER") {
       const listRes = await this.financialAccountRepo.list(
         { branchId, accountType: "BANK_ACCOUNT", isActive: true },
-        client
+        client,
       );
       if (listRes.accounts.length > 0) return listRes.accounts[0]!;
 
       // Central or branch bank account fallback
-      const bankGlAccount = await this.getOrCreateStandardAccount(STANDARD_ACCOUNTS.BANK_CBE.code, client);
+      const bankGlAccount = await this.getOrCreateStandardAccount(
+        STANDARD_ACCOUNTS.BANK_CBE.code,
+        client,
+      );
       const newBank = FinancialAccount.create({
         branchId,
         accountType: "BANK_ACCOUNT",
@@ -141,11 +162,14 @@ export class FinanceAccountingService {
     // Mobile / Digital wallet (TELEBIRR / CBE_BIRR)
     const listRes = await this.financialAccountRepo.list(
       { branchId, accountType: "DIGITAL_WALLET", isActive: true },
-      client
+      client,
     );
     if (listRes.accounts.length > 0) return listRes.accounts[0]!;
 
-    const walletGlAccount = await this.getOrCreateStandardAccount(STANDARD_ACCOUNTS.TELEBIRR.code, client);
+    const walletGlAccount = await this.getOrCreateStandardAccount(
+      STANDARD_ACCOUNTS.TELEBIRR.code,
+      client,
+    );
     const newWallet = FinancialAccount.create({
       branchId,
       accountType: "DIGITAL_WALLET",
@@ -160,7 +184,7 @@ export class FinanceAccountingService {
 
   async postSaleJournalEntry(
     params: PostSaleFinancialParams,
-    client?: unknown
+    client?: unknown,
   ): Promise<{ journalEntry: JournalEntryDto } | null> {
     const net = Money.fromDecimal(params.netAmount);
     if (net.isZero()) {
@@ -168,11 +192,19 @@ export class FinanceAccountingService {
     }
 
     const paid = Money.fromDecimal(params.paidAmount);
-    const advanceApplied = Money.fromDecimal(params.advanceAppliedAmount ?? "0.00");
+    const advanceApplied = Money.fromDecimal(
+      params.advanceAppliedAmount ?? "0.00",
+    );
 
     // Resolve GL accounts
-    const revenueAccount = await this.getOrCreateStandardAccount(STANDARD_ACCOUNTS.BEVERAGE_REVENUE.code, client);
-    const arAccount = await this.getOrCreateStandardAccount(STANDARD_ACCOUNTS.ACCOUNTS_RECEIVABLE.code, client);
+    const revenueAccount = await this.getOrCreateStandardAccount(
+      STANDARD_ACCOUNTS.BEVERAGE_REVENUE.code,
+      client,
+    );
+    const arAccount = await this.getOrCreateStandardAccount(
+      STANDARD_ACCOUNTS.ACCOUNTS_RECEIVABLE.code,
+      client,
+    );
 
     const lines: Array<{
       accountId: string;
@@ -190,7 +222,7 @@ export class FinanceAccountingService {
         params.branchId,
         params.paymentMethod ?? "CASH",
         params.financialAccountId,
-        client
+        client,
       );
 
       lines.push({
@@ -204,7 +236,10 @@ export class FinanceAccountingService {
 
     // Applied Customer Advance portion: Debit Customer Advances (2020)
     if (advanceApplied.isPositive()) {
-      const advanceAccount = await this.getOrCreateStandardAccount(STANDARD_ACCOUNTS.CUSTOMER_ADVANCE.code, client);
+      const advanceAccount = await this.getOrCreateStandardAccount(
+        STANDARD_ACCOUNTS.CUSTOMER_ADVANCE.code,
+        client,
+      );
       lines.push({
         accountId: advanceAccount.id,
         debitAmount: advanceApplied.toFixed(2),
@@ -243,14 +278,19 @@ export class FinanceAccountingService {
 
     // COGS portion: Debit Cost of Goods Sold (5010) / Credit Merchandise Inventory (1040)
     let totalCogs = Money.zero();
-    if (this.inventoryValuationRepo && params.cogsItems && params.cogsItems.length > 0) {
+    if (
+      this.inventoryValuationRepo &&
+      params.cogsItems &&
+      params.cogsItems.length > 0
+    ) {
       for (const item of params.cogsItems) {
         if (item.quantity <= 0) continue;
-        const valuation = await this.inventoryValuationRepo.findByBranchAndVariantForUpdate(
-          params.branchId,
-          item.variantId,
-          client
-        );
+        const valuation =
+          await this.inventoryValuationRepo.findByBranchAndVariantForUpdate(
+            params.branchId,
+            item.variantId,
+            client,
+          );
         if (valuation && valuation.quantityOnHand >= item.quantity) {
           const cogs = valuation.recordIssuance(item.quantity);
           await this.inventoryValuationRepo.save(valuation, client);
@@ -260,10 +300,13 @@ export class FinanceAccountingService {
     }
 
     if (totalCogs.isPositive()) {
-      const cogsAccount = await this.getOrCreateStandardAccount(STANDARD_ACCOUNTS.COGS.code, client);
+      const cogsAccount = await this.getOrCreateStandardAccount(
+        STANDARD_ACCOUNTS.COGS.code,
+        client,
+      );
       const inventoryAccount = await this.getOrCreateStandardAccount(
         STANDARD_ACCOUNTS.MERCHANDISE_INVENTORY.code,
-        client
+        client,
       );
 
       lines.push({
@@ -283,7 +326,9 @@ export class FinanceAccountingService {
       });
     }
 
-    const entryDateStr = (params.entryDate ?? new Date()).toISOString().slice(0, 10);
+    const entryDateStr = (params.entryDate ?? new Date())
+      .toISOString()
+      .slice(0, 10);
     const defaultNarration =
       params.narration ??
       `${params.channel === "VAN_ROUTE" ? "Route" : "Counter"} sale ${params.saleNumber}`;
@@ -299,14 +344,18 @@ export class FinanceAccountingService {
         lines,
       },
       params.soldByUserId,
-      client
+      client,
     );
 
     // Update Financial Account balance & transaction ledger if paid > 0
     if (paid.isPositive() && finAccount) {
       const currentBal = Money.fromDecimal(finAccount.currentBalance);
       const newBalance = currentBal.add(paid);
-      await this.financialAccountRepo.updateBalance(finAccount.id, newBalance, client);
+      await this.financialAccountRepo.updateBalance(
+        finAccount.id,
+        newBalance,
+        client,
+      );
 
       const finTx = FinancialAccountTransaction.create({
         financialAccountId: finAccount.id,
@@ -324,7 +373,7 @@ export class FinanceAccountingService {
 
   async postPaymentJournalEntry(
     params: PostPaymentFinancialParams,
-    client?: unknown
+    client?: unknown,
   ): Promise<{ journalEntry: JournalEntryDto } | null> {
     const total = Money.fromDecimal(params.totalAmount);
     if (total.isZero()) {
@@ -338,9 +387,12 @@ export class FinanceAccountingService {
       params.branchId,
       params.paymentMethod,
       params.financialAccountId,
-      client
+      client,
     );
-    const arAccount = await this.getOrCreateStandardAccount(STANDARD_ACCOUNTS.ACCOUNTS_RECEIVABLE.code, client);
+    const arAccount = await this.getOrCreateStandardAccount(
+      STANDARD_ACCOUNTS.ACCOUNTS_RECEIVABLE.code,
+      client,
+    );
 
     const lines: Array<{
       accountId: string;
@@ -374,7 +426,10 @@ export class FinanceAccountingService {
 
     // Excess prepayment: Credit Customer Advance Liability
     if (advance.isPositive()) {
-      const advanceAccount = await this.getOrCreateStandardAccount(STANDARD_ACCOUNTS.CUSTOMER_ADVANCE.code, client);
+      const advanceAccount = await this.getOrCreateStandardAccount(
+        STANDARD_ACCOUNTS.CUSTOMER_ADVANCE.code,
+        client,
+      );
       lines.push({
         accountId: advanceAccount.id,
         debitAmount: "0.00",
@@ -385,10 +440,11 @@ export class FinanceAccountingService {
       });
     }
 
-    const entryDateStr = (params.entryDate ?? new Date()).toISOString().slice(0, 10);
+    const entryDateStr = (params.entryDate ?? new Date())
+      .toISOString()
+      .slice(0, 10);
     const defaultNarration =
-      params.narration ??
-      `Customer payment receipt ${params.paymentNumber}`;
+      params.narration ?? `Customer payment receipt ${params.paymentNumber}`;
 
     // Post to General Ledger
     const journalDto = await this.postJournalUseCase.execute(
@@ -401,13 +457,17 @@ export class FinanceAccountingService {
         lines,
       },
       params.receivedByUserId,
-      client
+      client,
     );
 
     // Update Financial Account running balance & transaction ledger
     const currentBal = Money.fromDecimal(finAccount.currentBalance);
     const newBalance = currentBal.add(total);
-    await this.financialAccountRepo.updateBalance(finAccount.id, newBalance, client);
+    await this.financialAccountRepo.updateBalance(
+      finAccount.id,
+      newBalance,
+      client,
+    );
 
     const finTx = FinancialAccountTransaction.create({
       financialAccountId: finAccount.id,

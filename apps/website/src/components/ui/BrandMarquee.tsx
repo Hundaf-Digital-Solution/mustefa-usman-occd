@@ -1,7 +1,14 @@
 "use client";
 
 import React from "react";
-import { Sparkles, ShieldCheck, Truck, Droplets, Flame, Award } from "lucide-react";
+import {
+  Sparkles,
+  ShieldCheck,
+  Truck,
+  Droplets,
+  Flame,
+  Award,
+} from "lucide-react";
 
 export function BrandMarquee() {
   const ITEMS = [

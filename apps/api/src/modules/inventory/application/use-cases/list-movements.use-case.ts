@@ -1,4 +1,7 @@
-import { type InventoryMovementDto, type StockMovementType } from "@occd/contracts";
+import {
+  type InventoryMovementDto,
+  type StockMovementType,
+} from "@occd/contracts";
 import { InventoryMovementRepositoryPort } from "../ports/inventory-movement-repository.port.js";
 import { ProductReadPort } from "../../../products/application/ports/product-read.port.js";
 import { BranchReadPort, BranchReadModel } from "../ports/branch-read.port.js";
@@ -25,10 +28,12 @@ export class ListMovementsUseCase {
   constructor(
     private readonly movementRepository: InventoryMovementRepositoryPort,
     private readonly productReadPort: ProductReadPort,
-    private readonly branchReadPort?: BranchReadPort
+    private readonly branchReadPort?: BranchReadPort,
   ) {}
 
-  async execute(input: ListMovementsInput): Promise<PaginatedResult<InventoryMovementDto>> {
+  async execute(
+    input: ListMovementsInput,
+  ): Promise<PaginatedResult<InventoryMovementDto>> {
     let parsedStartDate: Date | undefined;
     let parsedEndDate: Date | undefined;
 
@@ -69,7 +74,9 @@ export class ListMovementsUseCase {
       };
     }
 
-    const variantIds = Array.from(new Set(paginatedMovements.items.map((m) => m.variantId)));
+    const variantIds = Array.from(
+      new Set(paginatedMovements.items.map((m) => m.variantId)),
+    );
     const variants = await this.productReadPort.getVariantsByIds(variantIds);
     const variantMap = new Map(variants.map((v) => [v.variantId, v]));
 
@@ -79,8 +86,10 @@ export class ListMovementsUseCase {
         new Set(
           paginatedMovements.items
             .flatMap((m) => [m.sourceBranchId, m.destinationBranchId])
-            .filter((id): id is string => typeof id === "string" && id.length > 0)
-        )
+            .filter(
+              (id): id is string => typeof id === "string" && id.length > 0,
+            ),
+        ),
       );
       if (branchIds.length > 0) {
         const branches = await this.branchReadPort.getBranchesByIds(branchIds);
@@ -90,18 +99,22 @@ export class ListMovementsUseCase {
       }
     }
 
-    const dtos: InventoryMovementDto[] = paginatedMovements.items.map((movement) => {
-      const variant = variantMap.get(movement.variantId) ?? null;
-      const sourceBranch = movement.sourceBranchId ? branchMap.get(movement.sourceBranchId) ?? null : null;
-      const destinationBranch = movement.destinationBranchId
-        ? branchMap.get(movement.destinationBranchId) ?? null
-        : null;
+    const dtos: InventoryMovementDto[] = paginatedMovements.items.map(
+      (movement) => {
+        const variant = variantMap.get(movement.variantId) ?? null;
+        const sourceBranch = movement.sourceBranchId
+          ? (branchMap.get(movement.sourceBranchId) ?? null)
+          : null;
+        const destinationBranch = movement.destinationBranchId
+          ? (branchMap.get(movement.destinationBranchId) ?? null)
+          : null;
 
-      return InventoryDtoMapper.toInventoryMovementDto(movement, variant, {
-        sourceBranch,
-        destinationBranch,
-      });
-    });
+        return InventoryDtoMapper.toInventoryMovementDto(movement, variant, {
+          sourceBranch,
+          destinationBranch,
+        });
+      },
+    );
 
     return {
       items: dtos,

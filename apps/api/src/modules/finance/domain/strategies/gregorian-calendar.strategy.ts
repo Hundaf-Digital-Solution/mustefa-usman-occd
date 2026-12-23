@@ -1,4 +1,7 @@
-import { type FiscalCalendarStrategy, type GeneratedPeriodDefinition } from "../calendar-strategy.interface.js";
+import {
+  type FiscalCalendarStrategy,
+  type GeneratedPeriodDefinition,
+} from "../calendar-strategy.interface.js";
 import { BusinessRuleError } from "../../../../shared/errors/app-error.js";
 
 const MONTH_NAMES = [
@@ -17,16 +20,23 @@ const MONTH_NAMES = [
 ];
 
 export class GregorianCalendarStrategy implements FiscalCalendarStrategy {
-  generatePeriods(yearStartDate: string, yearEndDate: string): GeneratedPeriodDefinition[] {
+  generatePeriods(
+    yearStartDate: string,
+    yearEndDate: string,
+  ): GeneratedPeriodDefinition[] {
     const start = new Date(`${yearStartDate}T00:00:00Z`);
     const end = new Date(`${yearEndDate}T00:00:00Z`);
 
     if (isNaN(start.getTime()) || isNaN(end.getTime())) {
-      throw new BusinessRuleError("Invalid start or end date format for Gregorian fiscal year. Expected YYYY-MM-DD.");
+      throw new BusinessRuleError(
+        "Invalid start or end date format for Gregorian fiscal year. Expected YYYY-MM-DD.",
+      );
     }
 
     if (start >= end) {
-      throw new BusinessRuleError("Fiscal year start date must be strictly before end date.");
+      throw new BusinessRuleError(
+        "Fiscal year start date must be strictly before end date.",
+      );
     }
 
     const periods: GeneratedPeriodDefinition[] = [];
@@ -59,7 +69,9 @@ export class GregorianCalendarStrategy implements FiscalCalendarStrategy {
     }
 
     if (periods.length === 0) {
-      throw new BusinessRuleError("Failed to generate any periods for the given date range.");
+      throw new BusinessRuleError(
+        "Failed to generate any periods for the given date range.",
+      );
     }
 
     return periods;

@@ -1,10 +1,23 @@
 import { type AccountRepositoryPort } from "../ports/account.repository.port.js";
-import { type ListAccountsQuery, ListAccountsQuerySchema, type AccountDto } from "@occd/contracts";
+import {
+  type ListAccountsQuery,
+  ListAccountsQuerySchema,
+  type AccountDto,
+} from "@occd/contracts";
 
 export class ListAccountsUseCase {
   constructor(private readonly accountRepo: AccountRepositoryPort) {}
 
-  async execute(query: ListAccountsQuery, client?: unknown): Promise<{ data: AccountDto[]; total: number; page: number; limit: number; totalPages: number }> {
+  async execute(
+    query: ListAccountsQuery,
+    client?: unknown,
+  ): Promise<{
+    data: AccountDto[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }> {
     const parsed = ListAccountsQuerySchema.parse(query);
     const page = Math.max(1, parsed.page);
     const limit = Math.min(100, Math.max(1, parsed.limit));
@@ -18,7 +31,7 @@ export class ListAccountsUseCase {
         limit,
         offset,
       },
-      client
+      client,
     );
 
     const totalPages = Math.ceil(total / limit);

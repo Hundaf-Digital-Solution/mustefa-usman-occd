@@ -10,7 +10,7 @@ export class GetSaleUseCase {
     private readonly saleRepo: SaleRepositoryPort,
     private readonly customerRepo: CustomerRepositoryPort,
     private readonly branchReadPort: BranchReadPort,
-    private readonly productReadPort: ProductReadPort
+    private readonly productReadPort: ProductReadPort,
   ) {}
 
   async execute(saleId: string): Promise<SaleDto> {
@@ -23,7 +23,8 @@ export class GetSaleUseCase {
     const branch = await this.branchReadPort.getBranchById(sale.branchId);
 
     const variantIds = [...new Set(sale.lineItems.map((i) => i.variantId))];
-    const catalogVariants = await this.productReadPort.getVariantsByIds(variantIds);
+    const catalogVariants =
+      await this.productReadPort.getVariantsByIds(variantIds);
     const variantMap = new Map(catalogVariants.map((v) => [v.variantId, v]));
 
     const items: SaleItemDto[] = sale.lineItems.map((item) => {
@@ -31,7 +32,8 @@ export class GetSaleUseCase {
       const unitsPerCrate = v?.unitsPerCrate || 1;
       const crates = Math.floor(item.quantity / unitsPerCrate);
       const loose = item.quantity % unitsPerCrate;
-      const formatted = loose === 0 ? `${crates} crt` : `${crates} crt + ${loose} btl`;
+      const formatted =
+        loose === 0 ? `${crates} crt` : `${crates} crt + ${loose} btl`;
 
       return {
         id: item.id,

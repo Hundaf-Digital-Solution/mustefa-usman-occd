@@ -19,7 +19,10 @@ export class DrizzleBankReconciliationRepository implements BankReconciliationRe
     return (client as DbClient) ?? this.defaultDb;
   }
 
-  async save(reconciliation: BankReconciliation, client?: unknown): Promise<BankReconciliation> {
+  async save(
+    reconciliation: BankReconciliation,
+    client?: unknown,
+  ): Promise<BankReconciliation> {
     const db = this.getClient(client);
 
     await db
@@ -49,7 +52,10 @@ export class DrizzleBankReconciliationRepository implements BankReconciliationRe
     return reconciliation;
   }
 
-  async findById(id: string, client?: unknown): Promise<BankReconciliation | null> {
+  async findById(
+    id: string,
+    client?: unknown,
+  ): Promise<BankReconciliation | null> {
     const db = this.getClient(client);
     const [row] = await db
       .select()
@@ -61,7 +67,10 @@ export class DrizzleBankReconciliationRepository implements BankReconciliationRe
     return this.mapToEntity(row);
   }
 
-  async list(financialAccountId?: string, client?: unknown): Promise<ReconciliationDto[]> {
+  async list(
+    financialAccountId?: string,
+    client?: unknown,
+  ): Promise<ReconciliationDto[]> {
     const db = this.getClient(client);
 
     const query = db
@@ -71,12 +80,23 @@ export class DrizzleBankReconciliationRepository implements BankReconciliationRe
         periodName: accountingPeriodsTable.name,
       })
       .from(bankReconciliationsTable)
-      .innerJoin(financialAccountsTable, eq(bankReconciliationsTable.financialAccountId, financialAccountsTable.id))
-      .innerJoin(accountingPeriodsTable, eq(bankReconciliationsTable.periodId, accountingPeriodsTable.id))
+      .innerJoin(
+        financialAccountsTable,
+        eq(
+          bankReconciliationsTable.financialAccountId,
+          financialAccountsTable.id,
+        ),
+      )
+      .innerJoin(
+        accountingPeriodsTable,
+        eq(bankReconciliationsTable.periodId, accountingPeriodsTable.id),
+      )
       .orderBy(desc(bankReconciliationsTable.createdAt));
 
     const rows = financialAccountId
-      ? await query.where(eq(bankReconciliationsTable.financialAccountId, financialAccountId))
+      ? await query.where(
+          eq(bankReconciliationsTable.financialAccountId, financialAccountId),
+        )
       : await query;
 
     return rows.map((r) => ({
@@ -98,7 +118,7 @@ export class DrizzleBankReconciliationRepository implements BankReconciliationRe
   async markTransactionsReconciled(
     reconciliationId: string,
     transactionIds: string[],
-    client?: unknown
+    client?: unknown,
   ): Promise<void> {
     if (transactionIds.length === 0) return;
 
@@ -112,7 +132,10 @@ export class DrizzleBankReconciliationRepository implements BankReconciliationRe
       .where(inArray(financialAccountTransactionsTable.id, transactionIds));
   }
 
-  async getDtoById(id: string, client?: unknown): Promise<ReconciliationDto | null> {
+  async getDtoById(
+    id: string,
+    client?: unknown,
+  ): Promise<ReconciliationDto | null> {
     const db = this.getClient(client);
     const [row] = await db
       .select({
@@ -121,8 +144,17 @@ export class DrizzleBankReconciliationRepository implements BankReconciliationRe
         periodName: accountingPeriodsTable.name,
       })
       .from(bankReconciliationsTable)
-      .innerJoin(financialAccountsTable, eq(bankReconciliationsTable.financialAccountId, financialAccountsTable.id))
-      .innerJoin(accountingPeriodsTable, eq(bankReconciliationsTable.periodId, accountingPeriodsTable.id))
+      .innerJoin(
+        financialAccountsTable,
+        eq(
+          bankReconciliationsTable.financialAccountId,
+          financialAccountsTable.id,
+        ),
+      )
+      .innerJoin(
+        accountingPeriodsTable,
+        eq(bankReconciliationsTable.periodId, accountingPeriodsTable.id),
+      )
       .where(eq(bankReconciliationsTable.id, id))
       .limit(1);
 
@@ -140,11 +172,15 @@ export class DrizzleBankReconciliationRepository implements BankReconciliationRe
       difference: row.rec.difference,
       status: row.rec.status,
       reconciledByUserId: row.rec.reconciledByUserId,
-      completedAt: row.rec.completedAt ? row.rec.completedAt.toISOString() : null,
+      completedAt: row.rec.completedAt
+        ? row.rec.completedAt.toISOString()
+        : null,
     };
   }
 
-  private mapToEntity(row: typeof bankReconciliationsTable.$inferSelect): BankReconciliation {
+  private mapToEntity(
+    row: typeof bankReconciliationsTable.$inferSelect,
+  ): BankReconciliation {
     return BankReconciliation.reconstitute({
       id: row.id,
       financialAccountId: row.financialAccountId,

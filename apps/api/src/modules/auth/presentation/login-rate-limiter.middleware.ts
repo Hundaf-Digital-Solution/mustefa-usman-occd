@@ -23,15 +23,18 @@ export class LoginRateLimiter {
     this.blockDurationMs = blockDurationMs;
 
     // Periodic cleanup of stale entries every 10 minutes
-    const cleanupInterval = setInterval(() => {
-      const now = Date.now();
-      for (const [key, record] of this.attempts.entries()) {
-        if (record.blockedUntil && record.blockedUntil > now) continue;
-        if (now - record.firstAttempt > this.windowMs) {
-          this.attempts.delete(key);
+    const cleanupInterval = setInterval(
+      () => {
+        const now = Date.now();
+        for (const [key, record] of this.attempts.entries()) {
+          if (record.blockedUntil && record.blockedUntil > now) continue;
+          if (now - record.firstAttempt > this.windowMs) {
+            this.attempts.delete(key);
+          }
         }
-      }
-    }, 10 * 60 * 1000);
+      },
+      10 * 60 * 1000,
+    );
 
     // Prevent interval from keeping process open during tests
     if (cleanupInterval.unref) {
@@ -42,7 +45,10 @@ export class LoginRateLimiter {
   middleware() {
     return (req: Request, res: Response, next: NextFunction): void => {
       const clientIp = req.ip || req.socket.remoteAddress || "unknown";
-      const identifier = typeof req.body?.identifier === "string" ? req.body.identifier.trim().toLowerCase() : "";
+      const identifier =
+        typeof req.body?.identifier === "string"
+          ? req.body.identifier.trim().toLowerCase()
+          : "";
       const key = `${clientIp}:${identifier}`;
 
       const now = Date.now();
@@ -50,7 +56,9 @@ export class LoginRateLimiter {
 
       if (record) {
         if (record.blockedUntil && record.blockedUntil > now) {
-          const retryAfterSeconds = Math.ceil((record.blockedUntil - now) / 1000);
+          const retryAfterSeconds = Math.ceil(
+            (record.blockedUntil - now) / 1000,
+          );
           res.setHeader("Retry-After", retryAfterSeconds);
           res.status(429).json({
             success: false,

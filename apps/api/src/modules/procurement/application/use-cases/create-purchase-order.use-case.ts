@@ -15,10 +15,13 @@ export class CreatePurchaseOrderUseCase {
     private readonly purchaseOrderRepo: PurchaseOrderRepositoryPort,
     private readonly supplierRepo: SupplierRepositoryPort,
     private readonly branchReadPort: BranchReadPort,
-    private readonly productReadPort: ProductReadPort
+    private readonly productReadPort: ProductReadPort,
   ) {}
 
-  async execute(input: CreatePurchaseOrderInput, createdByUserId?: string): Promise<PurchaseOrderDto> {
+  async execute(
+    input: CreatePurchaseOrderInput,
+    createdByUserId?: string,
+  ): Promise<PurchaseOrderDto> {
     const validated = CreatePurchaseOrderInputSchema.parse(input);
 
     const branch = await this.branchReadPort.getBranchById(validated.branchId);

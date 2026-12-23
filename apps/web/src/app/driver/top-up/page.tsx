@@ -19,7 +19,12 @@ export default function DriverTopUpPage() {
     const loadVehicle = async () => {
       try {
         const res = await fetchApi<{
-          vehicle?: { id: string; plateNumber: string; branchId: string; model: string };
+          vehicle?: {
+            id: string;
+            plateNumber: string;
+            branchId: string;
+            model: string;
+          };
           driver?: { id: string; fullName: string };
         }>("/fleet/my-vehicle", {}, accessToken);
         if (res?.vehicle?.plateNumber) {

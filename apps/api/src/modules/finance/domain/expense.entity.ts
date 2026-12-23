@@ -36,7 +36,9 @@ export class Expense {
   static create(input: CreateExpenseEntityInput): Expense {
     const moneyAmount = Money.fromDecimal(input.amount);
     if (!moneyAmount.isPositive()) {
-      throw new BusinessRuleError("Expense amount must be strictly greater than zero.");
+      throw new BusinessRuleError(
+        "Expense amount must be strictly greater than zero.",
+      );
     }
     if (!input.payee || input.payee.trim().length === 0) {
       throw new BusinessRuleError("Expense payee is required.");
@@ -69,7 +71,7 @@ export class Expense {
   approve(approvedByUserId: string): void {
     if (this.props.status !== EXPENSE_STATUS.PENDING) {
       throw new BusinessRuleError(
-        `Cannot approve expense in "${this.props.status}" status. Only PENDING expenses can be approved.`
+        `Cannot approve expense in "${this.props.status}" status. Only PENDING expenses can be approved.`,
       );
     }
     this.props.status = EXPENSE_STATUS.APPROVED;
@@ -79,7 +81,7 @@ export class Expense {
   reject(rejectedByUserId: string): void {
     if (this.props.status !== EXPENSE_STATUS.PENDING) {
       throw new BusinessRuleError(
-        `Cannot reject expense in "${this.props.status}" status. Only PENDING expenses can be rejected.`
+        `Cannot reject expense in "${this.props.status}" status. Only PENDING expenses can be rejected.`,
       );
     }
     this.props.status = EXPENSE_STATUS.REJECTED;

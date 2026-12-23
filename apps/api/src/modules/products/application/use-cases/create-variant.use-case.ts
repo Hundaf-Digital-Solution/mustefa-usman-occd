@@ -42,7 +42,9 @@ export class CreateVariantUseCase {
     // 1. Verify parent product exists
     const parentProduct = await this.productRepository.findById(productId);
     if (!parentProduct) {
-      throw new NotFoundError(`Parent product with ID '${productId}' not found`);
+      throw new NotFoundError(
+        `Parent product with ID '${productId}' not found`,
+      );
     }
 
     // 2. Check SKU uniqueness

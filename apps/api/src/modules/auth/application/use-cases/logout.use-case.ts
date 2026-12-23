@@ -4,7 +4,7 @@ import { TokenServicePort } from "../ports/token-service.port.js";
 export class LogoutUseCase {
   constructor(
     private readonly sessionRepository: AuthSessionRepositoryPort,
-    private readonly tokenService: TokenServicePort
+    private readonly tokenService: TokenServicePort,
   ) {}
 
   async execute(refreshToken?: string): Promise<{ success: boolean }> {

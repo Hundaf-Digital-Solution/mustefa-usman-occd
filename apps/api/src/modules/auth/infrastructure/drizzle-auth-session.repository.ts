@@ -37,7 +37,11 @@ export class DrizzleAuthSessionRepository implements AuthSessionRepositoryPort {
     return this.mapToDomain(session);
   }
 
-  async rotate(sessionId: string, newTokenHash: string, newExpiresAt: Date): Promise<void> {
+  async rotate(
+    sessionId: string,
+    newTokenHash: string,
+    newExpiresAt: Date,
+  ): Promise<void> {
     await this.db
       .update(authSessionsTable)
       .set({
@@ -82,4 +86,3 @@ export class DrizzleAuthSessionRepository implements AuthSessionRepositoryPort {
     };
   }
 }
-

@@ -41,21 +41,69 @@ interface SkuDraft {
 }
 
 const AVAILABLE_CATALOG_SKUS = [
-  { productName: "Coca-Cola Regular 300ml RGB", packagingType: "RGB", unitsPerCrate: 24 },
-  { productName: "Fanta Orange 300ml RGB", packagingType: "RGB", unitsPerCrate: 24 },
+  {
+    productName: "Coca-Cola Regular 300ml RGB",
+    packagingType: "RGB",
+    unitsPerCrate: 24,
+  },
+  {
+    productName: "Fanta Orange 300ml RGB",
+    packagingType: "RGB",
+    unitsPerCrate: 24,
+  },
   { productName: "Sprite 300ml RGB", packagingType: "RGB", unitsPerCrate: 24 },
-  { productName: "Coca-Cola Zero 300ml RGB", packagingType: "RGB", unitsPerCrate: 24 },
-  { productName: "Novida Pineapple 300ml RGB", packagingType: "RGB", unitsPerCrate: 24 },
-  { productName: "Schweppes Tonic 300ml RGB", packagingType: "RGB", unitsPerCrate: 24 },
-  { productName: "Ambo Mineral Water 330ml RGB", packagingType: "RGB", unitsPerCrate: 24 },
-  { productName: "Predator Energy Drink 250ml CAN", packagingType: "CAN", unitsPerCrate: 24 },
+  {
+    productName: "Coca-Cola Zero 300ml RGB",
+    packagingType: "RGB",
+    unitsPerCrate: 24,
+  },
+  {
+    productName: "Novida Pineapple 300ml RGB",
+    packagingType: "RGB",
+    unitsPerCrate: 24,
+  },
+  {
+    productName: "Schweppes Tonic 300ml RGB",
+    packagingType: "RGB",
+    unitsPerCrate: 24,
+  },
+  {
+    productName: "Ambo Mineral Water 330ml RGB",
+    packagingType: "RGB",
+    unitsPerCrate: 24,
+  },
+  {
+    productName: "Predator Energy Drink 250ml CAN",
+    packagingType: "CAN",
+    unitsPerCrate: 24,
+  },
 ];
 
 const DEFAULT_SKUS: SkuDraft[] = [
-  { productName: "Coca-Cola Regular 300ml RGB", packagingType: "RGB", crates: 20, unitsPerCrate: 24 },
-  { productName: "Fanta Orange 300ml RGB", packagingType: "RGB", crates: 15, unitsPerCrate: 24 },
-  { productName: "Sprite 300ml RGB", packagingType: "RGB", crates: 10, unitsPerCrate: 24 },
-  { productName: "Coca-Cola Zero 300ml RGB", packagingType: "RGB", crates: 5, unitsPerCrate: 24 },
+  {
+    productName: "Coca-Cola Regular 300ml RGB",
+    packagingType: "RGB",
+    crates: 20,
+    unitsPerCrate: 24,
+  },
+  {
+    productName: "Fanta Orange 300ml RGB",
+    packagingType: "RGB",
+    crates: 15,
+    unitsPerCrate: 24,
+  },
+  {
+    productName: "Sprite 300ml RGB",
+    packagingType: "RGB",
+    crates: 10,
+    unitsPerCrate: 24,
+  },
+  {
+    productName: "Coca-Cola Zero 300ml RGB",
+    packagingType: "RGB",
+    crates: 5,
+    unitsPerCrate: 24,
+  },
 ];
 
 export function MidDayTopUpForm({
@@ -74,11 +122,16 @@ export function MidDayTopUpForm({
 
   const [skus, setSkus] = useState<SkuDraft[]>(DEFAULT_SKUS);
   const [selectedSkuToAdd, setSelectedSkuToAdd] = useState<string>("");
-  const [notes, setNotes] = useState("Mid-day rush replenishment for afternoon demand");
+  const [notes, setNotes] = useState(
+    "Mid-day rush replenishment for afternoon demand",
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const totalCrates = skus.reduce((sum, item) => sum + item.crates, 0);
-  const totalUnits = skus.reduce((sum, item) => sum + item.crates * item.unitsPerCrate, 0);
+  const totalUnits = skus.reduce(
+    (sum, item) => sum + item.crates * item.unitsPerCrate,
+    0,
+  );
 
   const handleUpdateCrates = (idx: number, delta: number) => {
     setSkus((prev) =>
@@ -86,7 +139,7 @@ export function MidDayTopUpForm({
         if (i !== idx) return item;
         const newCrates = Math.max(0, item.crates + delta);
         return { ...item, crates: newCrates };
-      })
+      }),
     );
   };
 
@@ -95,7 +148,7 @@ export function MidDayTopUpForm({
       prev.map((item, i) => {
         if (i !== idx) return item;
         return { ...item, crates: Math.max(0, val) };
-      })
+      }),
     );
   };
 
@@ -103,10 +156,14 @@ export function MidDayTopUpForm({
     if (!selectedSkuToAdd) return;
     const existing = skus.find((s) => s.productName === selectedSkuToAdd);
     if (existing) {
-      toast.error(`${selectedSkuToAdd} is already listed. Adjust its quantity directly.`);
+      toast.error(
+        `${selectedSkuToAdd} is already listed. Adjust its quantity directly.`,
+      );
       return;
     }
-    const match = AVAILABLE_CATALOG_SKUS.find((s) => s.productName === selectedSkuToAdd);
+    const match = AVAILABLE_CATALOG_SKUS.find(
+      (s) => s.productName === selectedSkuToAdd,
+    );
     if (match) {
       setSkus((prev) => [...prev, { ...match, crates: 5 }]);
       setSelectedSkuToAdd("");
@@ -122,10 +179,30 @@ export function MidDayTopUpForm({
     const fanta = Math.round(totalTarget * 0.3);
     const sprite = Math.max(0, totalTarget - coke - fanta);
     setSkus([
-      { productName: "Coca-Cola Regular 300ml RGB", packagingType: "RGB", crates: coke, unitsPerCrate: 24 },
-      { productName: "Fanta Orange 300ml RGB", packagingType: "RGB", crates: fanta, unitsPerCrate: 24 },
-      { productName: "Sprite 300ml RGB", packagingType: "RGB", crates: sprite, unitsPerCrate: 24 },
-      { productName: "Coca-Cola Zero 300ml RGB", packagingType: "RGB", crates: 0, unitsPerCrate: 24 },
+      {
+        productName: "Coca-Cola Regular 300ml RGB",
+        packagingType: "RGB",
+        crates: coke,
+        unitsPerCrate: 24,
+      },
+      {
+        productName: "Fanta Orange 300ml RGB",
+        packagingType: "RGB",
+        crates: fanta,
+        unitsPerCrate: 24,
+      },
+      {
+        productName: "Sprite 300ml RGB",
+        packagingType: "RGB",
+        crates: sprite,
+        unitsPerCrate: 24,
+      },
+      {
+        productName: "Coca-Cola Zero 300ml RGB",
+        packagingType: "RGB",
+        crates: 0,
+        unitsPerCrate: 24,
+      },
     ]);
   };
 
@@ -155,19 +232,21 @@ export function MidDayTopUpForm({
         recipientName,
         branchId,
         branchName: branchName || "Regional Depot",
-        vehiclePlate: channel === "VEHICLE" ? vehiclePlate || "Route Truck" : undefined,
+        vehiclePlate:
+          channel === "VEHICLE" ? vehiclePlate || "Route Truck" : undefined,
         type: "MIDDAY_TOPUP",
         status: "REQUESTED",
         totalCrates,
         totalUnits,
-        notes: notes.trim() || `Mid-Day Top-Up replenishment for ${recipientName}`,
+        notes:
+          notes.trim() || `Mid-Day Top-Up replenishment for ${recipientName}`,
         items,
         isStaffRequest: true,
         requestMessage: notes.trim() || "Mid-day replenishment requested",
       });
 
       toast.success(
-        `Top-Up Request ${handover.handoverNumber} submitted to Depot Admin! +${totalCrates} crates across ${items.length} beverage types requested.`
+        `Top-Up Request ${handover.handoverNumber} submitted to Depot Admin! +${totalCrates} crates across ${items.length} beverage types requested.`,
       );
 
       if (onSuccess) {
@@ -228,12 +307,17 @@ export function MidDayTopUpForm({
               ) : (
                 <>
                   <Truck className="w-6 h-6 text-indigo-400" />
-                  <span>Request Route Delivery Replenishment ({vehiclePlate || "Route Truck"})</span>
+                  <span>
+                    Request Route Delivery Replenishment (
+                    {vehiclePlate || "Route Truck"})
+                  </span>
                 </>
               )}
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              Staff: <strong className="text-white">{recipientName}</strong> • Request top-up payload directly from the warehouse depot storekeeper.
+              Staff: <strong className="text-white">{recipientName}</strong> •
+              Request top-up payload directly from the warehouse depot
+              storekeeper.
             </p>
           </div>
         </div>
@@ -249,7 +333,8 @@ export function MidDayTopUpForm({
                 Quick Replenishment Presets
               </h2>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                Quickly select a standard high-velocity beverage volume to populate requirements
+                Quickly select a standard high-velocity beverage volume to
+                populate requirements
               </p>
             </div>
           </div>
@@ -267,7 +352,9 @@ export function MidDayTopUpForm({
                 }`}
               >
                 <span className="text-base font-black font-mono">+{count}</span>
-                <span className="text-[10px] uppercase tracking-wider opacity-80">Crates</span>
+                <span className="text-[10px] uppercase tracking-wider opacity-80">
+                  Crates
+                </span>
               </button>
             ))}
           </div>
@@ -296,13 +383,16 @@ export function MidDayTopUpForm({
                 className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-slate-950 border border-slate-800/80 hover:border-slate-700 transition"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-bold text-white truncate">{sku.productName}</div>
+                  <div className="text-sm font-bold text-white truncate">
+                    {sku.productName}
+                  </div>
                   <div className="text-xs text-slate-400 font-mono mt-0.5 flex items-center gap-2">
                     <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-bold">
                       {sku.packagingType}
                     </span>
                     <span>
-                      {sku.crates * sku.unitsPerCrate} Bottles ({sku.unitsPerCrate} per crate)
+                      {sku.crates * sku.unitsPerCrate} Bottles (
+                      {sku.unitsPerCrate} per crate)
                     </span>
                   </div>
                 </div>
@@ -323,7 +413,9 @@ export function MidDayTopUpForm({
                       type="number"
                       min="0"
                       value={sku.crates}
-                      onChange={(e) => handleDirectChange(idx, parseInt(e.target.value) || 0)}
+                      onChange={(e) =>
+                        handleDirectChange(idx, parseInt(e.target.value) || 0)
+                      }
                       className="w-20 text-center bg-slate-900 border border-slate-800 rounded-xl py-2 px-2 text-sm font-bold text-white focus:outline-none focus:border-amber-500 font-mono"
                     />
                     <span className="absolute right-2 top-2.5 text-[9px] text-slate-500 font-bold uppercase pointer-events-none">
@@ -361,7 +453,9 @@ export function MidDayTopUpForm({
                 onChange={(e) => setSelectedSkuToAdd(e.target.value)}
                 className="flex-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
               >
-                <option value="">-- Add Another Beverage Variant to Request --</option>
+                <option value="">
+                  -- Add Another Beverage Variant to Request --
+                </option>
                 {AVAILABLE_CATALOG_SKUS.map((item) => (
                   <option key={item.productName} value={item.productName}>
                     {item.productName} ({item.packagingType})
@@ -384,15 +478,25 @@ export function MidDayTopUpForm({
           {/* Tallies */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-slate-950/80 rounded-2xl border border-slate-800/80">
             <div>
-              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Top-Up Crates</div>
-              <div className="text-xl font-black text-amber-400 font-mono mt-0.5">{totalCrates} Crates</div>
+              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                Total Top-Up Crates
+              </div>
+              <div className="text-xl font-black text-amber-400 font-mono mt-0.5">
+                {totalCrates} Crates
+              </div>
             </div>
             <div>
-              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Units</div>
-              <div className="text-xl font-black text-white font-mono mt-0.5">{totalUnits} Bottles</div>
+              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                Total Units
+              </div>
+              <div className="text-xl font-black text-white font-mono mt-0.5">
+                {totalUnits} Bottles
+              </div>
             </div>
             <div>
-              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Active Lines</div>
+              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                Active Lines
+              </div>
               <div className="text-xl font-black text-emerald-400 font-mono mt-0.5">
                 {skus.filter((s) => s.crates > 0).length} SKUs
               </div>
@@ -432,7 +536,11 @@ export function MidDayTopUpForm({
             className="flex items-center gap-2 px-8 py-3.5 rounded-2xl text-xs font-black bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-lg shadow-amber-950/40 disabled:opacity-50 cursor-pointer active:scale-95"
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>{isSubmitting ? "Submitting Request..." : `Submit Top-Up Request (+${totalCrates} Crates)`}</span>
+            <span>
+              {isSubmitting
+                ? "Submitting Request..."
+                : `Submit Top-Up Request (+${totalCrates} Crates)`}
+            </span>
           </button>
         </div>
       </form>

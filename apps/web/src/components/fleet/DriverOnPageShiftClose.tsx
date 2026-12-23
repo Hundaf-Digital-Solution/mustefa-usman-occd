@@ -39,18 +39,23 @@ export function DriverOnPageShiftClose({
   // Check if there is already a submitted handover today for this driver
   const existingHandovers = getShiftHandovers();
   const driverActiveHandover = existingHandovers.find(
-    (h) => h.userId === userId && h.channel === "VEHICLE"
+    (h) => h.userId === userId && h.channel === "VEHICLE",
   );
 
-  const [submittedHandover, setSubmittedHandover] = useState<ShiftHandoverItem | null>(
-    driverActiveHandover || null
-  );
+  const [submittedHandover, setSubmittedHandover] =
+    useState<ShiftHandoverItem | null>(driverActiveHandover || null);
 
   // 1. Auto-Help: Aggregate products sold by variant/type from today's route sales
   const productsSoldMap = useMemo(() => {
     const map: Record<
       string,
-      { productName: string; packagingType: string; crates: number; looseUnits: number; totalUnits: number }
+      {
+        productName: string;
+        packagingType: string;
+        crates: number;
+        looseUnits: number;
+        totalUnits: number;
+      }
     > = {};
 
     sales.forEach((s) => {
@@ -129,7 +134,9 @@ export function DriverOnPageShiftClose({
             it.packagingType === "RGB_BOTTLE" ||
             !it.packagingType ||
             it.packagingType.toLowerCase().includes("bottle");
-          return isRgb ? acc + Math.floor(it.quantity / (it.unitsPerCrate || 24)) : acc;
+          return isRgb
+            ? acc + Math.floor(it.quantity / (it.unitsPerCrate || 24))
+            : acc;
         }, 0);
         returnedCrates += rgbCrates;
       }
@@ -143,7 +150,9 @@ export function DriverOnPageShiftClose({
   }, [sales]);
 
   // Editable fields for physical cash handover and notes
-  const [cashHandoverInput, setCashHandoverInput] = useState(financeTotals.cash.toFixed(2));
+  const [cashHandoverInput, setCashHandoverInput] = useState(
+    financeTotals.cash.toFixed(2),
+  );
   const [notesInput, setNotesInput] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -162,7 +171,10 @@ export function DriverOnPageShiftClose({
       branchId,
       branchName,
       vehiclePlate: vehiclePlate || "ET-3-84721",
-      submittedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      submittedAt: new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
       status: "SUBMITTED",
       productsSold: productsSoldMap,
       finance: {
@@ -172,7 +184,9 @@ export function DriverOnPageShiftClose({
         creditIssued: financeTotals.credit,
       },
       bottles: bottleTotals,
-      notes: notesInput || "Route completed. Physical cash & empty crates counted for cashier handover.",
+      notes:
+        notesInput ||
+        "Route completed. Physical cash & empty crates counted for cashier handover.",
     };
 
     saveShiftHandover(handover);
@@ -193,7 +207,9 @@ export function DriverOnPageShiftClose({
               <span>End-of-Shift Handover to Cashier</span>
               {submittedHandover ? (
                 <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold">
-                  {submittedHandover.status === "VERIFIED" ? "✓ Verified by Cashier" : "✓ Handover Submitted"}
+                  {submittedHandover.status === "VERIFIED"
+                    ? "✓ Verified by Cashier"
+                    : "✓ Handover Submitted"}
                 </span>
               ) : (
                 <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold">
@@ -202,7 +218,8 @@ export function DriverOnPageShiftClose({
               )}
             </h2>
             <p className="text-xs text-slate-400">
-              System auto-calculates sold drinks, finance breakdown, and empty bottles to hand over to Cashier Tigist
+              System auto-calculates sold drinks, finance breakdown, and empty
+              bottles to hand over to Cashier Tigist
             </p>
           </div>
         </div>
@@ -210,7 +227,9 @@ export function DriverOnPageShiftClose({
         {submittedHandover && (
           <div className="text-right text-xs bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
             <span className="text-slate-400">Submitted at: </span>
-            <strong className="text-emerald-400 font-mono">{submittedHandover.submittedAt}</strong>
+            <strong className="text-emerald-400 font-mono">
+              {submittedHandover.submittedAt}
+            </strong>
           </div>
         )}
       </div>
@@ -219,38 +238,52 @@ export function DriverOnPageShiftClose({
         <div className="bg-emerald-950/20 border border-emerald-500/30 rounded-2xl p-5 space-y-4">
           <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
             <CheckCircle2 className="w-5 h-5" />
-            <span>Shift Handover Successfully Submitted to Cashier Tigist!</span>
+            <span>
+              Shift Handover Successfully Submitted to Cashier Tigist!
+            </span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-              <span className="text-slate-400 text-[10px] uppercase font-bold">Cash to Handover</span>
+              <span className="text-slate-400 text-[10px] uppercase font-bold">
+                Cash to Handover
+              </span>
               <div className="text-base font-black font-mono text-emerald-400 mt-1">
                 ETB {submittedHandover.finance.cashCollected.toFixed(2)}
               </div>
             </div>
             <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-              <span className="text-slate-400 text-[10px] uppercase font-bold">Digital Transfers</span>
+              <span className="text-slate-400 text-[10px] uppercase font-bold">
+                Digital Transfers
+              </span>
               <div className="text-base font-black font-mono text-cyan-400 mt-1">
                 ETB {submittedHandover.finance.transferCollected.toFixed(2)}
               </div>
             </div>
             <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-              <span className="text-slate-400 text-[10px] uppercase font-bold">Empties Returned</span>
+              <span className="text-slate-400 text-[10px] uppercase font-bold">
+                Empties Returned
+              </span>
               <div className="text-base font-black font-mono text-white mt-1">
                 {submittedHandover.bottles.emptiesReturnedCrates} Crates
               </div>
             </div>
             <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-              <span className="text-slate-400 text-[10px] uppercase font-bold">Cashier Status</span>
+              <span className="text-slate-400 text-[10px] uppercase font-bold">
+                Cashier Status
+              </span>
               <div className="text-xs font-bold text-amber-400 mt-1">
-                {submittedHandover.status === "VERIFIED" ? "Signed Off" : "Pending Sign-Off"}
+                {submittedHandover.status === "VERIFIED"
+                  ? "Signed Off"
+                  : "Pending Sign-Off"}
               </div>
             </div>
           </div>
 
           <p className="text-xs text-slate-300">
-            Cashier Tigist will inspect the cash bills, verify digital transfer receipts, confirm empty crates in depot yard, and complete final sign-off.
+            Cashier Tigist will inspect the cash bills, verify digital transfer
+            receipts, confirm empty crates in depot yard, and complete final
+            sign-off.
           </p>
         </div>
       ) : (
@@ -260,7 +293,10 @@ export function DriverOnPageShiftClose({
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                 <Boxes className="w-3.5 h-3.5 text-purple-400" />
-                <span>1. Products Sold Today by Type (Auto-Aggregated from Route Sales)</span>
+                <span>
+                  1. Products Sold Today by Type (Auto-Aggregated from Route
+                  Sales)
+                </span>
               </label>
               <span className="text-[11px] text-slate-500 font-mono">
                 {sales.length} customer sales recorded
@@ -269,7 +305,8 @@ export function DriverOnPageShiftClose({
 
             {productsSoldMap.length === 0 ? (
               <div className="bg-slate-950/60 border border-slate-800 rounded-2xl p-4 text-center text-xs text-slate-500">
-                No products sold yet on this shift. Make route sales above to automatically populate your shift breakdown.
+                No products sold yet on this shift. Make route sales above to
+                automatically populate your shift breakdown.
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
@@ -279,7 +316,9 @@ export function DriverOnPageShiftClose({
                     className="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex items-center justify-between"
                   >
                     <div>
-                      <div className="font-bold text-xs text-white">{p.productName}</div>
+                      <div className="font-bold text-xs text-white">
+                        {p.productName}
+                      </div>
                       <div className="text-[10px] text-slate-400 font-mono">
                         {p.packagingType || "RGB"} • {p.totalUnits} bottles
                       </div>

@@ -30,38 +30,46 @@ describe("Milestone 3 — Slice 6: Inventory Presentation Layer", () => {
     });
 
     it("GET /api/v1/inventory/balances/:variantId should return 401 when unauthenticated", async () => {
-      const res = await request(app).get(`/api/v1/inventory/balances/${testVariantId}`);
+      const res = await request(app).get(
+        `/api/v1/inventory/balances/${testVariantId}`,
+      );
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
 
     it("POST /api/v1/inventory/adjustments should return 401 when unauthenticated", async () => {
-      const res = await request(app).post("/api/v1/inventory/adjustments").send({
-        branchId: testBranchId,
-        variantId: testVariantId,
-        adjustmentType: "ADJUSTMENT_ADD",
-        units: 10,
-        reason: "Recount",
-      });
+      const res = await request(app)
+        .post("/api/v1/inventory/adjustments")
+        .send({
+          branchId: testBranchId,
+          variantId: testVariantId,
+          adjustmentType: "ADJUSTMENT_ADD",
+          units: 10,
+          reason: "Recount",
+        });
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
 
     it("POST /api/v1/inventory/receipts should return 401 when unauthenticated", async () => {
-      const res = await request(app).post("/api/v1/inventory/receipts").send({
-        branchId: testBranchId,
-        items: [{ variantId: testVariantId, units: 100 }],
-      });
+      const res = await request(app)
+        .post("/api/v1/inventory/receipts")
+        .send({
+          branchId: testBranchId,
+          items: [{ variantId: testVariantId, units: 100 }],
+        });
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
 
     it("POST /api/v1/inventory/transfers should return 401 when unauthenticated", async () => {
-      const res = await request(app).post("/api/v1/inventory/transfers").send({
-        sourceBranchId: testBranchId,
-        destinationBranchId: otherBranchId,
-        items: [{ variantId: testVariantId, units: 50 }],
-      });
+      const res = await request(app)
+        .post("/api/v1/inventory/transfers")
+        .send({
+          sourceBranchId: testBranchId,
+          destinationBranchId: otherBranchId,
+          items: [{ variantId: testVariantId, units: 50 }],
+        });
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
@@ -73,19 +81,23 @@ describe("Milestone 3 — Slice 6: Inventory Presentation Layer", () => {
     });
 
     it("POST /api/v1/inventory/opening-balance should return 401 when unauthenticated", async () => {
-      const res = await request(app).post("/api/v1/inventory/opening-balance").send({
-        branchId: testBranchId,
-        items: [{ variantId: testVariantId, units: 100 }],
-      });
+      const res = await request(app)
+        .post("/api/v1/inventory/opening-balance")
+        .send({
+          branchId: testBranchId,
+          items: [{ variantId: testVariantId, units: 100 }],
+        });
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
 
     it("POST /api/v1/inventory/opening-balances alias should return 401 when unauthenticated", async () => {
-      const res = await request(app).post("/api/v1/inventory/opening-balances").send({
-        branchId: testBranchId,
-        items: [{ variantId: testVariantId, units: 100 }],
-      });
+      const res = await request(app)
+        .post("/api/v1/inventory/opening-balances")
+        .send({
+          branchId: testBranchId,
+          items: [{ variantId: testVariantId, units: 100 }],
+        });
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
@@ -108,7 +120,7 @@ describe("Milestone 3 — Slice 6: Inventory Presentation Layer", () => {
       mockReceiveStock as any,
       mockTransferStock as any,
       mockListMovements as any,
-      mockInitializeOpening as any
+      mockInitializeOpening as any,
     );
 
     const createMockRes = () => {
@@ -167,10 +179,10 @@ describe("Milestone 3 — Slice 6: Inventory Presentation Layer", () => {
             correlationId: "corr-1",
             pagination: { total: 1, page: 1, limit: 50, totalPages: 1 },
           }),
-        })
+        }),
       );
       expect(mockGetBalances.execute).toHaveBeenCalledWith(
-        expect.objectContaining({ branchId: testBranchId })
+        expect.objectContaining({ branchId: testBranchId }),
       );
     });
 
@@ -200,7 +212,7 @@ describe("Milestone 3 — Slice 6: Inventory Presentation Layer", () => {
       await controller.listBalances(req, res, next);
 
       expect(mockGetBalances.execute).toHaveBeenCalledWith(
-        expect.objectContaining({ branchId: testBranchId })
+        expect.objectContaining({ branchId: testBranchId }),
       );
     });
 
@@ -264,7 +276,7 @@ describe("Milestone 3 — Slice 6: Inventory Presentation Layer", () => {
         expect.objectContaining({
           success: true,
           data: balanceDto,
-        })
+        }),
       );
     });
 
@@ -296,7 +308,11 @@ describe("Milestone 3 — Slice 6: Inventory Presentation Layer", () => {
     it("recordStockAdjustment should validate schema and return 201", async () => {
       const mockResult = {
         balance: { id: randomUUID(), quantityOnHand: 50 },
-        movement: { id: randomUUID(), movementType: "ADJUSTMENT_ADD", quantityDelta: 50 },
+        movement: {
+          id: randomUUID(),
+          movementType: "ADJUSTMENT_ADD",
+          quantityDelta: 50,
+        },
       };
       mockRecordAdjustment.execute.mockResolvedValue(mockResult);
 
@@ -310,7 +326,11 @@ describe("Milestone 3 — Slice 6: Inventory Presentation Layer", () => {
         },
         user: {
           userId: testUserId,
-          resolved: { id: testUserId, role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: testBranchId },
+          resolved: {
+            id: testUserId,
+            role: SYSTEM_ROLES.BRANCH_ADMIN,
+            branchId: testBranchId,
+          },
         },
         correlationId: "corr-3",
       } as unknown as AppRequest;
@@ -325,13 +345,13 @@ describe("Milestone 3 — Slice 6: Inventory Presentation Layer", () => {
           success: true,
           data: mockResult,
           message: "Stock adjustment recorded successfully",
-        })
+        }),
       );
       expect(mockRecordAdjustment.execute).toHaveBeenCalledWith(
         expect.objectContaining({
           performedByUserId: testUserId,
           branchId: testBranchId,
-        })
+        }),
       );
     });
 
@@ -354,7 +374,11 @@ describe("Milestone 3 — Slice 6: Inventory Presentation Layer", () => {
         },
         user: {
           userId: testUserId,
-          resolved: { id: testUserId, role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: testBranchId },
+          resolved: {
+            id: testUserId,
+            role: SYSTEM_ROLES.BRANCH_ADMIN,
+            branchId: testBranchId,
+          },
         },
       } as unknown as AppRequest;
       const res = createMockRes();
@@ -367,7 +391,7 @@ describe("Milestone 3 — Slice 6: Inventory Presentation Layer", () => {
         expect.objectContaining({
           success: true,
           data: mockResult,
-        })
+        }),
       );
     });
 
@@ -392,7 +416,11 @@ describe("Milestone 3 — Slice 6: Inventory Presentation Layer", () => {
         },
         user: {
           userId: testUserId,
-          resolved: { id: testUserId, role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: testBranchId },
+          resolved: {
+            id: testUserId,
+            role: SYSTEM_ROLES.BRANCH_ADMIN,
+            branchId: testBranchId,
+          },
         },
       } as unknown as AppRequest;
       const res = createMockRes();
@@ -405,7 +433,7 @@ describe("Milestone 3 — Slice 6: Inventory Presentation Layer", () => {
         expect.objectContaining({
           success: true,
           data: mockResult,
-        })
+        }),
       );
     });
 
@@ -430,7 +458,11 @@ describe("Milestone 3 — Slice 6: Inventory Presentation Layer", () => {
         query: { page: "1", limit: "20" },
         user: {
           userId: testUserId,
-          resolved: { id: testUserId, role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: testBranchId },
+          resolved: {
+            id: testUserId,
+            role: SYSTEM_ROLES.BRANCH_ADMIN,
+            branchId: testBranchId,
+          },
         },
       } as unknown as AppRequest;
       const res = createMockRes();
@@ -440,7 +472,7 @@ describe("Milestone 3 — Slice 6: Inventory Presentation Layer", () => {
 
       expect(res.status).toHaveBeenCalledWith(200);
       expect(mockListMovements.execute).toHaveBeenCalledWith(
-        expect.objectContaining({ branchId: testBranchId, page: 1, limit: 20 })
+        expect.objectContaining({ branchId: testBranchId, page: 1, limit: 20 }),
       );
     });
 
@@ -473,7 +505,7 @@ describe("Milestone 3 — Slice 6: Inventory Presentation Layer", () => {
         expect.objectContaining({
           success: true,
           data: mockResult,
-        })
+        }),
       );
     });
   });

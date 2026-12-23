@@ -5,17 +5,22 @@ import {
   type UpdateBranchInput,
 } from "@occd/contracts";
 
-export async function listBranches(token?: string | null): Promise<BranchDto[]> {
+export async function listBranches(
+  token?: string | null,
+): Promise<BranchDto[]> {
   return fetchApi<BranchDto[]>("/branches", { method: "GET" }, token);
 }
 
-export async function getBranchById(id: string, token?: string | null): Promise<BranchDto> {
+export async function getBranchById(
+  id: string,
+  token?: string | null,
+): Promise<BranchDto> {
   return fetchApi<BranchDto>(`/branches/${id}`, { method: "GET" }, token);
 }
 
 export async function createBranch(
   input: CreateBranchInput,
-  token?: string | null
+  token?: string | null,
 ): Promise<BranchDto> {
   return fetchApi<BranchDto>(
     "/branches",
@@ -23,14 +28,14 @@ export async function createBranch(
       method: "POST",
       body: JSON.stringify(input),
     },
-    token
+    token,
   );
 }
 
 export async function updateBranch(
   id: string,
   input: UpdateBranchInput,
-  token?: string | null
+  token?: string | null,
 ): Promise<BranchDto> {
   return fetchApi<BranchDto>(
     `/branches/${id}`,
@@ -38,6 +43,6 @@ export async function updateBranch(
       method: "PUT",
       body: JSON.stringify(input),
     },
-    token
+    token,
   );
 }

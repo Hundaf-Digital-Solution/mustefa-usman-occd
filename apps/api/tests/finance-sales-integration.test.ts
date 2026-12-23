@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   usersTable,
@@ -97,16 +100,19 @@ describe("Milestone 6 Slice 7: Sales & Payments Financial Accounting Integration
         memo: journalLinesTable.memo,
       })
       .from(journalLinesTable)
-      .innerJoin(chartOfAccountsTable, eq(journalLinesTable.accountId, chartOfAccountsTable.id))
+      .innerJoin(
+        chartOfAccountsTable,
+        eq(journalLinesTable.accountId, chartOfAccountsTable.id),
+      )
       .where(eq(journalLinesTable.journalEntryId, entry.id));
 
     const totalDebit = lines.reduce(
       (acc, l) => acc.add(Money.fromDecimal(l.debitAmount)),
-      Money.zero()
+      Money.zero(),
     );
     const totalCredit = lines.reduce(
       (acc, l) => acc.add(Money.fromDecimal(l.creditAmount)),
-      Money.zero()
+      Money.zero(),
     );
 
     return {
@@ -300,8 +306,16 @@ describe("Milestone 6 Slice 7: Sales & Payments Financial Accounting Integration
     financialAccountRepo = new DrizzleFinancialAccountRepository(db);
     allocationRepo = new DrizzlePaymentAllocationRepository(db);
 
-    const postJournalUseCase = new PostJournalEntryUseCase(db, journalRepo, accountRepo);
-    financeService = new FinanceAccountingService(postJournalUseCase, accountRepo, financialAccountRepo);
+    const postJournalUseCase = new PostJournalEntryUseCase(
+      db,
+      journalRepo,
+      accountRepo,
+    );
+    financeService = new FinanceAccountingService(
+      postJournalUseCase,
+      accountRepo,
+      financialAccountRepo,
+    );
 
     // Ensure standard GL accounts exist
     await financeService.ensureStandardAccountsExist();
@@ -379,21 +393,21 @@ describe("Milestone 6 Slice 7: Sales & Payments Financial Accounting Integration
       db,
       branchReadPort,
       productReadPort,
-      financeService
+      financeService,
     );
 
     routeSaleUseCase = new ProcessRouteSaleUseCase(
       db,
       branchReadPort,
       productReadPort,
-      financeService
+      financeService,
     );
 
     recordPaymentUseCase = new RecordPaymentUseCase(
       db,
       branchReadPort,
       financeService,
-      allocationRepo
+      allocationRepo,
     );
   });
 
@@ -419,14 +433,20 @@ describe("Milestone 6 Slice 7: Sales & Payments Financial Accounting Integration
         .from(customerAdvancesTable)
         .where(
           or(
-            payIds.length > 0 ? inArray(customerAdvancesTable.paymentId, payIds) : undefined,
-            eq(customerAdvancesTable.customerId, testCustomerId)
-          )
+            payIds.length > 0
+              ? inArray(customerAdvancesTable.paymentId, payIds)
+              : undefined,
+            eq(customerAdvancesTable.customerId, testCustomerId),
+          ),
         );
       const advanceIds = advanceRows.map((a) => a.id);
       const appConditions = [
-        advanceIds.length > 0 ? inArray(customerAdvanceApplicationsTable.advanceId, advanceIds) : undefined,
-        saleIds.length > 0 ? inArray(customerAdvanceApplicationsTable.saleId, saleIds) : undefined,
+        advanceIds.length > 0
+          ? inArray(customerAdvanceApplicationsTable.advanceId, advanceIds)
+          : undefined,
+        saleIds.length > 0
+          ? inArray(customerAdvanceApplicationsTable.saleId, saleIds)
+          : undefined,
       ].filter((c): c is NonNullable<typeof c> => c !== undefined);
       if (appConditions.length > 0) {
         await db
@@ -434,17 +454,25 @@ describe("Milestone 6 Slice 7: Sales & Payments Financial Accounting Integration
           .where(or(...appConditions));
       }
       if (advanceIds.length > 0) {
-        await db.delete(customerAdvancesTable).where(inArray(customerAdvancesTable.id, advanceIds));
+        await db
+          .delete(customerAdvancesTable)
+          .where(inArray(customerAdvancesTable.id, advanceIds));
       }
 
       if (payIds.length > 0) {
-        await db.delete(paymentAllocationsTable).where(inArray(paymentAllocationsTable.paymentId, payIds));
+        await db
+          .delete(paymentAllocationsTable)
+          .where(inArray(paymentAllocationsTable.paymentId, payIds));
         await db.delete(paymentsTable).where(inArray(paymentsTable.id, payIds));
       }
 
       if (saleIds.length > 0) {
-        await db.delete(paymentAllocationsTable).where(inArray(paymentAllocationsTable.saleId, saleIds));
-        await db.delete(saleItemsTable).where(inArray(saleItemsTable.saleId, saleIds));
+        await db
+          .delete(paymentAllocationsTable)
+          .where(inArray(paymentAllocationsTable.saleId, saleIds));
+        await db
+          .delete(saleItemsTable)
+          .where(inArray(saleItemsTable.saleId, saleIds));
         await db.delete(salesTable).where(inArray(salesTable.id, saleIds));
       }
 
@@ -455,34 +483,73 @@ describe("Milestone 6 Slice 7: Sales & Payments Financial Accounting Integration
         .where(eq(journalEntriesTable.branchId, testBranchId));
       const journalIds = journals.map((j) => j.id);
       if (journalIds.length > 0) {
-        await db.delete(financialAccountTransactionsTable).where(inArray(financialAccountTransactionsTable.journalEntryId, journalIds));
-        await db.delete(journalLinesTable).where(inArray(journalLinesTable.journalEntryId, journalIds));
-        await db.delete(journalEntriesTable).where(inArray(journalEntriesTable.id, journalIds));
+        await db
+          .delete(financialAccountTransactionsTable)
+          .where(
+            inArray(
+              financialAccountTransactionsTable.journalEntryId,
+              journalIds,
+            ),
+          );
+        await db
+          .delete(journalLinesTable)
+          .where(inArray(journalLinesTable.journalEntryId, journalIds));
+        await db
+          .delete(journalEntriesTable)
+          .where(inArray(journalEntriesTable.id, journalIds));
       }
 
-      await db.delete(financialAccountsTable).where(eq(financialAccountsTable.branchId, testBranchId));
-      await db.delete(accountingPeriodsTable).where(eq(accountingPeriodsTable.id, testPeriodId));
-      await db.delete(fiscalYearsTable).where(eq(fiscalYearsTable.id, testFiscalYearId));
+      await db
+        .delete(financialAccountsTable)
+        .where(eq(financialAccountsTable.branchId, testBranchId));
+      await db
+        .delete(accountingPeriodsTable)
+        .where(eq(accountingPeriodsTable.id, testPeriodId));
+      await db
+        .delete(fiscalYearsTable)
+        .where(eq(fiscalYearsTable.id, testFiscalYearId));
 
       // Clean up customer & inventory
-      await db.delete(inventoryMovementsTable).where(
-        inArray(inventoryMovementsTable.variantId, [testVariantId])
-      );
-      await db.delete(inventoryWarehouseBalancesTable).where(eq(inventoryWarehouseBalancesTable.branchId, testBranchId));
-      await db.delete(inventoryVehicleBalancesTable).where(eq(inventoryVehicleBalancesTable.vehicleId, testVehicleId));
-      await db.delete(customersTable).where(eq(customersTable.id, testCustomerId));
+      await db
+        .delete(inventoryMovementsTable)
+        .where(inArray(inventoryMovementsTable.variantId, [testVariantId]));
+      await db
+        .delete(inventoryWarehouseBalancesTable)
+        .where(eq(inventoryWarehouseBalancesTable.branchId, testBranchId));
+      await db
+        .delete(inventoryVehicleBalancesTable)
+        .where(eq(inventoryVehicleBalancesTable.vehicleId, testVehicleId));
+      await db
+        .delete(customersTable)
+        .where(eq(customersTable.id, testCustomerId));
 
       // Clean up fleet
       await db.delete(driversTable).where(eq(driversTable.id, testDriverId));
       await db.delete(vehiclesTable).where(eq(vehiclesTable.id, testVehicleId));
 
       // Clean up catalog & users
-      if (testVariantId) await db.delete(productVariantsTable).where(eq(productVariantsTable.id, testVariantId));
-      if (testProductId) await db.delete(productsTable).where(eq(productsTable.id, testProductId));
-      if (testBrandId) await db.delete(brandsTable).where(eq(brandsTable.id, testBrandId));
-      if (testCategoryId) await db.delete(productCategoriesTable).where(eq(productCategoriesTable.id, testCategoryId));
-      if (testUserId && testDriverUserId) await db.delete(usersTable).where(inArray(usersTable.id, [testUserId, testDriverUserId]));
-      if (testBranchId) await db.delete(branchesTable).where(eq(branchesTable.id, testBranchId));
+      if (testVariantId)
+        await db
+          .delete(productVariantsTable)
+          .where(eq(productVariantsTable.id, testVariantId));
+      if (testProductId)
+        await db
+          .delete(productsTable)
+          .where(eq(productsTable.id, testProductId));
+      if (testBrandId)
+        await db.delete(brandsTable).where(eq(brandsTable.id, testBrandId));
+      if (testCategoryId)
+        await db
+          .delete(productCategoriesTable)
+          .where(eq(productCategoriesTable.id, testCategoryId));
+      if (testUserId && testDriverUserId)
+        await db
+          .delete(usersTable)
+          .where(inArray(usersTable.id, [testUserId, testDriverUserId]));
+      if (testBranchId)
+        await db
+          .delete(branchesTable)
+          .where(eq(branchesTable.id, testBranchId));
     } catch (err) {
       console.error("Cleanup error in Finance Sales Integration tests:", err);
     }
@@ -501,7 +568,7 @@ describe("Milestone 6 Slice 7: Sales & Payments Financial Accounting Integration
           paidAmount: "500.00",
           paymentMethod: PAYMENT_METHODS.CASH,
         },
-        testUserId
+        testUserId,
       );
 
       createdSaleIds.push(sale.id);
@@ -523,24 +590,32 @@ describe("Milestone 6 Slice 7: Sales & Payments Financial Accounting Integration
       expect(lines).toHaveLength(2);
 
       // Line 1: Debit Cash on Hand (1010)
-      const cashLine = lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.CASH_ON_HAND.code);
+      const cashLine = lines.find(
+        (l) => l.accountCode === STANDARD_ACCOUNTS.CASH_ON_HAND.code,
+      );
       expect(cashLine).toBeDefined();
       expect(cashLine!.debitAmount).toBe("500.00");
       expect(cashLine!.creditAmount).toBe("0.00");
 
       // Line 2: Credit Beverage Revenue (4010)
-      const revLine = lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.BEVERAGE_REVENUE.code);
+      const revLine = lines.find(
+        (l) => l.accountCode === STANDARD_ACCOUNTS.BEVERAGE_REVENUE.code,
+      );
       expect(revLine).toBeDefined();
       expect(revLine!.debitAmount).toBe("0.00");
       expect(revLine!.creditAmount).toBe("500.00");
 
       // Verify Financial Account (Branch Cash Drawer)
-      const cashDrawer = await financialAccountRepo.findBranchCashDrawer(testBranchId);
+      const cashDrawer =
+        await financialAccountRepo.findBranchCashDrawer(testBranchId);
       expect(cashDrawer).toBeDefined();
       expect(cashDrawer!.currentBalance).toBe("500.00");
 
       // Verify Financial Account Transaction Ledger
-      const txRes = await financialAccountRepo.listTransactions(cashDrawer!.id, {});
+      const txRes = await financialAccountRepo.listTransactions(
+        cashDrawer!.id,
+        {},
+      );
       expect(txRes.total).toBeGreaterThanOrEqual(1);
       const lastTx = txRes.transactions[0]!;
       expect(lastTx.transactionType).toBe("DEPOSIT");
@@ -552,7 +627,8 @@ describe("Milestone 6 Slice 7: Sales & Payments Financial Accounting Integration
     it("should process a 100% credit counter sale, debit AR 1030 (tagged to customer), credit Revenue 4010, leaving Cash unchanged", async () => {
       if (!isDbOnline) return;
 
-      const initialDrawer = await financialAccountRepo.findBranchCashDrawer(testBranchId);
+      const initialDrawer =
+        await financialAccountRepo.findBranchCashDrawer(testBranchId);
       const initialCashBal = initialDrawer?.currentBalance ?? "0.00";
 
       // Sell 16 units at 50.00 = 800.00 ETB (0 paid, 800 outstanding)
@@ -563,7 +639,7 @@ describe("Milestone 6 Slice 7: Sales & Payments Financial Accounting Integration
           items: [{ variantId: testVariantId, quantity: 16 }],
           paidAmount: "0.00",
         },
-        testUserId
+        testUserId,
       );
 
       createdSaleIds.push(sale.id);
@@ -582,19 +658,24 @@ describe("Milestone 6 Slice 7: Sales & Payments Financial Accounting Integration
       expect(lines).toHaveLength(2);
 
       // Line 1: Debit Accounts Receivable (1030), tagged with customerId
-      const arLine = lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.ACCOUNTS_RECEIVABLE.code);
+      const arLine = lines.find(
+        (l) => l.accountCode === STANDARD_ACCOUNTS.ACCOUNTS_RECEIVABLE.code,
+      );
       expect(arLine).toBeDefined();
       expect(arLine!.debitAmount).toBe("800.00");
       expect(arLine!.creditAmount).toBe("0.00");
       expect(arLine!.customerId).toBe(testCustomerId);
 
       // Line 2: Credit Beverage Revenue (4010)
-      const revLine = lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.BEVERAGE_REVENUE.code);
+      const revLine = lines.find(
+        (l) => l.accountCode === STANDARD_ACCOUNTS.BEVERAGE_REVENUE.code,
+      );
       expect(revLine).toBeDefined();
       expect(revLine!.creditAmount).toBe("800.00");
 
       // Cash Drawer balance should NOT have changed
-      const updatedDrawer = await financialAccountRepo.findBranchCashDrawer(testBranchId);
+      const updatedDrawer =
+        await financialAccountRepo.findBranchCashDrawer(testBranchId);
       expect(updatedDrawer!.currentBalance).toBe(initialCashBal);
     });
 
@@ -610,7 +691,7 @@ describe("Milestone 6 Slice 7: Sales & Payments Financial Accounting Integration
           paidAmount: "400.00",
           paymentMethod: PAYMENT_METHODS.CASH,
         },
-        testUserId
+        testUserId,
       );
 
       createdSaleIds.push(sale.id);
@@ -630,16 +711,22 @@ describe("Milestone 6 Slice 7: Sales & Payments Financial Accounting Integration
       expect(lines).toHaveLength(3);
 
       // Debit Cash (1010): 400.00
-      const cashLine = lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.CASH_ON_HAND.code);
+      const cashLine = lines.find(
+        (l) => l.accountCode === STANDARD_ACCOUNTS.CASH_ON_HAND.code,
+      );
       expect(cashLine!.debitAmount).toBe("400.00");
 
       // Debit AR (1030): 600.00
-      const arLine = lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.ACCOUNTS_RECEIVABLE.code);
+      const arLine = lines.find(
+        (l) => l.accountCode === STANDARD_ACCOUNTS.ACCOUNTS_RECEIVABLE.code,
+      );
       expect(arLine!.debitAmount).toBe("600.00");
       expect(arLine!.customerId).toBe(testCustomerId);
 
       // Credit Revenue (4010): 1000.00
-      const revLine = lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.BEVERAGE_REVENUE.code);
+      const revLine = lines.find(
+        (l) => l.accountCode === STANDARD_ACCOUNTS.BEVERAGE_REVENUE.code,
+      );
       expect(revLine!.creditAmount).toBe("1000.00");
     });
   });
@@ -658,7 +745,7 @@ describe("Milestone 6 Slice 7: Sales & Payments Financial Accounting Integration
         },
         testDriverUserId,
         SYSTEM_ROLES.DRIVER,
-        testBranchId
+        testBranchId,
       );
 
       createdSaleIds.push(sale.id);
@@ -694,7 +781,7 @@ describe("Milestone 6 Slice 7: Sales & Payments Financial Accounting Integration
           notes: "Lump sum payment clearing all invoices plus advance deposit",
         },
         testUserId,
-        testBranchId
+        testBranchId,
       );
 
       createdPaymentIds.push(payment.id);
@@ -706,7 +793,7 @@ describe("Milestone 6 Slice 7: Sales & Payments Financial Accounting Integration
 
       const totalAllocated = allocations.reduce(
         (sum, a) => sum + parseFloat(a.allocatedAmount),
-        0
+        0,
       );
       expect(totalAllocated).toBe(1400);
 
@@ -729,18 +816,24 @@ describe("Milestone 6 Slice 7: Sales & Payments Financial Accounting Integration
       expect(lines).toHaveLength(3);
 
       // Line 1: Debit Cash on Hand (1010): 1800.00
-      const cashLine = lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.CASH_ON_HAND.code);
+      const cashLine = lines.find(
+        (l) => l.accountCode === STANDARD_ACCOUNTS.CASH_ON_HAND.code,
+      );
       expect(cashLine).toBeDefined();
       expect(cashLine!.debitAmount).toBe("1800.00");
 
       // Line 2: Credit Accounts Receivable (1030): 1400.00 (debt settled)
-      const arLine = lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.ACCOUNTS_RECEIVABLE.code);
+      const arLine = lines.find(
+        (l) => l.accountCode === STANDARD_ACCOUNTS.ACCOUNTS_RECEIVABLE.code,
+      );
       expect(arLine).toBeDefined();
       expect(arLine!.creditAmount).toBe("1400.00");
       expect(arLine!.customerId).toBe(testCustomerId);
 
       // Line 3: Credit Customer Advance Liability (2020): 400.00 (prepayment excess)
-      const advLine = lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.CUSTOMER_ADVANCE.code);
+      const advLine = lines.find(
+        (l) => l.accountCode === STANDARD_ACCOUNTS.CUSTOMER_ADVANCE.code,
+      );
       expect(advLine).toBeDefined();
       expect(advLine!.creditAmount).toBe("400.00");
       expect(advLine!.customerId).toBe(testCustomerId);

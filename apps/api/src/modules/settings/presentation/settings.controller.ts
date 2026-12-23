@@ -7,13 +7,13 @@ import { ApiResponse, UniversalCreditLimitDto } from "@occd/contracts";
 export class SettingsController {
   constructor(
     private readonly getUniversalCreditLimitUseCase: GetUniversalCreditLimitUseCase,
-    private readonly updateUniversalCreditLimitUseCase: UpdateUniversalCreditLimitUseCase
+    private readonly updateUniversalCreditLimitUseCase: UpdateUniversalCreditLimitUseCase,
   ) {}
 
   getUniversalCreditLimit = async (
     req: AppRequest,
     res: Response<ApiResponse<UniversalCreditLimitDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const result = await this.getUniversalCreditLimitUseCase.execute();
@@ -34,17 +34,18 @@ export class SettingsController {
   updateUniversalCreditLimit = async (
     req: AppRequest,
     res: Response<ApiResponse<UniversalCreditLimitDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const result = await this.updateUniversalCreditLimitUseCase.execute(
         req.body,
-        req.user?.userId
+        req.user?.userId,
       );
       res.status(200).json({
         success: true,
         data: result,
-        message: "Universal customer credit limit updated successfully across all customer profiles",
+        message:
+          "Universal customer credit limit updated successfully across all customer profiles",
         meta: {
           timestamp: new Date().toISOString(),
           correlationId: req.correlationId,

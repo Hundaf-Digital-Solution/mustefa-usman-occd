@@ -25,21 +25,27 @@ export const brandRepository = new DrizzleBrandRepository(db);
 export const productRepository = new DrizzleProductRepository(db);
 
 export const listProductsUseCase = new ListProductsUseCase(productRepository);
-export const getProductByIdUseCase = new GetProductByIdUseCase(productRepository);
+export const getProductByIdUseCase = new GetProductByIdUseCase(
+  productRepository,
+);
 export const createProductUseCase = new CreateProductUseCase(
   productRepository,
   categoryRepository,
-  brandRepository
+  brandRepository,
 );
 export const updateProductUseCase = new UpdateProductUseCase(
   productRepository,
   categoryRepository,
-  brandRepository
+  brandRepository,
 );
 export const createVariantUseCase = new CreateVariantUseCase(productRepository);
 export const updateVariantUseCase = new UpdateVariantUseCase(productRepository);
-export const listCategoriesUseCase = new ListCategoriesUseCase(categoryRepository);
-export const createCategoryUseCase = new CreateCategoryUseCase(categoryRepository);
+export const listCategoriesUseCase = new ListCategoriesUseCase(
+  categoryRepository,
+);
+export const createCategoryUseCase = new CreateCategoryUseCase(
+  categoryRepository,
+);
 export const listBrandsUseCase = new ListBrandsUseCase(brandRepository);
 export const createBrandUseCase = new CreateBrandUseCase(brandRepository);
 
@@ -53,7 +59,7 @@ export const productsController = new ProductsController(
   listCategoriesUseCase,
   createCategoryUseCase,
   listBrandsUseCase,
-  createBrandUseCase
+  createBrandUseCase,
 );
 
 // ============================================================
@@ -61,12 +67,16 @@ export const productsController = new ProductsController(
 // ============================================================
 const categoryRouter: Router = Router();
 
-categoryRouter.get("/", authMiddleware.requireAuth, productsController.listCategories);
+categoryRouter.get(
+  "/",
+  authMiddleware.requireAuth,
+  productsController.listCategories,
+);
 categoryRouter.post(
   "/",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN),
-  productsController.createCategory
+  productsController.createCategory,
 );
 
 export const categoryRoutes = categoryRouter;
@@ -81,7 +91,7 @@ brandRouter.post(
   "/",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN),
-  productsController.createBrand
+  productsController.createBrand,
 );
 
 export const brandRoutes = brandRouter;
@@ -91,19 +101,27 @@ export const brandRoutes = brandRouter;
 // ============================================================
 const productRouter: Router = Router();
 
-productRouter.get("/", authMiddleware.requireAuth, productsController.listProducts);
-productRouter.get("/:id", authMiddleware.requireAuth, productsController.getProductById);
+productRouter.get(
+  "/",
+  authMiddleware.requireAuth,
+  productsController.listProducts,
+);
+productRouter.get(
+  "/:id",
+  authMiddleware.requireAuth,
+  productsController.getProductById,
+);
 productRouter.post(
   "/",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN),
-  productsController.createProduct
+  productsController.createProduct,
 );
 productRouter.put(
   "/:id",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN),
-  productsController.updateProduct
+  productsController.updateProduct,
 );
 
 // Nested Variant Endpoints
@@ -111,13 +129,13 @@ productRouter.post(
   "/:id/variants",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN),
-  productsController.createVariant
+  productsController.createVariant,
 );
 productRouter.put(
   "/:id/variants/:variantId",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN),
-  productsController.updateVariant
+  productsController.updateVariant,
 );
 
 export const productsRoutes = productRouter;

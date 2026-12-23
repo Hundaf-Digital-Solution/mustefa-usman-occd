@@ -47,7 +47,10 @@ export function ProductModal({ product, onClose }: ProductModalProps) {
             <span className="inline-block text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-black/20 text-white backdrop-blur-sm">
               {product.brand} • {product.category}
             </span>
-            <h3 id="product-title" className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            <h3
+              id="product-title"
+              className="text-2xl sm:text-3xl font-extrabold tracking-tight"
+            >
               {product.name}
             </h3>
             <p className="text-sm sm:text-base text-white/90 font-medium">
@@ -113,7 +116,8 @@ export function ProductModal({ product, onClose }: ProductModalProps) {
           <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-100/80 flex items-start gap-3">
             <Sparkles className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             <div className="text-xs sm:text-sm text-amber-900 leading-relaxed">
-              <span className="font-bold">Serving & Storage:</span> {product.servingSuggestion}
+              <span className="font-bold">Serving & Storage:</span>{" "}
+              {product.servingSuggestion}
             </div>
           </div>
 
@@ -125,7 +129,8 @@ export function ProductModal({ product, onClose }: ProductModalProps) {
                 Active Inventory at Bale Robe & Ginir Hubs
               </div>
               <div className="text-xs text-slate-400">
-                Available for mobile delivery dispatch and warehouse counter purchase.
+                Available for mobile delivery dispatch and warehouse counter
+                purchase.
               </div>
             </div>
 

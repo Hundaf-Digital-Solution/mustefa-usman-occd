@@ -42,7 +42,9 @@ export class Account {
       throw new Error("Account ID is required.");
     }
     if (!/^\d{3,10}$/.test(this.props.code)) {
-      throw new Error(`Invalid account code "${this.props.code}". Code must consist of 3 to 10 digits.`);
+      throw new Error(
+        `Invalid account code "${this.props.code}". Code must consist of 3 to 10 digits.`,
+      );
     }
     if (!this.props.name || this.props.name.trim().length < 3) {
       throw new Error("Account name must be at least 3 characters.");

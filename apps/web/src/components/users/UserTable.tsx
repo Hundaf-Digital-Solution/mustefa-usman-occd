@@ -149,7 +149,9 @@ export function UserTable({
             className="px-2.5 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
           >
             <option value="">All Roles</option>
-            {isSuperAdmin && <option value={SYSTEM_ROLES.SUPER_ADMIN}>Super Admin</option>}
+            {isSuperAdmin && (
+              <option value={SYSTEM_ROLES.SUPER_ADMIN}>Super Admin</option>
+            )}
             <option value={SYSTEM_ROLES.BRANCH_ADMIN}>Branch Admin</option>
             <option value={SYSTEM_ROLES.SALES}>Salesperson</option>
             <option value={SYSTEM_ROLES.DRIVER}>Route Driver</option>
@@ -216,9 +218,12 @@ export function UserTable({
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-slate-400">
                     <User className="w-10 h-10 mx-auto mb-2 text-slate-600" />
-                    <p className="font-medium text-slate-300">No staff members found</p>
+                    <p className="font-medium text-slate-300">
+                      No staff members found
+                    </p>
                     <p className="text-xs text-slate-500 mt-1">
-                      Try adjusting your search criteria or register new branch personnel.
+                      Try adjusting your search criteria or register new branch
+                      personnel.
                     </p>
                   </td>
                 </tr>
@@ -232,8 +237,12 @@ export function UserTable({
                     >
                       {/* Name and Username */}
                       <td className="py-3.5 px-4">
-                        <div className="font-medium text-slate-100">{u.fullName}</div>
-                        <div className="text-xs font-mono text-slate-400">@{u.username}</div>
+                        <div className="font-medium text-slate-100">
+                          {u.fullName}
+                        </div>
+                        <div className="text-xs font-mono text-slate-400">
+                          @{u.username}
+                        </div>
                       </td>
 
                       {/* Role Badge */}
@@ -252,14 +261,20 @@ export function UserTable({
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-slate-500 italic">All Branches (Global)</span>
+                          <span className="text-xs text-slate-500 italic">
+                            All Branches (Global)
+                          </span>
                         )}
                       </td>
 
                       {/* Contact Info */}
                       <td className="py-3.5 px-4 text-xs">
-                        <div className="text-slate-300">{u.email || "No email"}</div>
-                        {u.phone && <div className="text-slate-500 mt-0.5">{u.phone}</div>}
+                        <div className="text-slate-300">
+                          {u.email || "No email"}
+                        </div>
+                        {u.phone && (
+                          <div className="text-slate-500 mt-0.5">{u.phone}</div>
+                        )}
                       </td>
 
                       {/* Status */}
@@ -302,7 +317,11 @@ export function UserTable({
                                 <button
                                   type="button"
                                   onClick={() => onToggleStatus(u)}
-                                  title={u.isActive ? "Deactivate User" : "Activate User"}
+                                  title={
+                                    u.isActive
+                                      ? "Deactivate User"
+                                      : "Activate User"
+                                  }
                                   className={`p-1.5 rounded-lg text-slate-400 border border-transparent transition-colors ${
                                     u.isActive
                                       ? "hover:text-rose-400 hover:bg-rose-950/40 hover:border-rose-800/50"

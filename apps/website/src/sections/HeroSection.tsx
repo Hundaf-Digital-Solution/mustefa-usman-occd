@@ -40,9 +40,13 @@ export function HeroSection() {
             {/* Playful Pill Chip */}
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 border border-white/25 backdrop-blur-md shadow-sm text-xs font-bold uppercase tracking-wider text-white">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-              <span className="font-extrabold tracking-widest">MUSTEFA USMAN OCCD</span>
+              <span className="font-extrabold tracking-widest">
+                MUSTEFA USMAN OCCD
+              </span>
               <span className="text-white/40">•</span>
-              <span className="text-white/90">Official Soft Drinks Distribution</span>
+              <span className="text-white/90">
+                Official Soft Drinks Distribution
+              </span>
             </div>
 
             {/* Massive Bold Headline with Glowing Drop-Shadow Highlight */}
@@ -55,7 +59,17 @@ export function HeroSection() {
 
             {/* Friendly, punchy Subtitle */}
             <p className="text-base sm:text-lg md:text-xl text-white/90 max-w-xl mx-auto lg:mx-0 font-medium leading-relaxed">
-              Mustefa Usman OCCD is the authorized beverage distribution partner helping grocers, cafes, hotels, and communities across <strong className="text-white font-bold underline decoration-white/40 underline-offset-4">Bale Robe</strong>, <strong className="text-white font-bold underline decoration-white/40 underline-offset-4">Ginir</strong>, and Southwest Oromia enjoy crisp, authentic Coca-Cola beverages — delivered right on schedule.
+              Mustefa Usman OCCD is the authorized beverage distribution partner
+              helping grocers, cafes, hotels, and communities across{" "}
+              <strong className="text-white font-bold underline decoration-white/40 underline-offset-4">
+                Bale Robe
+              </strong>
+              ,{" "}
+              <strong className="text-white font-bold underline decoration-white/40 underline-offset-4">
+                Ginir
+              </strong>
+              , and Southwest Oromia enjoy crisp, authentic Coca-Cola beverages
+              — delivered right on schedule.
             </p>
 
             {/* Generous Pill Action Buttons */}
@@ -84,7 +98,9 @@ export function HeroSection() {
                 className="text-white underline underline-offset-4 hover:text-white/80 transition-colors font-semibold text-sm sm:text-base inline-flex items-center gap-1 group mt-1 sm:mt-0"
               >
                 <span>See Delivery Route</span>
-                <span className="group-hover:translate-x-1 transition-transform">→</span>
+                <span className="group-hover:translate-x-1 transition-transform">
+                  →
+                </span>
               </a>
             </div>
 
@@ -94,7 +110,9 @@ export function HeroSection() {
                 <ShieldCheck className="w-4 h-4 text-white" />
               </div>
               <p className="text-center sm:text-left leading-relaxed">
-                100% Genuine Coca-Cola Certified. Scheduled Direct-Store Delivery. Zero counterfeit risk. Serving Bale Robe, Ginir & all surrounding regional routes.
+                100% Genuine Coca-Cola Certified. Scheduled Direct-Store
+                Delivery. Zero counterfeit risk. Serving Bale Robe, Ginir & all
+                surrounding regional routes.
               </p>
             </div>
           </div>

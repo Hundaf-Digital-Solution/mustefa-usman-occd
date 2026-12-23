@@ -6,7 +6,7 @@ export class ApiError extends Error {
     public readonly code: string,
     message: string,
     public readonly statusCode: number,
-    public readonly details?: unknown
+    public readonly details?: unknown,
   ) {
     super(message);
     this.name = "ApiError";
@@ -32,7 +32,7 @@ export function normalizeEndpoint(endpoint: string): string {
 async function request(
   url: string,
   options: RequestInit,
-  token?: string | null
+  token?: string | null,
 ): Promise<{ response: Response; body: ApiResponse<unknown> }> {
   const headers = new Headers(options.headers || {});
   headers.set("Content-Type", "application/json");
@@ -51,7 +51,7 @@ async function request(
     throw new ApiError(
       "NETWORK_ERROR",
       "Unable to reach the server. Check your connection and try again.",
-      0
+      0,
     );
   }
 
@@ -73,17 +73,23 @@ async function request(
       response.ok
         ? "The server returned an invalid response."
         : `The server returned an unexpected response (HTTP ${response.status}` +
-          `${contentType ? `, ${contentType}` : ""}` +
-          `${preview ? `): ${preview}` : ")"}.`,
-      response.status
+            `${contentType ? `, ${contentType}` : ""}` +
+            `${preview ? `): ${preview}` : ")"}.`,
+      response.status,
     );
   }
 
   if (!response.ok || (body as ApiResponse<unknown>).success === false) {
     const errorBody = body as ApiErrorResponse;
     const errorCode = errorBody.error?.code || `HTTP_${response.status}`;
-    const errorMessage = errorBody.error?.message || "An unexpected error occurred";
-    throw new ApiError(errorCode, errorMessage, response.status, errorBody.error?.details);
+    const errorMessage =
+      errorBody.error?.message || "An unexpected error occurred";
+    throw new ApiError(
+      errorCode,
+      errorMessage,
+      response.status,
+      errorBody.error?.details,
+    );
   }
 
   return { response, body: body as ApiResponse<unknown> };
@@ -92,7 +98,7 @@ async function request(
 export async function fetchApi<T>(
   endpoint: string,
   options: RequestInit = {},
-  token?: string | null
+  token?: string | null,
 ): Promise<T> {
   const url = normalizeEndpoint(endpoint);
   const { body } = await request(url, options, token);
@@ -102,10 +108,9 @@ export async function fetchApi<T>(
 export async function fetchApiWithResponse<T>(
   endpoint: string,
   options: RequestInit = {},
-  token?: string | null
+  token?: string | null,
 ): Promise<ApiResponse<T>> {
   const url = normalizeEndpoint(endpoint);
   const { body } = await request(url, options, token);
   return body as ApiResponse<T>;
 }
-

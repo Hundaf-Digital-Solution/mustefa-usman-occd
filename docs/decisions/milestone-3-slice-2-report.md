@@ -1,22 +1,25 @@
 # Milestone 3: Slice 2 Implementation Report
+
 ## Warehouse Inventory Management — Shared Contracts
 
 **Project:** Mustefa Usman OCCD Soft Drinks Distribution System  
 **Milestone:** Milestone 3 — Warehouse Inventory Management  
 **Slice:** Slice 2 — Shared Contracts (`packages/contracts`, `packages/config`)  
 **Status:** Completed & Verified — **SYSTEM STOPPED**  
-**Date:** September 9, 2026  
+**Date:** September 9, 2026
 
 ---
 
 ## 1. Files Created & Modified
 
 ### Files Created:
+
 1. `packages/contracts/src/inventory/inventory.contract.ts`: Canonical Zod validation schemas and TypeScript DTOs for warehouse inventory balances, audit movements, adjustments, receipts, transfers, and opening balances.
 2. `apps/api/tests/inventory-contracts.test.ts`: Comprehensive contract test suite covering 31 test cases verifying schema parsing, UUID validation, non-negative quantities, crate breakdown projections, and invariant refinements.
 3. `docs/decisions/milestone-3-slice-2-report.md`: This implementation report.
 
 ### Files Modified:
+
 1. `packages/config/src/constants.ts`: Added `PURCHASE_RECEIPT` to `STOCK_MOVEMENT_TYPES` to support factory and supplier deliveries arriving at branch depots.
 2. `packages/contracts/src/index.ts`: Re-exported `./inventory/inventory.contract.js` so all inventory contracts are accessible through the canonical `@occd/contracts` root export.
 
@@ -25,13 +28,15 @@
 ## 2. Contracts & Enums Added
 
 ### 1. Movement Types Configuration (`@occd/config`)
+
 - Extended `STOCK_MOVEMENT_TYPES` with:
   ```typescript
-  PURCHASE_RECEIPT: "PURCHASE_RECEIPT"
+  PURCHASE_RECEIPT: "PURCHASE_RECEIPT";
   ```
 - Exported canonical type: `StockMovementType`.
 
 ### 2. Physical Crate Breakdown Projection Contract
+
 - `CrateBreakdownSchema` / `CrateBreakdown`:
   - `crates`: Non-negative integer.
   - `looseUnits`: Non-negative integer.
@@ -39,6 +44,7 @@
   - `formatted`: String representation (e.g. `"10 crates, 4 bottles"`).
 
 ### 3. Warehouse Inventory Balance Contracts
+
 - `WarehouseBalanceDtoSchema` / `WarehouseBalanceDto`:
   - `id`: UUID.
   - `branchId`: UUID.
@@ -54,6 +60,7 @@
   - Filtering parameters: `branchId` (UUID), `search`, `packagingType`, `lowStockOnly` (boolean coerce).
 
 ### 4. Inventory Movement Audit Contracts
+
 - `InventoryMovementDtoSchema` / `InventoryMovementDto`:
   - `id`: UUID.
   - `movementType`: Valid `StockMovementType` enum.
@@ -75,6 +82,7 @@
   - Filters: `branchId`, `variantId`, `movementType`, `referenceType`, `referenceId`, `startDate`, `endDate`, `performedByUserId`.
 
 ### 5. Stock Adjustment Contracts
+
 - `STOCK_ADJUSTMENT_TYPES`: `"ADJUSTMENT_ADD"`, `"ADJUSTMENT_SUBTRACT"`.
 - `RecordStockAdjustmentSchema` / `RecordStockAdjustmentInput`:
   - `branchId`: UUID.
@@ -89,6 +97,7 @@
   - `movement`: `InventoryMovementDto`.
 
 ### 6. Stock Receipt Contracts (Factory / Supplier Shipments)
+
 - `StockReceiptItemSchema` / `StockReceiptItemInput`:
   - `variantId`: UUID.
   - `units`, `crates`, `looseUnits` with positive quantity refinement.
@@ -102,6 +111,7 @@
   - `receiptReference`, `branchId`, `itemsCount`, `totalUnitsReceived`, `movements`, `updatedBalances`.
 
 ### 7. Stock Transfer Contracts (Inter-Branch Depots)
+
 - `StockTransferItemSchema` / `StockTransferItemInput`:
   - `variantId`: UUID.
   - `units`, `crates`, `looseUnits` with positive quantity refinement.
@@ -116,6 +126,7 @@
   - `transferId`, `sourceBranchId`, `destinationBranchId`, `itemsCount`, `totalUnitsTransferred`, `sourceMovements`, `destinationMovements`, `createdAt`.
 
 ### 8. Opening Balance Contracts
+
 - `OpeningBalanceItemSchema` / `OpeningBalanceItemInput`:
   - `variantId`: UUID, `units`, `crates`, `looseUnits` (non-negative integers), `batchNumber`.
 - `InitializeOpeningBalanceSchema` / `InitializeOpeningBalanceInput`:
@@ -143,6 +154,7 @@
 ## 4. Architectural Audit
 
 An architectural import audit confirms:
+
 - **Zero Framework Leakage**: No imports from Drizzle ORM, PostgreSQL, Express, or any infrastructure layer.
 - **Pure Contract Decoupling**: Dependencies are restricted strictly to `zod`, `@occd/config`, and relative common contract modules (`../common/api-response.dto.js`).
 
@@ -150,20 +162,21 @@ An architectural import audit confirms:
 
 ## 5. Automated Verification Results
 
-| Quality Gate | Command | Result | Details |
-|---|---|:---:|---|
-| **Contracts Build** | `pnpm --filter @occd/contracts build` | **PASSED** | Compiled cleanly to `dist/` |
-| **Config Build** | `pnpm --filter @occd/config build` | **PASSED** | Compiled cleanly to `dist/` |
-| **Workspace Linter** | `pnpm run lint` | **PASSED** | 0 warnings, 0 errors across 7 packages |
-| **Workspace Typecheck** | `pnpm run typecheck` | **PASSED** | 7/7 packages passed with zero type errors |
-| **Test Suite** | `pnpm run test` | **PASSED** | **176/176 tests passed** (9 test files) |
-| **Production Build** | `pnpm run build` | **PASSED** | All 5 turbo build tasks succeeded cleanly |
+| Quality Gate            | Command                               |   Result   | Details                                   |
+| ----------------------- | ------------------------------------- | :--------: | ----------------------------------------- |
+| **Contracts Build**     | `pnpm --filter @occd/contracts build` | **PASSED** | Compiled cleanly to `dist/`               |
+| **Config Build**        | `pnpm --filter @occd/config build`    | **PASSED** | Compiled cleanly to `dist/`               |
+| **Workspace Linter**    | `pnpm run lint`                       | **PASSED** | 0 warnings, 0 errors across 7 packages    |
+| **Workspace Typecheck** | `pnpm run typecheck`                  | **PASSED** | 7/7 packages passed with zero type errors |
+| **Test Suite**          | `pnpm run test`                       | **PASSED** | **176/176 tests passed** (9 test files)   |
+| **Production Build**    | `pnpm run build`                      | **PASSED** | All 5 turbo build tasks succeeded cleanly |
 
 ---
 
 ## 6. Contract Test Suite Coverage (`apps/api/tests/inventory-contracts.test.ts`)
 
 The dedicated test suite executed 31 test cases verifying:
+
 1. `CrateBreakdownSchema`: Valid projections accepted; negative crates/units rejected.
 2. `WarehouseBalanceDtoSchema`: Valid payloads accepted; non-UUID IDs rejected; negative balances rejected.
 3. `InventoryBalancesQuerySchema`: Default pagination applied; filter parameters parsed; invalid branch UUID rejected.

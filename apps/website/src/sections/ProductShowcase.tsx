@@ -5,11 +5,20 @@ import { Sparkles, ArrowRight, Droplets, Eye } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ProductModal } from "@/components/ui/ProductModal";
-import { PRODUCTS, BRAND_FILTERS, Product, BeverageBrand } from "@/data/products";
+import {
+  PRODUCTS,
+  BRAND_FILTERS,
+  Product,
+  BeverageBrand,
+} from "@/data/products";
 
 export function ProductShowcase() {
-  const [selectedBrand, setSelectedBrand] = useState<BeverageBrand | "ALL">("ALL");
-  const [activeModalProduct, setActiveModalProduct] = useState<Product | null>(null);
+  const [selectedBrand, setSelectedBrand] = useState<BeverageBrand | "ALL">(
+    "ALL",
+  );
+  const [activeModalProduct, setActiveModalProduct] = useState<Product | null>(
+    null,
+  );
 
   const filteredProducts =
     selectedBrand === "ALL"
@@ -17,12 +26,18 @@ export function ProductShowcase() {
       : PRODUCTS.filter((p) => p.brand === selectedBrand);
 
   // Top 3 featured flagship products for the familysacco overlapping cards
-  const spriteProduct = PRODUCTS.find((p) => p.id === "sprite-300-rgb") || PRODUCTS[2];
-  const cokeProduct = PRODUCTS.find((p) => p.id === "coke-300-rgb") || PRODUCTS[0];
-  const amboProduct = PRODUCTS.find((p) => p.id === "ambo-330-rgb") || PRODUCTS[4];
+  const spriteProduct =
+    PRODUCTS.find((p) => p.id === "sprite-300-rgb") || PRODUCTS[2];
+  const cokeProduct =
+    PRODUCTS.find((p) => p.id === "coke-300-rgb") || PRODUCTS[0];
+  const amboProduct =
+    PRODUCTS.find((p) => p.id === "ambo-330-rgb") || PRODUCTS[4];
 
   return (
-    <section id="products" className="py-20 sm:py-28 bg-white relative overflow-hidden">
+    <section
+      id="products"
+      className="py-20 sm:py-28 bg-white relative overflow-hidden"
+    >
       {/* Decorative background radial glows */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[850px] h-[550px] bg-red-50/60 rounded-full blur-[140px] pointer-events-none" />
 
@@ -68,7 +83,8 @@ export function ProductShowcase() {
                   Sprite
                 </h3>
                 <p className="text-sm text-emerald-100/90 font-medium line-clamp-2 max-w-xs mx-auto">
-                  100% natural lemon-lime flavor with a crisp, cut-through fizz that instantly revitalizes.
+                  100% natural lemon-lime flavor with a crisp, cut-through fizz
+                  that instantly revitalizes.
                 </p>
               </div>
 
@@ -117,7 +133,8 @@ export function ProductShowcase() {
                   Coca-Cola
                 </h3>
                 <p className="text-sm sm:text-base text-red-50 font-medium max-w-xs mx-auto leading-relaxed">
-                  The timeless, ice-cold taste that connects generations. Authorized direct dispatch across all Bale routes.
+                  The timeless, ice-cold taste that connects generations.
+                  Authorized direct dispatch across all Bale routes.
                 </p>
               </div>
 
@@ -166,7 +183,8 @@ export function ProductShowcase() {
                   Ambo Wuha
                 </h3>
                 <p className="text-sm text-cyan-100/90 font-medium line-clamp-2 max-w-xs mx-auto">
-                  Ethiopia’s legendary naturally carbonated mineral water, sourced from volcanic springs and bottled to perfection.
+                  Ethiopia’s legendary naturally carbonated mineral water,
+                  sourced from volcanic springs and bottled to perfection.
                 </p>
               </div>
 
@@ -190,7 +208,8 @@ export function ProductShowcase() {
               Browse the Complete Lineup
             </h3>
             <p className="text-sm text-slate-500 max-w-md mx-auto">
-              Select a brand filter below to view all available SKU sizes, packaging formats, and pallet volume specifications.
+              Select a brand filter below to view all available SKU sizes,
+              packaging formats, and pallet volume specifications.
             </p>
           </div>
 
@@ -255,7 +274,10 @@ export function ProductShowcase() {
                         />
                         <div
                           className="w-4 h-6 border-x border-white/60"
-                          style={{ backgroundColor: product.accentColor, opacity: 0.85 }}
+                          style={{
+                            backgroundColor: product.accentColor,
+                            opacity: 0.85,
+                          }}
                         />
                         <div
                           className="w-12 h-24 rounded-2xl flex items-center justify-center text-white font-extrabold text-[10px] text-center p-1 shadow-md"

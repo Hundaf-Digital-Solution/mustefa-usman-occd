@@ -15,7 +15,16 @@ export interface ListJournalsFilters {
 export interface JournalRepositoryPort {
   save(entry: JournalEntry, client?: unknown): Promise<JournalEntry>;
   findById(id: string, client?: unknown): Promise<JournalEntry | null>;
-  findByNumber(entryNumber: string, client?: unknown): Promise<JournalEntry | null>;
-  list(params: ListJournalsFilters, client?: unknown): Promise<{ entries: JournalEntry[]; total: number }>;
-  generateNextJournalNumber(branchCode?: string | null, client?: unknown): Promise<string>;
+  findByNumber(
+    entryNumber: string,
+    client?: unknown,
+  ): Promise<JournalEntry | null>;
+  list(
+    params: ListJournalsFilters,
+    client?: unknown,
+  ): Promise<{ entries: JournalEntry[]; total: number }>;
+  generateNextJournalNumber(
+    branchCode?: string | null,
+    client?: unknown,
+  ): Promise<string>;
 }

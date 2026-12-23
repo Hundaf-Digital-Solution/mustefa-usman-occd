@@ -1,4 +1,7 @@
-import { type PurchaseInvoiceDto, PurchaseInvoiceDtoSchema } from "@occd/contracts";
+import {
+  type PurchaseInvoiceDto,
+  PurchaseInvoiceDtoSchema,
+} from "@occd/contracts";
 import {
   type PurchaseInvoiceRepositoryPort,
   type ListPurchaseInvoicesParams,
@@ -13,14 +16,20 @@ export interface ListPurchaseInvoicesResponse {
 }
 
 export class ListPurchaseInvoicesUseCase {
-  constructor(private readonly purchaseInvoiceRepo: PurchaseInvoiceRepositoryPort) {}
+  constructor(
+    private readonly purchaseInvoiceRepo: PurchaseInvoiceRepositoryPort,
+  ) {}
 
-  async execute(params: ListPurchaseInvoicesParams): Promise<ListPurchaseInvoicesResponse> {
+  async execute(
+    params: ListPurchaseInvoicesParams,
+  ): Promise<ListPurchaseInvoicesResponse> {
     const page = params.page ?? 1;
     const limit = params.limit ?? 20;
 
     const { invoices, total } = await this.purchaseInvoiceRepo.list(params);
-    const data = invoices.map((inv) => PurchaseInvoiceDtoSchema.parse(inv.toJSON()));
+    const data = invoices.map((inv) =>
+      PurchaseInvoiceDtoSchema.parse(inv.toJSON()),
+    );
 
     return {
       data,

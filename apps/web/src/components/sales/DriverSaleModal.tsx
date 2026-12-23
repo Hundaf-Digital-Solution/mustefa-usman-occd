@@ -16,10 +16,7 @@ import {
   Receipt,
   Wine,
 } from "lucide-react";
-import {
-  PAYMENT_METHODS,
-  type PaymentMethod,
-} from "@occd/config";
+import { PAYMENT_METHODS, type PaymentMethod } from "@occd/config";
 import {
   type CustomerDto,
   type VehicleBalanceDto,
@@ -61,22 +58,30 @@ export function DriverSaleModal({
   const [customerSearch, setCustomerSearch] = useState("");
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
   const [loadingCustomers, setLoadingCustomers] = useState(false);
-  const [catalogPrices, setCatalogPrices] = useState<Record<string, number>>({});
+  const [catalogPrices, setCatalogPrices] = useState<Record<string, number>>(
+    {},
+  );
   const [showNewCustomerModal, setShowNewCustomerModal] = useState(false);
 
   // Cart
   const [cart, setCart] = useState<Record<string, CartItem>>({});
 
   // Payment & Settlement Modes: Cash, Transfer (Telebirr/CBE), Credit, Partial
-  const [settlementMode, setSettlementMode] = useState<"CASH" | "TRANSFER" | "CREDIT" | "PARTIAL">("CASH");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(PAYMENT_METHODS.CASH);
+  const [settlementMode, setSettlementMode] = useState<
+    "CASH" | "TRANSFER" | "CREDIT" | "PARTIAL"
+  >("CASH");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
+    PAYMENT_METHODS.CASH,
+  );
   const [paidAmount, setPaidAmount] = useState("");
   const [transactionReference, setTransactionReference] = useState("");
   const [discountAmount, setDiscountAmount] = useState("0.00");
   const [notes, setNotes] = useState("");
 
   // Bottle & Empties Return: FULL_EXCHANGE | PARTIAL | BOTTLE_CREDIT
-  const [bottleReturnMode, setBottleReturnMode] = useState<"FULL_EXCHANGE" | "PARTIAL" | "BOTTLE_CREDIT">("FULL_EXCHANGE");
+  const [bottleReturnMode, setBottleReturnMode] = useState<
+    "FULL_EXCHANGE" | "PARTIAL" | "BOTTLE_CREDIT"
+  >("FULL_EXCHANGE");
   const [returnedEmptiesCrates, setReturnedEmptiesCrates] = useState<number>(0);
 
   const [submitting, setSubmitting] = useState(false);
@@ -89,23 +94,30 @@ export function DriverSaleModal({
     const loadData = async () => {
       setLoadingCustomers(true);
       try {
-        const query = branchId ? `?branchId=${branchId}&limit=100` : "?limit=100";
+        const query = branchId
+          ? `?branchId=${branchId}&limit=100`
+          : "?limit=100";
         const [custRes, prodRes] = await Promise.all([
-          fetchApi<{ items: CustomerDto[]; total: number } | CustomerDto[] | { data: CustomerDto[] }>(
-            `/customers${query}`,
-            {},
-            accessToken
-          ),
-          fetchApi<any>("/products?limit=100", {}, accessToken).catch(() => null),
+          fetchApi<
+            | { items: CustomerDto[]; total: number }
+            | CustomerDto[]
+            | { data: CustomerDto[] }
+          >(`/customers${query}`, {}, accessToken),
+          fetchApi<
+            | { data?: Array<{ variants?: Array<{ id?: string; unitPrice?: string }> }>; items?: Array<{ variants?: Array<{ id?: string; unitPrice?: string }> }> }
+            | Array<{ variants?: Array<{ id?: string; unitPrice?: string }> }>
+          >("/products?limit=100", {}, accessToken).catch(() => null),
         ]);
 
         const list = Array.isArray(custRes)
           ? custRes
-          : "items" in custRes && Array.isArray((custRes as { items: CustomerDto[] }).items)
-          ? (custRes as { items: CustomerDto[] }).items
-          : "data" in custRes && Array.isArray((custRes as { data: CustomerDto[] }).data)
-          ? (custRes as { data: CustomerDto[] }).data
-          : [];
+          : "items" in custRes &&
+              Array.isArray((custRes as { items: CustomerDto[] }).items)
+            ? (custRes as { items: CustomerDto[] }).items
+            : "data" in custRes &&
+                Array.isArray((custRes as { data: CustomerDto[] }).data)
+              ? (custRes as { data: CustomerDto[] }).data
+              : [];
         setCustomers(list);
         if (list.length > 0 && !selectedCustomerId) {
           setSelectedCustomerId(list[0].id);
@@ -115,14 +127,14 @@ export function DriverSaleModal({
           const rawProds = Array.isArray(prodRes)
             ? prodRes
             : "data" in prodRes && Array.isArray(prodRes.data)
-            ? prodRes.data
-            : "items" in prodRes && Array.isArray(prodRes.items)
-            ? prodRes.items
-            : [];
+              ? prodRes.data
+              : "items" in prodRes && Array.isArray(prodRes.items)
+                ? prodRes.items
+                : [];
           const priceMap: Record<string, number> = {};
-          rawProds.forEach((p: any) => {
+          rawProds.forEach((p) => {
             if (Array.isArray(p.variants)) {
-              p.variants.forEach((v: any) => {
+              p.variants.forEach((v) => {
                 if (v.id && v.unitPrice) {
                   priceMap[v.id] = parseFloat(v.unitPrice) || 0;
                 }
@@ -148,7 +160,7 @@ export function DriverSaleModal({
   const handleUpdateItem = (
     balance: VehicleBalanceDto,
     cratesDelta: number,
-    looseDelta: number
+    looseDelta: number,
   ) => {
     const effectivePrice = balance.unitPrice
       ? parseFloat(balance.unitPrice)
@@ -172,7 +184,9 @@ export function DriverSaleModal({
     const totalUnits = newCrates * existing.unitsPerCrate + newLoose;
 
     if (totalUnits > existing.maxUnits) {
-      setError(`Cannot exceed available truck stock (${existing.maxUnits} units on hand).`);
+      setError(
+        `Cannot exceed available truck stock (${existing.maxUnits} units on hand).`,
+      );
       return;
     }
 
@@ -211,7 +225,10 @@ export function DriverSaleModal({
       }
     } else if (settlementMode === "TRANSFER") {
       setPaidAmount(netPayable.toFixed(2));
-      if (paymentMethod !== PAYMENT_METHODS.MOBILE_TRANSFER && paymentMethod !== PAYMENT_METHODS.BANK_TRANSFER) {
+      if (
+        paymentMethod !== PAYMENT_METHODS.MOBILE_TRANSFER &&
+        paymentMethod !== PAYMENT_METHODS.BANK_TRANSFER
+      ) {
         setPaymentMethod(PAYMENT_METHODS.MOBILE_TRANSFER);
       }
     } else if (settlementMode === "CREDIT") {
@@ -241,12 +258,17 @@ export function DriverSaleModal({
     bottleReturnMode === "FULL_EXCHANGE"
       ? totalRgbCrates
       : bottleReturnMode === "BOTTLE_CREDIT"
-      ? 0
-      : Math.min(totalRgbCrates, Math.max(0, returnedEmptiesCrates));
+        ? 0
+        : Math.min(totalRgbCrates, Math.max(0, returnedEmptiesCrates));
 
-  const bottleCreditCrates = Math.max(0, totalRgbCrates - effectiveReturnedCrates);
+  const bottleCreditCrates = Math.max(
+    0,
+    totalRgbCrates - effectiveReturnedCrates,
+  );
 
-  const handleSelectSettlementMode = (mode: "CASH" | "TRANSFER" | "CREDIT" | "PARTIAL") => {
+  const handleSelectSettlementMode = (
+    mode: "CASH" | "TRANSFER" | "CREDIT" | "PARTIAL",
+  ) => {
     setSettlementMode(mode);
     setError(null);
     if (mode === "CASH") {
@@ -262,17 +284,24 @@ export function DriverSaleModal({
       if (paymentMethod === PAYMENT_METHODS.CREDIT) {
         setPaymentMethod(PAYMENT_METHODS.CASH);
       }
-      if (!paidAmount || parseFloat(paidAmount) >= netPayable || parseFloat(paidAmount) <= 0) {
+      if (
+        !paidAmount ||
+        parseFloat(paidAmount) >= netPayable ||
+        parseFloat(paidAmount) <= 0
+      ) {
         setPaidAmount((netPayable / 2).toFixed(2));
       }
     }
   };
 
   // Customer credit validation
-  const customerDebt = parseFloat(selectedCustomer?.currentCreditBalance || "0");
+  const customerDebt = parseFloat(
+    selectedCustomer?.currentCreditBalance || "0",
+  );
   const customerLimit = parseFloat(selectedCustomer?.creditLimit || "0");
   const availableCredit = Math.max(0, customerLimit - customerDebt);
-  const isCreditBreached = outstandingNum > availableCredit && customerLimit > 0;
+  const isCreditBreached =
+    outstandingNum > availableCredit && customerLimit > 0;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -291,13 +320,13 @@ export function DriverSaleModal({
     if (settlementMode === "PARTIAL") {
       if (paidNum <= 0) {
         setError(
-          "For partial settlement, upfront payment must be greater than ETB 0.00. Switch to Credit mode if no cash is collected."
+          "For partial settlement, upfront payment must be greater than ETB 0.00. Switch to Credit mode if no cash is collected.",
         );
         return;
       }
       if (paidNum >= netPayable) {
         setError(
-          `For partial settlement, upfront payment (ETB ${paidNum.toFixed(2)}) must be less than net payable (ETB ${netPayable.toFixed(2)}). Select Cash or Transfer for full settlement.`
+          `For partial settlement, upfront payment (ETB ${paidNum.toFixed(2)}) must be less than net payable (ETB ${netPayable.toFixed(2)}). Select Cash or Transfer for full settlement.`,
         );
         return;
       }
@@ -305,7 +334,7 @@ export function DriverSaleModal({
 
     if (isCreditBreached) {
       setError(
-        `Credit limit exceeded! Customer's remaining credit line is ETB ${availableCredit.toFixed(2)}, but this sale leaves an outstanding balance of ETB ${outstandingNum.toFixed(2)}. Please collect at least ETB ${(netPayable - availableCredit).toFixed(2)} upfront.`
+        `Credit limit exceeded! Customer's remaining credit line is ETB ${availableCredit.toFixed(2)}, but this sale leaves an outstanding balance of ETB ${outstandingNum.toFixed(2)}. Please collect at least ETB ${(netPayable - availableCredit).toFixed(2)} upfront.`,
       );
       return;
     }
@@ -313,9 +342,10 @@ export function DriverSaleModal({
     setSubmitting(true);
     setError(null);
 
-    const bottleTag = totalRgbCrates > 0
-      ? `[BOTTLE: ${bottleReturnMode} | Returned: ${effectiveReturnedCrates} crt | Bottle Credit: ${bottleCreditCrates} crt]`
-      : "";
+    const bottleTag =
+      totalRgbCrates > 0
+        ? `[BOTTLE: ${bottleReturnMode} | Returned: ${effectiveReturnedCrates} crt | Bottle Credit: ${bottleCreditCrates} crt]`
+        : "";
     const combinedNotes = [bottleTag, notes.trim()].filter(Boolean).join(" • ");
 
     try {
@@ -327,7 +357,8 @@ export function DriverSaleModal({
         })),
         discountAmount: discountNum.toFixed(2),
         paidAmount: settlementMode === "CREDIT" ? "0.00" : paidNum.toFixed(2),
-        paymentMethod: settlementMode === "CREDIT" ? PAYMENT_METHODS.CREDIT : paymentMethod,
+        paymentMethod:
+          settlementMode === "CREDIT" ? PAYMENT_METHODS.CREDIT : paymentMethod,
         transactionReference: transactionReference.trim() || undefined,
         notes: combinedNotes.trim() || undefined,
       };
@@ -338,14 +369,15 @@ export function DriverSaleModal({
           method: "POST",
           body: JSON.stringify(payload),
         },
-        accessToken
+        accessToken,
       );
 
       const created = "data" in res && res.data ? res.data : (res as SaleDto);
       onSuccess(created);
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to process route sale.";
+      const msg =
+        err instanceof Error ? err.message : "Failed to process route sale.";
       setError(msg);
     } finally {
       setSubmitting(false);
@@ -355,8 +387,9 @@ export function DriverSaleModal({
   const filteredCustomers = customers.filter(
     (c) =>
       c.name.toLowerCase().includes(customerSearch.toLowerCase()) ||
-      (c.businessName && c.businessName.toLowerCase().includes(customerSearch.toLowerCase())) ||
-      c.phone.includes(customerSearch)
+      (c.businessName &&
+        c.businessName.toLowerCase().includes(customerSearch.toLowerCase())) ||
+      c.phone.includes(customerSearch),
   );
 
   if (!isOpen) return null;
@@ -371,7 +404,9 @@ export function DriverSaleModal({
               <Truck className="w-4 h-4" />
             </div>
             <div>
-              <div className="text-sm font-extrabold text-white">Route Sales Terminal</div>
+              <div className="text-sm font-extrabold text-white">
+                Route Sales Terminal
+              </div>
               <div className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider">
                 Touch-First Delivery Sale
               </div>
@@ -386,7 +421,10 @@ export function DriverSaleModal({
         </div>
 
         {/* Scrollable Form Body */}
-        <form onSubmit={handleSubmit} className="p-4 sm:p-6 overflow-y-auto space-y-5 text-xs">
+        <form
+          onSubmit={handleSubmit}
+          className="p-4 sm:p-6 overflow-y-auto space-y-5 text-xs"
+        >
           {error && (
             <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-2xl text-red-400 flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -431,13 +469,15 @@ export function DriverSaleModal({
               className="w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-xs text-white outline-none font-medium"
             >
               <option value="">
-                {loadingCustomers ? "Loading customers..." : "Select customer..."}
+                {loadingCustomers
+                  ? "Loading customers..."
+                  : "Select customer..."}
               </option>
               {filteredCustomers.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name} {c.businessName ? `(${c.businessName})` : ""} • Debt: ETB{" "}
-                  {parseFloat(c.currentCreditBalance || "0").toFixed(0)} / Limit: ETB{" "}
-                  {parseFloat(c.creditLimit || "0").toFixed(0)}
+                  {c.name} {c.businessName ? `(${c.businessName})` : ""} • Debt:
+                  ETB {parseFloat(c.currentCreditBalance || "0").toFixed(0)} /
+                  Limit: ETB {parseFloat(c.creditLimit || "0").toFixed(0)}
                 </option>
               ))}
             </select>
@@ -445,7 +485,10 @@ export function DriverSaleModal({
             {selectedCustomer && (
               <div className="flex items-center justify-between text-[11px] bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/40">
                 <span className="text-slate-400">
-                  Shop: <strong className="text-white">{selectedCustomer.businessName || "Retail"}</strong>
+                  Shop:{" "}
+                  <strong className="text-white">
+                    {selectedCustomer.businessName || "Retail"}
+                  </strong>
                 </span>
                 <span className="text-slate-400">
                   Available Credit:{" "}
@@ -464,7 +507,9 @@ export function DriverSaleModal({
                 <Wine className="w-4 h-4 text-emerald-400" />
                 <span>Loaded Truck Products ({vehicleBalances.length})</span>
               </span>
-              <span className="text-[10px] text-slate-400">Tap buttons to adjust crates</span>
+              <span className="text-[10px] text-slate-400">
+                Tap buttons to adjust crates
+              </span>
             </div>
 
             {vehicleBalances.length === 0 ? (
@@ -482,7 +527,8 @@ export function DriverSaleModal({
                     : catalogPrices[b.variantId] || 50.0;
                   const unitsPerCrate = b.unitsPerCrate || 24;
                   const cratePrice = effectivePrice * unitsPerCrate;
-                  const itemTotalUnits = inCartCrates * unitsPerCrate + inCartLoose;
+                  const itemTotalUnits =
+                    inCartCrates * unitsPerCrate + inCartLoose;
                   const itemSubtotal = itemTotalUnits * effectivePrice;
 
                   return (
@@ -495,22 +541,32 @@ export function DriverSaleModal({
                       }`}
                     >
                       <div>
-                        <div className="font-bold text-white text-xs">{b.productName}</div>
+                        <div className="font-bold text-white text-xs">
+                          {b.productName}
+                        </div>
                         <div className="text-[11px] text-slate-400">
-                          {b.variantName} • {b.packagingType || "RGB"} ({unitsPerCrate} btl/crate)
+                          {b.variantName} • {b.packagingType || "RGB"} (
+                          {unitsPerCrate} btl/crate)
                         </div>
                         <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px]">
                           <span className="text-slate-400">
-                            Truck Stock: <strong className="text-emerald-400 font-mono">{b.displayQuantity}</strong>
+                            Truck Stock:{" "}
+                            <strong className="text-emerald-400 font-mono">
+                              {b.displayQuantity}
+                            </strong>
                           </span>
                           <span className="text-slate-600">•</span>
                           <span className="text-cyan-300 font-mono font-bold">
-                            ETB {effectivePrice.toFixed(2)}/unit (ETB {cratePrice.toFixed(2)}/crt)
+                            ETB {effectivePrice.toFixed(2)}/unit (ETB{" "}
+                            {cratePrice.toFixed(2)}/crt)
                           </span>
                         </div>
                         {(inCartCrates > 0 || inCartLoose > 0) && (
                           <div className="text-[11px] text-amber-300 font-mono font-bold mt-1">
-                            Selected: {inCartCrates} crt {inCartLoose > 0 ? `+ ${inCartLoose} loose ` : ""}({itemTotalUnits} units) = ETB {itemSubtotal.toFixed(2)}
+                            Selected: {inCartCrates} crt{" "}
+                            {inCartLoose > 0 ? `+ ${inCartLoose} loose ` : ""}(
+                            {itemTotalUnits} units) = ETB{" "}
+                            {itemSubtotal.toFixed(2)}
                           </div>
                         )}
                       </div>
@@ -584,8 +640,12 @@ export function DriverSaleModal({
                   </div>
                 </div>
                 <div className="text-right font-mono">
-                  <span className="text-[10px] text-slate-400 block">Empties Expected:</span>
-                  <span className="text-xs font-bold text-cyan-300">{totalRgbCrates} Crates</span>
+                  <span className="text-[10px] text-slate-400 block">
+                    Empties Expected:
+                  </span>
+                  <span className="text-xs font-bold text-cyan-300">
+                    {totalRgbCrates} Crates
+                  </span>
                 </div>
               </div>
 
@@ -611,7 +671,10 @@ export function DriverSaleModal({
                   type="button"
                   onClick={() => {
                     setBottleReturnMode("PARTIAL");
-                    if (returnedEmptiesCrates === 0 || returnedEmptiesCrates >= totalRgbCrates) {
+                    if (
+                      returnedEmptiesCrates === 0 ||
+                      returnedEmptiesCrates >= totalRgbCrates
+                    ) {
                       setReturnedEmptiesCrates(Math.floor(totalRgbCrates / 2));
                     }
                   }}
@@ -647,7 +710,11 @@ export function DriverSaleModal({
                 <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center justify-between">
                   <div className="flex items-center gap-1.5 font-medium">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Customer swapped all <strong>{totalRgbCrates} empty crates</strong>. 0 bottle debt.</span>
+                    <span>
+                      Customer swapped all{" "}
+                      <strong>{totalRgbCrates} empty crates</strong>. 0 bottle
+                      debt.
+                    </span>
                   </div>
                   <span className="font-mono font-bold text-[11px] px-2 py-0.5 rounded bg-emerald-500/20">
                     100% Swapped
@@ -667,16 +734,29 @@ export function DriverSaleModal({
                         min="0"
                         max={totalRgbCrates}
                         value={returnedEmptiesCrates}
-                        onChange={(e) => setReturnedEmptiesCrates(Math.max(0, Math.min(totalRgbCrates, parseInt(e.target.value) || 0)))}
+                        onChange={(e) =>
+                          setReturnedEmptiesCrates(
+                            Math.max(
+                              0,
+                              Math.min(
+                                totalRgbCrates,
+                                parseInt(e.target.value) || 0,
+                              ),
+                            ),
+                          )
+                        }
                         className="w-20 bg-slate-900 border border-amber-500/50 focus:border-amber-400 rounded-lg px-2.5 py-1 text-right text-xs font-mono font-bold text-white outline-none"
                       />
-                      <span className="text-xs text-slate-400">/ {totalRgbCrates} Crt</span>
+                      <span className="text-xs text-slate-400">
+                        / {totalRgbCrates} Crt
+                      </span>
                     </div>
                   </div>
                   <div className="text-[11px] text-amber-400/90 flex items-center justify-between border-t border-amber-500/20 pt-1.5">
                     <span>Owed by customer:</span>
                     <span className="font-mono font-bold text-rose-400">
-                      +{bottleCreditCrates} crates added to Customer Bottle Credit
+                      +{bottleCreditCrates} crates added to Customer Bottle
+                      Credit
                     </span>
                   </div>
                 </div>
@@ -686,7 +766,10 @@ export function DriverSaleModal({
                 <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center justify-between">
                   <div className="flex items-center gap-1.5 font-medium">
                     <AlertCircle className="w-3.5 h-3.5" />
-                    <span>Drinks delivered without empty bottles. Entire delivery is on <strong>Bottle Credit</strong>.</span>
+                    <span>
+                      Drinks delivered without empty bottles. Entire delivery is
+                      on <strong>Bottle Credit</strong>.
+                    </span>
                   </div>
                   <span className="font-mono font-bold text-[11px] px-2 py-0.5 rounded bg-rose-500/20">
                     +{totalRgbCrates} Crates Owed
@@ -704,7 +787,9 @@ export function DriverSaleModal({
                 <span>Payment & Settlement</span>
               </span>
               <div className="text-right">
-                <span className="text-[10px] text-slate-400">Total Payable:</span>
+                <span className="text-[10px] text-slate-400">
+                  Total Payable:
+                </span>
                 <span className="font-mono font-black text-emerald-400 text-sm ml-2">
                   ETB {netPayable.toFixed(2)}
                 </span>
@@ -726,7 +811,9 @@ export function DriverSaleModal({
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Cash</span>
                 </div>
-                <span className="text-[10px] opacity-75 font-medium">100% Paid</span>
+                <span className="text-[10px] opacity-75 font-medium">
+                  100% Paid
+                </span>
               </button>
 
               <button
@@ -742,7 +829,9 @@ export function DriverSaleModal({
                   <CreditCard className="w-3.5 h-3.5" />
                   <span>Transfer</span>
                 </div>
-                <span className="text-[10px] opacity-75 font-medium">Telebirr / CBE</span>
+                <span className="text-[10px] opacity-75 font-medium">
+                  Telebirr / CBE
+                </span>
               </button>
 
               <button
@@ -758,7 +847,9 @@ export function DriverSaleModal({
                   <Clock className="w-3.5 h-3.5" />
                   <span>Credit</span>
                 </div>
-                <span className="text-[10px] opacity-75 font-medium">100% On-Account</span>
+                <span className="text-[10px] opacity-75 font-medium">
+                  100% On-Account
+                </span>
               </button>
 
               <button
@@ -774,7 +865,9 @@ export function DriverSaleModal({
                   <Percent className="w-3.5 h-3.5" />
                   <span>Partial</span>
                 </div>
-                <span className="text-[10px] opacity-75 font-medium">Split Payment</span>
+                <span className="text-[10px] opacity-75 font-medium">
+                  Split Payment
+                </span>
               </button>
             </div>
 
@@ -784,8 +877,9 @@ export function DriverSaleModal({
                 <div className="flex items-center gap-2 text-emerald-400">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>
-                    <strong>Cash Settlement:</strong> Driver collects full payment of{" "}
-                    <strong>ETB {netPayable.toFixed(2)}</strong> in physical cash upon delivery.
+                    <strong>Cash Settlement:</strong> Driver collects full
+                    payment of <strong>ETB {netPayable.toFixed(2)}</strong> in
+                    physical cash upon delivery.
                   </span>
                 </div>
               )}
@@ -793,8 +887,9 @@ export function DriverSaleModal({
                 <div className="flex items-center gap-2 text-cyan-300">
                   <CreditCard className="w-4 h-4 shrink-0" />
                   <span>
-                    <strong>Digital Transfer:</strong> Customer transfers full payment of{" "}
-                    <strong>ETB {netPayable.toFixed(2)}</strong> via Telebirr or CBE bank transfer.
+                    <strong>Digital Transfer:</strong> Customer transfers full
+                    payment of <strong>ETB {netPayable.toFixed(2)}</strong> via
+                    Telebirr or CBE bank transfer.
                   </span>
                 </div>
               )}
@@ -802,8 +897,11 @@ export function DriverSaleModal({
                 <div className="flex items-center gap-2 text-rose-300">
                   <Clock className="w-4 h-4 shrink-0" />
                   <span>
-                    <strong>100% On-Account Credit:</strong> No payment collected now (ETB 0.00). Entire order of{" "}
-                    <strong>ETB {netPayable.toFixed(2)}</strong> charged to {selectedCustomer?.name || "customer"}&apos;s credit account.
+                    <strong>100% On-Account Credit:</strong> No payment
+                    collected now (ETB 0.00). Entire order of{" "}
+                    <strong>ETB {netPayable.toFixed(2)}</strong> charged to{" "}
+                    {selectedCustomer?.name || "customer"}&apos;s credit
+                    account.
                   </span>
                 </div>
               )}
@@ -811,8 +909,11 @@ export function DriverSaleModal({
                 <div className="flex items-center gap-2 text-amber-300">
                   <Percent className="w-4 h-4 shrink-0" />
                   <span>
-                    <strong>Partial Settlement:</strong> ETB {paidNum.toFixed(2)} paid upfront; balance of{" "}
-                    <strong>ETB {outstandingNum.toFixed(2)}</strong> charged to {selectedCustomer?.name || "customer"}&apos;s credit account.
+                    <strong>Partial Settlement:</strong> ETB{" "}
+                    {paidNum.toFixed(2)} paid upfront; balance of{" "}
+                    <strong>ETB {outstandingNum.toFixed(2)}</strong> charged to{" "}
+                    {selectedCustomer?.name || "customer"}&apos;s credit
+                    account.
                   </span>
                 </div>
               )}
@@ -827,11 +928,17 @@ export function DriverSaleModal({
                   </label>
                   <select
                     value={paymentMethod}
-                    onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
+                    onChange={(e) =>
+                      setPaymentMethod(e.target.value as PaymentMethod)
+                    }
                     className="w-full bg-slate-800 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-white outline-none font-medium"
                   >
-                    <option value={PAYMENT_METHODS.MOBILE_TRANSFER}>Telebirr (Mobile Transfer)</option>
-                    <option value={PAYMENT_METHODS.BANK_TRANSFER}>Bank Transfer (CBE / Other)</option>
+                    <option value={PAYMENT_METHODS.MOBILE_TRANSFER}>
+                      Telebirr (Mobile Transfer)
+                    </option>
+                    <option value={PAYMENT_METHODS.BANK_TRANSFER}>
+                      Bank Transfer (CBE / Other)
+                    </option>
                   </select>
                 </div>
                 <div>
@@ -862,7 +969,9 @@ export function DriverSaleModal({
                         <button
                           key={pct}
                           type="button"
-                          onClick={() => setPaidAmount((netPayable * pct).toFixed(2))}
+                          onClick={() =>
+                            setPaidAmount((netPayable * pct).toFixed(2))
+                          }
                           className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-amber-400 font-bold border border-slate-700 transition"
                         >
                           {pct * 100}%
@@ -886,12 +995,18 @@ export function DriverSaleModal({
                   </label>
                   <select
                     value={paymentMethod}
-                    onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
+                    onChange={(e) =>
+                      setPaymentMethod(e.target.value as PaymentMethod)
+                    }
                     className="w-full bg-slate-800 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white outline-none font-medium"
                   >
                     <option value={PAYMENT_METHODS.CASH}>Cash</option>
-                    <option value={PAYMENT_METHODS.MOBILE_TRANSFER}>Telebirr (Mobile Transfer)</option>
-                    <option value={PAYMENT_METHODS.BANK_TRANSFER}>Bank Transfer (CBE / Other)</option>
+                    <option value={PAYMENT_METHODS.MOBILE_TRANSFER}>
+                      Telebirr (Mobile Transfer)
+                    </option>
+                    <option value={PAYMENT_METHODS.BANK_TRANSFER}>
+                      Bank Transfer (CBE / Other)
+                    </option>
                   </select>
                 </div>
                 {paymentMethod !== PAYMENT_METHODS.CASH && (
@@ -914,7 +1029,9 @@ export function DriverSaleModal({
             {/* Financial Summary Calculation Banner */}
             <div className="pt-2 border-t border-slate-700/60 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <span className="text-[11px] text-slate-400">Total Net Payable:</span>
+                <span className="text-[11px] text-slate-400">
+                  Total Net Payable:
+                </span>
                 <span className="font-mono font-black text-white text-xs ml-1.5">
                   ETB {netPayable.toFixed(2)}
                 </span>
@@ -923,11 +1040,14 @@ export function DriverSaleModal({
                 <div>
                   <span className="text-[11px] text-slate-400">Paid Now:</span>
                   <span className="font-mono font-bold text-emerald-400 text-xs ml-1.5">
-                    ETB {settlementMode === "CREDIT" ? "0.00" : paidNum.toFixed(2)}
+                    ETB{" "}
+                    {settlementMode === "CREDIT" ? "0.00" : paidNum.toFixed(2)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[11px] text-slate-400">Balance Due (Credit):</span>
+                  <span className="text-[11px] text-slate-400">
+                    Balance Due (Credit):
+                  </span>
                   <span
                     className={`font-mono font-black text-xs ml-1.5 ${
                       outstandingNum > 0 ? "text-amber-400" : "text-emerald-400"
@@ -940,35 +1060,41 @@ export function DriverSaleModal({
             </div>
 
             {/* Customer Credit Status Breakdown when there is credit/outstanding */}
-            {selectedCustomer && (settlementMode === "CREDIT" || outstandingNum > 0) && (
-              <div className="p-2.5 bg-slate-950/60 rounded-xl border border-slate-800 space-y-1 text-[11px]">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-slate-400">
-                    Credit Limit:{" "}
-                    <strong className="font-mono text-white">
-                      {customerLimit > 0 ? `ETB ${customerLimit.toFixed(2)}` : "No limit / Prepaid"}
-                    </strong>
-                  </span>
-                  <span className="text-slate-400">
-                    Available:{" "}
-                    <strong className="font-mono text-emerald-400">
-                      ETB {availableCredit.toFixed(2)}
-                    </strong>
-                  </span>
+            {selectedCustomer &&
+              (settlementMode === "CREDIT" || outstandingNum > 0) && (
+                <div className="p-2.5 bg-slate-950/60 rounded-xl border border-slate-800 space-y-1 text-[11px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-slate-400">
+                      Credit Limit:{" "}
+                      <strong className="font-mono text-white">
+                        {customerLimit > 0
+                          ? `ETB ${customerLimit.toFixed(2)}`
+                          : "No limit / Prepaid"}
+                      </strong>
+                    </span>
+                    <span className="text-slate-400">
+                      Available:{" "}
+                      <strong className="font-mono text-emerald-400">
+                        ETB {availableCredit.toFixed(2)}
+                      </strong>
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-slate-400 pt-0.5">
+                    <span>
+                      Current Debt:{" "}
+                      <strong className="font-mono text-amber-400">
+                        ETB {customerDebt.toFixed(2)}
+                      </strong>
+                    </span>
+                    <span>
+                      New Debt:{" "}
+                      <strong className="font-mono text-amber-300">
+                        ETB {(customerDebt + outstandingNum).toFixed(2)}
+                      </strong>
+                    </span>
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-slate-400 pt-0.5">
-                  <span>
-                    Current Debt: <strong className="font-mono text-amber-400">ETB {customerDebt.toFixed(2)}</strong>
-                  </span>
-                  <span>
-                    New Debt:{" "}
-                    <strong className="font-mono text-amber-300">
-                      ETB {(customerDebt + outstandingNum).toFixed(2)}
-                    </strong>
-                  </span>
-                </div>
-              </div>
-            )}
+              )}
 
             {/* Discount & Notes */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -1003,7 +1129,9 @@ export function DriverSaleModal({
               <div className="p-2.5 bg-red-500/15 border border-red-500/30 rounded-xl text-red-400 text-xs flex items-center gap-1.5 font-bold">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>
-                  Credit limit exceeded! Customer&apos;s remaining credit ceiling is ETB {availableCredit.toFixed(2)}. Please collect at least ETB {(netPayable - availableCredit).toFixed(2)} upfront.
+                  Credit limit exceeded! Customer&apos;s remaining credit
+                  ceiling is ETB {availableCredit.toFixed(2)}. Please collect at
+                  least ETB {(netPayable - availableCredit).toFixed(2)} upfront.
                 </span>
               </div>
             )}
@@ -1024,7 +1152,11 @@ export function DriverSaleModal({
               className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold transition shadow flex items-center gap-2 text-xs"
             >
               <Receipt className="w-4 h-4" />
-              <span>{submitting ? "Processing Delivery Sale..." : "Confirm & Print Receipt"}</span>
+              <span>
+                {submitting
+                  ? "Processing Delivery Sale..."
+                  : "Confirm & Print Receipt"}
+              </span>
             </button>
           </div>
         </form>

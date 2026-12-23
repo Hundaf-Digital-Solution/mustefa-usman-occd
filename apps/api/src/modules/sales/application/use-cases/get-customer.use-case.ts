@@ -6,7 +6,7 @@ import { NotFoundError } from "../../../../shared/errors/app-error.js";
 export class GetCustomerUseCase {
   constructor(
     private readonly customerRepo: CustomerRepositoryPort,
-    private readonly branchReadPort: BranchReadPort
+    private readonly branchReadPort: BranchReadPort,
   ) {}
 
   async execute(customerId: string): Promise<CustomerDto> {

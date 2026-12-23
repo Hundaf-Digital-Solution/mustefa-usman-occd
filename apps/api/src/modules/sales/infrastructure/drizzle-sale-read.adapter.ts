@@ -11,9 +11,16 @@ export class DrizzleSaleReadAdapter implements SaleReadPort {
 
   async getSalesSummaryByCustomer(
     customerId: string,
-    client?: unknown
-  ): Promise<{ totalSalesCount: number; totalSalesValue: number; totalOutstanding: number }> {
-    const { sales, total } = await this.saleRepo.list({ customerId, limit: 1000 }, client);
+    client?: unknown,
+  ): Promise<{
+    totalSalesCount: number;
+    totalSalesValue: number;
+    totalOutstanding: number;
+  }> {
+    const { sales, total } = await this.saleRepo.list(
+      { customerId, limit: 1000 },
+      client,
+    );
 
     let totalSalesValue = 0;
     let totalOutstanding = 0;

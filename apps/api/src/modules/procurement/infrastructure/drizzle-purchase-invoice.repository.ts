@@ -23,11 +23,14 @@ type DbClient = typeof db;
 export class DrizzlePurchaseInvoiceRepository implements PurchaseInvoiceRepositoryPort {
   constructor(private readonly defaultDb: DbClient) {}
 
-  private getClient(client?: any): DbClient {
+  private getClient(client?: unknown): DbClient {
     return (client as DbClient) ?? this.defaultDb;
   }
 
-  async generateInvoiceNumber(branchCode: string, client?: any): Promise<string> {
+  async generateInvoiceNumber(
+    branchCode: string,
+    client?: unknown,
+  ): Promise<string> {
     const db = this.getClient(client);
 
     const [seq] = await db
@@ -39,7 +42,10 @@ export class DrizzlePurchaseInvoiceRepository implements PurchaseInvoiceReposito
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({
-        target: [documentSequencesTable.branchCode, documentSequencesTable.documentType],
+        target: [
+          documentSequencesTable.branchCode,
+          documentSequencesTable.documentType,
+        ],
         set: {
           currentValue: sql`${documentSequencesTable.currentValue} + 1`,
           updatedAt: new Date(),
@@ -51,7 +57,7 @@ export class DrizzlePurchaseInvoiceRepository implements PurchaseInvoiceReposito
     return `PINV-${branchCode.toUpperCase()}-${padded}`;
   }
 
-  async findById(id: string, client?: any): Promise<PurchaseInvoice | null> {
+  async findById(id: string, client?: unknown): Promise<PurchaseInvoice | null> {
     const db = this.getClient(client);
 
     const [invRow] = await db
@@ -63,9 +69,18 @@ export class DrizzlePurchaseInvoiceRepository implements PurchaseInvoiceReposito
         grnNumber: goodsReceiptsTable.grnNumber,
       })
       .from(purchaseInvoicesTable)
-      .innerJoin(suppliersTable, eq(purchaseInvoicesTable.supplierId, suppliersTable.id))
-      .innerJoin(branchesTable, eq(purchaseInvoicesTable.branchId, branchesTable.id))
-      .leftJoin(goodsReceiptsTable, eq(purchaseInvoicesTable.goodsReceiptId, goodsReceiptsTable.id))
+      .innerJoin(
+        suppliersTable,
+        eq(purchaseInvoicesTable.supplierId, suppliersTable.id),
+      )
+      .innerJoin(
+        branchesTable,
+        eq(purchaseInvoicesTable.branchId, branchesTable.id),
+      )
+      .leftJoin(
+        goodsReceiptsTable,
+        eq(purchaseInvoicesTable.goodsReceiptId, goodsReceiptsTable.id),
+      )
       .where(eq(purchaseInvoicesTable.id, id))
       .limit(1);
 
@@ -78,49 +93,18 @@ export class DrizzlePurchaseInvoiceRepository implements PurchaseInvoiceReposito
         variantName: productVariantsTable.name,
       })
       .from(purchaseInvoiceLinesTable)
-      .innerJoin(productVariantsTable, eq(purchaseInvoiceLinesTable.variantId, productVariantsTable.id))
+      .innerJoin(
+        productVariantsTable,
+        eq(purchaseInvoiceLinesTable.variantId, productVariantsTable.id),
+      )
       .where(eq(purchaseInvoiceLinesTable.purchaseInvoiceId, id));
 
     return this.mapToEntity(invRow, lineRows);
   }
 
-  async findByNumber(invoiceNumber: string, client?: any): Promise<PurchaseInvoice | null> {
-    const db = this.getClient(client);
-
-    const [invRow] = await db
-      .select({
-        inv: purchaseInvoicesTable,
-        supplierName: suppliersTable.name,
-        branchName: branchesTable.name,
-        branchCode: branchesTable.code,
-        grnNumber: goodsReceiptsTable.grnNumber,
-      })
-      .from(purchaseInvoicesTable)
-      .innerJoin(suppliersTable, eq(purchaseInvoicesTable.supplierId, suppliersTable.id))
-      .innerJoin(branchesTable, eq(purchaseInvoicesTable.branchId, branchesTable.id))
-      .leftJoin(goodsReceiptsTable, eq(purchaseInvoicesTable.goodsReceiptId, goodsReceiptsTable.id))
-      .where(eq(purchaseInvoicesTable.invoiceNumber, invoiceNumber))
-      .limit(1);
-
-    if (!invRow) return null;
-
-    const lineRows = await db
-      .select({
-        line: purchaseInvoiceLinesTable,
-        sku: productVariantsTable.sku,
-        variantName: productVariantsTable.name,
-      })
-      .from(purchaseInvoiceLinesTable)
-      .innerJoin(productVariantsTable, eq(purchaseInvoiceLinesTable.variantId, productVariantsTable.id))
-      .where(eq(purchaseInvoiceLinesTable.purchaseInvoiceId, invRow.inv.id));
-
-    return this.mapToEntity(invRow, lineRows);
-  }
-
-  async findBySupplierInvoiceNumber(
-    supplierId: string,
-    supplierInvoiceNumber: string,
-    client?: any
+  async findByNumber(
+    invoiceNumber: string,
+    client?: unknown,
   ): Promise<PurchaseInvoice | null> {
     const db = this.getClient(client);
 
@@ -133,14 +117,75 @@ export class DrizzlePurchaseInvoiceRepository implements PurchaseInvoiceReposito
         grnNumber: goodsReceiptsTable.grnNumber,
       })
       .from(purchaseInvoicesTable)
-      .innerJoin(suppliersTable, eq(purchaseInvoicesTable.supplierId, suppliersTable.id))
-      .innerJoin(branchesTable, eq(purchaseInvoicesTable.branchId, branchesTable.id))
-      .leftJoin(goodsReceiptsTable, eq(purchaseInvoicesTable.goodsReceiptId, goodsReceiptsTable.id))
+      .innerJoin(
+        suppliersTable,
+        eq(purchaseInvoicesTable.supplierId, suppliersTable.id),
+      )
+      .innerJoin(
+        branchesTable,
+        eq(purchaseInvoicesTable.branchId, branchesTable.id),
+      )
+      .leftJoin(
+        goodsReceiptsTable,
+        eq(purchaseInvoicesTable.goodsReceiptId, goodsReceiptsTable.id),
+      )
+      .where(eq(purchaseInvoicesTable.invoiceNumber, invoiceNumber))
+      .limit(1);
+
+    if (!invRow) return null;
+
+    const lineRows = await db
+      .select({
+        line: purchaseInvoiceLinesTable,
+        sku: productVariantsTable.sku,
+        variantName: productVariantsTable.name,
+      })
+      .from(purchaseInvoiceLinesTable)
+      .innerJoin(
+        productVariantsTable,
+        eq(purchaseInvoiceLinesTable.variantId, productVariantsTable.id),
+      )
+      .where(eq(purchaseInvoiceLinesTable.purchaseInvoiceId, invRow.inv.id));
+
+    return this.mapToEntity(invRow, lineRows);
+  }
+
+  async findBySupplierInvoiceNumber(
+    supplierId: string,
+    supplierInvoiceNumber: string,
+    client?: unknown,
+  ): Promise<PurchaseInvoice | null> {
+    const db = this.getClient(client);
+
+    const [invRow] = await db
+      .select({
+        inv: purchaseInvoicesTable,
+        supplierName: suppliersTable.name,
+        branchName: branchesTable.name,
+        branchCode: branchesTable.code,
+        grnNumber: goodsReceiptsTable.grnNumber,
+      })
+      .from(purchaseInvoicesTable)
+      .innerJoin(
+        suppliersTable,
+        eq(purchaseInvoicesTable.supplierId, suppliersTable.id),
+      )
+      .innerJoin(
+        branchesTable,
+        eq(purchaseInvoicesTable.branchId, branchesTable.id),
+      )
+      .leftJoin(
+        goodsReceiptsTable,
+        eq(purchaseInvoicesTable.goodsReceiptId, goodsReceiptsTable.id),
+      )
       .where(
         and(
           eq(purchaseInvoicesTable.supplierId, supplierId),
-          eq(purchaseInvoicesTable.supplierInvoiceNumber, supplierInvoiceNumber)
-        )
+          eq(
+            purchaseInvoicesTable.supplierInvoiceNumber,
+            supplierInvoiceNumber,
+          ),
+        ),
       )
       .limit(1);
 
@@ -153,13 +198,19 @@ export class DrizzlePurchaseInvoiceRepository implements PurchaseInvoiceReposito
         variantName: productVariantsTable.name,
       })
       .from(purchaseInvoiceLinesTable)
-      .innerJoin(productVariantsTable, eq(purchaseInvoiceLinesTable.variantId, productVariantsTable.id))
+      .innerJoin(
+        productVariantsTable,
+        eq(purchaseInvoiceLinesTable.variantId, productVariantsTable.id),
+      )
       .where(eq(purchaseInvoiceLinesTable.purchaseInvoiceId, invRow.inv.id));
 
     return this.mapToEntity(invRow, lineRows);
   }
 
-  async findByGoodsReceiptId(goodsReceiptId: string, client?: any): Promise<PurchaseInvoice | null> {
+  async findByGoodsReceiptId(
+    goodsReceiptId: string,
+    client?: unknown,
+  ): Promise<PurchaseInvoice | null> {
     const db = this.getClient(client);
 
     const [invRow] = await db
@@ -171,9 +222,18 @@ export class DrizzlePurchaseInvoiceRepository implements PurchaseInvoiceReposito
         grnNumber: goodsReceiptsTable.grnNumber,
       })
       .from(purchaseInvoicesTable)
-      .innerJoin(suppliersTable, eq(purchaseInvoicesTable.supplierId, suppliersTable.id))
-      .innerJoin(branchesTable, eq(purchaseInvoicesTable.branchId, branchesTable.id))
-      .leftJoin(goodsReceiptsTable, eq(purchaseInvoicesTable.goodsReceiptId, goodsReceiptsTable.id))
+      .innerJoin(
+        suppliersTable,
+        eq(purchaseInvoicesTable.supplierId, suppliersTable.id),
+      )
+      .innerJoin(
+        branchesTable,
+        eq(purchaseInvoicesTable.branchId, branchesTable.id),
+      )
+      .leftJoin(
+        goodsReceiptsTable,
+        eq(purchaseInvoicesTable.goodsReceiptId, goodsReceiptsTable.id),
+      )
       .where(eq(purchaseInvoicesTable.goodsReceiptId, goodsReceiptId))
       .limit(1);
 
@@ -186,13 +246,16 @@ export class DrizzlePurchaseInvoiceRepository implements PurchaseInvoiceReposito
         variantName: productVariantsTable.name,
       })
       .from(purchaseInvoiceLinesTable)
-      .innerJoin(productVariantsTable, eq(purchaseInvoiceLinesTable.variantId, productVariantsTable.id))
+      .innerJoin(
+        productVariantsTable,
+        eq(purchaseInvoiceLinesTable.variantId, productVariantsTable.id),
+      )
       .where(eq(purchaseInvoiceLinesTable.purchaseInvoiceId, invRow.inv.id));
 
     return this.mapToEntity(invRow, lineRows);
   }
 
-  async save(invoice: PurchaseInvoice, client?: any): Promise<PurchaseInvoice> {
+  async save(invoice: PurchaseInvoice, client?: unknown): Promise<PurchaseInvoice> {
     const db = this.getClient(client);
     const json = invoice.toJSON();
 
@@ -247,7 +310,7 @@ export class DrizzlePurchaseInvoiceRepository implements PurchaseInvoiceReposito
           lineTotal: item.lineTotal,
           createdAt: item.createdAt,
           updatedAt: item.updatedAt,
-        }))
+        })),
       );
     }
 
@@ -256,7 +319,7 @@ export class DrizzlePurchaseInvoiceRepository implements PurchaseInvoiceReposito
 
   async list(
     params: ListPurchaseInvoicesParams,
-    client?: any
+    client?: unknown,
   ): Promise<{ invoices: PurchaseInvoice[]; total: number }> {
     const db = this.getClient(client);
     const page = params.page ?? 1;
@@ -272,7 +335,9 @@ export class DrizzlePurchaseInvoiceRepository implements PurchaseInvoiceReposito
       conditions.push(eq(purchaseInvoicesTable.supplierId, params.supplierId));
     }
     if (params.paymentStatus) {
-      conditions.push(eq(purchaseInvoicesTable.paymentStatus, params.paymentStatus));
+      conditions.push(
+        eq(purchaseInvoicesTable.paymentStatus, params.paymentStatus),
+      );
     }
     if (params.startDate) {
       conditions.push(gte(purchaseInvoicesTable.invoiceDate, params.startDate));
@@ -299,9 +364,18 @@ export class DrizzlePurchaseInvoiceRepository implements PurchaseInvoiceReposito
         grnNumber: goodsReceiptsTable.grnNumber,
       })
       .from(purchaseInvoicesTable)
-      .innerJoin(suppliersTable, eq(purchaseInvoicesTable.supplierId, suppliersTable.id))
-      .innerJoin(branchesTable, eq(purchaseInvoicesTable.branchId, branchesTable.id))
-      .leftJoin(goodsReceiptsTable, eq(purchaseInvoicesTable.goodsReceiptId, goodsReceiptsTable.id))
+      .innerJoin(
+        suppliersTable,
+        eq(purchaseInvoicesTable.supplierId, suppliersTable.id),
+      )
+      .innerJoin(
+        branchesTable,
+        eq(purchaseInvoicesTable.branchId, branchesTable.id),
+      )
+      .leftJoin(
+        goodsReceiptsTable,
+        eq(purchaseInvoicesTable.goodsReceiptId, goodsReceiptsTable.id),
+      )
       .where(whereClause)
       .orderBy(desc(purchaseInvoicesTable.createdAt))
       .limit(limit)
@@ -319,10 +393,18 @@ export class DrizzlePurchaseInvoiceRepository implements PurchaseInvoiceReposito
         variantName: productVariantsTable.name,
       })
       .from(purchaseInvoiceLinesTable)
-      .innerJoin(productVariantsTable, eq(purchaseInvoiceLinesTable.variantId, productVariantsTable.id))
-      .where(sql`${purchaseInvoiceLinesTable.purchaseInvoiceId} IN ${invoiceIds}`);
+      .innerJoin(
+        productVariantsTable,
+        eq(purchaseInvoiceLinesTable.variantId, productVariantsTable.id),
+      )
+      .where(
+        sql`${purchaseInvoiceLinesTable.purchaseInvoiceId} IN ${invoiceIds}`,
+      );
 
-    const linesByInvoiceId = new Map<string, Array<{ line: PurchaseInvoiceLineRow; sku: string; variantName: string }>>();
+    const linesByInvoiceId = new Map<
+      string,
+      Array<{ line: PurchaseInvoiceLineRow; sku: string; variantName: string }>
+    >();
     for (const lineRow of allLines) {
       const arr = linesByInvoiceId.get(lineRow.line.purchaseInvoiceId) ?? [];
       arr.push(lineRow);
@@ -330,7 +412,7 @@ export class DrizzlePurchaseInvoiceRepository implements PurchaseInvoiceReposito
     }
 
     const invoices = invRows.map((r) =>
-      this.mapToEntity(r, linesByInvoiceId.get(r.inv.id) ?? [])
+      this.mapToEntity(r, linesByInvoiceId.get(r.inv.id) ?? []),
     );
 
     return { invoices, total };
@@ -348,7 +430,7 @@ export class DrizzlePurchaseInvoiceRepository implements PurchaseInvoiceReposito
       line: PurchaseInvoiceLineRow;
       sku: string;
       variantName: string;
-    }>
+    }>,
   ): PurchaseInvoice {
     const items: PurchaseInvoiceItemProps[] = lineRows.map((r) => ({
       id: r.line.id,

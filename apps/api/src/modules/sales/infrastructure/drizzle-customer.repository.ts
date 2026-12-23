@@ -1,6 +1,12 @@
 import { eq, and, count, desc, asc, or, ilike, gt } from "drizzle-orm";
-import { customersTable, CustomerRow } from "../../../infrastructure/database/schema/customers.schema.js";
-import { CustomerRepositoryPort, ListCustomersParams } from "../application/ports/customer-repository.port.js";
+import {
+  customersTable,
+  CustomerRow,
+} from "../../../infrastructure/database/schema/customers.schema.js";
+import {
+  CustomerRepositoryPort,
+  ListCustomersParams,
+} from "../application/ports/customer-repository.port.js";
 import { Customer } from "../domain/customer.entity.js";
 import { type DbClient } from "./sales-infrastructure.types.js";
 
@@ -23,7 +29,10 @@ export class DrizzleCustomerRepository implements CustomerRepositoryPort {
     return this.mapToEntity(rows[0]!);
   }
 
-  async findByIdForUpdate(id: string, client?: unknown): Promise<Customer | null> {
+  async findByIdForUpdate(
+    id: string,
+    client?: unknown,
+  ): Promise<Customer | null> {
     const db = this.getClient(client);
     const rows = await db
       .select()
@@ -36,7 +45,11 @@ export class DrizzleCustomerRepository implements CustomerRepositoryPort {
     return this.mapToEntity(rows[0]!);
   }
 
-  async findByPhone(phone: string, branchId?: string, client?: unknown): Promise<Customer | null> {
+  async findByPhone(
+    phone: string,
+    branchId?: string,
+    client?: unknown,
+  ): Promise<Customer | null> {
     const db = this.getClient(client);
     const conditions = [eq(customersTable.phone, phone.trim())];
     if (branchId) {
@@ -55,7 +68,7 @@ export class DrizzleCustomerRepository implements CustomerRepositoryPort {
 
   async list(
     params: ListCustomersParams,
-    client?: unknown
+    client?: unknown,
   ): Promise<{ customers: Customer[]; total: number }> {
     const db = this.getClient(client);
     const page = Math.max(1, params.page || 1);
@@ -86,8 +99,8 @@ export class DrizzleCustomerRepository implements CustomerRepositoryPort {
         or(
           ilike(customersTable.name, s),
           ilike(customersTable.businessName, s),
-          ilike(customersTable.phone, s)
-        )
+          ilike(customersTable.phone, s),
+        ),
       );
     }
 
@@ -104,10 +117,11 @@ export class DrizzleCustomerRepository implements CustomerRepositoryPort {
       params.sortBy === "name"
         ? customersTable.name
         : params.sortBy === "currentCreditBalance"
-        ? customersTable.currentCreditBalance
-        : customersTable.createdAt;
+          ? customersTable.currentCreditBalance
+          : customersTable.createdAt;
 
-    const orderDirection = params.sortOrder === "asc" ? asc(orderCol) : desc(orderCol);
+    const orderDirection =
+      params.sortOrder === "asc" ? asc(orderCol) : desc(orderCol);
 
     const rows = await db
       .select()

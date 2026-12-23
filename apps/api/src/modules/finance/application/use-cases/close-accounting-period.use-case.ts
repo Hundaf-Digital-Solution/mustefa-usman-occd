@@ -5,10 +5,16 @@ import { NotFoundError } from "../../../../shared/errors/app-error.js";
 export class CloseAccountingPeriodUseCase {
   constructor(private readonly calendarRepo: FiscalCalendarRepositoryPort) {}
 
-  async execute(periodId: string, userId: string, client?: unknown): Promise<AccountingPeriodDto> {
+  async execute(
+    periodId: string,
+    userId: string,
+    client?: unknown,
+  ): Promise<AccountingPeriodDto> {
     const period = await this.calendarRepo.findPeriodById(periodId, client);
     if (!period) {
-      throw new NotFoundError(`Accounting period with ID ${periodId} not found.`);
+      throw new NotFoundError(
+        `Accounting period with ID ${periodId} not found.`,
+      );
     }
 
     period.close(userId);

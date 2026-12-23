@@ -137,9 +137,7 @@
         "branches_code_unique": {
           "name": "branches_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -220,9 +218,7 @@
         "brands_code_unique": {
           "name": "brands_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -303,9 +299,7 @@
         "product_categories_code_unique": {
           "name": "product_categories_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -488,12 +482,8 @@
           "name": "product_variants_product_id_products_id_fk",
           "tableFrom": "product_variants",
           "tableTo": "products",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["product_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -503,9 +493,7 @@
         "product_variants_sku_unique": {
           "name": "product_variants_sku_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "sku"
-          ]
+          "columns": ["sku"]
         }
       },
       "policies": {},
@@ -627,12 +615,8 @@
           "name": "products_category_id_product_categories_id_fk",
           "tableFrom": "products",
           "tableTo": "product_categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -640,12 +624,8 @@
           "name": "products_brand_id_brands_id_fk",
           "tableFrom": "products",
           "tableTo": "brands",
-          "columnsFrom": [
-            "brand_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["brand_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -655,9 +635,7 @@
         "products_code_unique": {
           "name": "products_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -791,12 +769,8 @@
           "name": "users_branch_id_branches_id_fk",
           "tableFrom": "users",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -806,16 +780,12 @@
         "users_username_unique": {
           "name": "users_username_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "username"
-          ]
+          "columns": ["username"]
         },
         "users_email_unique": {
           "name": "users_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},
@@ -937,12 +907,8 @@
           "name": "auth_sessions_user_id_users_id_fk",
           "tableFrom": "auth_sessions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -952,9 +918,7 @@
         "auth_sessions_token_hash_unique": {
           "name": "auth_sessions_token_hash_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
+          "columns": ["token_hash"]
         }
       },
       "policies": {},
@@ -1099,12 +1063,8 @@
           "name": "vehicles_branch_id_branches_id_fk",
           "tableFrom": "vehicles",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1114,16 +1074,12 @@
         "vehicles_code_unique": {
           "name": "vehicles_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         },
         "vehicles_plate_number_unique": {
           "name": "vehicles_plate_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "plate_number"
-          ]
+          "columns": ["plate_number"]
         }
       },
       "policies": {},
@@ -1245,12 +1201,8 @@
           "name": "drivers_user_id_users_id_fk",
           "tableFrom": "drivers",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1258,12 +1210,8 @@
           "name": "drivers_branch_id_branches_id_fk",
           "tableFrom": "drivers",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1271,12 +1219,8 @@
           "name": "drivers_assigned_vehicle_id_vehicles_id_fk",
           "tableFrom": "drivers",
           "tableTo": "vehicles",
-          "columnsFrom": [
-            "assigned_vehicle_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assigned_vehicle_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1286,16 +1230,12 @@
         "drivers_user_id_unique": {
           "name": "drivers_user_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "user_id"
-          ]
+          "columns": ["user_id"]
         },
         "drivers_license_number_unique": {
           "name": "drivers_license_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "license_number"
-          ]
+          "columns": ["license_number"]
         }
       },
       "policies": {},
@@ -1494,12 +1434,8 @@
           "name": "vehicle_loading_documents_branch_id_branches_id_fk",
           "tableFrom": "vehicle_loading_documents",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1507,12 +1443,8 @@
           "name": "vehicle_loading_documents_vehicle_id_vehicles_id_fk",
           "tableFrom": "vehicle_loading_documents",
           "tableTo": "vehicles",
-          "columnsFrom": [
-            "vehicle_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["vehicle_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1520,12 +1452,8 @@
           "name": "vehicle_loading_documents_driver_id_drivers_id_fk",
           "tableFrom": "vehicle_loading_documents",
           "tableTo": "drivers",
-          "columnsFrom": [
-            "driver_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["driver_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1533,12 +1461,8 @@
           "name": "vehicle_loading_documents_loaded_by_user_id_users_id_fk",
           "tableFrom": "vehicle_loading_documents",
           "tableTo": "users",
-          "columnsFrom": [
-            "loaded_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["loaded_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1546,12 +1470,8 @@
           "name": "vehicle_loading_documents_confirmed_by_user_id_users_id_fk",
           "tableFrom": "vehicle_loading_documents",
           "tableTo": "users",
-          "columnsFrom": [
-            "confirmed_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["confirmed_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1561,9 +1481,7 @@
         "vehicle_loading_documents_document_number_unique": {
           "name": "vehicle_loading_documents_document_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "document_number"
-          ]
+          "columns": ["document_number"]
         }
       },
       "policies": {},
@@ -1664,12 +1582,8 @@
           "name": "vehicle_loading_lines_loading_document_id_vehicle_loading_documents_id_fk",
           "tableFrom": "vehicle_loading_lines",
           "tableTo": "vehicle_loading_documents",
-          "columnsFrom": [
-            "loading_document_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["loading_document_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1677,12 +1591,8 @@
           "name": "vehicle_loading_lines_variant_id_product_variants_id_fk",
           "tableFrom": "vehicle_loading_lines",
           "tableTo": "product_variants",
-          "columnsFrom": [
-            "variant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["variant_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1851,12 +1761,8 @@
           "name": "vehicle_return_documents_branch_id_branches_id_fk",
           "tableFrom": "vehicle_return_documents",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1864,12 +1770,8 @@
           "name": "vehicle_return_documents_vehicle_id_vehicles_id_fk",
           "tableFrom": "vehicle_return_documents",
           "tableTo": "vehicles",
-          "columnsFrom": [
-            "vehicle_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["vehicle_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1877,12 +1779,8 @@
           "name": "vehicle_return_documents_driver_id_drivers_id_fk",
           "tableFrom": "vehicle_return_documents",
           "tableTo": "drivers",
-          "columnsFrom": [
-            "driver_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["driver_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1890,12 +1788,8 @@
           "name": "vehicle_return_documents_received_by_user_id_users_id_fk",
           "tableFrom": "vehicle_return_documents",
           "tableTo": "users",
-          "columnsFrom": [
-            "received_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["received_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1905,9 +1799,7 @@
         "vehicle_return_documents_document_number_unique": {
           "name": "vehicle_return_documents_document_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "document_number"
-          ]
+          "columns": ["document_number"]
         }
       },
       "policies": {},
@@ -2029,12 +1921,8 @@
           "name": "vehicle_return_lines_return_document_id_vehicle_return_documents_id_fk",
           "tableFrom": "vehicle_return_lines",
           "tableTo": "vehicle_return_documents",
-          "columnsFrom": [
-            "return_document_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["return_document_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2042,12 +1930,8 @@
           "name": "vehicle_return_lines_variant_id_product_variants_id_fk",
           "tableFrom": "vehicle_return_lines",
           "tableTo": "product_variants",
-          "columnsFrom": [
-            "variant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["variant_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2200,12 +2084,8 @@
           "name": "customers_branch_id_branches_id_fk",
           "tableFrom": "customers",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2404,12 +2284,8 @@
           "name": "inventory_movements_variant_id_product_variants_id_fk",
           "tableFrom": "inventory_movements",
           "tableTo": "product_variants",
-          "columnsFrom": [
-            "variant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["variant_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2417,12 +2293,8 @@
           "name": "inventory_movements_source_branch_id_branches_id_fk",
           "tableFrom": "inventory_movements",
           "tableTo": "branches",
-          "columnsFrom": [
-            "source_branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2430,12 +2302,8 @@
           "name": "inventory_movements_source_vehicle_id_vehicles_id_fk",
           "tableFrom": "inventory_movements",
           "tableTo": "vehicles",
-          "columnsFrom": [
-            "source_vehicle_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_vehicle_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2443,12 +2311,8 @@
           "name": "inventory_movements_destination_branch_id_branches_id_fk",
           "tableFrom": "inventory_movements",
           "tableTo": "branches",
-          "columnsFrom": [
-            "destination_branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["destination_branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2456,12 +2320,8 @@
           "name": "inventory_movements_destination_vehicle_id_vehicles_id_fk",
           "tableFrom": "inventory_movements",
           "tableTo": "vehicles",
-          "columnsFrom": [
-            "destination_vehicle_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["destination_vehicle_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2469,12 +2329,8 @@
           "name": "inventory_movements_performed_by_user_id_users_id_fk",
           "tableFrom": "inventory_movements",
           "tableTo": "users",
-          "columnsFrom": [
-            "performed_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["performed_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2581,12 +2437,8 @@
           "name": "inventory_vehicle_balances_vehicle_id_vehicles_id_fk",
           "tableFrom": "inventory_vehicle_balances",
           "tableTo": "vehicles",
-          "columnsFrom": [
-            "vehicle_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["vehicle_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2594,12 +2446,8 @@
           "name": "inventory_vehicle_balances_variant_id_product_variants_id_fk",
           "tableFrom": "inventory_vehicle_balances",
           "tableTo": "product_variants",
-          "columnsFrom": [
-            "variant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["variant_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2713,12 +2561,8 @@
           "name": "inventory_warehouse_balances_branch_id_branches_id_fk",
           "tableFrom": "inventory_warehouse_balances",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2726,12 +2570,8 @@
           "name": "inventory_warehouse_balances_variant_id_product_variants_id_fk",
           "tableFrom": "inventory_warehouse_balances",
           "tableTo": "product_variants",
-          "columnsFrom": [
-            "variant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["variant_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2856,12 +2696,8 @@
           "name": "stock_transfer_items_transfer_id_stock_transfers_id_fk",
           "tableFrom": "stock_transfer_items",
           "tableTo": "stock_transfers",
-          "columnsFrom": [
-            "transfer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transfer_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2869,12 +2705,8 @@
           "name": "stock_transfer_items_variant_id_product_variants_id_fk",
           "tableFrom": "stock_transfer_items",
           "tableTo": "product_variants",
-          "columnsFrom": [
-            "variant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["variant_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3084,12 +2916,8 @@
           "name": "stock_transfers_source_branch_id_branches_id_fk",
           "tableFrom": "stock_transfers",
           "tableTo": "branches",
-          "columnsFrom": [
-            "source_branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3097,12 +2925,8 @@
           "name": "stock_transfers_destination_branch_id_branches_id_fk",
           "tableFrom": "stock_transfers",
           "tableTo": "branches",
-          "columnsFrom": [
-            "destination_branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["destination_branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3110,12 +2934,8 @@
           "name": "stock_transfers_vehicle_id_vehicles_id_fk",
           "tableFrom": "stock_transfers",
           "tableTo": "vehicles",
-          "columnsFrom": [
-            "vehicle_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["vehicle_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -3123,12 +2943,8 @@
           "name": "stock_transfers_driver_id_drivers_id_fk",
           "tableFrom": "stock_transfers",
           "tableTo": "drivers",
-          "columnsFrom": [
-            "driver_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["driver_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -3136,12 +2952,8 @@
           "name": "stock_transfers_requested_by_user_id_users_id_fk",
           "tableFrom": "stock_transfers",
           "tableTo": "users",
-          "columnsFrom": [
-            "requested_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["requested_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -3149,12 +2961,8 @@
           "name": "stock_transfers_approved_by_user_id_users_id_fk",
           "tableFrom": "stock_transfers",
           "tableTo": "users",
-          "columnsFrom": [
-            "approved_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["approved_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -3162,12 +2970,8 @@
           "name": "stock_transfers_dispatched_by_user_id_users_id_fk",
           "tableFrom": "stock_transfers",
           "tableTo": "users",
-          "columnsFrom": [
-            "dispatched_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["dispatched_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -3175,12 +2979,8 @@
           "name": "stock_transfers_received_by_user_id_users_id_fk",
           "tableFrom": "stock_transfers",
           "tableTo": "users",
-          "columnsFrom": [
-            "received_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["received_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3190,9 +2990,7 @@
         "stock_transfers_transfer_number_unique": {
           "name": "stock_transfers_transfer_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "transfer_number"
-          ]
+          "columns": ["transfer_number"]
         }
       },
       "policies": {},
@@ -3285,12 +3083,8 @@
           "name": "sale_items_sale_id_sales_id_fk",
           "tableFrom": "sale_items",
           "tableTo": "sales",
-          "columnsFrom": [
-            "sale_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["sale_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3298,12 +3092,8 @@
           "name": "sale_items_variant_id_product_variants_id_fk",
           "tableFrom": "sale_items",
           "tableTo": "product_variants",
-          "columnsFrom": [
-            "variant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["variant_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3555,12 +3345,8 @@
           "name": "sales_branch_id_branches_id_fk",
           "tableFrom": "sales",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3568,12 +3354,8 @@
           "name": "sales_vehicle_id_vehicles_id_fk",
           "tableFrom": "sales",
           "tableTo": "vehicles",
-          "columnsFrom": [
-            "vehicle_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["vehicle_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3581,12 +3363,8 @@
           "name": "sales_driver_id_drivers_id_fk",
           "tableFrom": "sales",
           "tableTo": "drivers",
-          "columnsFrom": [
-            "driver_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["driver_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3594,12 +3372,8 @@
           "name": "sales_sold_by_user_id_users_id_fk",
           "tableFrom": "sales",
           "tableTo": "users",
-          "columnsFrom": [
-            "sold_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["sold_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3607,12 +3381,8 @@
           "name": "sales_customer_id_customers_id_fk",
           "tableFrom": "sales",
           "tableTo": "customers",
-          "columnsFrom": [
-            "customer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["customer_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3622,9 +3392,7 @@
         "sales_sale_number_unique": {
           "name": "sales_sale_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "sale_number"
-          ]
+          "columns": ["sale_number"]
         }
       },
       "policies": {},
@@ -3823,12 +3591,8 @@
           "name": "payments_sale_id_sales_id_fk",
           "tableFrom": "payments",
           "tableTo": "sales",
-          "columnsFrom": [
-            "sale_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["sale_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3836,12 +3600,8 @@
           "name": "payments_customer_id_customers_id_fk",
           "tableFrom": "payments",
           "tableTo": "customers",
-          "columnsFrom": [
-            "customer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["customer_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3849,12 +3609,8 @@
           "name": "payments_branch_id_branches_id_fk",
           "tableFrom": "payments",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3862,12 +3618,8 @@
           "name": "payments_received_by_user_id_users_id_fk",
           "tableFrom": "payments",
           "tableTo": "users",
-          "columnsFrom": [
-            "received_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["received_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3877,9 +3629,7 @@
         "payments_payment_number_unique": {
           "name": "payments_payment_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "payment_number"
-          ]
+          "columns": ["payment_number"]
         }
       },
       "policies": {},
@@ -4091,12 +3841,8 @@
           "name": "idempotency_keys_user_id_users_id_fk",
           "tableFrom": "idempotency_keys",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4104,12 +3850,8 @@
           "name": "idempotency_keys_branch_id_branches_id_fk",
           "tableFrom": "idempotency_keys",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4245,12 +3987,8 @@
           "name": "accounting_periods_fiscal_year_id_fiscal_years_id_fk",
           "tableFrom": "accounting_periods",
           "tableTo": "fiscal_years",
-          "columnsFrom": [
-            "fiscal_year_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["fiscal_year_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4258,12 +3996,8 @@
           "name": "accounting_periods_closed_by_user_id_users_id_fk",
           "tableFrom": "accounting_periods",
           "tableTo": "users",
-          "columnsFrom": [
-            "closed_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["closed_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4379,12 +4113,8 @@
           "name": "fiscal_years_closed_by_user_id_users_id_fk",
           "tableFrom": "fiscal_years",
           "tableTo": "users",
-          "columnsFrom": [
-            "closed_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["closed_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4394,9 +4124,7 @@
         "fiscal_years_name_unique": {
           "name": "fiscal_years_name_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "name"
-          ]
+          "columns": ["name"]
         }
       },
       "policies": {},
@@ -4519,9 +4247,7 @@
         "chart_of_accounts_code_unique": {
           "name": "chart_of_accounts_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -4696,12 +4422,8 @@
           "name": "journal_entries_branch_id_branches_id_fk",
           "tableFrom": "journal_entries",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4709,12 +4431,8 @@
           "name": "journal_entries_period_id_accounting_periods_id_fk",
           "tableFrom": "journal_entries",
           "tableTo": "accounting_periods",
-          "columnsFrom": [
-            "period_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["period_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4722,12 +4440,8 @@
           "name": "journal_entries_created_by_user_id_users_id_fk",
           "tableFrom": "journal_entries",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4737,9 +4451,7 @@
         "journal_entries_entry_number_unique": {
           "name": "journal_entries_entry_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "entry_number"
-          ]
+          "columns": ["entry_number"]
         }
       },
       "policies": {},
@@ -4875,12 +4587,8 @@
           "name": "journal_lines_journal_entry_id_journal_entries_id_fk",
           "tableFrom": "journal_lines",
           "tableTo": "journal_entries",
-          "columnsFrom": [
-            "journal_entry_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["journal_entry_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4888,12 +4596,8 @@
           "name": "journal_lines_account_id_chart_of_accounts_id_fk",
           "tableFrom": "journal_lines",
           "tableTo": "chart_of_accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4901,12 +4605,8 @@
           "name": "journal_lines_branch_id_branches_id_fk",
           "tableFrom": "journal_lines",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4914,12 +4614,8 @@
           "name": "journal_lines_customer_id_customers_id_fk",
           "tableFrom": "journal_lines",
           "tableTo": "customers",
-          "columnsFrom": [
-            "customer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["customer_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -5074,12 +4770,8 @@
           "name": "financial_account_transactions_financial_account_id_financial_accounts_id_fk",
           "tableFrom": "financial_account_transactions",
           "tableTo": "financial_accounts",
-          "columnsFrom": [
-            "financial_account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["financial_account_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5087,12 +4779,8 @@
           "name": "financial_account_transactions_journal_entry_id_journal_entries_id_fk",
           "tableFrom": "financial_account_transactions",
           "tableTo": "journal_entries",
-          "columnsFrom": [
-            "journal_entry_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["journal_entry_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -5253,12 +4941,8 @@
           "name": "financial_accounts_branch_id_branches_id_fk",
           "tableFrom": "financial_accounts",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5266,12 +4950,8 @@
           "name": "financial_accounts_gl_account_id_chart_of_accounts_id_fk",
           "tableFrom": "financial_accounts",
           "tableTo": "chart_of_accounts",
-          "columnsFrom": [
-            "gl_account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["gl_account_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -5371,12 +5051,8 @@
           "name": "payment_allocations_payment_id_payments_id_fk",
           "tableFrom": "payment_allocations",
           "tableTo": "payments",
-          "columnsFrom": [
-            "payment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["payment_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5384,12 +5060,8 @@
           "name": "payment_allocations_sale_id_sales_id_fk",
           "tableFrom": "payment_allocations",
           "tableTo": "sales",
-          "columnsFrom": [
-            "sale_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["sale_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5573,12 +5245,8 @@
           "name": "expenses_branch_id_branches_id_fk",
           "tableFrom": "expenses",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5586,12 +5254,8 @@
           "name": "expenses_category_account_id_chart_of_accounts_id_fk",
           "tableFrom": "expenses",
           "tableTo": "chart_of_accounts",
-          "columnsFrom": [
-            "category_account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_account_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5599,12 +5263,8 @@
           "name": "expenses_financial_account_id_financial_accounts_id_fk",
           "tableFrom": "expenses",
           "tableTo": "financial_accounts",
-          "columnsFrom": [
-            "financial_account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["financial_account_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5612,12 +5272,8 @@
           "name": "expenses_created_by_user_id_users_id_fk",
           "tableFrom": "expenses",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5625,12 +5281,8 @@
           "name": "expenses_approved_by_user_id_users_id_fk",
           "tableFrom": "expenses",
           "tableTo": "users",
-          "columnsFrom": [
-            "approved_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["approved_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -5640,9 +5292,7 @@
         "expenses_expense_number_unique": {
           "name": "expenses_expense_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "expense_number"
-          ]
+          "columns": ["expense_number"]
         }
       },
       "policies": {},
@@ -5790,12 +5440,8 @@
           "name": "financial_transfers_source_account_id_financial_accounts_id_fk",
           "tableFrom": "financial_transfers",
           "tableTo": "financial_accounts",
-          "columnsFrom": [
-            "source_account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_account_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5803,12 +5449,8 @@
           "name": "financial_transfers_destination_account_id_financial_accounts_id_fk",
           "tableFrom": "financial_transfers",
           "tableTo": "financial_accounts",
-          "columnsFrom": [
-            "destination_account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["destination_account_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5816,12 +5458,8 @@
           "name": "financial_transfers_journal_entry_id_journal_entries_id_fk",
           "tableFrom": "financial_transfers",
           "tableTo": "journal_entries",
-          "columnsFrom": [
-            "journal_entry_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["journal_entry_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5829,12 +5467,8 @@
           "name": "financial_transfers_performed_by_user_id_users_id_fk",
           "tableFrom": "financial_transfers",
           "tableTo": "users",
-          "columnsFrom": [
-            "performed_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["performed_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -5844,9 +5478,7 @@
         "financial_transfers_transfer_number_unique": {
           "name": "financial_transfers_transfer_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "transfer_number"
-          ]
+          "columns": ["transfer_number"]
         }
       },
       "policies": {},
@@ -5979,12 +5611,8 @@
           "name": "bank_reconciliations_financial_account_id_financial_accounts_id_fk",
           "tableFrom": "bank_reconciliations",
           "tableTo": "financial_accounts",
-          "columnsFrom": [
-            "financial_account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["financial_account_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5992,12 +5620,8 @@
           "name": "bank_reconciliations_period_id_accounting_periods_id_fk",
           "tableFrom": "bank_reconciliations",
           "tableTo": "accounting_periods",
-          "columnsFrom": [
-            "period_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["period_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6005,12 +5629,8 @@
           "name": "bank_reconciliations_reconciled_by_user_id_users_id_fk",
           "tableFrom": "bank_reconciliations",
           "tableTo": "users",
-          "columnsFrom": [
-            "reconciled_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reconciled_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -6116,12 +5736,8 @@
           "name": "customer_advance_applications_advance_id_customer_advances_id_fk",
           "tableFrom": "customer_advance_applications",
           "tableTo": "customer_advances",
-          "columnsFrom": [
-            "advance_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["advance_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6129,12 +5745,8 @@
           "name": "customer_advance_applications_sale_id_sales_id_fk",
           "tableFrom": "customer_advance_applications",
           "tableTo": "sales",
-          "columnsFrom": [
-            "sale_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["sale_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6142,12 +5754,8 @@
           "name": "customer_advance_applications_applied_by_user_id_users_id_fk",
           "tableFrom": "customer_advance_applications",
           "tableTo": "users",
-          "columnsFrom": [
-            "applied_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["applied_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -6279,12 +5887,8 @@
           "name": "customer_advances_customer_id_customers_id_fk",
           "tableFrom": "customer_advances",
           "tableTo": "customers",
-          "columnsFrom": [
-            "customer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["customer_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6292,12 +5896,8 @@
           "name": "customer_advances_payment_id_payments_id_fk",
           "tableFrom": "customer_advances",
           "tableTo": "payments",
-          "columnsFrom": [
-            "payment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["payment_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -6483,9 +6083,7 @@
         "suppliers_code_unique": {
           "name": "suppliers_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -6592,12 +6190,8 @@
           "name": "goods_receipt_lines_goods_receipt_id_goods_receipts_id_fk",
           "tableFrom": "goods_receipt_lines",
           "tableTo": "goods_receipts",
-          "columnsFrom": [
-            "goods_receipt_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["goods_receipt_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6605,12 +6199,8 @@
           "name": "goods_receipt_lines_variant_id_product_variants_id_fk",
           "tableFrom": "goods_receipt_lines",
           "tableTo": "product_variants",
-          "columnsFrom": [
-            "variant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["variant_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -6763,12 +6353,8 @@
           "name": "goods_receipts_purchase_order_id_purchase_orders_id_fk",
           "tableFrom": "goods_receipts",
           "tableTo": "purchase_orders",
-          "columnsFrom": [
-            "purchase_order_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["purchase_order_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6776,12 +6362,8 @@
           "name": "goods_receipts_supplier_id_suppliers_id_fk",
           "tableFrom": "goods_receipts",
           "tableTo": "suppliers",
-          "columnsFrom": [
-            "supplier_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["supplier_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6789,12 +6371,8 @@
           "name": "goods_receipts_branch_id_branches_id_fk",
           "tableFrom": "goods_receipts",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6802,12 +6380,8 @@
           "name": "goods_receipts_received_by_user_id_users_id_fk",
           "tableFrom": "goods_receipts",
           "tableTo": "users",
-          "columnsFrom": [
-            "received_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["received_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -6817,9 +6391,7 @@
         "goods_receipts_grn_number_unique": {
           "name": "goods_receipts_grn_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "grn_number"
-          ]
+          "columns": ["grn_number"]
         }
       },
       "policies": {},
@@ -6932,12 +6504,8 @@
           "name": "purchase_invoice_lines_purchase_invoice_id_purchase_invoices_id_fk",
           "tableFrom": "purchase_invoice_lines",
           "tableTo": "purchase_invoices",
-          "columnsFrom": [
-            "purchase_invoice_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["purchase_invoice_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6945,12 +6513,8 @@
           "name": "purchase_invoice_lines_variant_id_product_variants_id_fk",
           "tableFrom": "purchase_invoice_lines",
           "tableTo": "product_variants",
-          "columnsFrom": [
-            "variant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["variant_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -7159,12 +6723,8 @@
           "name": "purchase_invoices_supplier_id_suppliers_id_fk",
           "tableFrom": "purchase_invoices",
           "tableTo": "suppliers",
-          "columnsFrom": [
-            "supplier_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["supplier_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -7172,12 +6732,8 @@
           "name": "purchase_invoices_branch_id_branches_id_fk",
           "tableFrom": "purchase_invoices",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -7185,12 +6741,8 @@
           "name": "purchase_invoices_goods_receipt_id_goods_receipts_id_fk",
           "tableFrom": "purchase_invoices",
           "tableTo": "goods_receipts",
-          "columnsFrom": [
-            "goods_receipt_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["goods_receipt_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -7198,12 +6750,8 @@
           "name": "purchase_invoices_journal_entry_id_journal_entries_id_fk",
           "tableFrom": "purchase_invoices",
           "tableTo": "journal_entries",
-          "columnsFrom": [
-            "journal_entry_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["journal_entry_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -7213,9 +6761,7 @@
         "purchase_invoices_invoice_number_unique": {
           "name": "purchase_invoices_invoice_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "invoice_number"
-          ]
+          "columns": ["invoice_number"]
         }
       },
       "policies": {},
@@ -7336,12 +6882,8 @@
           "name": "purchase_order_lines_purchase_order_id_purchase_orders_id_fk",
           "tableFrom": "purchase_order_lines",
           "tableTo": "purchase_orders",
-          "columnsFrom": [
-            "purchase_order_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["purchase_order_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -7349,12 +6891,8 @@
           "name": "purchase_order_lines_variant_id_product_variants_id_fk",
           "tableFrom": "purchase_order_lines",
           "tableTo": "product_variants",
-          "columnsFrom": [
-            "variant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["variant_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -7533,12 +7071,8 @@
           "name": "purchase_orders_supplier_id_suppliers_id_fk",
           "tableFrom": "purchase_orders",
           "tableTo": "suppliers",
-          "columnsFrom": [
-            "supplier_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["supplier_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -7546,12 +7080,8 @@
           "name": "purchase_orders_branch_id_branches_id_fk",
           "tableFrom": "purchase_orders",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -7559,12 +7089,8 @@
           "name": "purchase_orders_created_by_user_id_users_id_fk",
           "tableFrom": "purchase_orders",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -7572,12 +7098,8 @@
           "name": "purchase_orders_approved_by_user_id_users_id_fk",
           "tableFrom": "purchase_orders",
           "tableTo": "users",
-          "columnsFrom": [
-            "approved_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["approved_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -7587,9 +7109,7 @@
         "purchase_orders_po_number_unique": {
           "name": "purchase_orders_po_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "po_number"
-          ]
+          "columns": ["po_number"]
         }
       },
       "policies": {},
@@ -7676,12 +7196,8 @@
           "name": "supplier_advance_applications_advance_id_supplier_advances_id_fk",
           "tableFrom": "supplier_advance_applications",
           "tableTo": "supplier_advances",
-          "columnsFrom": [
-            "advance_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["advance_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -7689,12 +7205,8 @@
           "name": "supplier_advance_applications_invoice_id_purchase_invoices_id_fk",
           "tableFrom": "supplier_advance_applications",
           "tableTo": "purchase_invoices",
-          "columnsFrom": [
-            "invoice_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["invoice_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -7702,12 +7214,8 @@
           "name": "supplier_advance_applications_journal_entry_id_journal_entries_id_fk",
           "tableFrom": "supplier_advance_applications",
           "tableTo": "journal_entries",
-          "columnsFrom": [
-            "journal_entry_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["journal_entry_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -7861,12 +7369,8 @@
           "name": "supplier_advances_supplier_id_suppliers_id_fk",
           "tableFrom": "supplier_advances",
           "tableTo": "suppliers",
-          "columnsFrom": [
-            "supplier_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["supplier_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -7874,12 +7378,8 @@
           "name": "supplier_advances_branch_id_branches_id_fk",
           "tableFrom": "supplier_advances",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -7887,12 +7387,8 @@
           "name": "supplier_advances_payment_id_supplier_payments_id_fk",
           "tableFrom": "supplier_advances",
           "tableTo": "supplier_payments",
-          "columnsFrom": [
-            "payment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["payment_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -7902,9 +7398,7 @@
         "supplier_advances_advance_number_unique": {
           "name": "supplier_advances_advance_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "advance_number"
-          ]
+          "columns": ["advance_number"]
         }
       },
       "policies": {},
@@ -7985,12 +7479,8 @@
           "name": "supplier_payment_allocations_payment_id_supplier_payments_id_fk",
           "tableFrom": "supplier_payment_allocations",
           "tableTo": "supplier_payments",
-          "columnsFrom": [
-            "payment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["payment_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -7998,12 +7488,8 @@
           "name": "supplier_payment_allocations_invoice_id_purchase_invoices_id_fk",
           "tableFrom": "supplier_payment_allocations",
           "tableTo": "purchase_invoices",
-          "columnsFrom": [
-            "invoice_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["invoice_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -8162,12 +7648,8 @@
           "name": "supplier_payments_supplier_id_suppliers_id_fk",
           "tableFrom": "supplier_payments",
           "tableTo": "suppliers",
-          "columnsFrom": [
-            "supplier_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["supplier_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -8175,12 +7657,8 @@
           "name": "supplier_payments_branch_id_branches_id_fk",
           "tableFrom": "supplier_payments",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -8188,12 +7666,8 @@
           "name": "supplier_payments_financial_account_id_financial_accounts_id_fk",
           "tableFrom": "supplier_payments",
           "tableTo": "financial_accounts",
-          "columnsFrom": [
-            "financial_account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["financial_account_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -8201,12 +7675,8 @@
           "name": "supplier_payments_journal_entry_id_journal_entries_id_fk",
           "tableFrom": "supplier_payments",
           "tableTo": "journal_entries",
-          "columnsFrom": [
-            "journal_entry_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["journal_entry_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -8216,9 +7686,7 @@
         "supplier_payments_payment_number_unique": {
           "name": "supplier_payments_payment_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "payment_number"
-          ]
+          "columns": ["payment_number"]
         }
       },
       "policies": {},
@@ -8335,12 +7803,8 @@
           "name": "inventory_valuations_branch_id_branches_id_fk",
           "tableFrom": "inventory_valuations",
           "tableTo": "branches",
-          "columnsFrom": [
-            "branch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -8348,12 +7812,8 @@
           "name": "inventory_valuations_variant_id_product_variants_id_fk",
           "tableFrom": "inventory_valuations",
           "tableTo": "product_variants",
-          "columnsFrom": [
-            "variant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["variant_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }

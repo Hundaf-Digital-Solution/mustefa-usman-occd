@@ -53,7 +53,9 @@ export function ExpensesView({
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [selectedExpense, setSelectedExpense] = useState<ExpenseDto | null>(null);
+  const [selectedExpense, setSelectedExpense] = useState<ExpenseDto | null>(
+    null,
+  );
 
   // Approve / Reject modal state
   const [actionExpense, setActionExpense] = useState<{
@@ -86,7 +88,8 @@ export function ExpensesView({
       exp.expenseNumber.toLowerCase().includes(term) ||
       exp.payee.toLowerCase().includes(term) ||
       exp.description.toLowerCase().includes(term) ||
-      (exp.receiptReference && exp.receiptReference.toLowerCase().includes(term)) ||
+      (exp.receiptReference &&
+        exp.receiptReference.toLowerCase().includes(term)) ||
       exp.categoryAccountName.toLowerCase().includes(term);
 
     const matchesStatus = statusFilter === "ALL" || exp.status === statusFilter;
@@ -156,7 +159,9 @@ export function ExpensesView({
         receiptReference: "",
       });
     } catch (err: unknown) {
-      setCreateError(err instanceof Error ? err.message : "Failed to record expense");
+      setCreateError(
+        err instanceof Error ? err.message : "Failed to record expense",
+      );
     } finally {
       setCreateSubmitting(false);
     }
@@ -170,10 +175,15 @@ export function ExpensesView({
 
     try {
       if (actionExpense.type === "APPROVE") {
-        await onApproveExpense(actionExpense.id, actionNotes.trim() || undefined);
+        await onApproveExpense(
+          actionExpense.id,
+          actionNotes.trim() || undefined,
+        );
       } else {
         if (!actionNotes.trim()) {
-          setActionError("A reason is required when rejecting an expense request");
+          setActionError(
+            "A reason is required when rejecting an expense request",
+          );
           setActionSubmitting(false);
           return;
         }
@@ -182,7 +192,9 @@ export function ExpensesView({
       setActionExpense(null);
       setActionNotes("");
     } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : "Failed to process expense action");
+      setActionError(
+        err instanceof Error ? err.message : "Failed to process expense action",
+      );
     } finally {
       setActionSubmitting(false);
     }
@@ -223,7 +235,9 @@ export function ExpensesView({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 relative overflow-hidden backdrop-blur">
           <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full blur-xl pointer-events-none" />
-          <div className="text-xs text-slate-400 font-medium">Total Approved Expenses</div>
+          <div className="text-xs text-slate-400 font-medium">
+            Total Approved Expenses
+          </div>
           <div className="text-2xl font-black text-white mt-1">
             ETB {formatETB(totalApproved)}
           </div>
@@ -234,9 +248,12 @@ export function ExpensesView({
 
         <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 relative overflow-hidden backdrop-blur">
           <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-xl pointer-events-none" />
-          <div className="text-xs text-slate-400 font-medium">Pending Approvals</div>
+          <div className="text-xs text-slate-400 font-medium">
+            Pending Approvals
+          </div>
           <div className="text-2xl font-black text-amber-300 mt-1">
-            {pendingCount} <span className="text-sm font-normal text-slate-400">requests</span>
+            {pendingCount}{" "}
+            <span className="text-sm font-normal text-slate-400">requests</span>
           </div>
           <div className="text-[11px] text-slate-400 mt-1">
             Awaiting verification (ETB {formatETB(pendingAmount)})
@@ -245,8 +262,12 @@ export function ExpensesView({
 
         <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 relative overflow-hidden backdrop-blur">
           <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/5 rounded-full blur-xl pointer-events-none" />
-          <div className="text-xs text-slate-400 font-medium">Total Expense Records</div>
-          <div className="text-2xl font-black text-white mt-1">{expenses.length}</div>
+          <div className="text-xs text-slate-400 font-medium">
+            Total Expense Records
+          </div>
+          <div className="text-2xl font-black text-white mt-1">
+            {expenses.length}
+          </div>
           <div className="text-[11px] text-purple-400/80 mt-1 flex items-center gap-1">
             <Receipt className="w-3.5 h-3.5" /> Operational Audit Trail
           </div>
@@ -351,7 +372,9 @@ export function ExpensesView({
                       {new Date(exp.createdAt).toLocaleDateString()}
                     </td>
                     <td className="py-3 px-4">
-                      <div className="font-medium text-white">{exp.categoryAccountName}</div>
+                      <div className="font-medium text-white">
+                        {exp.categoryAccountName}
+                      </div>
                       <div className="text-[11px] font-mono text-slate-500">
                         {exp.categoryAccountCode}
                       </div>
@@ -432,7 +455,9 @@ export function ExpensesView({
             <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/50">
               <div className="flex items-center gap-2">
                 <Receipt className="w-5 h-5 text-purple-400" />
-                <h2 className="text-base font-bold text-white">Record Operating Expense</h2>
+                <h2 className="text-base font-bold text-white">
+                  Record Operating Expense
+                </h2>
               </div>
               <button
                 onClick={() => setIsCreateOpen(false)}
@@ -442,7 +467,10 @@ export function ExpensesView({
               </button>
             </div>
 
-            <form onSubmit={handleCreateSubmit} className="p-6 space-y-4 text-xs">
+            <form
+              onSubmit={handleCreateSubmit}
+              className="p-6 space-y-4 text-xs"
+            >
               {createError && (
                 <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
@@ -452,12 +480,16 @@ export function ExpensesView({
 
               <div>
                 <label className="block text-slate-400 font-medium mb-1">
-                  Expense Category (Account) <span className="text-rose-400">*</span>
+                  Expense Category (Account){" "}
+                  <span className="text-rose-400">*</span>
                 </label>
                 <select
                   value={createForm.categoryAccountId}
                   onChange={(e) =>
-                    setCreateForm((prev) => ({ ...prev, categoryAccountId: e.target.value }))
+                    setCreateForm((prev) => ({
+                      ...prev,
+                      categoryAccountId: e.target.value,
+                    }))
                   }
                   required
                   className="w-full px-3 py-2 bg-slate-950/80 border border-slate-700/80 rounded-xl text-white focus:outline-none focus:border-purple-500"
@@ -475,12 +507,16 @@ export function ExpensesView({
 
               <div>
                 <label className="block text-slate-400 font-medium mb-1">
-                  Source Financial Account (Disbursing Cash/Bank) <span className="text-rose-400">*</span>
+                  Source Financial Account (Disbursing Cash/Bank){" "}
+                  <span className="text-rose-400">*</span>
                 </label>
                 <select
                   value={createForm.financialAccountId}
                   onChange={(e) =>
-                    setCreateForm((prev) => ({ ...prev, financialAccountId: e.target.value }))
+                    setCreateForm((prev) => ({
+                      ...prev,
+                      financialAccountId: e.target.value,
+                    }))
                   }
                   required
                   className="w-full px-3 py-2 bg-slate-950/80 border border-slate-700/80 rounded-xl text-white focus:outline-none focus:border-purple-500"
@@ -490,7 +526,8 @@ export function ExpensesView({
                     .filter((a) => a.isActive)
                     .map((acc) => (
                       <option key={acc.id} value={acc.id}>
-                        {acc.name} ({acc.accountType}) - Bal: ETB {formatETB(acc.currentBalance)}
+                        {acc.name} ({acc.accountType}) - Bal: ETB{" "}
+                        {formatETB(acc.currentBalance)}
                       </option>
                     ))}
                 </select>
@@ -508,7 +545,10 @@ export function ExpensesView({
                     placeholder="0.00"
                     value={createForm.amount}
                     onChange={(e) =>
-                      setCreateForm((prev) => ({ ...prev, amount: e.target.value }))
+                      setCreateForm((prev) => ({
+                        ...prev,
+                        amount: e.target.value,
+                      }))
                     }
                     required
                     className="w-full px-3 py-2 bg-slate-950/80 border border-slate-700/80 rounded-xl text-white font-mono focus:outline-none focus:border-purple-500"
@@ -524,7 +564,10 @@ export function ExpensesView({
                     placeholder="Vendor, Utility, Driver, etc."
                     value={createForm.payee}
                     onChange={(e) =>
-                      setCreateForm((prev) => ({ ...prev, payee: e.target.value }))
+                      setCreateForm((prev) => ({
+                        ...prev,
+                        payee: e.target.value,
+                      }))
                     }
                     required
                     className="w-full px-3 py-2 bg-slate-950/80 border border-slate-700/80 rounded-xl text-white focus:outline-none focus:border-purple-500"
@@ -541,7 +584,10 @@ export function ExpensesView({
                   placeholder="e.g. REC-99214, Fuel-Ticket-01"
                   value={createForm.receiptReference}
                   onChange={(e) =>
-                    setCreateForm((prev) => ({ ...prev, receiptReference: e.target.value }))
+                    setCreateForm((prev) => ({
+                      ...prev,
+                      receiptReference: e.target.value,
+                    }))
                   }
                   className="w-full px-3 py-2 bg-slate-950/80 border border-slate-700/80 rounded-xl text-white focus:outline-none focus:border-purple-500"
                 />
@@ -549,14 +595,18 @@ export function ExpensesView({
 
               <div>
                 <label className="block text-slate-400 font-medium mb-1">
-                  Description / Business Purpose <span className="text-rose-400">*</span>
+                  Description / Business Purpose{" "}
+                  <span className="text-rose-400">*</span>
                 </label>
                 <textarea
                   rows={3}
                   placeholder="Detailed justification for this operating expenditure..."
                   value={createForm.description}
                   onChange={(e) =>
-                    setCreateForm((prev) => ({ ...prev, description: e.target.value }))
+                    setCreateForm((prev) => ({
+                      ...prev,
+                      description: e.target.value,
+                    }))
                   }
                   required
                   className="w-full px-3 py-2 bg-slate-950/80 border border-slate-700/80 rounded-xl text-white focus:outline-none focus:border-purple-500 resize-none"
@@ -617,7 +667,10 @@ export function ExpensesView({
               </button>
             </div>
 
-            <form onSubmit={handleActionSubmit} className="p-6 space-y-4 text-xs">
+            <form
+              onSubmit={handleActionSubmit}
+              className="p-6 space-y-4 text-xs"
+            >
               {actionError && (
                 <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
@@ -632,8 +685,9 @@ export function ExpensesView({
                 </div>
                 {actionExpense.type === "APPROVE" && (
                   <div className="text-[11px] text-emerald-400/80 mt-1">
-                    Approving will synchronously disburse funds from the linked financial account
-                    and record a double-entry General Ledger journal.
+                    Approving will synchronously disburse funds from the linked
+                    financial account and record a double-entry General Ledger
+                    journal.
                   </div>
                 )}
               </div>
@@ -682,7 +736,9 @@ export function ExpensesView({
                     </>
                   ) : (
                     <span>
-                      {actionExpense.type === "APPROVE" ? "Confirm Approval" : "Confirm Rejection"}
+                      {actionExpense.type === "APPROVE"
+                        ? "Confirm Approval"
+                        : "Confirm Rejection"}
                     </span>
                   )}
                 </button>
@@ -724,7 +780,9 @@ export function ExpensesView({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <div className="text-slate-400 font-medium">Category Account</div>
+                  <div className="text-slate-400 font-medium">
+                    Category Account
+                  </div>
                   <div className="text-white font-semibold mt-0.5">
                     {selectedExpense.categoryAccountName}
                   </div>
@@ -734,7 +792,9 @@ export function ExpensesView({
                 </div>
 
                 <div>
-                  <div className="text-slate-400 font-medium">Disbursing Account</div>
+                  <div className="text-slate-400 font-medium">
+                    Disbursing Account
+                  </div>
                   <div className="text-white font-semibold mt-0.5">
                     {selectedExpense.financialAccountName}
                   </div>
@@ -748,7 +808,9 @@ export function ExpensesView({
                 </div>
 
                 <div>
-                  <div className="text-slate-400 font-medium">Receipt Reference</div>
+                  <div className="text-slate-400 font-medium">
+                    Receipt Reference
+                  </div>
                   <div className="text-white font-mono mt-0.5">
                     {selectedExpense.receiptReference || "N/A"}
                   </div>
@@ -766,7 +828,9 @@ export function ExpensesView({
 
                 {selectedExpense.approvedByName && (
                   <div>
-                    <div className="text-slate-400 font-medium">Approved / Verified By</div>
+                    <div className="text-slate-400 font-medium">
+                      Approved / Verified By
+                    </div>
                     <div className="text-white mt-0.5">
                       {selectedExpense.approvedByName}
                     </div>

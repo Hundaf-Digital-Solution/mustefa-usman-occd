@@ -1,34 +1,52 @@
 import { FinancialAccount } from "../../domain/financial-account.entity.js";
 import { type FinancialAccountRepositoryPort } from "../ports/financial-account.repository.port.js";
 import { type AccountRepositoryPort } from "../ports/account.repository.port.js";
-import { type CreateFinancialAccountInput, type FinancialAccountDto } from "@occd/contracts";
-import { BusinessRuleError, ConflictError, NotFoundError } from "../../../../shared/errors/app-error.js";
+import {
+  type CreateFinancialAccountInput,
+  type FinancialAccountDto,
+} from "@occd/contracts";
+import {
+  BusinessRuleError,
+  ConflictError,
+  NotFoundError,
+} from "../../../../shared/errors/app-error.js";
 
 export class CreateFinancialAccountUseCase {
   constructor(
     private readonly finAccountRepo: FinancialAccountRepositoryPort,
-    private readonly glAccountRepo: AccountRepositoryPort
+    private readonly glAccountRepo: AccountRepositoryPort,
   ) {}
 
-  async execute(input: CreateFinancialAccountInput, client?: unknown): Promise<FinancialAccountDto> {
+  async execute(
+    input: CreateFinancialAccountInput,
+    client?: unknown,
+  ): Promise<FinancialAccountDto> {
     // 1. Verify GL Account exists and belongs to ASSET category
-    const glAccount = await this.glAccountRepo.findById(input.glAccountId, client);
+    const glAccount = await this.glAccountRepo.findById(
+      input.glAccountId,
+      client,
+    );
     if (!glAccount) {
-      throw new NotFoundError(`Linked GL account with ID ${input.glAccountId} not found.`);
+      throw new NotFoundError(
+        `Linked GL account with ID ${input.glAccountId} not found.`,
+      );
     }
 
     if (glAccount.category !== "ASSET") {
       throw new BusinessRuleError(
-        `Financial accounts must be linked to an ASSET GL account. Account "${glAccount.code} - ${glAccount.name}" is ${glAccount.category}.`
+        `Financial accounts must be linked to an ASSET GL account. Account "${glAccount.code} - ${glAccount.name}" is ${glAccount.category}.`,
       );
     }
 
     // 2. If Cash Drawer with branch, verify unique active cash drawer per branch
     if (input.accountType === "CASH_DRAWER" && input.branchId) {
-      const existingDrawer = await this.finAccountRepo.findBranchCashDrawer(input.branchId, client);
+      const existingDrawer = await this.finAccountRepo.findBranchCashDrawer(
+        input.branchId,
+        client,
+      );
       if (existingDrawer) {
         throw new ConflictError(
-          `Branch already has an active cash drawer ("${existingDrawer.name}"). Only one active cash drawer allowed per branch.`
+          `Branch already has an active cash drawer ("${existingDrawer.name}"). Only one active cash drawer allowed per branch.`,
         );
       }
     }

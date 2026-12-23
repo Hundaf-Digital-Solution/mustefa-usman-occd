@@ -4,10 +4,18 @@ import {
   StockAllocationRequestDto,
   StockAllocationLineDto,
 } from "@occd/contracts";
-import { DailyStockSessionEntity, DailyStockSessionItemEntity } from "../domain/daily-stock-session.entity.js";
-import { StockAllocationRequestEntity, StockAllocationLineEntity } from "../domain/stock-allocation.entity.js";
+import {
+  DailyStockSessionEntity,
+  DailyStockSessionItemEntity,
+} from "../domain/daily-stock-session.entity.js";
+import {
+  StockAllocationRequestEntity,
+  StockAllocationLineEntity,
+} from "../domain/stock-allocation.entity.js";
 
-export function toDailyStockSessionItemDto(item: DailyStockSessionItemEntity): DailyStockSessionItemDto {
+export function toDailyStockSessionItemDto(
+  item: DailyStockSessionItemEntity,
+): DailyStockSessionItemDto {
   return {
     id: item.id,
     sessionId: item.sessionId,
@@ -22,7 +30,9 @@ export function toDailyStockSessionItemDto(item: DailyStockSessionItemEntity): D
   };
 }
 
-export function toDailyStockSessionDto(session: DailyStockSessionEntity): DailyStockSessionDto {
+export function toDailyStockSessionDto(
+  session: DailyStockSessionEntity,
+): DailyStockSessionDto {
   return {
     id: session.id,
     sessionNumber: session.sessionNumber,
@@ -61,7 +71,9 @@ export function toDailyStockSessionDto(session: DailyStockSessionEntity): DailyS
   };
 }
 
-export function toStockAllocationLineDto(line: StockAllocationLineEntity): StockAllocationLineDto {
+export function toStockAllocationLineDto(
+  line: StockAllocationLineEntity,
+): StockAllocationLineDto {
   return {
     id: line.id,
     requestId: line.requestId,
@@ -73,7 +85,9 @@ export function toStockAllocationLineDto(line: StockAllocationLineEntity): Stock
   };
 }
 
-export function toStockAllocationRequestDto(request: StockAllocationRequestEntity): StockAllocationRequestDto {
+export function toStockAllocationRequestDto(
+  request: StockAllocationRequestEntity,
+): StockAllocationRequestDto {
   return {
     id: request.id,
     requestNumber: request.requestNumber,

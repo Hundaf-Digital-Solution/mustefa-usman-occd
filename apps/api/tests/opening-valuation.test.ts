@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   usersTable,
@@ -167,8 +170,12 @@ describe("Milestone 7 Slice 11: Opening Valuation & Cutover Ledger", () => {
         fiscalYearId: testFiscalYearId,
         periodNumber: now.getMonth() + 1,
         name: `M-OP-${suffix}`,
-        startDate: new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10),
-        endDate: new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10),
+        startDate: new Date(now.getFullYear(), now.getMonth(), 1)
+          .toISOString()
+          .slice(0, 10),
+        endDate: new Date(now.getFullYear(), now.getMonth() + 1, 0)
+          .toISOString()
+          .slice(0, 10),
         status: "OPEN",
       })
       .returning();
@@ -178,7 +185,11 @@ describe("Milestone 7 Slice 11: Opening Valuation & Cutover Ledger", () => {
     const accountRepo = new DrizzleAccountRepository(db);
     const journalRepo = new DrizzleJournalRepository(db);
     valuationRepo = new DrizzleInventoryValuationRepository(db);
-    const postJournalUseCase = new PostJournalEntryUseCase(db, journalRepo, accountRepo);
+    const postJournalUseCase = new PostJournalEntryUseCase(
+      db,
+      journalRepo,
+      accountRepo,
+    );
 
     // Mock ports
     const branchReadPort: BranchReadPort = {
@@ -195,11 +206,25 @@ describe("Milestone 7 Slice 11: Opening Valuation & Cutover Ledger", () => {
       },
       getBranchesByIds: async (ids) => {
         if (ids.includes(testBranchId)) {
-          return [{ id: testBranchId, code: testBranchCode, name: testBranchName, isActive: true }];
+          return [
+            {
+              id: testBranchId,
+              code: testBranchCode,
+              name: testBranchName,
+              isActive: true,
+            },
+          ];
         }
         return [];
       },
-      listBranches: async () => [{ id: testBranchId, code: testBranchCode, name: testBranchName, isActive: true }],
+      listBranches: async () => [
+        {
+          id: testBranchId,
+          code: testBranchCode,
+          name: testBranchName,
+          isActive: true,
+        },
+      ],
     };
 
     const productReadPort: ProductReadPort = {
@@ -270,19 +295,19 @@ describe("Milestone 7 Slice 11: Opening Valuation & Cutover Ledger", () => {
       branchReadPort,
       productReadPort,
       postJournalUseCase,
-      accountRepo
+      accountRepo,
     );
 
     getValuationUseCase = new GetInventoryValuationUseCase(
       valuationRepo,
       branchReadPort,
-      productReadPort
+      productReadPort,
     );
 
     listValuationsUseCase = new ListInventoryValuationsUseCase(
       valuationRepo,
       branchReadPort,
-      productReadPort
+      productReadPort,
     );
   });
 
@@ -293,22 +318,50 @@ describe("Milestone 7 Slice 11: Opening Valuation & Cutover Ledger", () => {
     const journals = await db
       .select({ id: journalEntriesTable.id })
       .from(journalEntriesTable)
-      .where(eq(journalEntriesTable.sourceReference, `OPENING-VAL-${testBranchCode}`));
+      .where(
+        eq(
+          journalEntriesTable.sourceReference,
+          `OPENING-VAL-${testBranchCode}`,
+        ),
+      );
     const jIds = journals.map((j) => j.id);
     if (jIds.length > 0) {
-      await db.delete(journalLinesTable).where(inArray(journalLinesTable.journalEntryId, jIds));
-      await db.delete(journalEntriesTable).where(inArray(journalEntriesTable.id, jIds));
+      await db
+        .delete(journalLinesTable)
+        .where(inArray(journalLinesTable.journalEntryId, jIds));
+      await db
+        .delete(journalEntriesTable)
+        .where(inArray(journalEntriesTable.id, jIds));
     }
 
-    if (testBranchId) await db.delete(inventoryValuationsTable).where(eq(inventoryValuationsTable.branchId, testBranchId));
-    if (testProductId) await db.delete(productVariantsTable).where(eq(productVariantsTable.productId, testProductId));
-    if (testProductId) await db.delete(productsTable).where(eq(productsTable.id, testProductId));
-    if (testBrandId) await db.delete(brandsTable).where(eq(brandsTable.id, testBrandId));
-    if (testCategoryId) await db.delete(productCategoriesTable).where(eq(productCategoriesTable.id, testCategoryId));
-    if (testPeriodId) await db.delete(accountingPeriodsTable).where(eq(accountingPeriodsTable.id, testPeriodId));
-    if (testFiscalYearId) await db.delete(fiscalYearsTable).where(eq(fiscalYearsTable.id, testFiscalYearId));
-    if (testBranchId) await db.delete(usersTable).where(eq(usersTable.branchId, testBranchId));
-    if (testBranchId) await db.delete(branchesTable).where(eq(branchesTable.id, testBranchId));
+    if (testBranchId)
+      await db
+        .delete(inventoryValuationsTable)
+        .where(eq(inventoryValuationsTable.branchId, testBranchId));
+    if (testProductId)
+      await db
+        .delete(productVariantsTable)
+        .where(eq(productVariantsTable.productId, testProductId));
+    if (testProductId)
+      await db.delete(productsTable).where(eq(productsTable.id, testProductId));
+    if (testBrandId)
+      await db.delete(brandsTable).where(eq(brandsTable.id, testBrandId));
+    if (testCategoryId)
+      await db
+        .delete(productCategoriesTable)
+        .where(eq(productCategoriesTable.id, testCategoryId));
+    if (testPeriodId)
+      await db
+        .delete(accountingPeriodsTable)
+        .where(eq(accountingPeriodsTable.id, testPeriodId));
+    if (testFiscalYearId)
+      await db
+        .delete(fiscalYearsTable)
+        .where(eq(fiscalYearsTable.id, testFiscalYearId));
+    if (testBranchId)
+      await db.delete(usersTable).where(eq(usersTable.branchId, testBranchId));
+    if (testBranchId)
+      await db.delete(branchesTable).where(eq(branchesTable.id, testBranchId));
   });
 
   it("successfully initializes opening valuation cutover and posts balanced GL Journal Entry (Debit 1040 / Credit 3010)", async () => {
@@ -333,7 +386,7 @@ describe("Milestone 7 Slice 11: Opening Valuation & Cutover Ledger", () => {
           },
         ],
       },
-      testUserId
+      testUserId,
     );
 
     expect(result).toHaveLength(2);
@@ -342,16 +395,19 @@ describe("Milestone 7 Slice 11: Opening Valuation & Cutover Ledger", () => {
     expect(valA).toBeDefined();
     expect(valA?.quantityOnHand).toBe(100);
     expect(valA?.totalCostValue).toBe("2000.00");
-    expect(parseFloat(valA?.averageUnitCost!)).toBeCloseTo(20.00, 2);
+    expect(parseFloat(valA?.averageUnitCost!)).toBeCloseTo(20.0, 2);
 
     const valB = result.find((r) => r.variantId === testVariantIdB);
     expect(valB).toBeDefined();
     expect(valB?.quantityOnHand).toBe(50);
     expect(valB?.totalCostValue).toBe("1750.00");
-    expect(parseFloat(valB?.averageUnitCost!)).toBeCloseTo(35.00, 2);
+    expect(parseFloat(valB?.averageUnitCost!)).toBeCloseTo(35.0, 2);
 
     // Verify DB state for valuation table
-    const dbValA = await valuationRepo.findByBranchAndVariant(testBranchId, testVariantIdA);
+    const dbValA = await valuationRepo.findByBranchAndVariant(
+      testBranchId,
+      testVariantIdA,
+    );
     expect(dbValA).not.toBeNull();
     expect(dbValA?.quantityOnHand).toBe(100);
     expect(dbValA?.totalCostValue).toBe("2000.00");
@@ -360,7 +416,12 @@ describe("Milestone 7 Slice 11: Opening Valuation & Cutover Ledger", () => {
     const [journal] = await db
       .select()
       .from(journalEntriesTable)
-      .where(eq(journalEntriesTable.sourceReference, `OPENING-VAL-${testBranchCode}`))
+      .where(
+        eq(
+          journalEntriesTable.sourceReference,
+          `OPENING-VAL-${testBranchCode}`,
+        ),
+      )
       .limit(1);
 
     expect(journal).toBeDefined();
@@ -373,13 +434,20 @@ describe("Milestone 7 Slice 11: Opening Valuation & Cutover Ledger", () => {
         creditAmount: journalLinesTable.creditAmount,
       })
       .from(journalLinesTable)
-      .innerJoin(chartOfAccountsTable, eq(journalLinesTable.accountId, chartOfAccountsTable.id))
+      .innerJoin(
+        chartOfAccountsTable,
+        eq(journalLinesTable.accountId, chartOfAccountsTable.id),
+      )
       .where(eq(journalLinesTable.journalEntryId, journal!.id));
 
     expect(lines).toHaveLength(2);
 
-    const invLine = lines.find((l) => l.code === STANDARD_ACCOUNTS.MERCHANDISE_INVENTORY.code);
-    const equityLine = lines.find((l) => l.code === STANDARD_ACCOUNTS.OPENING_BALANCE_EQUITY.code);
+    const invLine = lines.find(
+      (l) => l.code === STANDARD_ACCOUNTS.MERCHANDISE_INVENTORY.code,
+    );
+    const equityLine = lines.find(
+      (l) => l.code === STANDARD_ACCOUNTS.OPENING_BALANCE_EQUITY.code,
+    );
 
     expect(invLine).toBeDefined();
     expect(invLine?.debitAmount).toBe("3750.00");
@@ -390,8 +458,14 @@ describe("Milestone 7 Slice 11: Opening Valuation & Cutover Ledger", () => {
     expect(equityLine?.creditAmount).toBe("3750.00");
 
     // Balanced debits = credits
-    const totalDebits = lines.reduce((acc, l) => acc.add(Money.fromDecimal(l.debitAmount)), Money.zero());
-    const totalCredits = lines.reduce((acc, l) => acc.add(Money.fromDecimal(l.creditAmount)), Money.zero());
+    const totalDebits = lines.reduce(
+      (acc, l) => acc.add(Money.fromDecimal(l.debitAmount)),
+      Money.zero(),
+    );
+    const totalCredits = lines.reduce(
+      (acc, l) => acc.add(Money.fromDecimal(l.creditAmount)),
+      Money.zero(),
+    );
     expect(totalDebits.equals(totalCredits)).toBe(true);
   });
 
@@ -411,8 +485,8 @@ describe("Milestone 7 Slice 11: Opening Valuation & Cutover Ledger", () => {
             },
           ],
         },
-        testUserId
-      )
+        testUserId,
+      ),
     ).rejects.toThrow(BusinessRuleError);
   });
 
@@ -436,8 +510,8 @@ describe("Milestone 7 Slice 11: Opening Valuation & Cutover Ledger", () => {
             },
           ],
         },
-        testUserId
-      )
+        testUserId,
+      ),
     ).rejects.toThrow(BusinessRuleError);
   });
 
@@ -445,7 +519,10 @@ describe("Milestone 7 Slice 11: Opening Valuation & Cutover Ledger", () => {
     if (!isDbOnline) return;
 
     // Query single
-    const single = await getValuationUseCase.execute(testBranchId, testVariantIdA);
+    const single = await getValuationUseCase.execute(
+      testBranchId,
+      testVariantIdA,
+    );
     expect(single).not.toBeNull();
     expect(single?.variantSku).toContain("SKU-OP-A-");
     expect(single?.quantityOnHand).toBe(100);

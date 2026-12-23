@@ -6,12 +6,36 @@ import { Container } from "@/components/ui/Container";
 
 export function ImpactSection() {
   const FLEET_MARQUEE = [
-    { label: "Bale Robe Mega Depot", tag: "Main Hub", bg: "bg-red-50 text-brand-red border-red-200" },
-    { label: "Ginir Central Depot", tag: "East Corridor", bg: "bg-blue-50 text-blue-700 border-blue-200" },
-    { label: "Route Fleet Truck 01", tag: "Active Run", bg: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-    { label: "Route Fleet Truck 02", tag: "Active Run", bg: "bg-amber-50 text-amber-700 border-amber-200" },
-    { label: "Returnable Glass Exchange", tag: "100% Circular", bg: "bg-purple-50 text-purple-700 border-purple-200" },
-    { label: "Agarfa Route Express", tag: "Scheduled", bg: "bg-cyan-50 text-cyan-700 border-cyan-200" },
+    {
+      label: "Bale Robe Mega Depot",
+      tag: "Main Hub",
+      bg: "bg-red-50 text-brand-red border-red-200",
+    },
+    {
+      label: "Ginir Central Depot",
+      tag: "East Corridor",
+      bg: "bg-blue-50 text-blue-700 border-blue-200",
+    },
+    {
+      label: "Route Fleet Truck 01",
+      tag: "Active Run",
+      bg: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    },
+    {
+      label: "Route Fleet Truck 02",
+      tag: "Active Run",
+      bg: "bg-amber-50 text-amber-700 border-amber-200",
+    },
+    {
+      label: "Returnable Glass Exchange",
+      tag: "100% Circular",
+      bg: "bg-purple-50 text-purple-700 border-purple-200",
+    },
+    {
+      label: "Agarfa Route Express",
+      tag: "Scheduled",
+      bg: "bg-cyan-50 text-cyan-700 border-cyan-200",
+    },
   ];
 
   const REPEATED_FLEET = [...FLEET_MARQUEE, ...FLEET_MARQUEE];
@@ -47,7 +71,9 @@ export function ImpactSection() {
                   High-Capacity Warehousing & Digital Fleet Reconciliation
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-200 leading-relaxed max-w-md">
-                  Powered by Hundaf Digital Solution platform for independent vehicle stock tracking, tamper-resistant audit trails, and instant stock visibility.
+                  Powered by Hundaf Digital Solution platform for independent
+                  vehicle stock tracking, tamper-resistant audit trails, and
+                  instant stock visibility.
                 </p>
               </div>
             </div>
@@ -72,8 +98,12 @@ export function ImpactSection() {
                   >
                     <Truck className="w-4 h-4 shrink-0" />
                     <div>
-                      <div className="text-xs font-bold whitespace-nowrap">{item.label}</div>
-                      <div className="text-[10px] font-semibold opacity-75 uppercase tracking-wider">{item.tag}</div>
+                      <div className="text-xs font-bold whitespace-nowrap">
+                        {item.label}
+                      </div>
+                      <div className="text-[10px] font-semibold opacity-75 uppercase tracking-wider">
+                        {item.tag}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -94,34 +124,46 @@ export function ImpactSection() {
             </h2>
 
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed font-medium">
-              Mustefa Usman OCCD was founded on the conviction that dependable beverage distribution is essential to local economic vitality. We take pride in serving as the reliable supply backbone for over 450 retailers, cafes, and hospitality businesses across Bale Robe, Ginir, and neighboring rural routes.
+              Mustefa Usman OCCD was founded on the conviction that dependable
+              beverage distribution is essential to local economic vitality. We
+              take pride in serving as the reliable supply backbone for over 450
+              retailers, cafes, and hospitality businesses across Bale Robe,
+              Ginir, and neighboring rural routes.
             </p>
 
             {/* 2x2 Key Numbers Grid with Top and Bottom Borders */}
             <div className="grid grid-cols-2 gap-8 py-8 border-y border-gray-200">
               <div>
-                <p className="text-4xl sm:text-5xl font-black text-brand-red mb-1">12,000+</p>
+                <p className="text-4xl sm:text-5xl font-black text-brand-red mb-1">
+                  12,000+
+                </p>
                 <p className="text-xs sm:text-sm font-bold text-slate-500 uppercase tracking-wider">
                   Crates Dispatched Daily
                 </p>
               </div>
 
               <div>
-                <p className="text-4xl sm:text-5xl font-black text-brand-red mb-1">450+</p>
+                <p className="text-4xl sm:text-5xl font-black text-brand-red mb-1">
+                  450+
+                </p>
                 <p className="text-xs sm:text-sm font-bold text-slate-500 uppercase tracking-wider">
                   Active Retail Partners
                 </p>
               </div>
 
               <div>
-                <p className="text-4xl sm:text-5xl font-black text-brand-red mb-1">2 Hubs</p>
+                <p className="text-4xl sm:text-5xl font-black text-brand-red mb-1">
+                  2 Hubs
+                </p>
                 <p className="text-xs sm:text-sm font-bold text-slate-500 uppercase tracking-wider">
                   Bale Robe & Ginir Depots
                 </p>
               </div>
 
               <div>
-                <p className="text-4xl sm:text-5xl font-black text-brand-red mb-1">99.4%</p>
+                <p className="text-4xl sm:text-5xl font-black text-brand-red mb-1">
+                  99.4%
+                </p>
                 <p className="text-xs sm:text-sm font-bold text-slate-500 uppercase tracking-wider">
                   On-Time Route Precision
                 </p>
@@ -129,7 +171,8 @@ export function ImpactSection() {
             </div>
 
             <p className="text-xs text-slate-400 italic">
-              Operational metrics verified quarterly — because reliability matters to your business as much as it matters to ours.
+              Operational metrics verified quarterly — because reliability
+              matters to your business as much as it matters to ours.
             </p>
 
             <div className="pt-2">

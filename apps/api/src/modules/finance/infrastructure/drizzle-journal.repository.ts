@@ -33,7 +33,10 @@ export class DrizzleJournalRepository implements JournalRepositoryPort {
         entryNumber: props.entryNumber,
         branchId: props.branchId ?? null,
         periodId: props.periodId,
-        entryDate: props.entryDate instanceof Date ? props.entryDate.toISOString().slice(0, 10) : String(props.entryDate),
+        entryDate:
+          props.entryDate instanceof Date
+            ? props.entryDate.toISOString().slice(0, 10)
+            : String(props.entryDate),
         status: props.status,
         sourceModule: props.sourceModule,
         sourceReference: props.sourceReference,
@@ -65,7 +68,7 @@ export class DrizzleJournalRepository implements JournalRepositoryPort {
             branchId: l.branchId ?? null,
             customerId: l.customerId ?? null,
             memo: l.memo ?? null,
-          }))
+          })),
         )
         .onConflictDoNothing({ target: journalLinesTable.id });
     }
@@ -91,14 +94,20 @@ export class DrizzleJournalRepository implements JournalRepositoryPort {
         accountName: chartOfAccountsTable.name,
       })
       .from(journalLinesTable)
-      .innerJoin(chartOfAccountsTable, eq(journalLinesTable.accountId, chartOfAccountsTable.id))
+      .innerJoin(
+        chartOfAccountsTable,
+        eq(journalLinesTable.accountId, chartOfAccountsTable.id),
+      )
       .where(eq(journalLinesTable.journalEntryId, id))
       .orderBy(journalLinesTable.lineNumber);
 
     return this.mapToEntity(entryRows[0], lineRows);
   }
 
-  async findByNumber(entryNumber: string, client?: unknown): Promise<JournalEntry | null> {
+  async findByNumber(
+    entryNumber: string,
+    client?: unknown,
+  ): Promise<JournalEntry | null> {
     const db = this.getClient(client);
 
     const entryRows = await db
@@ -116,7 +125,10 @@ export class DrizzleJournalRepository implements JournalRepositoryPort {
         accountName: chartOfAccountsTable.name,
       })
       .from(journalLinesTable)
-      .innerJoin(chartOfAccountsTable, eq(journalLinesTable.accountId, chartOfAccountsTable.id))
+      .innerJoin(
+        chartOfAccountsTable,
+        eq(journalLinesTable.accountId, chartOfAccountsTable.id),
+      )
       .where(eq(journalLinesTable.journalEntryId, entryRows[0].id))
       .orderBy(journalLinesTable.lineNumber);
 
@@ -125,7 +137,7 @@ export class DrizzleJournalRepository implements JournalRepositoryPort {
 
   async list(
     params: ListJournalsFilters,
-    client?: unknown
+    client?: unknown,
   ): Promise<{ entries: JournalEntry[]; total: number }> {
     const db = this.getClient(client);
     const limit = Math.min(100, Math.max(1, params.limit ?? 20));
@@ -137,7 +149,9 @@ export class DrizzleJournalRepository implements JournalRepositoryPort {
       conditions.push(eq(journalEntriesTable.branchId, params.branchId));
     }
     if (params.sourceModule) {
-      conditions.push(eq(journalEntriesTable.sourceModule, params.sourceModule));
+      conditions.push(
+        eq(journalEntriesTable.sourceModule, params.sourceModule),
+      );
     }
     if (params.status) {
       conditions.push(eq(journalEntriesTable.status, params.status));
@@ -154,8 +168,8 @@ export class DrizzleJournalRepository implements JournalRepositoryPort {
         or(
           ilike(journalEntriesTable.entryNumber, term),
           ilike(journalEntriesTable.sourceReference, term),
-          ilike(journalEntriesTable.narration, term)
-        )
+          ilike(journalEntriesTable.narration, term),
+        ),
       );
     }
 
@@ -189,7 +203,10 @@ export class DrizzleJournalRepository implements JournalRepositoryPort {
           accountName: chartOfAccountsTable.name,
         })
         .from(journalLinesTable)
-        .innerJoin(chartOfAccountsTable, eq(journalLinesTable.accountId, chartOfAccountsTable.id))
+        .innerJoin(
+          chartOfAccountsTable,
+          eq(journalLinesTable.accountId, chartOfAccountsTable.id),
+        )
         .where(eq(journalLinesTable.journalEntryId, eRow.id))
         .orderBy(journalLinesTable.lineNumber);
 
@@ -199,10 +216,16 @@ export class DrizzleJournalRepository implements JournalRepositoryPort {
     return { entries, total };
   }
 
-  async generateNextJournalNumber(branchCode?: string | null, client?: unknown): Promise<string> {
+  async generateNextJournalNumber(
+    branchCode?: string | null,
+    client?: unknown,
+  ): Promise<string> {
     const db = this.getClient(client);
     const cleanBranch = branchCode
-      ? branchCode.replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase()
+      ? branchCode
+          .replace(/[^A-Za-z0-9]/g, "")
+          .slice(0, 4)
+          .toUpperCase()
       : "CENTRAL";
     const prefix = `JRN-${cleanBranch}-`;
 
@@ -215,7 +238,10 @@ export class DrizzleJournalRepository implements JournalRepositoryPort {
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({
-        target: [documentSequencesTable.branchCode, documentSequencesTable.documentType],
+        target: [
+          documentSequencesTable.branchCode,
+          documentSequencesTable.documentType,
+        ],
         set: {
           currentValue: sql`${documentSequencesTable.currentValue} + 1`,
           updatedAt: new Date(),
@@ -233,7 +259,7 @@ export class DrizzleJournalRepository implements JournalRepositoryPort {
       line: typeof journalLinesTable.$inferSelect;
       accountCode: string;
       accountName: string;
-    }>
+    }>,
   ): JournalEntry {
     const lines = lineRows.map((r) =>
       JournalLine.create({
@@ -248,7 +274,7 @@ export class DrizzleJournalRepository implements JournalRepositoryPort {
         branchId: r.line.branchId,
         customerId: r.line.customerId,
         memo: r.line.memo,
-      })
+      }),
     );
 
     return new JournalEntry(
@@ -266,7 +292,7 @@ export class DrizzleJournalRepository implements JournalRepositoryPort {
         reversedByEntryId: row.reversedByEntryId,
         createdAt: row.createdAt,
       },
-      lines
+      lines,
     );
   }
 }

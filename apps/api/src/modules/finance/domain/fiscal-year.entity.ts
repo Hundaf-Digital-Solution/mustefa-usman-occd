@@ -38,13 +38,19 @@ export class FiscalYear {
       throw new BusinessRuleError("Fiscal year ID is required.");
     }
     if (!this.props.name || this.props.name.trim().length < 3) {
-      throw new BusinessRuleError("Fiscal year name must be at least 3 characters.");
+      throw new BusinessRuleError(
+        "Fiscal year name must be at least 3 characters.",
+      );
     }
     if (!["GREGORIAN", "ETHIOPIAN"].includes(this.props.calendarType)) {
-      throw new BusinessRuleError(`Invalid calendar type: ${this.props.calendarType}`);
+      throw new BusinessRuleError(
+        `Invalid calendar type: ${this.props.calendarType}`,
+      );
     }
     if (this.props.startDate >= this.props.endDate) {
-      throw new BusinessRuleError("Fiscal year start date must be strictly before end date.");
+      throw new BusinessRuleError(
+        "Fiscal year start date must be strictly before end date.",
+      );
     }
   }
 
@@ -86,7 +92,9 @@ export class FiscalYear {
 
   public close(userId: string): void {
     if (this.props.status !== "OPEN") {
-      throw new BusinessRuleError(`Cannot close fiscal year in ${this.props.status} status.`);
+      throw new BusinessRuleError(
+        `Cannot close fiscal year in ${this.props.status} status.`,
+      );
     }
     this.props.status = "CLOSED";
     this.props.closedAt = new Date();
@@ -95,7 +103,9 @@ export class FiscalYear {
 
   public lock(userId: string): void {
     if (this.props.status !== "CLOSED") {
-      throw new BusinessRuleError(`Cannot lock fiscal year in ${this.props.status} status. It must be CLOSED first.`);
+      throw new BusinessRuleError(
+        `Cannot lock fiscal year in ${this.props.status} status. It must be CLOSED first.`,
+      );
     }
     this.props.status = "LOCKED";
     this.props.closedAt = this.props.closedAt ?? new Date();

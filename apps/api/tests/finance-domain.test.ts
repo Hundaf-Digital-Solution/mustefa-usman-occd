@@ -1,7 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { Account } from "../src/modules/finance/domain/account.entity.js";
-import { JournalEntry, JournalLine } from "../src/modules/finance/domain/journal-entry.entity.js";
-import { ACCOUNT_CATEGORIES, NORMAL_BALANCES, JOURNAL_SOURCE_MODULES } from "@occd/config";
+import {
+  JournalEntry,
+  JournalLine,
+} from "../src/modules/finance/domain/journal-entry.entity.js";
+import {
+  ACCOUNT_CATEGORIES,
+  NORMAL_BALANCES,
+  JOURNAL_SOURCE_MODULES,
+} from "@occd/config";
 import { Money } from "@occd/contracts";
 
 describe("Milestone 6 Slice 3: Finance Domain Entities & Invariants", () => {
@@ -29,7 +36,7 @@ describe("Milestone 6 Slice 3: Finance Domain Entities & Invariants", () => {
           name: "Invalid Account",
           category: ACCOUNT_CATEGORIES.ASSET,
           normalBalance: NORMAL_BALANCES.DEBIT,
-        })
+        }),
       ).toThrow();
 
       expect(() =>
@@ -38,7 +45,7 @@ describe("Milestone 6 Slice 3: Finance Domain Entities & Invariants", () => {
           name: "Invalid Account",
           category: ACCOUNT_CATEGORIES.ASSET,
           normalBalance: NORMAL_BALANCES.DEBIT,
-        })
+        }),
       ).toThrow();
     });
 
@@ -101,7 +108,7 @@ describe("Milestone 6 Slice 3: Finance Domain Entities & Invariants", () => {
           lineNumber: 1,
           debitAmount: "-50.00",
           creditAmount: "0.00",
-        })
+        }),
       ).toThrow(/non-negative/);
     });
 
@@ -113,7 +120,7 @@ describe("Milestone 6 Slice 3: Finance Domain Entities & Invariants", () => {
           lineNumber: 1,
           debitAmount: "100.00",
           creditAmount: "100.00",
-        })
+        }),
       ).toThrow(/cannot have both/);
     });
 
@@ -125,7 +132,7 @@ describe("Milestone 6 Slice 3: Finance Domain Entities & Invariants", () => {
           lineNumber: 1,
           debitAmount: "0.00",
           creditAmount: "0.00",
-        })
+        }),
       ).toThrow(/must have either a non-zero debit or a non-zero credit/);
     });
   });
@@ -191,7 +198,7 @@ describe("Milestone 6 Slice 3: Finance Domain Entities & Invariants", () => {
               creditAmount: "4999.99", // 1 cent difference!
             },
           ],
-        })
+        }),
       ).toThrow(/not balanced/);
     });
 
@@ -214,7 +221,7 @@ describe("Milestone 6 Slice 3: Finance Domain Entities & Invariants", () => {
               creditAmount: "0.00",
             },
           ],
-        })
+        }),
       ).toThrow(/must contain at least 2 lines/);
     });
 
@@ -243,7 +250,9 @@ describe("Milestone 6 Slice 3: Finance Domain Entities & Invariants", () => {
       expect(journal.reversedByEntryId).toBe(reversalId);
 
       // Re-reversing should fail
-      expect(() => journal.markReversed(crypto.randomUUID())).toThrow(/Cannot reverse/);
+      expect(() => journal.markReversed(crypto.randomUUID())).toThrow(
+        /Cannot reverse/,
+      );
     });
   });
 });

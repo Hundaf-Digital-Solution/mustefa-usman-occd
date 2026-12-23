@@ -5,7 +5,10 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 
 export function ServiceChannels() {
   return (
-    <section id="operations" className="py-20 sm:py-28 bg-slate-50 relative overflow-hidden">
+    <section
+      id="operations"
+      className="py-20 sm:py-28 bg-slate-50 relative overflow-hidden"
+    >
       <Container className="relative z-10 space-y-16">
         <SectionHeading
           badge="Two Core Sales Channels"
@@ -33,17 +36,24 @@ export function ServiceChannels() {
                   Vehicle Mobile Sales & Direct Delivery
                 </h3>
                 <p className="text-xs font-semibold text-occd-red-500 uppercase tracking-wider">
-                  Branch Warehouse → Vehicle Loading → Route Driver → Retailer Doorstep
+                  Branch Warehouse → Vehicle Loading → Route Driver → Retailer
+                  Doorstep
                 </p>
                 <p className="text-sm text-slate-600 leading-relaxed pt-2">
-                  Our delivery fleet visits designated retailer routes according to structured delivery cycles. Store owners save time and transport costs while securing genuine product crates and seamless empty glass returns directly at their storefront.
+                  Our delivery fleet visits designated retailer routes according
+                  to structured delivery cycles. Store owners save time and
+                  transport costs while securing genuine product crates and
+                  seamless empty glass returns directly at their storefront.
                 </p>
               </div>
 
               <div className="space-y-2.5 pt-2">
                 <div className="flex items-center gap-2.5 text-xs text-slate-700">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span>Doorstep delivery for grocery stores, supermarkets, and hotels</span>
+                  <span>
+                    Doorstep delivery for grocery stores, supermarkets, and
+                    hotels
+                  </span>
                 </div>
                 <div className="flex items-center gap-2.5 text-xs text-slate-700">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
@@ -51,7 +61,10 @@ export function ServiceChannels() {
                 </div>
                 <div className="flex items-center gap-2.5 text-xs text-slate-700">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span>Digital and cash receipt issuance with daily audit verification</span>
+                  <span>
+                    Digital and cash receipt issuance with daily audit
+                    verification
+                  </span>
                 </div>
               </div>
             </div>
@@ -82,25 +95,36 @@ export function ServiceChannels() {
                   Branch Warehouse Counter Sales
                 </h3>
                 <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                  Customer Walk-In → Branch Warehouse → Immediate Order Fulfillment
+                  Customer Walk-In → Branch Warehouse → Immediate Order
+                  Fulfillment
                 </p>
                 <p className="text-sm text-slate-600 leading-relaxed pt-2">
-                  Visit our Bale Robe or Ginir branch sales counters for immediate pallet or crate purchasing. Ideal for wedding banquets, event organizers, institutions, and independent distributors requiring urgent stock fulfillment.
+                  Visit our Bale Robe or Ginir branch sales counters for
+                  immediate pallet or crate purchasing. Ideal for wedding
+                  banquets, event organizers, institutions, and independent
+                  distributors requiring urgent stock fulfillment.
                 </p>
               </div>
 
               <div className="space-y-2.5 pt-2">
                 <div className="flex items-center gap-2.5 text-xs text-slate-700">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span>Immediate stock availability for all flagship beverage lines</span>
+                  <span>
+                    Immediate stock availability for all flagship beverage lines
+                  </span>
                 </div>
                 <div className="flex items-center gap-2.5 text-xs text-slate-700">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span>Flexible bulk packaging options (single crate to full vehicle loads)</span>
+                  <span>
+                    Flexible bulk packaging options (single crate to full
+                    vehicle loads)
+                  </span>
                 </div>
                 <div className="flex items-center gap-2.5 text-xs text-slate-700">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span>Expedited on-site vehicle loading assistance by branch staff</span>
+                  <span>
+                    Expedited on-site vehicle loading assistance by branch staff
+                  </span>
                 </div>
               </div>
             </div>

@@ -20,5 +20,7 @@ export interface InventoryTransactionPort {
    * Runs the supplied work function within an isolated database transaction.
    * Commits if the work resolves; automatically rolls back if an error is thrown.
    */
-  runInTransaction<T>(work: (uow: InventoryUnitOfWork) => Promise<T>): Promise<T>;
+  runInTransaction<T>(
+    work: (uow: InventoryUnitOfWork) => Promise<T>,
+  ): Promise<T>;
 }

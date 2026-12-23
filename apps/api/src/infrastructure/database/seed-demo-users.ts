@@ -18,7 +18,9 @@ async function seedDemoUsers() {
   });
 
   if (!robeBranch || !ginirBranch) {
-    throw new Error("Base branches (BALE_ROBE, GINIR) not found. Run db:seed first!");
+    throw new Error(
+      "Base branches (BALE_ROBE, GINIR) not found. Run db:seed first!",
+    );
   }
 
   const demoAccounts = [
@@ -90,7 +92,9 @@ async function seedDemoUsers() {
         })
         .where(eq(usersTable.id, existing.id));
       userId = existing.id;
-      console.log(`Updated existing demo user: ${account.username} (Role: ${account.role})`);
+      console.log(
+        `Updated existing demo user: ${account.username} (Role: ${account.role})`,
+      );
     } else {
       const [inserted] = await db
         .insert(usersTable)
@@ -109,7 +113,9 @@ async function seedDemoUsers() {
         throw new Error(`Failed to insert demo user ${account.username}`);
       }
       userId = inserted.id;
-      console.log(`Created new demo user: ${account.username} (Role: ${account.role})`);
+      console.log(
+        `Created new demo user: ${account.username} (Role: ${account.role})`,
+      );
     }
 
     // If driver, ensure driver record exists
@@ -150,7 +156,9 @@ async function seedDemoUsers() {
           licenseNumber: "DL-ROBE-2026-001",
           isActive: true,
         });
-        console.log(`Associated driver profile & vehicle for ${account.username}`);
+        console.log(
+          `Associated driver profile & vehicle for ${account.username}`,
+        );
       }
     }
   }
@@ -158,7 +166,10 @@ async function seedDemoUsers() {
   console.log("Demo users seeded successfully!");
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   seedDemoUsers()
     .then(async () => {
       await closeDatabaseConnections();
@@ -170,4 +181,3 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       process.exit(1);
     });
 }
-

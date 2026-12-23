@@ -1,9 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { VEHICLE_STATUS, type VehicleStatus } from "@occd/config";
-import { ValidationError, BusinessRuleError } from "../../../shared/errors/app-error.js";
+import {
+  ValidationError,
+  BusinessRuleError,
+} from "../../../shared/errors/app-error.js";
 import { DriverPrimitive } from "./fleet.types.js";
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface CreateDriverProps {
   id?: string;
@@ -26,7 +30,7 @@ export interface VehicleAssignmentCandidate {
 
 /**
  * Driver Domain Entity
- * 
+ *
  * Represents a registered delivery driver linked to an authentication user.
  * Enforces business invariants: same-branch vehicle assignments, active driver/vehicle status,
  * non-expired driver licenses, and unassignment capabilities.
@@ -41,7 +45,7 @@ export class DriverEntity {
     private _licenseExpiry: Date | null,
     private _isActive: boolean,
     private readonly _createdAt: Date,
-    private _updatedAt: Date
+    private _updatedAt: Date,
   ) {}
 
   /**
@@ -51,7 +55,9 @@ export class DriverEntity {
     const id = props.id || randomUUID();
     const userId = props.userId?.trim();
     const branchId = props.branchId?.trim();
-    const assignedVehicleId = props.assignedVehicleId ? props.assignedVehicleId.trim() : null;
+    const assignedVehicleId = props.assignedVehicleId
+      ? props.assignedVehicleId.trim()
+      : null;
     const licenseNumber = props.licenseNumber?.trim();
     const licenseExpiry = props.licenseExpiry ?? null;
     const isActive = props.isActive ?? true;
@@ -75,7 +81,7 @@ export class DriverEntity {
       licenseExpiry,
       isActive,
       createdAt,
-      updatedAt
+      updatedAt,
     );
   }
 
@@ -87,7 +93,10 @@ export class DriverEntity {
     DriverEntity.validateId(primitive.userId, "User ID");
     DriverEntity.validateId(primitive.branchId, "Branch ID");
     if (primitive.assignedVehicleId) {
-      DriverEntity.validateId(primitive.assignedVehicleId, "Assigned Vehicle ID");
+      DriverEntity.validateId(
+        primitive.assignedVehicleId,
+        "Assigned Vehicle ID",
+      );
     }
     DriverEntity.validateLicenseNumber(primitive.licenseNumber);
 
@@ -100,7 +109,7 @@ export class DriverEntity {
       primitive.licenseExpiry,
       primitive.isActive,
       primitive.createdAt,
-      primitive.updatedAt
+      primitive.updatedAt,
     );
   }
 
@@ -149,26 +158,34 @@ export class DriverEntity {
    * 3. Vehicle must belong to the exact same branch
    * 4. Vehicle must be active and in ACTIVE operational status
    */
-  public assignVehicle(vehicle: VehicleAssignmentCandidate, currentDate: Date = new Date()): void {
+  public assignVehicle(
+    vehicle: VehicleAssignmentCandidate,
+    currentDate: Date = new Date(),
+  ): void {
     if (!this._isActive) {
-      throw new BusinessRuleError("Cannot assign a vehicle to an inactive driver.");
+      throw new BusinessRuleError(
+        "Cannot assign a vehicle to an inactive driver.",
+      );
     }
 
-    if (this._licenseExpiry !== null && this._licenseExpiry.getTime() < currentDate.getTime()) {
+    if (
+      this._licenseExpiry !== null &&
+      this._licenseExpiry.getTime() < currentDate.getTime()
+    ) {
       throw new BusinessRuleError(
-        `Cannot assign vehicle to driver with expired license (expired on ${this._licenseExpiry.toISOString().split("T")[0]}).`
+        `Cannot assign vehicle to driver with expired license (expired on ${this._licenseExpiry.toISOString().split("T")[0]}).`,
       );
     }
 
     if (vehicle.branchId !== this._branchId) {
       throw new BusinessRuleError(
-        `Cannot assign vehicle belonging to branch ${vehicle.branchId} to driver belonging to branch ${this._branchId}. Vehicle and driver must belong to the same branch.`
+        `Cannot assign vehicle belonging to branch ${vehicle.branchId} to driver belonging to branch ${this._branchId}. Vehicle and driver must belong to the same branch.`,
       );
     }
 
     if (!vehicle.isActive || vehicle.status !== VEHICLE_STATUS.ACTIVE) {
       throw new BusinessRuleError(
-        `Cannot assign vehicle ${vehicle.id} because it is not active or not in ACTIVE status (current: ${vehicle.status}).`
+        `Cannot assign vehicle ${vehicle.id} because it is not active or not in ACTIVE status (current: ${vehicle.status}).`,
       );
     }
 
@@ -187,7 +204,10 @@ export class DriverEntity {
   /**
    * Updates driver license details
    */
-  public updateLicense(licenseNumber: string, licenseExpiry: Date | null): void {
+  public updateLicense(
+    licenseNumber: string,
+    licenseExpiry: Date | null,
+  ): void {
     const trimmed = licenseNumber.trim();
     DriverEntity.validateLicenseNumber(trimmed);
     this._licenseNumber = trimmed;
@@ -201,7 +221,7 @@ export class DriverEntity {
   public deactivate(hasMobileStock: boolean = false): void {
     if (hasMobileStock) {
       throw new BusinessRuleError(
-        "Cannot deactivate driver while their assigned vehicle holds mobile inventory. Reconcile or return inventory first."
+        "Cannot deactivate driver while their assigned vehicle holds mobile inventory. Reconcile or return inventory first.",
       );
     }
     this._isActive = false;
@@ -234,18 +254,29 @@ export class DriverEntity {
   }
 
   // Domain Invariant Validation Helpers
-  private static validateId(id: string | undefined | null, fieldName: string): void {
+  private static validateId(
+    id: string | undefined | null,
+    fieldName: string,
+  ): void {
     if (!id || !UUID_REGEX.test(id)) {
-      throw new ValidationError(`${fieldName} must be a valid RFC 4122 UUID. Received: ${id}`);
+      throw new ValidationError(
+        `${fieldName} must be a valid RFC 4122 UUID. Received: ${id}`,
+      );
     }
   }
 
-  private static validateLicenseNumber(licenseNumber: string | undefined | null): void {
+  private static validateLicenseNumber(
+    licenseNumber: string | undefined | null,
+  ): void {
     if (!licenseNumber || licenseNumber.trim().length === 0) {
-      throw new ValidationError("Driver license number is required and cannot be empty.");
+      throw new ValidationError(
+        "Driver license number is required and cannot be empty.",
+      );
     }
     if (licenseNumber.length > 50) {
-      throw new ValidationError(`Driver license number cannot exceed 50 characters. Received: ${licenseNumber}`);
+      throw new ValidationError(
+        `Driver license number cannot exceed 50 characters. Received: ${licenseNumber}`,
+      );
     }
   }
 }

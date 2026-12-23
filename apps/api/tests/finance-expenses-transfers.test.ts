@@ -1,6 +1,9 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { randomUUID } from "node:crypto";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   usersTable,
@@ -68,7 +71,9 @@ describe("Milestone 6 Slice 8: Operating Expenses & Inter-Account Transfers Inte
   beforeAll(async () => {
     isDbOnline = await checkDatabaseConnection();
     if (!isDbOnline) {
-      console.warn("PostgreSQL offline. Skipping expenses and transfers integration tests.");
+      console.warn(
+        "PostgreSQL offline. Skipping expenses and transfers integration tests.",
+      );
       return;
     }
 
@@ -115,16 +120,14 @@ describe("Milestone 6 Slice 8: Operating Expenses & Inter-Account Transfers Inte
       .returning();
     testFiscalYearId = fy!.id;
 
-    await db
-      .insert(accountingPeriodsTable)
-      .values({
-        fiscalYearId: testFiscalYearId,
-        periodNumber: 1,
-        name: `EXP-P01-${suffix}`,
-        startDate: `${curYear}-01-01`,
-        endDate: `${curYear}-12-31`,
-        status: PERIOD_STATUS.OPEN,
-      });
+    await db.insert(accountingPeriodsTable).values({
+      fiscalYearId: testFiscalYearId,
+      periodNumber: 1,
+      name: `EXP-P01-${suffix}`,
+      startDate: `${curYear}-01-01`,
+      endDate: `${curYear}-12-31`,
+      status: PERIOD_STATUS.OPEN,
+    });
 
     // 4. Infrastructure repositories & Use Cases
     accountRepo = new DrizzleAccountRepository(db);
@@ -133,12 +136,31 @@ describe("Milestone 6 Slice 8: Operating Expenses & Inter-Account Transfers Inte
     expenseRepo = new DrizzleExpenseRepository(db);
     transferRepo = new DrizzleFinancialTransferRepository(db);
 
-    postJournalEntryUseCase = new PostJournalEntryUseCase(db, journalRepo, accountRepo);
-    createExpenseUseCase = new CreateExpenseUseCase(db, expenseRepo, accountRepo, financialAccountRepo);
-    approveExpenseUseCase = new ApproveExpenseUseCase(db, expenseRepo, financialAccountRepo, postJournalEntryUseCase);
+    postJournalEntryUseCase = new PostJournalEntryUseCase(
+      db,
+      journalRepo,
+      accountRepo,
+    );
+    createExpenseUseCase = new CreateExpenseUseCase(
+      db,
+      expenseRepo,
+      accountRepo,
+      financialAccountRepo,
+    );
+    approveExpenseUseCase = new ApproveExpenseUseCase(
+      db,
+      expenseRepo,
+      financialAccountRepo,
+      postJournalEntryUseCase,
+    );
     rejectExpenseUseCase = new RejectExpenseUseCase(db, expenseRepo);
     listExpensesUseCase = new ListExpensesUseCase(expenseRepo);
-    transferFundsUseCase = new TransferFundsUseCase(db, transferRepo, financialAccountRepo, postJournalEntryUseCase);
+    transferFundsUseCase = new TransferFundsUseCase(
+      db,
+      transferRepo,
+      financialAccountRepo,
+      postJournalEntryUseCase,
+    );
     listTransfersUseCase = new ListTransfersUseCase(transferRepo);
 
     // 5. Seed GL Accounts
@@ -220,7 +242,7 @@ describe("Milestone 6 Slice 8: Operating Expenses & Inter-Account Transfers Inte
           description: "Diesel fuel for distribution truck #1",
           receiptReference: "REC-98721",
         },
-        testUserId
+        testUserId,
       );
 
       expect(expense.id).toBeDefined();
@@ -246,8 +268,8 @@ describe("Milestone 6 Slice 8: Operating Expenses & Inter-Account Transfers Inte
             payee: "Vendor",
             description: "Invalid category test",
           },
-          testUserId
-        )
+          testUserId,
+        ),
       ).rejects.toThrow(/Only EXPENSE accounts can be selected/);
     });
 
@@ -264,8 +286,8 @@ describe("Milestone 6 Slice 8: Operating Expenses & Inter-Account Transfers Inte
             payee: "Vendor",
             description: "Invalid branch test",
           },
-          testUserId
-        )
+          testUserId,
+        ),
       ).rejects.toThrow(NotFoundError);
     });
 
@@ -283,30 +305,39 @@ describe("Milestone 6 Slice 8: Operating Expenses & Inter-Account Transfers Inte
           description: "Vehicle oil change & maintenance",
           receiptReference: "REC-OIL-44",
         },
-        testUserId
+        testUserId,
       );
 
       // Verify initial financial account balance (10,000.00)
-      const finBefore = await financialAccountRepo.findById(cashDrawerFinAccountId);
+      const finBefore = await financialAccountRepo.findById(
+        cashDrawerFinAccountId,
+      );
       expect(finBefore!.currentBalance).toBe("10000.00");
 
       // 2. Approve expense
       const approvedExpense = await approveExpenseUseCase.execute(
         pendingExpense.id,
         testUserId,
-        { notes: "Authorized by Branch Finance Manager" }
+        { notes: "Authorized by Branch Finance Manager" },
       );
 
       expect(approvedExpense.status).toBe(EXPENSE_STATUS.APPROVED);
       expect(approvedExpense.approvedByUserId).toBe(testUserId);
 
       // 3. Verify Financial Account running balance deducted: 10,000 - 2,000 = 8,000.00
-      const finAfter = await financialAccountRepo.findById(cashDrawerFinAccountId);
+      const finAfter = await financialAccountRepo.findById(
+        cashDrawerFinAccountId,
+      );
       expect(finAfter!.currentBalance).toBe("8000.00");
 
       // 4. Verify Financial Account Transaction Ledger
-      const { transactions } = await financialAccountRepo.listTransactions(cashDrawerFinAccountId, { limit: 5 });
-      const withdrawalTx = transactions.find((t) => t.sourceReference === pendingExpense.expenseNumber);
+      const { transactions } = await financialAccountRepo.listTransactions(
+        cashDrawerFinAccountId,
+        { limit: 5 },
+      );
+      const withdrawalTx = transactions.find(
+        (t) => t.sourceReference === pendingExpense.expenseNumber,
+      );
       expect(withdrawalTx).toBeDefined();
       expect(withdrawalTx!.transactionType).toBe("WITHDRAWAL");
       expect(withdrawalTx!.amount).toBe("2000.00");
@@ -318,7 +349,9 @@ describe("Milestone 6 Slice 8: Operating Expenses & Inter-Account Transfers Inte
       const [journal] = await db
         .select()
         .from(journalEntriesTable)
-        .where(eq(journalEntriesTable.sourceReference, pendingExpense.expenseNumber))
+        .where(
+          eq(journalEntriesTable.sourceReference, pendingExpense.expenseNumber),
+        )
         .limit(1);
 
       expect(journal).toBeDefined();
@@ -356,11 +389,11 @@ describe("Milestone 6 Slice 8: Operating Expenses & Inter-Account Transfers Inte
           payee: "Commercial Truck Supplier",
           description: "New engine replacement",
         },
-        testUserId
+        testUserId,
       );
 
       await expect(
-        approveExpenseUseCase.execute(bigExpense.id, testUserId)
+        approveExpenseUseCase.execute(bigExpense.id, testUserId),
       ).rejects.toThrow(/Insufficient funds in financial account/);
 
       // Verify balance remains intact
@@ -380,19 +413,22 @@ describe("Milestone 6 Slice 8: Operating Expenses & Inter-Account Transfers Inte
           payee: "Office Store",
           description: "Duplicate office stationary purchase",
         },
-        testUserId
+        testUserId,
       );
 
-      const rejected = await rejectExpenseUseCase.execute(expense.id, testUserId);
+      const rejected = await rejectExpenseUseCase.execute(
+        expense.id,
+        testUserId,
+      );
       expect(rejected.status).toBe(EXPENSE_STATUS.REJECTED);
 
       // Verify cannot re-approve or re-reject
-      await expect(approveExpenseUseCase.execute(expense.id, testUserId)).rejects.toThrow(
-        /Only PENDING expenses can be approved/
-      );
-      await expect(rejectExpenseUseCase.execute(expense.id, testUserId)).rejects.toThrow(
-        /Only PENDING expenses can be rejected/
-      );
+      await expect(
+        approveExpenseUseCase.execute(expense.id, testUserId),
+      ).rejects.toThrow(/Only PENDING expenses can be approved/);
+      await expect(
+        rejectExpenseUseCase.execute(expense.id, testUserId),
+      ).rejects.toThrow(/Only PENDING expenses can be rejected/);
 
       // Verify no GL entry created
       const journals = await db
@@ -434,7 +470,7 @@ describe("Milestone 6 Slice 8: Operating Expenses & Inter-Account Transfers Inte
           referenceNumber: "CBE-DEP-5582",
           narration: "End-of-day cash drawer deposit into CBE ops account",
         },
-        testUserId
+        testUserId,
       );
 
       expect(transfer.id).toBeDefined();
@@ -447,7 +483,9 @@ describe("Milestone 6 Slice 8: Operating Expenses & Inter-Account Transfers Inte
       // Verify updated balances:
       // Cash Drawer: 8,000 - 3,000 = 5,000.00
       // Bank Account: 50,000 + 3,000 = 53,000.00
-      const cashFin = await financialAccountRepo.findById(cashDrawerFinAccountId);
+      const cashFin = await financialAccountRepo.findById(
+        cashDrawerFinAccountId,
+      );
       const bankFin = await financialAccountRepo.findById(bankFinAccountId);
 
       expect(cashFin!.currentBalance).toBe("5000.00");
@@ -484,15 +522,25 @@ describe("Milestone 6 Slice 8: Operating Expenses & Inter-Account Transfers Inte
       expect(crLine!.creditAmount).toBe("3000.00");
 
       // Verify financial transactions on both accounts
-      const { transactions: cashTxs } = await financialAccountRepo.listTransactions(cashDrawerFinAccountId, { limit: 5 });
-      const transferOut = cashTxs.find((t) => t.sourceReference === transfer.transferNumber);
+      const { transactions: cashTxs } =
+        await financialAccountRepo.listTransactions(cashDrawerFinAccountId, {
+          limit: 5,
+        });
+      const transferOut = cashTxs.find(
+        (t) => t.sourceReference === transfer.transferNumber,
+      );
       expect(transferOut).toBeDefined();
       expect(transferOut!.transactionType).toBe("TRANSFER_OUT");
       expect(transferOut!.amount).toBe("3000.00");
       expect(transferOut!.runningBalance).toBe("5000.00");
 
-      const { transactions: bankTxs } = await financialAccountRepo.listTransactions(bankFinAccountId, { limit: 5 });
-      const transferIn = bankTxs.find((t) => t.sourceReference === transfer.transferNumber);
+      const { transactions: bankTxs } =
+        await financialAccountRepo.listTransactions(bankFinAccountId, {
+          limit: 5,
+        });
+      const transferIn = bankTxs.find(
+        (t) => t.sourceReference === transfer.transferNumber,
+      );
       expect(transferIn).toBeDefined();
       expect(transferIn!.transactionType).toBe("TRANSFER_IN");
       expect(transferIn!.amount).toBe("3000.00");
@@ -513,12 +561,14 @@ describe("Milestone 6 Slice 8: Operating Expenses & Inter-Account Transfers Inte
             transferDate: curDate,
             narration: "Excessive transfer test",
           },
-          testUserId
-        )
+          testUserId,
+        ),
       ).rejects.toThrow(/Insufficient funds in source account/);
 
       // Balances unchanged
-      const cashFin = await financialAccountRepo.findById(cashDrawerFinAccountId);
+      const cashFin = await financialAccountRepo.findById(
+        cashDrawerFinAccountId,
+      );
       expect(cashFin!.currentBalance).toBe("5000.00");
     });
 
@@ -534,9 +584,11 @@ describe("Milestone 6 Slice 8: Operating Expenses & Inter-Account Transfers Inte
             amount: "100.00",
             transferDate: curDate,
           },
-          testUserId
-        )
-      ).rejects.toThrow(/Source and destination financial accounts must be distinct/);
+          testUserId,
+        ),
+      ).rejects.toThrow(
+        /Source and destination financial accounts must be distinct/,
+      );
     });
 
     it("should list transfers with account names and pagination", async () => {

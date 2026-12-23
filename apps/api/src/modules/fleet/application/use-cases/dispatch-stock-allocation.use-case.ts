@@ -9,7 +9,10 @@ import { DrizzleStockAllocationRepository } from "../../infrastructure/drizzle-s
 import { DrizzleDailyStockSessionRepository } from "../../infrastructure/drizzle-daily-stock-session.repository.js";
 import { RecordVehicleLoadingUseCase } from "./record-vehicle-loading.use-case.js";
 import { toStockAllocationRequestDto } from "../daily-stock-session.mapper.js";
-import { NotFoundError, BusinessRuleError } from "../../../../shared/errors/app-error.js";
+import {
+  NotFoundError,
+  BusinessRuleError,
+} from "../../../../shared/errors/app-error.js";
 import { STOCK_ALLOCATION_STATUS } from "@occd/config";
 
 export interface DispatchStockAllocationCommand extends DispatchStockAllocationInput {
@@ -20,30 +23,34 @@ export class DispatchStockAllocationUseCase {
   constructor(
     private readonly db: DatabaseInstance,
     private readonly branchReadPort: BranchReadPort,
-    private readonly productReadPort: ProductReadPort
+    private readonly productReadPort: ProductReadPort,
   ) {}
 
   async execute(
     input: DispatchStockAllocationCommand,
-    dispatchedByUserId: string
+    dispatchedByUserId: string,
   ): Promise<StockAllocationRequestDto> {
     const allocationRepo = new DrizzleStockAllocationRepository(this.db);
     const sessionRepo = new DrizzleDailyStockSessionRepository(this.db);
 
     const request = await allocationRepo.findById(input.id);
     if (!request) {
-      throw new NotFoundError(`Stock allocation request with ID '${input.id}' not found.`);
+      throw new NotFoundError(
+        `Stock allocation request with ID '${input.id}' not found.`,
+      );
     }
 
     if (request.status !== STOCK_ALLOCATION_STATUS.APPROVED) {
       throw new BusinessRuleError(
-        `Cannot dispatch allocation request '${request.requestNumber}' in status '${request.status}'. Must be APPROVED.`
+        `Cannot dispatch allocation request '${request.requestNumber}' in status '${request.status}'. Must be APPROVED.`,
       );
     }
 
     const session = await sessionRepo.findById(request.sessionId);
     if (!session) {
-      throw new NotFoundError(`Stock session with ID '${request.sessionId}' not found.`);
+      throw new NotFoundError(
+        `Stock session with ID '${request.sessionId}' not found.`,
+      );
     }
 
     // Build loading items from approved units
@@ -56,7 +63,7 @@ export class DispatchStockAllocationUseCase {
     const recordLoadingUseCase = new RecordVehicleLoadingUseCase(
       this.db,
       this.branchReadPort,
-      this.productReadPort
+      this.productReadPort,
     );
 
     const loadingResult = await recordLoadingUseCase.execute(
@@ -67,7 +74,7 @@ export class DispatchStockAllocationUseCase {
         items: loadingItems,
         notes: `Mid-day top-up dispatch for request ${request.requestNumber}`,
       },
-      dispatchedByUserId
+      dispatchedByUserId,
     );
 
     // Update request state
@@ -81,7 +88,7 @@ export class DispatchStockAllocationUseCase {
       (loadingResult.items ?? []).map((i) => ({
         variantId: i.variantId,
         units: i.totalUnits,
-      }))
+      })),
     );
     await sessionRepo.save(session);
 

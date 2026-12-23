@@ -45,7 +45,9 @@ export default function BranchDashboardPage() {
   const toast = useToast();
 
   const activeBranchId = user?.branchId || branch?.id || "";
-  const branchName = branch?.name || (user?.branchId ? "Assigned Depot" : "Bale Robe Regional Depot");
+  const branchName =
+    branch?.name ||
+    (user?.branchId ? "Assigned Depot" : "Bale Robe Regional Depot");
 
   const [stats, setStats] = useState<BranchStats>({
     totalCrates: 0,
@@ -60,104 +62,143 @@ export default function BranchDashboardPage() {
 
   const [recentSales, setRecentSales] = useState<SaleDto[]>([]);
   const [topDebtors, setTopDebtors] = useState<CustomerDto[]>([]);
-  const [selectedSaleForReceipt, setSelectedSaleForReceipt] = useState<SaleDto | null>(null);
+  const [selectedSaleForReceipt, setSelectedSaleForReceipt] =
+    useState<SaleDto | null>(null);
 
-  const loadBranchData = useCallback(async (isManualRefresh = false) => {
-    if (!accessToken) return;
-    setStats((prev) => ({ ...prev, loading: true }));
-    try {
-      const qBranch = activeBranchId ? `?branchId=${activeBranchId}` : "";
-      const qBranchLimit = activeBranchId ? `?branchId=${activeBranchId}&limit=100` : "?limit=100";
+  const loadBranchData = useCallback(
+    async (isManualRefresh = false) => {
+      if (!accessToken) return;
+      setStats((prev) => ({ ...prev, loading: true }));
+      try {
+        const qBranch = activeBranchId ? `?branchId=${activeBranchId}` : "";
+        const qBranchLimit = activeBranchId
+          ? `?branchId=${activeBranchId}&limit=100`
+          : "?limit=100";
 
-      const [balancesRes, vehiclesRes, customersRes, salesRes] = await Promise.allSettled([
-        fetchApi<Array<{ crates?: number; displayQuantity?: string }>>(`/inventory/balances${qBranch}`, {}, accessToken),
-        fetchApi<unknown[]>(`/fleet/vehicles${qBranch}`, {}, accessToken),
-        fetchApi<{ items?: CustomerDto[] } | CustomerDto[]>(`/customers${qBranchLimit}`, {}, accessToken),
-        fetchApi<{ items?: SaleDto[] } | SaleDto[]>(`/sales${qBranchLimit}`, {}, accessToken),
-      ]);
+        const [balancesRes, vehiclesRes, customersRes, salesRes] =
+          await Promise.allSettled([
+            fetchApi<Array<{ crates?: number; displayQuantity?: string }>>(
+              `/inventory/balances${qBranch}`,
+              {},
+              accessToken,
+            ),
+            fetchApi<unknown[]>(`/fleet/vehicles${qBranch}`, {}, accessToken),
+            fetchApi<{ items?: CustomerDto[] } | CustomerDto[]>(
+              `/customers${qBranchLimit}`,
+              {},
+              accessToken,
+            ),
+            fetchApi<{ items?: SaleDto[] } | SaleDto[]>(
+              `/sales${qBranchLimit}`,
+              {},
+              accessToken,
+            ),
+          ]);
 
-      // 1. Crates in Warehouse
-      let cratesSum = 0;
-      if (balancesRes.status === "fulfilled" && Array.isArray(balancesRes.value)) {
-        cratesSum = balancesRes.value.reduce((acc, item) => acc + (Number(item.crates) || 0), 0);
+        // 1. Crates in Warehouse
+        let cratesSum = 0;
+        if (
+          balancesRes.status === "fulfilled" &&
+          Array.isArray(balancesRes.value)
+        ) {
+          cratesSum = balancesRes.value.reduce(
+            (acc, item) => acc + (Number(item.crates) || 0),
+            0,
+          );
+        }
+
+        // 2. Trucks
+        let trucksCount = 0;
+        if (
+          vehiclesRes.status === "fulfilled" &&
+          Array.isArray(vehiclesRes.value)
+        ) {
+          trucksCount = vehiclesRes.value.length;
+        }
+
+        // 3. Customers & AR Debt
+        let customersCount = 0;
+        let customerDebtSum = 0;
+        let customerList: CustomerDto[] = [];
+        if (customersRes.status === "fulfilled") {
+          const val = customersRes.value;
+          customerList = Array.isArray(val)
+            ? val
+            : val &&
+                typeof val === "object" &&
+                "items" in val &&
+                Array.isArray(val.items)
+              ? val.items
+              : [];
+          customersCount = customerList.length;
+          customerDebtSum = customerList.reduce(
+            (acc, c) => acc + (parseFloat(c.currentCreditBalance || "0") || 0),
+            0,
+          );
+
+          // Top 5 debtors
+          const sortedDebtors = [...customerList]
+            .filter((c) => parseFloat(c.currentCreditBalance || "0") > 0)
+            .sort(
+              (a, b) =>
+                parseFloat(b.currentCreditBalance || "0") -
+                parseFloat(a.currentCreditBalance || "0"),
+            )
+            .slice(0, 5);
+          setTopDebtors(sortedDebtors);
+        }
+
+        // 4. Sales & Cash Collections
+        let salesCount = 0;
+        let revenueSum = 0;
+        let cashCollectedSum = 0;
+        let salesList: SaleDto[] = [];
+        if (salesRes.status === "fulfilled") {
+          const val = salesRes.value;
+          salesList = Array.isArray(val)
+            ? val
+            : val &&
+                typeof val === "object" &&
+                "items" in val &&
+                Array.isArray(val.items)
+              ? val.items
+              : [];
+          salesCount = salesList.length;
+          revenueSum = salesList.reduce(
+            (acc, s) =>
+              acc + (parseFloat(s.netAmount || s.totalAmount || "0") || 0),
+            0,
+          );
+          cashCollectedSum = salesList.reduce(
+            (acc, s) => acc + (parseFloat(s.paidAmount || "0") || 0),
+            0,
+          );
+          setRecentSales(salesList.slice(0, 6));
+        }
+
+        setStats({
+          totalCrates: cratesSum,
+          totalTrucks: trucksCount,
+          totalCustomers: customersCount,
+          totalSalesToday: salesCount,
+          salesVolumeToday: revenueSum,
+          totalCashCollected: cashCollectedSum,
+          totalCustomerDebt: customerDebtSum,
+          loading: false,
+        });
+
+        if (isManualRefresh) {
+          toast.success("Depot operational telemetry refreshed");
+        }
+      } catch {
+        setStats((prev) => ({ ...prev, loading: false }));
+        if (isManualRefresh) {
+          toast.error("Failed to refresh depot telemetry");
+        }
       }
-
-      // 2. Trucks
-      let trucksCount = 0;
-      if (vehiclesRes.status === "fulfilled" && Array.isArray(vehiclesRes.value)) {
-        trucksCount = vehiclesRes.value.length;
-      }
-
-      // 3. Customers & AR Debt
-      let customersCount = 0;
-      let customerDebtSum = 0;
-      let customerList: CustomerDto[] = [];
-      if (customersRes.status === "fulfilled") {
-        const val = customersRes.value;
-        customerList = Array.isArray(val)
-          ? val
-          : val && typeof val === "object" && "items" in val && Array.isArray(val.items)
-          ? val.items
-          : [];
-        customersCount = customerList.length;
-        customerDebtSum = customerList.reduce(
-          (acc, c) => acc + (parseFloat(c.currentCreditBalance || "0") || 0),
-          0
-        );
-
-        // Top 5 debtors
-        const sortedDebtors = [...customerList]
-          .filter((c) => parseFloat(c.currentCreditBalance || "0") > 0)
-          .sort((a, b) => parseFloat(b.currentCreditBalance || "0") - parseFloat(a.currentCreditBalance || "0"))
-          .slice(0, 5);
-        setTopDebtors(sortedDebtors);
-      }
-
-      // 4. Sales & Cash Collections
-      let salesCount = 0;
-      let revenueSum = 0;
-      let cashCollectedSum = 0;
-      let salesList: SaleDto[] = [];
-      if (salesRes.status === "fulfilled") {
-        const val = salesRes.value;
-        salesList = Array.isArray(val)
-          ? val
-          : val && typeof val === "object" && "items" in val && Array.isArray(val.items)
-          ? val.items
-          : [];
-        salesCount = salesList.length;
-        revenueSum = salesList.reduce(
-          (acc, s) => acc + (parseFloat(s.netAmount || s.totalAmount || "0") || 0),
-          0
-        );
-        cashCollectedSum = salesList.reduce(
-          (acc, s) => acc + (parseFloat(s.paidAmount || "0") || 0),
-          0
-        );
-        setRecentSales(salesList.slice(0, 6));
-      }
-
-      setStats({
-        totalCrates: cratesSum,
-        totalTrucks: trucksCount,
-        totalCustomers: customersCount,
-        totalSalesToday: salesCount,
-        salesVolumeToday: revenueSum,
-        totalCashCollected: cashCollectedSum,
-        totalCustomerDebt: customerDebtSum,
-        loading: false,
-      });
-
-      if (isManualRefresh) {
-        toast.success("Depot operational telemetry refreshed");
-      }
-    } catch {
-      setStats((prev) => ({ ...prev, loading: false }));
-      if (isManualRefresh) {
-        toast.error("Failed to refresh depot telemetry");
-      }
-    }
-  }, [accessToken, activeBranchId, toast]);
+    },
+    [accessToken, activeBranchId, toast],
+  );
 
   useEffect(() => {
     loadBranchData();
@@ -177,22 +218,34 @@ export default function BranchDashboardPage() {
       if (credMatch) totalBottleCreditCrates += parseInt(credMatch[1]) || 0;
     } else {
       const rgbCrates = (s.items || []).reduce((acc, it) => {
-        const isRgb = it.packagingType === "RGB" || !it.packagingType || it.packagingType.toLowerCase().includes("bottle");
-        return isRgb ? acc + Math.floor(it.quantity / (it.unitsPerCrate || 24)) : acc;
+        const isRgb =
+          it.packagingType === "RGB" ||
+          !it.packagingType ||
+          it.packagingType.toLowerCase().includes("bottle");
+        return isRgb
+          ? acc + Math.floor(it.quantity / (it.unitsPerCrate || 24))
+          : acc;
       }, 0);
       totalEmptiesSwappedCrates += rgbCrates;
     }
   });
 
-  const totalBottlesCirculation = totalEmptiesSwappedCrates + totalBottleCreditCrates;
+  const totalBottlesCirculation =
+    totalEmptiesSwappedCrates + totalBottleCreditCrates;
   const bottleReturnRate =
-    totalBottlesCirculation > 0 ? Math.round((totalEmptiesSwappedCrates / totalBottlesCirculation) * 100) : 100;
+    totalBottlesCirculation > 0
+      ? Math.round((totalEmptiesSwappedCrates / totalBottlesCirculation) * 100)
+      : 100;
 
   const cashCollectionRate =
-    stats.salesVolumeToday > 0 ? Math.round((stats.totalCashCollected / stats.salesVolumeToday) * 100) : 0;
+    stats.salesVolumeToday > 0
+      ? Math.round((stats.totalCashCollected / stats.salesVolumeToday) * 100)
+      : 0;
 
   return (
-    <ProtectedRoute allowedRoles={[SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.SUPER_ADMIN]}>
+    <ProtectedRoute
+      allowedRoles={[SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.SUPER_ADMIN]}
+    >
       <AppShell
         title="Branch Operations Hub"
         subtitle={`Regional distribution center control • ${branchName}`}
@@ -221,7 +274,9 @@ export default function BranchDashboardPage() {
                   {branchName} Operations Hub
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  Operating with regional tenant isolation. All warehouse stock receipts, staff allocations, retailer credit limits, and cashier handovers strictly bind to this depot.
+                  Operating with regional tenant isolation. All warehouse stock
+                  receipts, staff allocations, retailer credit limits, and
+                  cashier handovers strictly bind to this depot.
                 </p>
               </div>
 
@@ -264,61 +319,97 @@ export default function BranchDashboardPage() {
             {/* Total Invoiced Sales */}
             <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-2 shadow-lg">
               <div className="flex items-center justify-between text-slate-400">
-                <span className="text-xs font-semibold">1. Total Invoiced Sales</span>
+                <span className="text-xs font-semibold">
+                  1. Total Invoiced Sales
+                </span>
                 <TrendingUp className="w-4 h-4 text-emerald-400" />
               </div>
               <div className="text-2xl font-black font-mono text-white">
-                ETB {stats.loading ? "..." : stats.salesVolumeToday.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                ETB{" "}
+                {stats.loading
+                  ? "..."
+                  : stats.salesVolumeToday.toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
               </div>
               <div className="text-[11px] text-slate-400 flex items-center justify-between">
                 <span>Transactions Logged:</span>
-                <strong className="text-emerald-400 font-mono">{stats.totalSalesToday} Invoices</strong>
+                <strong className="text-emerald-400 font-mono">
+                  {stats.totalSalesToday} Invoices
+                </strong>
               </div>
             </div>
 
             {/* Cash Collected */}
             <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-2 shadow-lg">
               <div className="flex items-center justify-between text-slate-400">
-                <span className="text-xs font-semibold">2. Cash Collections Today</span>
+                <span className="text-xs font-semibold">
+                  2. Cash Collections Today
+                </span>
                 <DollarSign className="w-4 h-4 text-cyan-400" />
               </div>
               <div className="text-2xl font-black font-mono text-cyan-400">
-                ETB {stats.loading ? "..." : stats.totalCashCollected.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                ETB{" "}
+                {stats.loading
+                  ? "..."
+                  : stats.totalCashCollected.toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
               </div>
               <div className="text-[11px] text-slate-400 flex items-center justify-between">
                 <span>Collection Rate:</span>
-                <strong className="text-cyan-400 font-mono">{cashCollectionRate}% Collected</strong>
+                <strong className="text-cyan-400 font-mono">
+                  {cashCollectionRate}% Collected
+                </strong>
               </div>
             </div>
 
             {/* Retailer AR Debt */}
             <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-2 shadow-lg">
               <div className="flex items-center justify-between text-slate-400">
-                <span className="text-xs font-semibold">3. Retailer AR Debt Exposure</span>
+                <span className="text-xs font-semibold">
+                  3. Retailer AR Debt Exposure
+                </span>
                 <Store className="w-4 h-4 text-amber-400" />
               </div>
               <div className="text-2xl font-black font-mono text-amber-400">
-                ETB {stats.loading ? "..." : stats.totalCustomerDebt.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                ETB{" "}
+                {stats.loading
+                  ? "..."
+                  : stats.totalCustomerDebt.toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
               </div>
               <div className="text-[11px] text-slate-400 flex items-center justify-between">
                 <span>Active Retailers:</span>
-                <strong className="text-amber-400 font-mono">{stats.totalCustomers} Accounts</strong>
+                <strong className="text-amber-400 font-mono">
+                  {stats.totalCustomers} Accounts
+                </strong>
               </div>
             </div>
 
             {/* Warehouse Stock */}
             <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-2 shadow-lg">
               <div className="flex items-center justify-between text-slate-400">
-                <span className="text-xs font-semibold">4. Warehouse Stock (Depot)</span>
+                <span className="text-xs font-semibold">
+                  4. Warehouse Stock (Depot)
+                </span>
                 <Warehouse className="w-4 h-4 text-purple-400" />
               </div>
               <div className="text-2xl font-black font-mono text-purple-300">
                 {stats.loading ? "..." : stats.totalCrates.toLocaleString()}{" "}
-                <span className="text-xs font-sans text-slate-400 font-normal">Crates</span>
+                <span className="text-xs font-sans text-slate-400 font-normal">
+                  Crates
+                </span>
               </div>
               <div className="text-[11px] text-slate-400 flex items-center justify-between">
                 <span>Delivery Fleet:</span>
-                <strong className="text-purple-300 font-mono">{stats.totalTrucks} Trucks Assigned</strong>
+                <strong className="text-purple-300 font-mono">
+                  {stats.totalTrucks} Trucks Assigned
+                </strong>
               </div>
             </div>
           </div>
@@ -336,7 +427,9 @@ export default function BranchDashboardPage() {
                 <div className="text-xs font-black text-white group-hover:text-amber-300 transition">
                   Assign Counter
                 </div>
-                <div className="text-[10px] text-slate-400 mt-0.5">Morning stock picker</div>
+                <div className="text-[10px] text-slate-400 mt-0.5">
+                  Morning stock picker
+                </div>
               </div>
             </Link>
 
@@ -351,7 +444,9 @@ export default function BranchDashboardPage() {
                 <div className="text-xs font-black text-white group-hover:text-blue-300 transition">
                   Assign Route Truck
                 </div>
-                <div className="text-[10px] text-slate-400 mt-0.5">Driver delivery payload</div>
+                <div className="text-[10px] text-slate-400 mt-0.5">
+                  Driver delivery payload
+                </div>
               </div>
             </Link>
 
@@ -366,7 +461,9 @@ export default function BranchDashboardPage() {
                 <div className="text-xs font-black text-white group-hover:text-emerald-300 transition">
                   Issue Top-Up
                 </div>
-                <div className="text-[10px] text-slate-400 mt-0.5">Mid-day replenishment</div>
+                <div className="text-[10px] text-slate-400 mt-0.5">
+                  Mid-day replenishment
+                </div>
               </div>
             </Link>
 
@@ -381,7 +478,9 @@ export default function BranchDashboardPage() {
                 <div className="text-xs font-black text-white group-hover:text-indigo-300 transition">
                   Cashier Desk
                 </div>
-                <div className="text-[10px] text-slate-400 mt-0.5">Cash sign-off & audit</div>
+                <div className="text-[10px] text-slate-400 mt-0.5">
+                  Cash sign-off & audit
+                </div>
               </div>
             </Link>
 
@@ -396,7 +495,9 @@ export default function BranchDashboardPage() {
                 <div className="text-xs font-black text-white group-hover:text-cyan-300 transition">
                   Sales Ledger
                 </div>
-                <div className="text-[10px] text-slate-400 mt-0.5">Invoices & receipts</div>
+                <div className="text-[10px] text-slate-400 mt-0.5">
+                  Invoices & receipts
+                </div>
               </div>
             </Link>
 
@@ -411,7 +512,9 @@ export default function BranchDashboardPage() {
                 <div className="text-xs font-black text-white group-hover:text-purple-300 transition">
                   Warehouse Stock
                 </div>
-                <div className="text-[10px] text-slate-400 mt-0.5">Physical crate balances</div>
+                <div className="text-[10px] text-slate-400 mt-0.5">
+                  Physical crate balances
+                </div>
               </div>
             </Link>
           </div>
@@ -439,7 +542,8 @@ export default function BranchDashboardPage() {
                     </span>
                   </h3>
                   <p className="text-xs text-slate-400">
-                    Depot loss prevention telemetry: Physical empty crates returned vs. bottle credit owed by shops
+                    Depot loss prevention telemetry: Physical empty crates
+                    returned vs. bottle credit owed by shops
                   </p>
                 </div>
               </div>
@@ -455,7 +559,8 @@ export default function BranchDashboardPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="bg-slate-950/60 p-4 rounded-2xl border border-emerald-500/20 space-y-1">
                 <span className="text-[11px] font-bold text-emerald-400 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Empties Swapped (1-to-1)
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Empties Swapped
+                  (1-to-1)
                 </span>
                 <div className="text-xl font-black font-mono text-white">
                   {totalEmptiesSwappedCrates.toLocaleString()} Crates
@@ -479,7 +584,8 @@ export default function BranchDashboardPage() {
 
               <div className="bg-slate-950/60 p-4 rounded-2xl border border-slate-800 space-y-1">
                 <span className="text-[11px] font-bold text-slate-300 flex items-center gap-1">
-                  <Boxes className="w-3.5 h-3.5 text-cyan-400" /> Total Bottle Circulation
+                  <Boxes className="w-3.5 h-3.5 text-cyan-400" /> Total Bottle
+                  Circulation
                 </span>
                 <div className="text-xl font-black font-mono text-cyan-300">
                   {totalBottlesCirculation.toLocaleString()} Crates
@@ -501,8 +607,12 @@ export default function BranchDashboardPage() {
                     <Store className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-white">Top Indebted Retailers (Credit Risk)</h3>
-                    <p className="text-[11px] text-slate-400">Customers with highest outstanding debt at this depot</p>
+                    <h3 className="text-sm font-black text-white">
+                      Top Indebted Retailers (Credit Risk)
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Customers with highest outstanding debt at this depot
+                    </p>
                   </div>
                 </div>
                 <Link
@@ -527,23 +637,36 @@ export default function BranchDashboardPage() {
                   <tbody className="divide-y divide-slate-800/60">
                     {topDebtors.length === 0 ? (
                       <tr>
-                        <td colSpan={4} className="py-6 text-center text-slate-500 text-xs">
-                          No outstanding customer credit balances found at this depot.
+                        <td
+                          colSpan={4}
+                          className="py-6 text-center text-slate-500 text-xs"
+                        >
+                          No outstanding customer credit balances found at this
+                          depot.
                         </td>
                       </tr>
                     ) : (
                       topDebtors.map((cust) => {
-                        const debt = parseFloat(cust.currentCreditBalance || "0");
+                        const debt = parseFloat(
+                          cust.currentCreditBalance || "0",
+                        );
                         const limit = parseFloat(cust.creditLimit || "25000");
-                        const usage = limit > 0 ? Math.round((debt / limit) * 100) : 0;
+                        const usage =
+                          limit > 0 ? Math.round((debt / limit) * 100) : 0;
                         const isNearLimit = usage >= 80;
 
                         return (
-                          <tr key={cust.id} className="hover:bg-slate-800/30 transition">
+                          <tr
+                            key={cust.id}
+                            className="hover:bg-slate-800/30 transition"
+                          >
                             <td className="py-3 pl-1">
-                              <div className="font-bold text-white">{cust.name}</div>
+                              <div className="font-bold text-white">
+                                {cust.name}
+                              </div>
                               <div className="text-[10px] text-slate-400 flex items-center gap-1">
-                                {cust.businessName || "Retail Shop"} • <Phone className="w-2.5 h-2.5" /> {cust.phone}
+                                {cust.businessName || "Retail Shop"} •{" "}
+                                <Phone className="w-2.5 h-2.5" /> {cust.phone}
                               </div>
                             </td>
                             <td className="py-3 text-right font-mono font-bold text-amber-400">
@@ -580,8 +703,12 @@ export default function BranchDashboardPage() {
                     <Receipt className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-white">Recent Depot Invoices</h3>
-                    <p className="text-[11px] text-slate-400">Live sales stream across counter POS and route trucks</p>
+                    <h3 className="text-sm font-black text-white">
+                      Recent Depot Invoices
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Live sales stream across counter POS and route trucks
+                    </p>
                   </div>
                 </div>
                 <Link
@@ -607,13 +734,19 @@ export default function BranchDashboardPage() {
                   <tbody className="divide-y divide-slate-800/60">
                     {recentSales.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="py-6 text-center text-slate-500 text-xs">
+                        <td
+                          colSpan={5}
+                          className="py-6 text-center text-slate-500 text-xs"
+                        >
                           No recent sales logged yet today.
                         </td>
                       </tr>
                     ) : (
                       recentSales.map((sale) => (
-                        <tr key={sale.id} className="hover:bg-slate-800/30 transition">
+                        <tr
+                          key={sale.id}
+                          className="hover:bg-slate-800/30 transition"
+                        >
                           <td className="py-3 pl-1 font-mono font-bold text-white">
                             {sale.saleNumber}
                           </td>
@@ -629,7 +762,10 @@ export default function BranchDashboardPage() {
                             )}
                           </td>
                           <td className="py-3 text-right font-mono font-bold text-white">
-                            ETB {parseFloat(sale.netAmount || sale.totalAmount || "0").toFixed(2)}
+                            ETB{" "}
+                            {parseFloat(
+                              sale.netAmount || sale.totalAmount || "0",
+                            ).toFixed(2)}
                           </td>
                           <td className="py-3 text-center">
                             <span
@@ -637,8 +773,8 @@ export default function BranchDashboardPage() {
                                 sale.paymentStatus === "PAID"
                                   ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
                                   : sale.paymentStatus === "PARTIAL"
-                                  ? "bg-amber-500/15 text-amber-400 border border-amber-500/30"
-                                  : "bg-rose-500/15 text-rose-400 border border-rose-500/30"
+                                    ? "bg-amber-500/15 text-amber-400 border border-amber-500/30"
+                                    : "bg-rose-500/15 text-rose-400 border border-rose-500/30"
                               }`}
                             >
                               {sale.paymentStatus}

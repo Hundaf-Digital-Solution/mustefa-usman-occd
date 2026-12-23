@@ -37,7 +37,9 @@ export class DrizzleDailyStockSessionRepository implements DailyStockSessionRepo
     return this.mapToEntity(sessionRows[0]!, itemRows);
   }
 
-  async findBySessionNumber(sessionNumber: string): Promise<DailyStockSessionEntity | null> {
+  async findBySessionNumber(
+    sessionNumber: string,
+  ): Promise<DailyStockSessionEntity | null> {
     const sessionRows = await this.db
       .select()
       .from(dailyStockSessionsTable)
@@ -54,7 +56,11 @@ export class DrizzleDailyStockSessionRepository implements DailyStockSessionRepo
     return this.mapToEntity(sessionRows[0]!, itemRows);
   }
 
-  async findActiveSession(branchId: string, vehicleId: string, date: string): Promise<DailyStockSessionEntity | null> {
+  async findActiveSession(
+    branchId: string,
+    vehicleId: string,
+    date: string,
+  ): Promise<DailyStockSessionEntity | null> {
     const sessionRows = await this.db
       .select()
       .from(dailyStockSessionsTable)
@@ -63,8 +69,8 @@ export class DrizzleDailyStockSessionRepository implements DailyStockSessionRepo
           eq(dailyStockSessionsTable.branchId, branchId),
           eq(dailyStockSessionsTable.vehicleId, vehicleId),
           eq(dailyStockSessionsTable.sessionDate, date),
-          eq(dailyStockSessionsTable.status, STOCK_SESSION_STATUS.OPEN)
-        )
+          eq(dailyStockSessionsTable.status, STOCK_SESSION_STATUS.OPEN),
+        ),
       )
       .limit(1);
 
@@ -78,15 +84,17 @@ export class DrizzleDailyStockSessionRepository implements DailyStockSessionRepo
     return this.mapToEntity(sessionRows[0]!, itemRows);
   }
 
-  async findActiveByVehicleId(vehicleId: string): Promise<DailyStockSessionEntity | null> {
+  async findActiveByVehicleId(
+    vehicleId: string,
+  ): Promise<DailyStockSessionEntity | null> {
     const sessionRows = await this.db
       .select()
       .from(dailyStockSessionsTable)
       .where(
         and(
           eq(dailyStockSessionsTable.vehicleId, vehicleId),
-          eq(dailyStockSessionsTable.status, STOCK_SESSION_STATUS.OPEN)
-        )
+          eq(dailyStockSessionsTable.status, STOCK_SESSION_STATUS.OPEN),
+        ),
       )
       .limit(1);
 
@@ -100,7 +108,9 @@ export class DrizzleDailyStockSessionRepository implements DailyStockSessionRepo
     return this.mapToEntity(sessionRows[0]!, itemRows);
   }
 
-  async list(filter?: DailyStockSessionFilterOptions): Promise<PaginatedDailyStockSessions> {
+  async list(
+    filter?: DailyStockSessionFilterOptions,
+  ): Promise<PaginatedDailyStockSessions> {
     const page = Math.max(1, filter?.page || 1);
     const limit = Math.min(100, Math.max(1, filter?.limit || 20));
     const offset = (page - 1) * limit;
@@ -159,7 +169,7 @@ export class DrizzleDailyStockSessionRepository implements DailyStockSessionRepo
     }
 
     const items = sessionRows.map((session) =>
-      this.mapToEntity(session, itemsBySessionId.get(session.id) ?? [])
+      this.mapToEntity(session, itemsBySessionId.get(session.id) ?? []),
     );
 
     return {
@@ -171,7 +181,9 @@ export class DrizzleDailyStockSessionRepository implements DailyStockSessionRepo
     };
   }
 
-  async save(session: DailyStockSessionEntity): Promise<DailyStockSessionEntity> {
+  async save(
+    session: DailyStockSessionEntity,
+  ): Promise<DailyStockSessionEntity> {
     await this.db
       .insert(dailyStockSessionsTable)
       .values({
@@ -257,7 +269,7 @@ export class DrizzleDailyStockSessionRepository implements DailyStockSessionRepo
           returnedDamagedUnits: item.returnedDamagedUnits,
           stockDiscrepancyUnits: item.stockDiscrepancyUnits,
           notes: item.notes,
-        }))
+        })),
       );
     }
 
@@ -272,7 +284,12 @@ export class DrizzleDailyStockSessionRepository implements DailyStockSessionRepo
     const [result] = await this.db
       .select({ total: count() })
       .from(dailyStockSessionsTable)
-      .where(gte(dailyStockSessionsTable.createdAt, new Date(now.setHours(0, 0, 0, 0))));
+      .where(
+        gte(
+          dailyStockSessionsTable.createdAt,
+          new Date(now.setHours(0, 0, 0, 0)),
+        ),
+      );
 
     const nextSeq = ((result?.total || 0) + 1).toString().padStart(4, "0");
     return `${prefix}${nextSeq}`;
@@ -280,7 +297,7 @@ export class DrizzleDailyStockSessionRepository implements DailyStockSessionRepo
 
   private mapToEntity(
     sessionRow: DailyStockSessionRow,
-    itemRows: DailyStockSessionItemRow[]
+    itemRows: DailyStockSessionItemRow[],
   ): DailyStockSessionEntity {
     return DailyStockSessionEntity.create({
       id: sessionRow.id,
@@ -328,7 +345,7 @@ export class DrizzleDailyStockSessionRepository implements DailyStockSessionRepo
           returnedDamagedUnits: i.returnedDamagedUnits,
           stockDiscrepancyUnits: i.stockDiscrepancyUnits,
           notes: i.notes,
-        })
+        }),
       ),
     });
   }

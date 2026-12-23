@@ -2,9 +2,14 @@ import { type BankReconciliationRepositoryPort } from "../ports/bank-reconciliat
 import { type ReconciliationDto } from "@occd/contracts";
 
 export class ListReconciliationsUseCase {
-  constructor(private readonly reconciliationRepo: BankReconciliationRepositoryPort) {}
+  constructor(
+    private readonly reconciliationRepo: BankReconciliationRepositoryPort,
+  ) {}
 
-  async execute(financialAccountId?: string, client?: unknown): Promise<ReconciliationDto[]> {
+  async execute(
+    financialAccountId?: string,
+    client?: unknown,
+  ): Promise<ReconciliationDto[]> {
     return this.reconciliationRepo.list(financialAccountId, client);
   }
 }

@@ -44,9 +44,11 @@ while (queue.length) {
 
   const pkgDir = resolvePkgDir(name, from);
   const dest = path.join(nmRoot, name);
-  fs.rmSync(dest, { recursive: true, force: true });
-  fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.cpSync(pkgDir, dest, { recursive: true, dereference: true });
+  if (path.resolve(pkgDir) !== path.resolve(dest)) {
+    fs.rmSync(dest, { recursive: true, force: true });
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.cpSync(pkgDir, dest, { recursive: true, dereference: true });
+  }
 
   const pj = JSON.parse(
     fs.readFileSync(path.join(pkgDir, "package.json"), "utf8")

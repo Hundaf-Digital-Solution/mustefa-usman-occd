@@ -3,16 +3,29 @@ import { type FinancialAccountTransactionDto } from "@occd/contracts";
 import { NotFoundError } from "../../../../shared/errors/app-error.js";
 
 export class ListFinancialAccountTransactionsUseCase {
-  constructor(private readonly finAccountRepo: FinancialAccountRepositoryPort) {}
+  constructor(
+    private readonly finAccountRepo: FinancialAccountRepositoryPort,
+  ) {}
 
   async execute(
     financialAccountId: string,
     params: { page?: number; limit?: number },
-    client?: unknown
-  ): Promise<{ data: FinancialAccountTransactionDto[]; total: number; page: number; limit: number; totalPages: number }> {
-    const account = await this.finAccountRepo.findById(financialAccountId, client);
+    client?: unknown,
+  ): Promise<{
+    data: FinancialAccountTransactionDto[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }> {
+    const account = await this.finAccountRepo.findById(
+      financialAccountId,
+      client,
+    );
     if (!account) {
-      throw new NotFoundError(`Financial account with ID ${financialAccountId} not found.`);
+      throw new NotFoundError(
+        `Financial account with ID ${financialAccountId} not found.`,
+      );
     }
 
     const page = Math.max(1, params.page ?? 1);
@@ -22,7 +35,7 @@ export class ListFinancialAccountTransactionsUseCase {
     const { transactions, total } = await this.finAccountRepo.listTransactions(
       financialAccountId,
       { limit, offset },
-      client
+      client,
     );
 
     const totalPages = Math.ceil(total / limit);

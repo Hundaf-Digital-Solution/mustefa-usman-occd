@@ -37,14 +37,17 @@ export default function BranchInventoryPage() {
   const userBranchId = branch?.id || user?.branchId || branches[0]?.id || "";
   const branchName = branch?.name || "Bale Robe Regional Depot";
 
-  const [activeTab, setActiveTab] = useState<"balances" | "transfers" | "movements">("balances");
+  const [activeTab, setActiveTab] = useState<
+    "balances" | "transfers" | "movements"
+  >("balances");
 
   // Refresh trigger
   const [refreshKey, setRefreshKey] = useState(0);
   const triggerRefresh = () => setRefreshKey((k) => k + 1);
 
   // Transfer Modals State
-  const [selectedTransfer, setSelectedTransfer] = useState<StockTransferDto | null>(null);
+  const [selectedTransfer, setSelectedTransfer] =
+    useState<StockTransferDto | null>(null);
   const [isReceiveTransferOpen, setIsReceiveTransferOpen] = useState(false);
   const [isTransferDetailOpen, setIsTransferDetailOpen] = useState(false);
   const [isCreateTransferOpen, setIsCreateTransferOpen] = useState(false);
@@ -138,8 +141,6 @@ export default function BranchInventoryPage() {
         actions={topActions}
       >
         <div className="space-y-6">
-
-
           {/* Embedded On-Page Stock Receipt Form */}
           {isReceiptOpen && userBranchId && (
             <StockReceiptModal
@@ -153,12 +154,11 @@ export default function BranchInventoryPage() {
                 setIsReceiptOpen(false);
                 triggerRefresh();
                 toast.success(
-                  `Receipt recorded: Received ${res.totalUnitsReceived.toLocaleString()} bottles into ${branchName} depot!`
+                  `Receipt recorded: Received ${res.totalUnitsReceived.toLocaleString()} bottles into ${branchName} depot!`,
                 );
               }}
             />
           )}
-
 
           {/* Embedded On-Page Stock Adjustment Form */}
           {isAdjustmentOpen && userBranchId && (
@@ -176,7 +176,7 @@ export default function BranchInventoryPage() {
                 setAdjustmentTargetBalance(null);
                 triggerRefresh();
                 toast.success(
-                  `Stock adjustment recorded: Balance updated to ${res.balance.quantityOnHand.toLocaleString()} bottles.`
+                  `Stock adjustment recorded: Balance updated to ${res.balance.quantityOnHand.toLocaleString()} bottles.`,
                 );
               }}
             />
@@ -195,7 +195,7 @@ export default function BranchInventoryPage() {
                 setIsOpeningBalanceOpen(false);
                 triggerRefresh();
                 toast.success(
-                  `Opening stock initialized: Initialized ${res.itemsCount} beverage variants for ${branchName} depot!`
+                  `Opening stock initialized: Initialized ${res.itemsCount} beverage variants for ${branchName} depot!`,
                 );
               }}
             />
@@ -272,14 +272,19 @@ export default function BranchInventoryPage() {
                       `/inventory/transfers/${t.id}/approve`,
                       {
                         method: "POST",
-                        body: JSON.stringify({ notes: "Approved by branch administration" }),
+                        body: JSON.stringify({
+                          notes: "Approved by branch administration",
+                        }),
                       },
-                      accessToken
+                      accessToken,
                     );
                     toast.success("Transfer order approved successfully");
                     triggerRefresh();
                   } catch (err: unknown) {
-                    const msg = err instanceof Error ? err.message : "Failed to approve transfer";
+                    const msg =
+                      err instanceof Error
+                        ? err.message
+                        : "Failed to approve transfer";
                     toast.error(msg);
                   }
                 }}
@@ -289,7 +294,9 @@ export default function BranchInventoryPage() {
                 }}
                 onCancel={async (t) => {
                   if (!accessToken) return;
-                  const reason = window.prompt("Please enter a cancellation reason:");
+                  const reason = window.prompt(
+                    "Please enter a cancellation reason:",
+                  );
                   if (!reason || !reason.trim()) return;
                   try {
                     await fetchApi(
@@ -298,12 +305,15 @@ export default function BranchInventoryPage() {
                         method: "POST",
                         body: JSON.stringify({ reason: reason.trim() }),
                       },
-                      accessToken
+                      accessToken,
                     );
                     toast.success("Transfer order cancelled");
                     triggerRefresh();
                   } catch (err: unknown) {
-                    const msg = err instanceof Error ? err.message : "Failed to cancel transfer";
+                    const msg =
+                      err instanceof Error
+                        ? err.message
+                        : "Failed to cancel transfer";
                     toast.error(msg);
                   }
                 }}
@@ -333,7 +343,7 @@ export default function BranchInventoryPage() {
                 setSelectedTransfer(null);
                 triggerRefresh();
                 toast.success(
-                  `Transfer #${result.transferNumber} received! Added ${result.totalReceivedUnits?.toLocaleString() || "good"} bottles into depot stock.`
+                  `Transfer #${result.transferNumber} received! Added ${result.totalReceivedUnits?.toLocaleString() || "good"} bottles into depot stock.`,
                 );
               }}
             />
@@ -361,7 +371,7 @@ export default function BranchInventoryPage() {
                 setIsCreateTransferOpen(false);
                 triggerRefresh();
                 toast.success(
-                  `Transfer order #${result.transferNumber} created successfully!`
+                  `Transfer order #${result.transferNumber} created successfully!`,
                 );
               }}
             />

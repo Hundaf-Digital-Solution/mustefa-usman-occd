@@ -1,4 +1,7 @@
-import { type JournalEntryProps, type JournalLineProps } from "./finance.types.js";
+import {
+  type JournalEntryProps,
+  type JournalLineProps,
+} from "./finance.types.js";
 import { type JournalStatus, type JournalSourceModule } from "@occd/config";
 import { Money } from "@occd/contracts";
 import { BusinessRuleError } from "../../../shared/errors/app-error.js";
@@ -56,15 +59,21 @@ export class JournalLine {
     const credit = Money.fromDecimal(this.props.creditAmount);
 
     if (debit.isNegative() || credit.isNegative()) {
-      throw new BusinessRuleError("Journal line debit and credit amounts must be non-negative.");
+      throw new BusinessRuleError(
+        "Journal line debit and credit amounts must be non-negative.",
+      );
     }
 
     if (debit.isZero() && credit.isZero()) {
-      throw new BusinessRuleError("Journal line must have either a non-zero debit or a non-zero credit.");
+      throw new BusinessRuleError(
+        "Journal line must have either a non-zero debit or a non-zero credit.",
+      );
     }
 
     if (debit.isPositive() && credit.isPositive()) {
-      throw new BusinessRuleError("Journal line cannot have both a positive debit and a positive credit.");
+      throw new BusinessRuleError(
+        "Journal line cannot have both a positive debit and a positive credit.",
+      );
     }
   }
 
@@ -130,7 +139,9 @@ export class JournalEntry {
     if (lines) {
       this.lines = [...lines];
     } else if (props.lines) {
-      this.lines = props.lines.map((l) => (l instanceof JournalLine ? l : new JournalLine(l)));
+      this.lines = props.lines.map((l) =>
+        l instanceof JournalLine ? l : new JournalLine(l),
+      );
     }
     this.validate();
   }
@@ -176,7 +187,7 @@ export class JournalEntry {
         customerId: lineInput.customerId ?? null,
         customerName: lineInput.customerName ?? null,
         memo: lineInput.memo,
-      })
+      }),
     );
 
     return new JournalEntry(
@@ -193,7 +204,7 @@ export class JournalEntry {
         createdByUserId: params.createdByUserId,
         createdAt: now,
       },
-      journalLines
+      journalLines,
     );
   }
 
@@ -218,7 +229,9 @@ export class JournalEntry {
     }
 
     if (this.lines.length < 2) {
-      throw new BusinessRuleError("A journal entry must contain at least 2 lines.");
+      throw new BusinessRuleError(
+        "A journal entry must contain at least 2 lines.",
+      );
     }
 
     // Mathematical Double-Entry Balancing Invariant
@@ -227,7 +240,7 @@ export class JournalEntry {
 
     if (!totalDebit.equals(totalCredit)) {
       throw new BusinessRuleError(
-        `Journal entry ${this.props.entryNumber} is not balanced. Total debits (${totalDebit.toFixed(2)} ETB) must equal total credits (${totalCredit.toFixed(2)} ETB).`
+        `Journal entry ${this.props.entryNumber} is not balanced. Total debits (${totalDebit.toFixed(2)} ETB) must equal total credits (${totalCredit.toFixed(2)} ETB).`,
       );
     }
   }
@@ -293,11 +306,17 @@ export class JournalEntry {
   }
 
   public get totalDebit(): Money {
-    return this.lines.reduce((acc, line) => acc.add(Money.fromDecimal(line.debitAmount)), Money.zero());
+    return this.lines.reduce(
+      (acc, line) => acc.add(Money.fromDecimal(line.debitAmount)),
+      Money.zero(),
+    );
   }
 
   public get totalCredit(): Money {
-    return this.lines.reduce((acc, line) => acc.add(Money.fromDecimal(line.creditAmount)), Money.zero());
+    return this.lines.reduce(
+      (acc, line) => acc.add(Money.fromDecimal(line.creditAmount)),
+      Money.zero(),
+    );
   }
 
   public get isBalanced(): boolean {
@@ -306,10 +325,14 @@ export class JournalEntry {
 
   public markReversed(reversalEntryId: string): void {
     if (this.props.status !== "POSTED") {
-      throw new BusinessRuleError(`Cannot reverse journal entry in status ${this.props.status}. Only POSTED entries can be reversed.`);
+      throw new BusinessRuleError(
+        `Cannot reverse journal entry in status ${this.props.status}. Only POSTED entries can be reversed.`,
+      );
     }
     if (this.props.reversedByEntryId) {
-      throw new BusinessRuleError(`Journal entry ${this.props.entryNumber} has already been reversed by entry ${this.props.reversedByEntryId}.`);
+      throw new BusinessRuleError(
+        `Journal entry ${this.props.entryNumber} has already been reversed by entry ${this.props.reversedByEntryId}.`,
+      );
     }
 
     this.props.status = "REVERSED";

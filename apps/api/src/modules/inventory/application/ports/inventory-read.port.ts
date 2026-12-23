@@ -10,7 +10,7 @@ export interface VariantStockAvailability {
 
 /**
  * Public Inter-Module Read Port for Warehouse Inventory
- * 
+ *
  * Downstream bounded contexts (Sales Orders, Driver Vehicle Staging, Daily Reconciliation)
  * MUST consume inventory stock data strictly through this port.
  * Direct queries to inventory_* database tables are forbidden across module boundaries.
@@ -26,7 +26,7 @@ export interface InventoryReadPort {
    */
   checkStockAvailability(
     branchId: string,
-    items: Array<{ variantId: string; quantity: number }>
+    items: Array<{ variantId: string; quantity: number }>,
   ): Promise<boolean>;
 
   /**
@@ -34,6 +34,6 @@ export interface InventoryReadPort {
    */
   getWarehouseBalances(
     branchId: string,
-    variantIds?: string[]
+    variantIds?: string[],
   ): Promise<VariantStockAvailability[]>;
 }

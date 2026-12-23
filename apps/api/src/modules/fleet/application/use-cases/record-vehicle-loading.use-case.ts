@@ -19,18 +19,21 @@ import {
   VehicleLoadingLineEntity,
 } from "../../domain/vehicle-loading.entity.js";
 import { InventoryMovementEntity } from "../../../inventory/domain/inventory-movement.entity.js";
-import { NotFoundError, BusinessRuleError } from "../../../../shared/errors/app-error.js";
+import {
+  NotFoundError,
+  BusinessRuleError,
+} from "../../../../shared/errors/app-error.js";
 
 export class RecordVehicleLoadingUseCase {
   constructor(
     private readonly db: DatabaseInstance,
     private readonly branchReadPort: BranchReadPort,
-    private readonly productReadPort: ProductReadPort
+    private readonly productReadPort: ProductReadPort,
   ) {}
 
   async execute(
     input: RecordVehicleLoadingInput,
-    loadedByUserId: string
+    loadedByUserId: string,
   ): Promise<VehicleLoadingDocumentDto> {
     // 1. Verify branch exists
     const branch = await this.branchReadPort.getBranchById(input.branchId);
@@ -40,12 +43,15 @@ export class RecordVehicleLoadingUseCase {
 
     // 2. Fetch catalog details for all requested variants to resolve unitsPerCrate
     const variantIds = [...new Set(input.items.map((i) => i.variantId))];
-    const catalogVariants = await this.productReadPort.getVariantsByIds(variantIds);
+    const catalogVariants =
+      await this.productReadPort.getVariantsByIds(variantIds);
     const variantMap = new Map(catalogVariants.map((v) => [v.variantId, v]));
 
     for (const vId of variantIds) {
       if (!variantMap.has(vId)) {
-        throw new NotFoundError(`Product variant '${vId}' not found in product catalog.`);
+        throw new NotFoundError(
+          `Product variant '${vId}' not found in product catalog.`,
+        );
       }
     }
 
@@ -67,7 +73,9 @@ export class RecordVehicleLoadingUseCase {
       }
 
       if (totalUnits <= 0) {
-        throw new BusinessRuleError(`Item total units for variant '${variant.sku}' must be greater than zero.`);
+        throw new BusinessRuleError(
+          `Item total units for variant '${variant.sku}' must be greater than zero.`,
+        );
       }
 
       return {
@@ -81,7 +89,10 @@ export class RecordVehicleLoadingUseCase {
     });
 
     // 4. Calculate total crates and aggregate required units per variant
-    const totalCrates = computedLines.reduce((sum, line) => sum + line.crates, 0);
+    const totalCrates = computedLines.reduce(
+      (sum, line) => sum + line.crates,
+      0,
+    );
     const requiredUnitsPerVariant = new Map<string, number>();
     for (const line of computedLines) {
       const current = requiredUnitsPerVariant.get(line.variantId) || 0;
@@ -103,11 +114,13 @@ export class RecordVehicleLoadingUseCase {
       // Verify vehicle
       const vehicle = await vehicleRepo.findById(input.vehicleId);
       if (!vehicle) {
-        throw new NotFoundError(`Vehicle with ID '${input.vehicleId}' not found.`);
+        throw new NotFoundError(
+          `Vehicle with ID '${input.vehicleId}' not found.`,
+        );
       }
       if (vehicle.branchId !== input.branchId) {
         throw new BusinessRuleError(
-          `Vehicle (${vehicle.code}) belongs to branch '${vehicle.branchId}', not loading branch '${input.branchId}'.`
+          `Vehicle (${vehicle.code}) belongs to branch '${vehicle.branchId}', not loading branch '${input.branchId}'.`,
         );
       }
       vehicle.validateCanBeLoaded();
@@ -116,15 +129,19 @@ export class RecordVehicleLoadingUseCase {
       // Verify driver
       const driver = await driverRepo.findById(input.driverId);
       if (!driver) {
-        throw new NotFoundError(`Driver with ID '${input.driverId}' not found.`);
+        throw new NotFoundError(
+          `Driver with ID '${input.driverId}' not found.`,
+        );
       }
       if (driver.branchId !== input.branchId) {
         throw new BusinessRuleError(
-          `Driver belongs to branch '${driver.branchId}', not loading branch '${input.branchId}'.`
+          `Driver belongs to branch '${driver.branchId}', not loading branch '${input.branchId}'.`,
         );
       }
       if (!driver.isActive) {
-        throw new BusinessRuleError(`Driver profile for '${driver.licenseNumber}' is inactive.`);
+        throw new BusinessRuleError(
+          `Driver profile for '${driver.licenseNumber}' is inactive.`,
+        );
       }
 
       // If driver is not currently assigned to this vehicle, assign it
@@ -139,10 +156,11 @@ export class RecordVehicleLoadingUseCase {
       }
 
       // --- PHASE 1: Lock Warehouse Balances (FOR UPDATE) & Debit Stock ---
-      const warehouseBalances = await warehouseBalanceRepo.findManyByBranchAndVariantsForUpdate(
-        input.branchId,
-        sortedVariantIds
-      );
+      const warehouseBalances =
+        await warehouseBalanceRepo.findManyByBranchAndVariantsForUpdate(
+          input.branchId,
+          sortedVariantIds,
+        );
 
       for (const variantId of sortedVariantIds) {
         const requiredUnits = requiredUnitsPerVariant.get(variantId)!;
@@ -152,7 +170,7 @@ export class RecordVehicleLoadingUseCase {
         if (!balance || balance.availableQuantity < requiredUnits) {
           const available = balance ? balance.availableQuantity : 0;
           throw new BusinessRuleError(
-            `Insufficient warehouse inventory for ${variantMeta.productName} (${variantMeta.sku}). Available: ${available} base units, requested: ${requiredUnits} base units.`
+            `Insufficient warehouse inventory for ${variantMeta.productName} (${variantMeta.sku}). Available: ${available} base units, requested: ${requiredUnits} base units.`,
           );
         }
 
@@ -161,10 +179,11 @@ export class RecordVehicleLoadingUseCase {
       }
 
       // --- PHASE 2: Lock Vehicle Balances (FOR UPDATE) & Credit Stock ---
-      const vehicleBalances = await vehicleBalanceRepo.findManyByVehicleAndVariantsForUpdate(
-        input.vehicleId,
-        sortedVariantIds
-      );
+      const vehicleBalances =
+        await vehicleBalanceRepo.findManyByVehicleAndVariantsForUpdate(
+          input.vehicleId,
+          sortedVariantIds,
+        );
 
       for (const variantId of sortedVariantIds) {
         const requiredUnits = requiredUnitsPerVariant.get(variantId)!;
@@ -183,7 +202,9 @@ export class RecordVehicleLoadingUseCase {
       }
 
       // --- PHASE 3: Create Document, Confirm & Persist Manifest ---
-      const documentNumber = await loadingRepo.generateNextDocumentNumber(branch.code);
+      const documentNumber = await loadingRepo.generateNextDocumentNumber(
+        branch.code,
+      );
       const documentId = randomUUID();
 
       const lineEntities = computedLines.map((line) =>
@@ -195,7 +216,7 @@ export class RecordVehicleLoadingUseCase {
           looseUnits: line.looseUnits,
           totalUnits: line.totalUnits,
           batchNumber: line.batchNumber,
-        })
+        }),
       );
 
       const document = VehicleLoadingDocumentEntity.create({
@@ -228,7 +249,7 @@ export class RecordVehicleLoadingUseCase {
             referenceId: document.id,
             batchNumber: line.batchNumber,
             notes: `Vehicle loading ${document.documentNumber}`,
-          })
+          }),
         );
 
         // Vehicle Intake Movement
@@ -244,7 +265,7 @@ export class RecordVehicleLoadingUseCase {
             referenceId: document.id,
             batchNumber: line.batchNumber,
             notes: `Vehicle loading ${document.documentNumber}`,
-          })
+          }),
         );
       }
 

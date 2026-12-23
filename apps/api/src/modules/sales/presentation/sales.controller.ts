@@ -28,7 +28,10 @@ import {
   ListSalesUseCase,
   ListPaymentsUseCase,
 } from "../application/use-cases/index.js";
-import { AuthorizationError, ValidationError } from "../../../shared/errors/app-error.js";
+import {
+  AuthorizationError,
+  ValidationError,
+} from "../../../shared/errors/app-error.js";
 
 export class SalesController {
   constructor(
@@ -41,12 +44,13 @@ export class SalesController {
     private readonly recordPaymentUseCase: RecordPaymentUseCase,
     private readonly getSaleUseCase: GetSaleUseCase,
     private readonly listSalesUseCase: ListSalesUseCase,
-    private readonly listPaymentsUseCase: ListPaymentsUseCase
+    private readonly listPaymentsUseCase: ListPaymentsUseCase,
   ) {}
 
   private getUserInfo(req: AppRequest) {
     const resolved = req.user?.resolved;
-    const fallback = req.user as { role?: string; branchId?: string | null } | undefined;
+    const fallback = req.user as
+      { role?: string; branchId?: string | null } | undefined;
     return {
       id: resolved?.id || req.user?.userId || "",
       role: resolved?.role || fallback?.role,
@@ -65,7 +69,11 @@ export class SalesController {
   // Customer Handlers
   // ==========================================
 
-  createCustomer = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  createCustomer = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const input = CreateCustomerInputSchema.parse(req.body);
       const user = this.getUserInfo(req);
@@ -73,7 +81,9 @@ export class SalesController {
       // Branch isolation
       if (user.role !== SYSTEM_ROLES.SUPER_ADMIN) {
         if (!user.branchId || input.branchId !== user.branchId) {
-          throw new AuthorizationError("Cannot create customer in a different branch.");
+          throw new AuthorizationError(
+            "Cannot create customer in a different branch.",
+          );
         }
       }
 
@@ -89,7 +99,11 @@ export class SalesController {
     }
   };
 
-  updateCustomer = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  updateCustomer = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const customerId = this.getParamId(req, "id");
       const input = UpdateCustomerInputSchema.parse(req.body);
@@ -100,7 +114,7 @@ export class SalesController {
         customerId,
         input,
         user.branchId ?? undefined,
-        isSuperAdmin
+        isSuperAdmin,
       );
 
       const response: ApiResponse<CustomerDto> = {
@@ -114,7 +128,11 @@ export class SalesController {
     }
   };
 
-  getCustomerById = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  getCustomerById = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const customerId = this.getParamId(req, "id");
       const user = this.getUserInfo(req);
@@ -122,7 +140,9 @@ export class SalesController {
 
       if (user.role !== SYSTEM_ROLES.SUPER_ADMIN) {
         if (!user.branchId || customer.branchId !== user.branchId) {
-          throw new AuthorizationError("Cannot access customer belonging to another branch.");
+          throw new AuthorizationError(
+            "Cannot access customer belonging to another branch.",
+          );
         }
       }
 
@@ -136,7 +156,11 @@ export class SalesController {
     }
   };
 
-  listCustomers = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  listCustomers = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const query = ListCustomersQuerySchema.parse(req.query);
       const user = this.getUserInfo(req);
@@ -161,7 +185,11 @@ export class SalesController {
   // Sales Handlers
   // ==========================================
 
-  processRouteSale = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  processRouteSale = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const input = CreateRouteSaleInputSchema.parse(req.body);
       const user = this.getUserInfo(req);
@@ -177,7 +205,7 @@ export class SalesController {
         input,
         soldByUserId,
         user.role,
-        user.branchId ?? undefined
+        user.branchId ?? undefined,
       );
       const response: ApiResponse<SaleDto> = {
         success: true,
@@ -190,7 +218,11 @@ export class SalesController {
     }
   };
 
-  processCounterSale = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  processCounterSale = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const input = CreateCounterSaleInputSchema.parse(req.body);
       const user = this.getUserInfo(req);
@@ -200,7 +232,9 @@ export class SalesController {
       // Branch isolation
       if (user.role !== SYSTEM_ROLES.SUPER_ADMIN && user.branchId) {
         if (input.branchId && input.branchId !== user.branchId) {
-          throw new AuthorizationError("Cannot record counter sale for a different branch.");
+          throw new AuthorizationError(
+            "Cannot record counter sale for a different branch.",
+          );
         }
       }
 
@@ -214,7 +248,7 @@ export class SalesController {
         input,
         soldByUserId,
         defaultBranchId,
-        user.role
+        user.role,
       );
 
       const response: ApiResponse<SaleDto> = {
@@ -228,7 +262,11 @@ export class SalesController {
     }
   };
 
-  getSaleById = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  getSaleById = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const saleId = this.getParamId(req, "id");
       const sale = await this.getSaleUseCase.execute(saleId);
@@ -242,7 +280,11 @@ export class SalesController {
     }
   };
 
-  listSales = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  listSales = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const query = ListSalesQuerySchema.parse(req.query);
       const user = this.getUserInfo(req);
@@ -263,11 +305,106 @@ export class SalesController {
     }
   };
 
+  /**
+   * GET /sales/export — Excel-compatible CSV export of the filtered sales
+   * ledger (proposal: "Excel and PDF export for all reports"). Paginates
+   * internally since the list use-case caps page size at 100.
+   */
+  exportSales = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const query = ListSalesQuerySchema.parse(req.query);
+      const user = this.getUserInfo(req);
+
+      if (user.role !== SYSTEM_ROLES.SUPER_ADMIN && user.branchId) {
+        query.branchId = user.branchId;
+      }
+
+      const items: SaleDto[] = [];
+      const MAX_EXPORT_PAGES = 50; // up to 5,000 rows
+      for (let page = 1; page <= MAX_EXPORT_PAGES; page++) {
+        const result = await this.listSalesUseCase.execute({
+          ...query,
+          page,
+          limit: 100,
+        });
+        items.push(...result.items);
+        if (page >= result.totalPages) break;
+      }
+
+      const escapeCsv = (value: unknown): string => {
+        const s = value === null || value === undefined ? "" : String(value);
+        return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+
+      const header = [
+        "Sale Number",
+        "Date",
+        "Branch",
+        "Channel",
+        "Customer",
+        "Customer Phone",
+        "Vehicle",
+        "Driver",
+        "Sold By",
+        "Total Amount",
+        "Discount",
+        "Net Amount",
+        "Paid Amount",
+        "Outstanding Amount",
+        "Payment Status",
+        "Notes",
+      ];
+
+      const rows = items.map((s) => [
+        s.saleNumber,
+        s.createdAt instanceof Date
+          ? s.createdAt.toISOString()
+          : String(s.createdAt),
+        s.branchName ?? s.branchCode ?? s.branchId,
+        s.channel,
+        s.customerName ?? s.customerBusinessName ?? s.customerId,
+        s.customerPhone ?? "",
+        s.vehiclePlateNumber ?? s.vehicleCode ?? "",
+        s.driverName ?? "",
+        s.soldByUserName ?? "",
+        s.totalAmount,
+        s.discountAmount,
+        s.netAmount,
+        s.paidAmount,
+        s.outstandingAmount,
+        s.paymentStatus,
+        s.notes ?? "",
+      ]);
+
+      const csv = [header, ...rows]
+        .map((r) => r.map(escapeCsv).join(","))
+        .join("\n");
+      const stamp = new Date().toISOString().slice(0, 10);
+
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="sales-export-${stamp}.csv"`,
+      );
+      res.status(200).send(csv);
+    } catch (error) {
+      next(error);
+    }
+  };
+
   // ==========================================
   // Payment Handlers
   // ==========================================
 
-  recordPayment = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  recordPayment = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const input = CreatePaymentInputSchema.parse(req.body);
       const user = this.getUserInfo(req);
@@ -286,7 +423,7 @@ export class SalesController {
         receivedByUserId,
         defaultBranchId,
         user.branchId ?? undefined,
-        isSuperAdmin
+        isSuperAdmin,
       );
 
       const response: ApiResponse<PaymentDto> = {
@@ -300,7 +437,11 @@ export class SalesController {
     }
   };
 
-  listPayments = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  listPayments = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const query = ListPaymentsQuerySchema.parse(req.query);
       const user = this.getUserInfo(req);
@@ -316,6 +457,84 @@ export class SalesController {
         data: result,
       };
       res.status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * GET /payments/export — Excel-compatible CSV export of the filtered
+   * payment collection ledger.
+   */
+  exportPayments = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const query = ListPaymentsQuerySchema.parse(req.query);
+      const user = this.getUserInfo(req);
+
+      if (user.role !== SYSTEM_ROLES.SUPER_ADMIN && user.branchId) {
+        query.branchId = user.branchId;
+      }
+
+      const items: PaymentDto[] = [];
+      const MAX_EXPORT_PAGES = 50;
+      for (let page = 1; page <= MAX_EXPORT_PAGES; page++) {
+        const result = await this.listPaymentsUseCase.execute({
+          ...query,
+          page,
+          limit: 100,
+        });
+        items.push(...result.items);
+        if (page >= result.totalPages) break;
+      }
+
+      const escapeCsv = (value: unknown): string => {
+        const s = value === null || value === undefined ? "" : String(value);
+        return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+
+      const header = [
+        "Payment Number",
+        "Date",
+        "Branch",
+        "Customer",
+        "Sale Number",
+        "Amount",
+        "Payment Method",
+        "Transaction Reference",
+        "Received By",
+        "Notes",
+      ];
+
+      const rows = items.map((p) => [
+        p.paymentNumber,
+        p.paymentDate instanceof Date
+          ? p.paymentDate.toISOString()
+          : String(p.paymentDate),
+        p.branchName ?? p.branchCode ?? p.branchId,
+        p.customerName ?? p.customerBusinessName ?? p.customerId,
+        p.saleNumber ?? "",
+        p.amount,
+        p.paymentMethod,
+        p.transactionReference ?? "",
+        p.receivedByUserName ?? "",
+        p.notes ?? "",
+      ]);
+
+      const csv = [header, ...rows]
+        .map((r) => r.map(escapeCsv).join(","))
+        .join("\n");
+      const stamp = new Date().toISOString().slice(0, 10);
+
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="payments-export-${stamp}.csv"`,
+      );
+      res.status(200).send(csv);
     } catch (error) {
       next(error);
     }

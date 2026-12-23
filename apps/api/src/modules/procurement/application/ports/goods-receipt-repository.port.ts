@@ -10,9 +10,12 @@ export interface ListGoodsReceiptsParams {
 }
 
 export interface GoodsReceiptRepositoryPort {
-  findById(id: string, client?: any): Promise<GoodsReceipt | null>;
-  findByNumber(grnNumber: string, client?: any): Promise<GoodsReceipt | null>;
-  save(grn: GoodsReceipt, client?: any): Promise<GoodsReceipt>;
-  list(params: ListGoodsReceiptsParams, client?: any): Promise<{ goodsReceipts: GoodsReceipt[]; total: number }>;
-  generateGrnNumber(branchCode: string, client?: any): Promise<string>;
+  findById(id: string, client?: unknown): Promise<GoodsReceipt | null>;
+  findByNumber(grnNumber: string, client?: unknown): Promise<GoodsReceipt | null>;
+  save(grn: GoodsReceipt, client?: unknown): Promise<GoodsReceipt>;
+  list(
+    params: ListGoodsReceiptsParams,
+    client?: unknown,
+  ): Promise<{ goodsReceipts: GoodsReceipt[]; total: number }>;
+  generateGrnNumber(branchCode: string, client?: unknown): Promise<string>;
 }

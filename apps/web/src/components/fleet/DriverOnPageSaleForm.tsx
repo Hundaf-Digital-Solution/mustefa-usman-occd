@@ -12,10 +12,7 @@ import {
   Clock,
   Wine,
 } from "lucide-react";
-import {
-  PAYMENT_METHODS,
-  type PaymentMethod,
-} from "@occd/config";
+import { PAYMENT_METHODS, type PaymentMethod } from "@occd/config";
 import {
   type CustomerDto,
   type VehicleBalanceDto,
@@ -51,20 +48,28 @@ export function DriverOnPageSaleForm({
   const [customers, setCustomers] = useState<CustomerDto[]>([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
   const [loadingCustomers, setLoadingCustomers] = useState(false);
-  const [catalogPrices, setCatalogPrices] = useState<Record<string, number>>({});
+  const [catalogPrices, setCatalogPrices] = useState<Record<string, number>>(
+    {},
+  );
 
   // Cart
   const [cart, setCart] = useState<Record<string, CartItem>>({});
 
   // Payment & Settlement Modes: Cash, Transfer (Telebirr/CBE), Credit, Partial
-  const [settlementMode, setSettlementMode] = useState<"CASH" | "TRANSFER" | "CREDIT" | "PARTIAL">("CASH");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(PAYMENT_METHODS.CASH);
+  const [settlementMode, setSettlementMode] = useState<
+    "CASH" | "TRANSFER" | "CREDIT" | "PARTIAL"
+  >("CASH");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
+    PAYMENT_METHODS.CASH,
+  );
   const [paidAmount, setPaidAmount] = useState("");
   const [transactionReference, setTransactionReference] = useState("");
   const [notes, setNotes] = useState("");
 
   // Bottle & Empties Return: FULL_EXCHANGE | PARTIAL | BOTTLE_CREDIT
-  const [bottleReturnMode, setBottleReturnMode] = useState<"FULL_EXCHANGE" | "PARTIAL" | "BOTTLE_CREDIT">("FULL_EXCHANGE");
+  const [bottleReturnMode, setBottleReturnMode] = useState<
+    "FULL_EXCHANGE" | "PARTIAL" | "BOTTLE_CREDIT"
+  >("FULL_EXCHANGE");
   const [returnedEmptiesCrates, setReturnedEmptiesCrates] = useState<number>(0);
 
   const [submitting, setSubmitting] = useState(false);
@@ -77,23 +82,30 @@ export function DriverOnPageSaleForm({
     const loadData = async () => {
       setLoadingCustomers(true);
       try {
-        const query = branchId ? `?branchId=${branchId}&limit=100` : "?limit=100";
+        const query = branchId
+          ? `?branchId=${branchId}&limit=100`
+          : "?limit=100";
         const [custRes, prodRes] = await Promise.all([
-          fetchApi<{ items: CustomerDto[]; total: number } | CustomerDto[] | { data: CustomerDto[] }>(
-            `/customers${query}`,
-            {},
-            accessToken
-          ),
-          fetchApi<any>("/products?limit=100", {}, accessToken).catch(() => null),
+          fetchApi<
+            | { items: CustomerDto[]; total: number }
+            | CustomerDto[]
+            | { data: CustomerDto[] }
+          >(`/customers${query}`, {}, accessToken),
+          fetchApi<
+            | { data?: Array<{ variants?: Array<{ id?: string; unitPrice?: string }> }>; items?: Array<{ variants?: Array<{ id?: string; unitPrice?: string }> }> }
+            | Array<{ variants?: Array<{ id?: string; unitPrice?: string }> }>
+          >("/products?limit=100", {}, accessToken).catch(() => null),
         ]);
 
         const list = Array.isArray(custRes)
           ? custRes
-          : "items" in custRes && Array.isArray((custRes as { items: CustomerDto[] }).items)
-          ? (custRes as { items: CustomerDto[] }).items
-          : "data" in custRes && Array.isArray((custRes as { data: CustomerDto[] }).data)
-          ? (custRes as { data: CustomerDto[] }).data
-          : [];
+          : "items" in custRes &&
+              Array.isArray((custRes as { items: CustomerDto[] }).items)
+            ? (custRes as { items: CustomerDto[] }).items
+            : "data" in custRes &&
+                Array.isArray((custRes as { data: CustomerDto[] }).data)
+              ? (custRes as { data: CustomerDto[] }).data
+              : [];
         setCustomers(list);
         if (list.length > 0 && !selectedCustomerId) {
           setSelectedCustomerId(list[0].id);
@@ -103,15 +115,15 @@ export function DriverOnPageSaleForm({
           const rawProds = Array.isArray(prodRes)
             ? prodRes
             : "data" in prodRes && Array.isArray(prodRes.data)
-            ? prodRes.data
-            : "items" in prodRes && Array.isArray(prodRes.items)
-            ? prodRes.items
-            : [];
+              ? prodRes.data
+              : "items" in prodRes && Array.isArray(prodRes.items)
+                ? prodRes.items
+                : [];
 
           const priceMap: Record<string, number> = {};
-          rawProds.forEach((p: any) => {
+          rawProds.forEach((p) => {
             if (p.variants && Array.isArray(p.variants)) {
-              p.variants.forEach((v: any) => {
+              p.variants.forEach((v) => {
                 if (v.id && v.unitPrice) {
                   priceMap[v.id] = parseFloat(v.unitPrice);
                 }
@@ -137,7 +149,8 @@ export function DriverOnPageSaleForm({
     const unitsPerCrate = balance.unitsPerCrate || 24;
     const maxCrates = Math.floor((balance.quantityOnHand || 0) / unitsPerCrate);
     const resolvedUnitPrice =
-      catalogPrices[vId] || (balance.unitPrice ? parseFloat(balance.unitPrice) : 35.0);
+      catalogPrices[vId] ||
+      (balance.unitPrice ? parseFloat(balance.unitPrice) : 35.0);
 
     setCart((prev) => {
       const current = prev[vId] || {
@@ -152,7 +165,10 @@ export function DriverOnPageSaleForm({
         unitPrice: resolvedUnitPrice,
       };
 
-      const newCrates = Math.max(0, Math.min(maxCrates, current.crates + delta));
+      const newCrates = Math.max(
+        0,
+        Math.min(maxCrates, current.crates + delta),
+      );
       if (newCrates === 0 && current.looseUnits === 0) {
         const next = { ...prev };
         delete next[vId];
@@ -173,7 +189,7 @@ export function DriverOnPageSaleForm({
   const cartItemsList = Object.values(cart);
   const totalQuantityUnits = cartItemsList.reduce(
     (sum, it) => sum + it.crates * it.unitsPerCrate + it.looseUnits,
-    0
+    0,
   );
   const totalCrates = cartItemsList.reduce((sum, it) => sum + it.crates, 0);
   const grossSubtotal = cartItemsList.reduce((sum, it) => {
@@ -211,19 +227,20 @@ export function DriverOnPageSaleForm({
     bottleReturnMode === "FULL_EXCHANGE"
       ? 0
       : bottleReturnMode === "BOTTLE_CREDIT"
-      ? totalRgbCratesDelivered
-      : Math.max(0, totalRgbCratesDelivered - returnedEmptiesCrates);
+        ? totalRgbCratesDelivered
+        : Math.max(0, totalRgbCratesDelivered - returnedEmptiesCrates);
 
   const emptiesSwappedCrates =
     bottleReturnMode === "FULL_EXCHANGE"
       ? totalRgbCratesDelivered
       : bottleReturnMode === "BOTTLE_CREDIT"
-      ? 0
-      : returnedEmptiesCrates;
+        ? 0
+        : returnedEmptiesCrates;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!accessToken || !selectedCustomerId || cartItemsList.length === 0) return;
+    if (!accessToken || !selectedCustomerId || cartItemsList.length === 0)
+      return;
 
     setError(null);
     setSubmitting(true);
@@ -250,12 +267,16 @@ export function DriverOnPageSaleForm({
         notes: finalNotes,
       };
 
-      const res = await fetchApi<{ data?: SaleDto } | SaleDto>("/sales/route", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      }, accessToken);
+      const res = await fetchApi<{ data?: SaleDto } | SaleDto>(
+        "/sales/route",
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+        accessToken,
+      );
 
-      const created = ("data" in res && res.data) ? res.data : (res as SaleDto);
+      const created = "data" in res && res.data ? res.data : (res as SaleDto);
       setCart({});
       setNotes("");
       setTransactionReference("");
@@ -263,7 +284,8 @@ export function DriverOnPageSaleForm({
       setBottleReturnMode("FULL_EXCHANGE");
       onSuccess(created);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to record route sale";
+      const msg =
+        err instanceof Error ? err.message : "Failed to record route sale";
       setError(msg);
     } finally {
       setSubmitting(false);
@@ -285,7 +307,8 @@ export function DriverOnPageSaleForm({
               </span>
             </h2>
             <p className="text-xs text-slate-400">
-              Select customer, tap beverage crates, choose payment, and record sale immediately with zero popups
+              Select customer, tap beverage crates, choose payment, and record
+              sale immediately with zero popups
             </p>
           </div>
         </div>
@@ -293,11 +316,23 @@ export function DriverOnPageSaleForm({
         {selectedCustomer && (
           <div className="flex items-center gap-3 text-xs bg-slate-950/80 border border-slate-800 px-3 py-1.5 rounded-xl">
             <div className="text-slate-400">
-              Credit Ceiling: <strong className="text-white font-mono">ETB {parseFloat(selectedCustomer.creditLimit || "25000").toLocaleString()}</strong>
+              Credit Ceiling:{" "}
+              <strong className="text-white font-mono">
+                ETB{" "}
+                {parseFloat(
+                  selectedCustomer.creditLimit || "25000",
+                ).toLocaleString()}
+              </strong>
             </div>
             <div className="h-3 w-px bg-slate-800" />
             <div className="text-slate-400">
-              Debt: <strong className="text-amber-400 font-mono">ETB {parseFloat(selectedCustomer.currentCreditBalance || "0").toLocaleString()}</strong>
+              Debt:{" "}
+              <strong className="text-amber-400 font-mono">
+                ETB{" "}
+                {parseFloat(
+                  selectedCustomer.currentCreditBalance || "0",
+                ).toLocaleString()}
+              </strong>
             </div>
           </div>
         )}
@@ -325,7 +360,8 @@ export function DriverOnPageSaleForm({
           >
             {customers.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name} {c.businessName ? `(${c.businessName})` : ""} • 📞 {c.phone}
+                {c.name} {c.businessName ? `(${c.businessName})` : ""} • 📞{" "}
+                {c.phone}
               </option>
             ))}
           </select>
@@ -346,10 +382,13 @@ export function DriverOnPageSaleForm({
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             {vehicleBalances.map((b) => {
               const unitsPerCrate = b.unitsPerCrate || 24;
-              const maxCrates = Math.floor((b.quantityOnHand || 0) / unitsPerCrate);
+              const maxCrates = Math.floor(
+                (b.quantityOnHand || 0) / unitsPerCrate,
+              );
               const inCart = cart[b.variantId]?.crates || 0;
               const unitPrice =
-                catalogPrices[b.variantId] || (b.unitPrice ? parseFloat(b.unitPrice) : 35.0);
+                catalogPrices[b.variantId] ||
+                (b.unitPrice ? parseFloat(b.unitPrice) : 35.0);
               const cratePrice = unitPrice * unitsPerCrate;
 
               return (
@@ -363,8 +402,12 @@ export function DriverOnPageSaleForm({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="font-bold text-sm text-white">{b.productName}</div>
-                      <div className="text-[11px] text-slate-400">{b.variantName}</div>
+                      <div className="font-bold text-sm text-white">
+                        {b.productName}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        {b.variantName}
+                      </div>
                     </div>
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono">
                       Max: {maxCrates} crt
@@ -373,7 +416,8 @@ export function DriverOnPageSaleForm({
 
                   <div className="flex items-baseline justify-between text-xs pt-1 border-t border-slate-800/60">
                     <span className="text-slate-400 font-mono">
-                      ETB {cratePrice.toFixed(0)} <span className="text-[10px]">/crt</span>
+                      ETB {cratePrice.toFixed(0)}{" "}
+                      <span className="text-[10px]">/crt</span>
                     </span>
                     <strong className="text-emerald-400 font-mono font-bold">
                       {inCart > 0 ? `${inCart} crt selected` : ""}
@@ -502,7 +546,11 @@ export function DriverOnPageSaleForm({
                   Remaining Charged to Credit (ETB):
                 </label>
                 <div className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-amber-400 font-mono font-bold">
-                  ETB {Math.max(0, netPayable - (parseFloat(paidAmount) || 0)).toFixed(2)}
+                  ETB{" "}
+                  {Math.max(
+                    0,
+                    netPayable - (parseFloat(paidAmount) || 0),
+                  ).toFixed(2)}
                 </div>
               </div>
             </div>
@@ -547,7 +595,9 @@ export function DriverOnPageSaleForm({
               type="button"
               onClick={() => {
                 setBottleReturnMode("PARTIAL");
-                setReturnedEmptiesCrates(Math.floor(totalRgbCratesDelivered / 2));
+                setReturnedEmptiesCrates(
+                  Math.floor(totalRgbCratesDelivered / 2),
+                );
               }}
               className={`p-3 rounded-xl border text-xs font-bold text-left transition cursor-pointer space-y-1 ${
                 bottleReturnMode === "PARTIAL"
@@ -597,7 +647,9 @@ export function DriverOnPageSaleForm({
                   min="0"
                   max={totalRgbCratesDelivered}
                   value={returnedEmptiesCrates}
-                  onChange={(e) => setReturnedEmptiesCrates(parseInt(e.target.value) || 0)}
+                  onChange={(e) =>
+                    setReturnedEmptiesCrates(parseInt(e.target.value) || 0)
+                  }
                   className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 font-mono font-bold text-white outline-none focus:border-amber-500"
                 />
               </div>
@@ -606,7 +658,8 @@ export function DriverOnPageSaleForm({
                   Customer Bottle Credit Debt Owed:
                 </label>
                 <div className="bg-slate-900 border border-rose-500/30 rounded-xl px-3 py-2 font-mono font-bold text-rose-400">
-                  {Math.max(0, totalRgbCratesDelivered - returnedEmptiesCrates)} Crates
+                  {Math.max(0, totalRgbCratesDelivered - returnedEmptiesCrates)}{" "}
+                  Crates
                 </div>
               </div>
             </div>
@@ -620,7 +673,11 @@ export function DriverOnPageSaleForm({
             disabled={submitting || cartItemsList.length === 0}
             className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 disabled:opacity-40 text-white font-black text-sm shadow-xl shadow-emerald-950/50 transition cursor-pointer active:scale-98 flex items-center justify-center gap-2"
           >
-            <span>{submitting ? "Processing Route Sale..." : `Confirm Route Sale • ETB ${netPayable.toFixed(2)}`}</span>
+            <span>
+              {submitting
+                ? "Processing Route Sale..."
+                : `Confirm Route Sale • ETB ${netPayable.toFixed(2)}`}
+            </span>
           </button>
         </div>
       </form>

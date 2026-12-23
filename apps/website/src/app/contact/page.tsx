@@ -43,7 +43,9 @@ export default function ContactPage() {
             </h1>
 
             <p className="text-base sm:text-lg md:text-xl text-white/90 max-w-2xl mx-auto leading-relaxed font-medium">
-              Looking to stock authentic soft drinks for your retail shop, cafe, restaurant, or special celebration? Reach out to our regional distribution coordinators in Bale Robe and Ginir.
+              Looking to stock authentic soft drinks for your retail shop, cafe,
+              restaurant, or special celebration? Reach out to our regional
+              distribution coordinators in Bale Robe and Ginir.
             </p>
           </Container>
         </section>
@@ -81,13 +83,19 @@ export default function ContactPage() {
                     </span>
                   </div>
 
-                  <h3 className="text-2xl font-bold text-white">{branch.name}</h3>
-                  <p className="text-xs text-slate-300 leading-relaxed">{branch.headline}</p>
+                  <h3 className="text-2xl font-bold text-white">
+                    {branch.name}
+                  </h3>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    {branch.headline}
+                  </p>
 
                   <div className="pt-4 border-t border-slate-700/80 space-y-2 text-xs text-slate-300">
                     <div className="flex items-center gap-2">
                       <MapPin className="w-4 h-4 text-brand-red shrink-0" />
-                      <span className="font-bold text-white">{branch.zone}, {branch.region}</span>
+                      <span className="font-bold text-white">
+                        {branch.zone}, {branch.region}
+                      </span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Building2 className="w-4 h-4 text-brand-red shrink-0" />

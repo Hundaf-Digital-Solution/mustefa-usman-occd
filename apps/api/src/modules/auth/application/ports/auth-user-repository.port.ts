@@ -1,4 +1,7 @@
-import { UserRow, NewUserRow } from "../../../../infrastructure/database/schema/users.schema.js";
+import {
+  UserRow,
+  NewUserRow,
+} from "../../../../infrastructure/database/schema/users.schema.js";
 import { BranchRow } from "../../../../infrastructure/database/schema/branches.schema.js";
 
 export type UserWithBranch = UserRow & {

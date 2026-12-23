@@ -1,4 +1,4 @@
-﻿import { eq, and, or, ilike, count, desc } from "drizzle-orm";
+import { eq, and, or, ilike, count, desc } from "drizzle-orm";
 import { DatabaseInstance } from "../../../infrastructure/database/client.js";
 import {
   usersTable,
@@ -17,7 +17,9 @@ import { UserDto } from "@occd/contracts";
 export class DrizzleUserRepository implements UserRepositoryPort {
   constructor(private readonly db: DatabaseInstance) {}
 
-  async findMany(filters: UserListFilters): Promise<{ items: UserDto[]; total: number }> {
+  async findMany(
+    filters: UserListFilters,
+  ): Promise<{ items: UserDto[]; total: number }> {
     const page = filters.page && filters.page > 0 ? filters.page : 1;
     const limit = filters.limit && filters.limit > 0 ? filters.limit : 50;
     const offset = (page - 1) * limit;
@@ -29,7 +31,9 @@ export class DrizzleUserRepository implements UserRepositoryPort {
     }
 
     if (filters.role) {
-      conditions.push(eq(usersTable.role, filters.role as any));
+      conditions.push(
+        eq(usersTable.role, filters.role as typeof usersTable.$inferSelect.role),
+      );
     }
 
     if (filters.isActive !== undefined) {
@@ -44,8 +48,8 @@ export class DrizzleUserRepository implements UserRepositoryPort {
           ilike(usersTable.username, s),
           ilike(usersTable.email, s),
           ilike(usersTable.phone, s),
-          ilike(usersTable.role, s)
-        )
+          ilike(usersTable.role, s),
+        ),
       );
     }
 
@@ -86,7 +90,7 @@ export class DrizzleUserRepository implements UserRepositoryPort {
       username: r.username,
       email: r.email,
       phone: r.phone,
-      role: r.role as any,
+      role: r.role as UserDto["role"],
       branchId: r.branchId,
       branchName: r.branchName,
       branchCode: r.branchCode,
@@ -127,7 +131,7 @@ export class DrizzleUserRepository implements UserRepositoryPort {
       username: row.username,
       email: row.email,
       phone: row.phone,
-      role: row.role as any,
+      role: row.role as UserDto["role"],
       branchId: row.branchId,
       branchName: row.branchName,
       branchCode: row.branchCode,
@@ -154,8 +158,15 @@ export class DrizzleUserRepository implements UserRepositoryPort {
   }
 
   async create(data: NewUserRow): Promise<UserRow> {
-    const [inserted] = await this.db.insert(usersTable).values(data).returning();
-    if (inserted && inserted.role === SYSTEM_ROLES.DRIVER && inserted.branchId) {
+    const [inserted] = await this.db
+      .insert(usersTable)
+      .values(data)
+      .returning();
+    if (
+      inserted &&
+      inserted.role === SYSTEM_ROLES.DRIVER &&
+      inserted.branchId
+    ) {
       try {
         const licenseNumber = `DL-${inserted.username.toUpperCase()}`;
         await this.db
@@ -176,7 +187,7 @@ export class DrizzleUserRepository implements UserRepositoryPort {
 
   async update(
     id: string,
-    data: Partial<Omit<NewUserRow, "id" | "createdAt">>
+    data: Partial<Omit<NewUserRow, "id" | "createdAt">>,
   ): Promise<UserRow> {
     const [updated] = await this.db
       .update(usersTable)
@@ -251,4 +262,3 @@ export class DrizzleUserRepository implements UserRepositoryPort {
     return counts;
   }
 }
-

@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomUUID } from "node:crypto";
 import { inArray } from "drizzle-orm";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import { branchesTable } from "../src/infrastructure/database/schema/branches.schema.js";
 import { usersTable } from "../src/infrastructure/database/schema/users.schema.js";
 import {
@@ -148,22 +151,36 @@ describe("Milestone 5: Sales Infrastructure Repositories Integration", () => {
   afterAll(async () => {
     // Teardown in reverse foreign key order
     if (createdPaymentIds.length > 0) {
-      await db.delete(paymentsTable).where(inArray(paymentsTable.id, createdPaymentIds));
+      await db
+        .delete(paymentsTable)
+        .where(inArray(paymentsTable.id, createdPaymentIds));
     }
     if (createdSaleIds.length > 0) {
-      await db.delete(saleItemsTable).where(inArray(saleItemsTable.saleId, createdSaleIds));
+      await db
+        .delete(saleItemsTable)
+        .where(inArray(saleItemsTable.saleId, createdSaleIds));
       await db.delete(salesTable).where(inArray(salesTable.id, createdSaleIds));
     }
     if (createdCustomerIds.length > 0) {
-      await db.delete(customersTable).where(inArray(customersTable.id, createdCustomerIds));
+      await db
+        .delete(customersTable)
+        .where(inArray(customersTable.id, createdCustomerIds));
     }
 
     await db.delete(driversTable).where(inArray(driversTable.id, [driverId]));
-    await db.delete(vehiclesTable).where(inArray(vehiclesTable.id, [vehicleId]));
-    await db.delete(productVariantsTable).where(inArray(productVariantsTable.id, [variantId]));
-    await db.delete(productsTable).where(inArray(productsTable.id, [productId]));
+    await db
+      .delete(vehiclesTable)
+      .where(inArray(vehiclesTable.id, [vehicleId]));
+    await db
+      .delete(productVariantsTable)
+      .where(inArray(productVariantsTable.id, [variantId]));
+    await db
+      .delete(productsTable)
+      .where(inArray(productsTable.id, [productId]));
     await db.delete(brandsTable).where(inArray(brandsTable.id, [brandId]));
-    await db.delete(productCategoriesTable).where(inArray(productCategoriesTable.id, [categoryId]));
+    await db
+      .delete(productCategoriesTable)
+      .where(inArray(productCategoriesTable.id, [categoryId]));
     await db.delete(usersTable).where(inArray(usersTable.id, [userId]));
     await db.delete(branchesTable).where(inArray(branchesTable.id, [branchId]));
   });
@@ -228,7 +245,9 @@ describe("Milestone 5: Sales Infrastructure Repositories Integration", () => {
       });
 
       expect(result.total).toBeGreaterThanOrEqual(1);
-      expect(result.customers.some((c) => parseFloat(c.currentCreditBalance) > 0)).toBe(true);
+      expect(
+        result.customers.some((c) => parseFloat(c.currentCreditBalance) > 0),
+      ).toBe(true);
     });
   });
 
@@ -328,7 +347,8 @@ describe("Milestone 5: Sales Infrastructure Repositories Integration", () => {
   describe("Customer & Sale Read Adapters", () => {
     it("should return credit summary via CustomerReadAdapter", async () => {
       const customerId = createdCustomerIds[1]!; // The one with 4500 credit balance
-      const summary = await customerReadAdapter.getCustomerCreditSummary(customerId);
+      const summary =
+        await customerReadAdapter.getCustomerCreditSummary(customerId);
       expect(summary).not.toBeNull();
       expect(summary?.creditLimit).toBe(15000);
       expect(summary?.currentBalance).toBe(4500);
@@ -337,7 +357,8 @@ describe("Milestone 5: Sales Infrastructure Repositories Integration", () => {
 
     it("should return sales aggregate summary via SaleReadAdapter", async () => {
       const customerId = createdCustomerIds[0]!;
-      const summary = await saleReadAdapter.getSalesSummaryByCustomer(customerId);
+      const summary =
+        await saleReadAdapter.getSalesSummaryByCustomer(customerId);
       expect(summary.totalSalesCount).toBeGreaterThanOrEqual(1);
       expect(summary.totalSalesValue).toBeGreaterThan(0);
       expect(summary.totalOutstanding).toBeGreaterThan(0);

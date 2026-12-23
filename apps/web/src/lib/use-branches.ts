@@ -11,7 +11,6 @@ export interface BranchItem {
   isActive?: boolean;
 }
 
-
 export function useBranches() {
   const { accessToken } = useAuth();
   const [branches, setBranches] = useState<BranchItem[]>([]);
@@ -28,7 +27,11 @@ export function useBranches() {
       try {
         list = await fetchApi<BranchItem[]>("/branches", {}, accessToken);
       } catch {
-        list = await fetchApi<BranchItem[]>("/inventory/branches", {}, accessToken);
+        list = await fetchApi<BranchItem[]>(
+          "/inventory/branches",
+          {},
+          accessToken,
+        );
       }
 
       if (Array.isArray(list)) {
@@ -40,7 +43,8 @@ export function useBranches() {
         setBranches([]);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to load branches";
+      const msg =
+        err instanceof Error ? err.message : "Failed to load branches";
       setError(msg);
       // Keep previous branches or fallback to empty array
       setBranches((prev) => (prev.length > 0 ? prev : []));

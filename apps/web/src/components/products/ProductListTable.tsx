@@ -59,7 +59,9 @@ export function ProductListTable({
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedBrand, setSelectedBrand] = useState("");
   const [selectedPackaging, setSelectedPackaging] = useState("");
-  const [selectedStatus, setSelectedStatus] = useState<"all" | "active" | "inactive">("all");
+  const [selectedStatus, setSelectedStatus] = useState<
+    "all" | "active" | "inactive"
+  >("all");
 
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
@@ -77,7 +79,7 @@ export function ProductListTable({
       const res = await seedOfficialBeverageCatalog(accessToken);
       showToast(
         `Official Catalog Loaded! ${res.productsCreated} products and ${res.variantsCreated} packaging variants created.`,
-        "success"
+        "success",
       );
       loadProducts();
     } catch (err: unknown) {
@@ -125,7 +127,7 @@ export function ProductListTable({
       const result = await fetchApi<PaginatedProductsDto>(
         `/products?${params.toString()}`,
         {},
-        accessToken
+        accessToken,
       );
 
       setProducts(result.items);
@@ -239,7 +241,9 @@ export function ProductListTable({
             <select
               value={selectedStatus}
               onChange={(e) => {
-                setSelectedStatus(e.target.value as "all" | "active" | "inactive");
+                setSelectedStatus(
+                  e.target.value as "all" | "active" | "inactive",
+                );
                 setPage(1);
               }}
               className="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-red-500"
@@ -249,7 +253,11 @@ export function ProductListTable({
               <option value="inactive">Inactive Only</option>
             </select>
 
-            {(search || selectedCategory || selectedBrand || selectedPackaging || selectedStatus !== "all") && (
+            {(search ||
+              selectedCategory ||
+              selectedBrand ||
+              selectedPackaging ||
+              selectedStatus !== "all") && (
               <button
                 type="button"
                 onClick={() => {
@@ -271,7 +279,9 @@ export function ProductListTable({
 
         {/* Quick Beverage Filter Chips */}
         <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-800/60 text-xs">
-          <span className="text-[11px] font-semibold text-slate-400 mr-1">Quick Select:</span>
+          <span className="text-[11px] font-semibold text-slate-400 mr-1">
+            Quick Select:
+          </span>
           {[
             { label: "All Beverages", searchVal: "", packVal: "" },
             { label: "🔴 Coca-Cola", searchVal: "Coca-Cola", packVal: "" },
@@ -282,7 +292,10 @@ export function ProductListTable({
             { label: "🥤 PET Plastic", searchVal: "", packVal: "PET" },
           ].map((chip) => {
             const isActive =
-              (chip.searchVal === "" && chip.packVal === "" && search === "" && selectedPackaging === "") ||
+              (chip.searchVal === "" &&
+                chip.packVal === "" &&
+                search === "" &&
+                selectedPackaging === "") ||
               (chip.searchVal !== "" && search === chip.searchVal) ||
               (chip.packVal !== "" && selectedPackaging === chip.packVal);
 
@@ -294,7 +307,9 @@ export function ProductListTable({
                   if (chip.searchVal !== "") {
                     setSearch(search === chip.searchVal ? "" : chip.searchVal);
                   } else if (chip.packVal !== "") {
-                    setSelectedPackaging(selectedPackaging === chip.packVal ? "" : chip.packVal);
+                    setSelectedPackaging(
+                      selectedPackaging === chip.packVal ? "" : chip.packVal,
+                    );
                   } else {
                     setSearch("");
                     setSelectedPackaging("");
@@ -329,13 +344,18 @@ export function ProductListTable({
                 <th className="py-3.5 px-4">Brand</th>
                 <th className="py-3.5 px-4 text-center">Variants</th>
                 <th className="py-3.5 px-4 text-center">Status</th>
-                {canManage && <th className="py-3.5 px-4 text-right">Actions</th>}
+                {canManage && (
+                  <th className="py-3.5 px-4 text-right">Actions</th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
               {loading ? (
                 <tr>
-                  <td colSpan={canManage ? 8 : 7} className="py-12 text-center text-slate-400">
+                  <td
+                    colSpan={canManage ? 8 : 7}
+                    className="py-12 text-center text-slate-400"
+                  >
                     <div className="flex items-center justify-center gap-2">
                       <Loader2 className="w-5 h-5 animate-spin text-red-500" />
                       <span>Loading master catalog...</span>
@@ -344,11 +364,18 @@ export function ProductListTable({
                 </tr>
               ) : products.length === 0 ? (
                 <tr>
-                  <td colSpan={canManage ? 8 : 7} className="py-16 text-center text-slate-400">
+                  <td
+                    colSpan={canManage ? 8 : 7}
+                    className="py-16 text-center text-slate-400"
+                  >
                     <Package className="w-10 h-10 text-slate-600 mx-auto mb-3" />
-                    <div className="text-base font-bold text-slate-200">No Beverage Products Found</div>
+                    <div className="text-base font-bold text-slate-200">
+                      No Beverage Products Found
+                    </div>
                     <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto mb-5">
-                      The catalog is currently empty. You can instantly populate the official Coca-Cola & Ambo Mineral Water catalog with 1 click, or add products manually.
+                      The catalog is currently empty. You can instantly populate
+                      the official Coca-Cola & Ambo Mineral Water catalog with 1
+                      click, or add products manually.
                     </p>
                     {canManage && (
                       <button
@@ -357,8 +384,16 @@ export function ProductListTable({
                         disabled={seeding}
                         className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white text-xs font-bold shadow-lg shadow-red-900/30 transition transform active:scale-95 disabled:opacity-50"
                       >
-                        {seeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4 text-amber-200" />}
-                        <span>{seeding ? "Loading Master Catalog..." : "⚡ Populate Coca-Cola & Ambo Catalog (1-Click)"}</span>
+                        {seeding ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Sparkles className="w-4 h-4 text-amber-200" />
+                        )}
+                        <span>
+                          {seeding
+                            ? "Loading Master Catalog..."
+                            : "⚡ Populate Coca-Cola & Ambo Catalog (1-Click)"}
+                        </span>
                       </button>
                     )}
                   </td>
@@ -400,7 +435,9 @@ export function ProductListTable({
                         </td>
 
                         <td className="py-3 px-4">
-                          <div className="font-semibold text-white">{product.name}</div>
+                          <div className="font-semibold text-white">
+                            {product.name}
+                          </div>
                           {product.description && (
                             <div className="text-[11px] text-slate-500 truncate max-w-xs">
                               {product.description}
@@ -473,34 +510,62 @@ export function ProductListTable({
                             <div className="border border-slate-800/80 rounded-xl overflow-hidden bg-slate-900/60">
                               <div className="px-4 py-2 bg-slate-950/80 border-b border-slate-800/80 text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
                                 <Layers className="w-3.5 h-3.5 text-amber-400" />
-                                <span>Packaging Variants & SKUs ({product.name})</span>
+                                <span>
+                                  Packaging Variants & SKUs ({product.name})
+                                </span>
                               </div>
                               <table className="w-full text-left text-xs">
                                 <thead className="bg-slate-900 text-[10px] text-slate-400 uppercase border-b border-slate-800/50">
                                   <tr>
-                                    <th className="py-2 px-3">SKU / Supplier Code</th>
+                                    <th className="py-2 px-3">
+                                      SKU / Supplier Code
+                                    </th>
                                     <th className="py-2 px-3">Variant Name</th>
-                                    <th className="py-2 px-3">Type & Returnable</th>
+                                    <th className="py-2 px-3">
+                                      Type & Returnable
+                                    </th>
                                     <th className="py-2 px-3">Size</th>
-                                    <th className="py-2 px-3 text-center">Units / Crate</th>
-                                    <th className="py-2 px-3 text-right">Price (ETB)</th>
-                                    <th className="py-2 px-3 text-right">Deposit (Crate / Btl)</th>
-                                    <th className="py-2 px-3 text-center">Status</th>
-                                    {canManage && <th className="py-2 px-3 text-right">Action</th>}
+                                    <th className="py-2 px-3 text-center">
+                                      Units / Crate
+                                    </th>
+                                    <th className="py-2 px-3 text-right">
+                                      Price (ETB)
+                                    </th>
+                                    <th className="py-2 px-3 text-right">
+                                      Deposit (Crate / Btl)
+                                    </th>
+                                    <th className="py-2 px-3 text-center">
+                                      Status
+                                    </th>
+                                    {canManage && (
+                                      <th className="py-2 px-3 text-right">
+                                        Action
+                                      </th>
+                                    )}
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-800/40">
                                   {variants.map((v) => (
-                                    <tr key={v.id} className="hover:bg-slate-800/20">
+                                    <tr
+                                      key={v.id}
+                                      className="hover:bg-slate-800/20"
+                                    >
                                       <td className="py-2 px-3 font-mono">
-                                        <div className="font-semibold text-amber-300">{v.sku}</div>
+                                        <div className="font-semibold text-amber-300">
+                                          {v.sku}
+                                        </div>
                                         {v.supplierProductCode && (
                                           <div className="text-[10px] text-slate-400 font-mono">
-                                            Code: <span className="text-slate-300 font-semibold">{v.supplierProductCode}</span>
+                                            Code:{" "}
+                                            <span className="text-slate-300 font-semibold">
+                                              {v.supplierProductCode}
+                                            </span>
                                           </div>
                                         )}
                                       </td>
-                                      <td className="py-2 px-3 text-slate-200">{v.name}</td>
+                                      <td className="py-2 px-3 text-slate-200">
+                                        {v.name}
+                                      </td>
                                       <td className="py-2 px-3">
                                         <div className="flex items-center gap-1.5 flex-wrap">
                                           <span className="px-2 py-0.5 rounded text-[10px] bg-slate-800 font-medium text-slate-300">
@@ -517,7 +582,9 @@ export function ProductListTable({
                                           )}
                                         </div>
                                       </td>
-                                      <td className="py-2 px-3 text-slate-300">{v.sizeVolume}</td>
+                                      <td className="py-2 px-3 text-slate-300">
+                                        {v.sizeVolume}
+                                      </td>
                                       <td className="py-2 px-3 text-center font-bold text-slate-200">
                                         {v.unitsPerCrate}
                                       </td>
@@ -525,12 +592,27 @@ export function ProductListTable({
                                         {parseFloat(v.unitPrice).toFixed(2)}
                                       </td>
                                       <td className="py-2 px-3 text-right font-mono text-xs">
-                                        {v.isReturnable && (parseFloat(v.crateDepositPrice || "0") > 0 || parseFloat(v.bottleDepositPrice || "0") > 0) ? (
+                                        {v.isReturnable &&
+                                        (parseFloat(
+                                          v.crateDepositPrice || "0",
+                                        ) > 0 ||
+                                          parseFloat(
+                                            v.bottleDepositPrice || "0",
+                                          ) > 0) ? (
                                           <span className="text-amber-300/90 font-medium">
-                                            {parseFloat(v.crateDepositPrice || "0").toFixed(0)} / {parseFloat(v.bottleDepositPrice || "0").toFixed(0)} ETB
+                                            {parseFloat(
+                                              v.crateDepositPrice || "0",
+                                            ).toFixed(0)}{" "}
+                                            /{" "}
+                                            {parseFloat(
+                                              v.bottleDepositPrice || "0",
+                                            ).toFixed(0)}{" "}
+                                            ETB
                                           </span>
                                         ) : (
-                                          <span className="text-slate-500">—</span>
+                                          <span className="text-slate-500">
+                                            —
+                                          </span>
                                         )}
                                       </td>
                                       <td className="py-2 px-3 text-center">
@@ -548,7 +630,9 @@ export function ProductListTable({
                                         <td className="py-2 px-3 text-right">
                                           <button
                                             type="button"
-                                            onClick={() => onEditVariant?.(product.id, v)}
+                                            onClick={() =>
+                                              onEditVariant?.(product.id, v)
+                                            }
                                             className="p-1 hover:bg-slate-700 text-slate-400 hover:text-white rounded transition"
                                             title="Edit variant"
                                           >
@@ -575,8 +659,10 @@ export function ProductListTable({
         {/* Pagination Footer */}
         <div className="px-4 py-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
           <div>
-            Showing <span className="text-white font-semibold">{products.length}</span> of{" "}
-            <span className="text-white font-semibold">{total}</span> master products
+            Showing{" "}
+            <span className="text-white font-semibold">{products.length}</span>{" "}
+            of <span className="text-white font-semibold">{total}</span> master
+            products
           </div>
 
           <div className="flex items-center gap-2">

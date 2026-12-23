@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomUUID } from "node:crypto";
 import { inArray } from "drizzle-orm";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import { branchesTable } from "../src/infrastructure/database/schema/branches.schema.js";
 import { usersTable } from "../src/infrastructure/database/schema/users.schema.js";
 import {
@@ -199,20 +202,32 @@ describe("Milestone 5: Sales Application Use Cases Integration", () => {
     paymentRepo = new DrizzlePaymentRepository(db);
 
     // Instantiate use cases
-    createCustomerUseCase = new CreateCustomerUseCase(customerRepo, branchReadAdapter);
-    updateCustomerUseCase = new UpdateCustomerUseCase(customerRepo, branchReadAdapter);
-    listCustomersUseCase = new ListCustomersUseCase(customerRepo, branchReadAdapter);
-    getCustomerUseCase = new GetCustomerUseCase(customerRepo, branchReadAdapter);
+    createCustomerUseCase = new CreateCustomerUseCase(
+      customerRepo,
+      branchReadAdapter,
+    );
+    updateCustomerUseCase = new UpdateCustomerUseCase(
+      customerRepo,
+      branchReadAdapter,
+    );
+    listCustomersUseCase = new ListCustomersUseCase(
+      customerRepo,
+      branchReadAdapter,
+    );
+    getCustomerUseCase = new GetCustomerUseCase(
+      customerRepo,
+      branchReadAdapter,
+    );
 
     processCounterSaleUseCase = new ProcessCounterSaleUseCase(
       db,
       branchReadAdapter,
-      productReadAdapter
+      productReadAdapter,
     );
     processRouteSaleUseCase = new ProcessRouteSaleUseCase(
       db,
       branchReadAdapter,
-      productReadAdapter
+      productReadAdapter,
     );
     recordPaymentUseCase = new RecordPaymentUseCase(db, branchReadAdapter);
 
@@ -220,38 +235,64 @@ describe("Milestone 5: Sales Application Use Cases Integration", () => {
       saleRepo,
       customerRepo,
       branchReadAdapter,
-      productReadAdapter
+      productReadAdapter,
     );
-    listSalesUseCase = new ListSalesUseCase(saleRepo, customerRepo, branchReadAdapter);
+    listSalesUseCase = new ListSalesUseCase(
+      saleRepo,
+      customerRepo,
+      branchReadAdapter,
+    );
     listPaymentsUseCase = new ListPaymentsUseCase(
       paymentRepo,
       customerRepo,
       saleRepo,
-      branchReadAdapter
+      branchReadAdapter,
     );
   });
 
   afterAll(async () => {
     // Teardown
-    await db.delete(paymentsTable).where(inArray(paymentsTable.branchId, [branchId]));
+    await db
+      .delete(paymentsTable)
+      .where(inArray(paymentsTable.branchId, [branchId]));
     if (createdSaleIds.length > 0) {
-      await db.delete(saleItemsTable).where(inArray(saleItemsTable.saleId, createdSaleIds));
+      await db
+        .delete(saleItemsTable)
+        .where(inArray(saleItemsTable.saleId, createdSaleIds));
       await db.delete(salesTable).where(inArray(salesTable.id, createdSaleIds));
     }
     if (createdCustomerIds.length > 0) {
-      await db.delete(customersTable).where(inArray(customersTable.id, createdCustomerIds));
+      await db
+        .delete(customersTable)
+        .where(inArray(customersTable.id, createdCustomerIds));
     }
 
-    await db.delete(inventoryMovementsTable).where(inArray(inventoryMovementsTable.variantId, [variantId]));
-    await db.delete(inventoryVehicleBalancesTable).where(inArray(inventoryVehicleBalancesTable.vehicleId, [vehicleId]));
-    await db.delete(inventoryWarehouseBalancesTable).where(inArray(inventoryWarehouseBalancesTable.branchId, [branchId]));
+    await db
+      .delete(inventoryMovementsTable)
+      .where(inArray(inventoryMovementsTable.variantId, [variantId]));
+    await db
+      .delete(inventoryVehicleBalancesTable)
+      .where(inArray(inventoryVehicleBalancesTable.vehicleId, [vehicleId]));
+    await db
+      .delete(inventoryWarehouseBalancesTable)
+      .where(inArray(inventoryWarehouseBalancesTable.branchId, [branchId]));
     await db.delete(driversTable).where(inArray(driversTable.id, [driverId]));
-    await db.delete(vehiclesTable).where(inArray(vehiclesTable.id, [vehicleId]));
-    await db.delete(productVariantsTable).where(inArray(productVariantsTable.id, [variantId]));
-    await db.delete(productsTable).where(inArray(productsTable.id, [productId]));
+    await db
+      .delete(vehiclesTable)
+      .where(inArray(vehiclesTable.id, [vehicleId]));
+    await db
+      .delete(productVariantsTable)
+      .where(inArray(productVariantsTable.id, [variantId]));
+    await db
+      .delete(productsTable)
+      .where(inArray(productsTable.id, [productId]));
     await db.delete(brandsTable).where(inArray(brandsTable.id, [brandId]));
-    await db.delete(productCategoriesTable).where(inArray(productCategoriesTable.id, [categoryId]));
-    await db.delete(usersTable).where(inArray(usersTable.id, [userId, driverUserId]));
+    await db
+      .delete(productCategoriesTable)
+      .where(inArray(productCategoriesTable.id, [categoryId]));
+    await db
+      .delete(usersTable)
+      .where(inArray(usersTable.id, [userId, driverUserId]));
     await db.delete(branchesTable).where(inArray(branchesTable.id, [branchId]));
   });
 
@@ -279,7 +320,7 @@ describe("Milestone 5: Sales Application Use Cases Integration", () => {
           branchId,
           name: "Duplicate Phone Cafe",
           phone,
-        })
+        }),
       ).rejects.toThrow("already exists in this branch");
     });
 
@@ -308,7 +349,9 @@ describe("Milestone 5: Sales Application Use Cases Integration", () => {
       });
 
       expect(list.total).toBeGreaterThanOrEqual(1);
-      expect(list.items.some((c: { id: string }) => c.id === createdCustomerIds[0])).toBe(true);
+      expect(
+        list.items.some((c: { id: string }) => c.id === createdCustomerIds[0]),
+      ).toBe(true);
     });
   });
 
@@ -327,7 +370,7 @@ describe("Milestone 5: Sales Application Use Cases Integration", () => {
           paymentMethod: PAYMENT_METHODS.CASH,
           notes: "Walk-in retailer depot purchase",
         },
-        userId
+        userId,
       );
 
       createdSaleIds.push(sale.id);
@@ -362,8 +405,8 @@ describe("Milestone 5: Sales Application Use Cases Integration", () => {
             customerId,
             items: [{ variantId, quantity: 5000 }], // Only 952 available
           },
-          userId
-        )
+          userId,
+        ),
       ).rejects.toThrow("Insufficient warehouse stock");
     });
 
@@ -386,8 +429,8 @@ describe("Milestone 5: Sales Application Use Cases Integration", () => {
             items: [{ variantId, quantity: 48 }],
             paidAmount: "0.00",
           },
-          userId
-        )
+          userId,
+        ),
       ).rejects.toThrow("Customer credit limit exceeded");
     });
   });
@@ -406,7 +449,7 @@ describe("Milestone 5: Sales Application Use Cases Integration", () => {
           paymentMethod: PAYMENT_METHODS.CASH,
           notes: "Direct store delivery to kiosk",
         },
-        driverUserId
+        driverUserId,
       );
 
       createdSaleIds.push(sale.id);
@@ -435,8 +478,8 @@ describe("Milestone 5: Sales Application Use Cases Integration", () => {
             items: [{ variantId, quantity: 500 }], // Only 168 available on vehicle
             paidAmount: "15000.00",
           },
-          driverUserId
-        )
+          driverUserId,
+        ),
       ).rejects.toThrow("Insufficient mobile stock on vehicle");
     });
   });
@@ -457,7 +500,7 @@ describe("Milestone 5: Sales Application Use Cases Integration", () => {
           transactionReference: "TELEBIRR-REC-12345",
           notes: "Customer settled 500 ETB via Telebirr",
         },
-        userId
+        userId,
       );
 
       createdPaymentIds.push(payment.id);
@@ -489,7 +532,11 @@ describe("Milestone 5: Sales Application Use Cases Integration", () => {
       });
 
       expect(list.total).toBeGreaterThanOrEqual(1);
-      expect(list.items.every((s: { channel: string }) => s.channel === "BRANCH_COUNTER")).toBe(true);
+      expect(
+        list.items.every(
+          (s: { channel: string }) => s.channel === "BRANCH_COUNTER",
+        ),
+      ).toBe(true);
     });
 
     it("should list payment receipts via ListPaymentsUseCase", async () => {

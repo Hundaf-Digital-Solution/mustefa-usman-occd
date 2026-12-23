@@ -1,6 +1,9 @@
 import { eq, inArray } from "drizzle-orm";
 import { usersTable } from "../../../infrastructure/database/schema/users.schema.js";
-import { UserReadPort, UserReadModel } from "../application/ports/user-read.port.js";
+import {
+  UserReadPort,
+  UserReadModel,
+} from "../application/ports/user-read.port.js";
 import { type DbClient } from "./fleet-infrastructure.types.js";
 
 export class DrizzleUserReadAdapter implements UserReadPort {

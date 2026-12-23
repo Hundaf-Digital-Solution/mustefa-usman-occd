@@ -3,10 +3,22 @@ import { StockTransferFilterOptions } from "../../domain/inventory.types.js";
 import { StockTransferDto } from "@occd/contracts";
 
 export interface StockTransferRepositoryPort {
-  findById(id: string, client?: any): Promise<StockTransferEntity | null>;
-  findByIdWithDetails(id: string, client?: any): Promise<StockTransferDto | null>;
-  findByTransferNumber(transferNumber: string, client?: any): Promise<StockTransferEntity | null>;
-  save(transfer: StockTransferEntity, client?: any): Promise<StockTransferEntity>;
-  list(filters: StockTransferFilterOptions, client?: any): Promise<{ transfers: StockTransferDto[]; total: number }>;
-  generateTransferNumber(branchCode: string, client?: any): Promise<string>;
+  findById(id: string, client?: unknown): Promise<StockTransferEntity | null>;
+  findByIdWithDetails(
+    id: string,
+    client?: unknown,
+  ): Promise<StockTransferDto | null>;
+  findByTransferNumber(
+    transferNumber: string,
+    client?: unknown,
+  ): Promise<StockTransferEntity | null>;
+  save(
+    transfer: StockTransferEntity,
+    client?: unknown,
+  ): Promise<StockTransferEntity>;
+  list(
+    filters: StockTransferFilterOptions,
+    client?: unknown,
+  ): Promise<{ transfers: StockTransferDto[]; total: number }>;
+  generateTransferNumber(branchCode: string, client?: unknown): Promise<string>;
 }

@@ -35,18 +35,28 @@ export type UserDto = z.infer<typeof UserDtoSchema>;
  * Create User Request Schema
  */
 export const CreateUserSchema = z.object({
-  fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(150),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Full name must be at least 2 characters")
+    .max(150),
   username: z
     .string()
     .trim()
     .min(3, "Username must be at least 3 characters")
     .max(64)
-    .regex(/^[a-zA-Z0-9_.-]+$/, "Username can only contain alphanumeric characters, underscores, dots, and hyphens"),
+    .regex(
+      /^[a-zA-Z0-9_.-]+$/,
+      "Username can only contain alphanumeric characters, underscores, dots, and hyphens",
+    ),
   email: z.string().trim().email("Invalid email address").optional().nullable(),
   phone: z.string().trim().max(50).optional().nullable(),
   role: SystemRoleEnum,
   branchId: z.string().uuid("Invalid branch UUID").optional().nullable(),
-  password: z.string().min(8, "Password must be at least 8 characters long").max(128),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters long")
+    .max(128),
   isActive: z.boolean().default(true).optional(),
 });
 
@@ -56,7 +66,12 @@ export type CreateUserInput = z.infer<typeof CreateUserSchema>;
  * Update User Request Schema
  */
 export const UpdateUserSchema = z.object({
-  fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(150).optional(),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Full name must be at least 2 characters")
+    .max(150)
+    .optional(),
   email: z.string().trim().email("Invalid email address").optional().nullable(),
   phone: z.string().trim().max(50).optional().nullable(),
   role: SystemRoleEnum.optional(),
@@ -70,7 +85,10 @@ export type UpdateUserInput = z.infer<typeof UpdateUserSchema>;
  * Administrative Password Reset Request Schema
  */
 export const ResetPasswordSchema = z.object({
-  newPassword: z.string().min(8, "New password must be at least 8 characters long").max(128),
+  newPassword: z
+    .string()
+    .min(8, "New password must be at least 8 characters long")
+    .max(128),
 });
 
 export type ResetPasswordInput = z.infer<typeof ResetPasswordSchema>;

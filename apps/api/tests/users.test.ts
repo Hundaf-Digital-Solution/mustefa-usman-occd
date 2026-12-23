@@ -3,7 +3,10 @@ import request from "supertest";
 import { randomUUID } from "node:crypto";
 import { inArray } from "drizzle-orm";
 import { createApp } from "../src/app/app.js";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import { usersTable } from "../src/infrastructure/database/schema/users.schema.js";
 import { branchesTable } from "../src/infrastructure/database/schema/branches.schema.js";
 import { driversTable } from "../src/infrastructure/database/schema/drivers.schema.js";
@@ -138,11 +141,26 @@ describe("Staff Management & 5 Branch Roles Test Suite", () => {
     cleanup.userIds.push(driverUser!.id);
 
     // Mint access tokens
-    superAdminToken = tokenService.signAccessToken({ sub: superUser!.id, sid: randomUUID() });
-    baleAdminToken = tokenService.signAccessToken({ sub: baleAdmin!.id, sid: randomUUID() });
-    ginirAdminToken = tokenService.signAccessToken({ sub: ginirAdmin!.id, sid: randomUUID() });
-    salesToken = tokenService.signAccessToken({ sub: salesUser!.id, sid: randomUUID() });
-    driverToken = tokenService.signAccessToken({ sub: driverUser!.id, sid: randomUUID() });
+    superAdminToken = tokenService.signAccessToken({
+      sub: superUser!.id,
+      sid: randomUUID(),
+    });
+    baleAdminToken = tokenService.signAccessToken({
+      sub: baleAdmin!.id,
+      sid: randomUUID(),
+    });
+    ginirAdminToken = tokenService.signAccessToken({
+      sub: ginirAdmin!.id,
+      sid: randomUUID(),
+    });
+    salesToken = tokenService.signAccessToken({
+      sub: salesUser!.id,
+      sid: randomUUID(),
+    });
+    driverToken = tokenService.signAccessToken({
+      sub: driverUser!.id,
+      sid: randomUUID(),
+    });
   });
 
   afterAll(async () => {
@@ -150,11 +168,17 @@ describe("Staff Management & 5 Branch Roles Test Suite", () => {
     // drizzle-user.repository). The migrated FK is ON DELETE restrict, so the
     // driver profiles must be removed before the users themselves.
     if (cleanup.userIds.length > 0) {
-      await db.delete(driversTable).where(inArray(driversTable.userId, cleanup.userIds));
-      await db.delete(usersTable).where(inArray(usersTable.id, cleanup.userIds));
+      await db
+        .delete(driversTable)
+        .where(inArray(driversTable.userId, cleanup.userIds));
+      await db
+        .delete(usersTable)
+        .where(inArray(usersTable.id, cleanup.userIds));
     }
     if (cleanup.branchIds.length > 0) {
-      await db.delete(branchesTable).where(inArray(branchesTable.id, cleanup.branchIds));
+      await db
+        .delete(branchesTable)
+        .where(inArray(branchesTable.id, cleanup.branchIds));
     }
   });
 

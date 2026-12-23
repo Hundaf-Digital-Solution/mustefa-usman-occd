@@ -14,11 +14,15 @@ export const Result = {
     return { success: false, error };
   },
 
-  isOk<T, E>(result: Result<T, E>): result is { readonly success: true; readonly data: T } {
+  isOk<T, E>(
+    result: Result<T, E>,
+  ): result is { readonly success: true; readonly data: T } {
     return result.success;
   },
 
-  isFail<T, E>(result: Result<T, E>): result is { readonly success: false; readonly error: E } {
+  isFail<T, E>(
+    result: Result<T, E>,
+  ): result is { readonly success: false; readonly error: E } {
     return !result.success;
   },
 };

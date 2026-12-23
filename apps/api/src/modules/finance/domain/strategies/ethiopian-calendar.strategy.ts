@@ -1,4 +1,7 @@
-import { type FiscalCalendarStrategy, type GeneratedPeriodDefinition } from "../calendar-strategy.interface.js";
+import {
+  type FiscalCalendarStrategy,
+  type GeneratedPeriodDefinition,
+} from "../calendar-strategy.interface.js";
 import { BusinessRuleError } from "../../../../shared/errors/app-error.js";
 
 const ETHIOPIAN_MONTH_NAMES = [
@@ -18,16 +21,23 @@ const ETHIOPIAN_MONTH_NAMES = [
 ];
 
 export class EthiopianCalendarStrategy implements FiscalCalendarStrategy {
-  generatePeriods(yearStartDate: string, yearEndDate: string): GeneratedPeriodDefinition[] {
+  generatePeriods(
+    yearStartDate: string,
+    yearEndDate: string,
+  ): GeneratedPeriodDefinition[] {
     const start = new Date(`${yearStartDate}T00:00:00Z`);
     const end = new Date(`${yearEndDate}T00:00:00Z`);
 
     if (isNaN(start.getTime()) || isNaN(end.getTime())) {
-      throw new BusinessRuleError("Invalid start or end date format for Ethiopian fiscal year. Expected YYYY-MM-DD.");
+      throw new BusinessRuleError(
+        "Invalid start or end date format for Ethiopian fiscal year. Expected YYYY-MM-DD.",
+      );
     }
 
     if (start >= end) {
-      throw new BusinessRuleError("Fiscal year start date must be strictly before end date.");
+      throw new BusinessRuleError(
+        "Fiscal year start date must be strictly before end date.",
+      );
     }
 
     const periods: GeneratedPeriodDefinition[] = [];
@@ -41,7 +51,9 @@ export class EthiopianCalendarStrategy implements FiscalCalendarStrategy {
       currentEnd.setUTCDate(currentEnd.getUTCDate() + 29);
 
       if (currentEnd >= end) {
-        throw new BusinessRuleError(`Fiscal year end date ${yearEndDate} is too short to cover 12 Ethiopian months.`);
+        throw new BusinessRuleError(
+          `Fiscal year end date ${yearEndDate} is too short to cover 12 Ethiopian months.`,
+        );
       }
 
       periods.push({
@@ -58,12 +70,19 @@ export class EthiopianCalendarStrategy implements FiscalCalendarStrategy {
 
     // 13th month: Pagume (from day after Nehase 30 to yearEndDate)
     if (currentStart > end) {
-      throw new BusinessRuleError("Fiscal year date range does not accommodate the 13th month (Pagume).");
+      throw new BusinessRuleError(
+        "Fiscal year date range does not accommodate the 13th month (Pagume).",
+      );
     }
 
-    const pagumeDays = Math.round((end.getTime() - currentStart.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+    const pagumeDays =
+      Math.round(
+        (end.getTime() - currentStart.getTime()) / (1000 * 60 * 60 * 24),
+      ) + 1;
     if (pagumeDays < 5 || pagumeDays > 6) {
-      throw new BusinessRuleError(`Pagume month must be 5 or 6 days long, but calculated ${pagumeDays} days.`);
+      throw new BusinessRuleError(
+        `Pagume month must be 5 or 6 days long, but calculated ${pagumeDays} days.`,
+      );
     }
 
     periods.push({

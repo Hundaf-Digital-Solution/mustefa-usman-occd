@@ -60,26 +60,33 @@ export default function DriverPortal() {
   const [error, setError] = useState<string | null>(null);
 
   // Active Session & Sales
-  const [activeSession, setActiveSession] = useState<DailyStockSessionDto | null>(null);
+  const [activeSession, setActiveSession] =
+    useState<DailyStockSessionDto | null>(null);
   const [driverSales, setDriverSales] = useState<SaleDto[]>([]);
 
   // Active Tab on Page: "SALE" | "SHIFT_CLOSE" | "DELIVERIES"
-  const [activeTab, setActiveTab] = useState<"SALE" | "SHIFT_CLOSE" | "DELIVERIES">("SALE");
+  const [activeTab, setActiveTab] = useState<
+    "SALE" | "SHIFT_CLOSE" | "DELIVERIES"
+  >("SALE");
 
   // Inline active receipt view
   const [inlineReceipt, setInlineReceipt] = useState<SaleDto | null>(null);
 
   // Inbound Truck Payload Handover & Acceptance State
-  const [pendingHandover, setPendingHandover] = useState<StockHandoverItem | null>(null);
-  const [acceptedHandovers, setAcceptedHandovers] = useState<StockHandoverItem[]>([]);
-  const [activeTopUpRequest, setActiveTopUpRequest] = useState<StockHandoverItem | null>(null);
+  const [pendingHandover, setPendingHandover] =
+    useState<StockHandoverItem | null>(null);
+  const [acceptedHandovers, setAcceptedHandovers] = useState<
+    StockHandoverItem[]
+  >([]);
+  const [activeTopUpRequest, setActiveTopUpRequest] =
+    useState<StockHandoverItem | null>(null);
   const [isAlertModalOpen, setIsAlertModalOpen] = useState(false);
   const [isBreakdownModalOpen, setIsBreakdownModalOpen] = useState(false);
   const hasAutoOpenedRef = React.useRef(false);
 
   const loadHandovers = useCallback(() => {
     const plate = data?.vehicle?.plateNumber || "";
-    const bId = (data?.vehicle?.branchId || user?.branchId) || undefined;
+    const bId = data?.vehicle?.branchId || user?.branchId || undefined;
     const uId = user?.id || data?.driver?.userId;
     const pending = getPendingHandover(plate, "VEHICLE", bId, uId);
     setPendingHandover(pending);
@@ -94,7 +101,13 @@ export default function DriverPortal() {
       setIsAlertModalOpen(true);
       hasAutoOpenedRef.current = true;
     }
-  }, [data?.vehicle?.plateNumber, data?.vehicle?.branchId, data?.driver?.userId, user?.branchId, user?.id]);
+  }, [
+    data?.vehicle?.plateNumber,
+    data?.vehicle?.branchId,
+    data?.driver?.userId,
+    user?.branchId,
+    user?.id,
+  ]);
 
   useEffect(() => {
     loadHandovers();
@@ -105,7 +118,11 @@ export default function DriverPortal() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchApi<MyVehicleResponse>("/fleet/my-vehicle", {}, accessToken);
+      const res = await fetchApi<MyVehicleResponse>(
+        "/fleet/my-vehicle",
+        {},
+        accessToken,
+      );
       setData(res);
 
       if (res.driver?.id) {
@@ -115,9 +132,11 @@ export default function DriverPortal() {
           >(
             `/fleet/sessions?driverId=${res.driver.id}&status=${STOCK_SESSION_STATUS.OPEN}`,
             {},
-            accessToken
+            accessToken,
           );
-          const sessionList = Array.isArray(sessionsRes) ? sessionsRes : sessionsRes.data || [];
+          const sessionList = Array.isArray(sessionsRes)
+            ? sessionsRes
+            : sessionsRes.data || [];
           if (sessionList.length > 0) {
             setActiveSession(sessionList[0]);
           } else {
@@ -131,11 +150,13 @@ export default function DriverPortal() {
       // Load today's route sales for this driver/branch
       try {
         const branchParam = res.vehicle?.branchId || user?.branchId;
-        const q = branchParam ? `?branchId=${branchParam}&limit=50` : "?limit=50";
+        const q = branchParam
+          ? `?branchId=${branchParam}&limit=50`
+          : "?limit=50";
         const salesRes = await fetchApi<{ items?: SaleDto[] } | SaleDto[]>(
           `/sales${q}`,
           {},
-          accessToken
+          accessToken,
         );
         const list = Array.isArray(salesRes) ? salesRes : salesRes.items || [];
         const routeSales = list.filter((s) => s.channel === "VEHICLE");
@@ -144,7 +165,10 @@ export default function DriverPortal() {
         console.error("Failed to load driver route sales:", err);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to load assigned vehicle & stock";
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Failed to load assigned vehicle & stock";
       setError(msg);
     } finally {
       setLoading(false);
@@ -176,9 +200,14 @@ export default function DriverPortal() {
   }, [loadHandovers, loadDriverVehicle]);
 
   const handleAcceptHandover = (handoverId: string) => {
-    const updated = acceptStockHandover(handoverId, user?.fullName || user?.username || "Route Driver");
+    const updated = acceptStockHandover(
+      handoverId,
+      user?.fullName || user?.username || "Route Driver",
+    );
     if (updated) {
-      toast.success(`Truck Payload ${updated.handoverNumber} accepted! +${updated.totalCrates} crates confirmed for route delivery. Zero approval waiting.`);
+      toast.success(
+        `Truck Payload ${updated.handoverNumber} accepted! +${updated.totalCrates} crates confirmed for route delivery. Zero approval waiting.`,
+      );
       setIsAlertModalOpen(false);
       loadHandovers();
       loadDriverVehicle();
@@ -189,7 +218,9 @@ export default function DriverPortal() {
     const reasonText = customReason || "Crate count mismatch";
     const updated = disputeStockHandover(handoverId, reasonText.trim());
     if (updated) {
-      toast.success(`Discrepancy logged for ${updated.handoverNumber}. Warehouse dispatcher notified.`);
+      toast.success(
+        `Discrepancy logged for ${updated.handoverNumber}. Warehouse dispatcher notified.`,
+      );
       loadHandovers();
     }
   };
@@ -200,13 +231,28 @@ export default function DriverPortal() {
   const effectiveBalances = React.useMemo(() => {
     const dbBalances = data?.balances || [];
     if (acceptedHandovers.length === 0) {
-      return dbBalances;
+      return dbBalances.map((b) => ({
+        ...b,
+        productName: b.productName || "",
+        crates: b.crates || 0,
+        looseUnits: b.looseUnits || 0,
+        totalUnits: b.quantityOnHand || 0,
+      }));
     }
 
-    const map = new Map<string, any>();
+    const map = new Map<
+      string,
+      (typeof dbBalances)[number] & {
+        productName: string;
+        totalUnits: number;
+        crates: number;
+        looseUnits: number;
+      }
+    >();
     for (const b of dbBalances) {
       map.set(b.variantId, {
         ...b,
+        productName: b.productName || "",
         crates: b.crates || 0,
         looseUnits: b.looseUnits || 0,
         quantityOnHand: b.quantityOnHand || 0,
@@ -228,6 +274,8 @@ export default function DriverPortal() {
         } else {
           map.set(key, {
             id: `bal_${key}`,
+            vehicleId: "",
+            updatedAt: new Date().toISOString(),
             variantId: it.variantId || `var_${it.productName}`,
             productName: it.productName,
             variantName: "",
@@ -237,7 +285,7 @@ export default function DriverPortal() {
             looseUnits: it.looseUnits || 0,
             quantityOnHand: it.totalUnits,
             totalUnits: it.totalUnits,
-            unitPrice: 35.0,
+            unitPrice: "35.0",
           });
         }
       }
@@ -246,9 +294,16 @@ export default function DriverPortal() {
     return Array.from(map.values());
   }, [data?.balances, acceptedHandovers]);
 
-  const totalCrates = effectiveBalances.reduce((sum, b) => sum + (Number(b.crates) || 0), 0);
-  const totalUnits = effectiveBalances.reduce((sum, b) => sum + (Number(b.quantityOnHand || b.totalUnits) || 0), 0);
-  const currentBranchName = vehicle?.branchName || branch?.name || "Bale Robe Regional Depot";
+  const totalCrates = effectiveBalances.reduce(
+    (sum, b) => sum + (Number(b.crates) || 0),
+    0,
+  );
+  const totalUnits = effectiveBalances.reduce(
+    (sum, b) => sum + (Number(b.quantityOnHand || b.totalUnits) || 0),
+    0,
+  );
+  const currentBranchName =
+    vehicle?.branchName || branch?.name || "Bale Robe Regional Depot";
 
   const handleSaleSuccess = (newSale: SaleDto) => {
     setDriverSales((prev) => [newSale, ...prev]);
@@ -257,11 +312,7 @@ export default function DriverPortal() {
   };
 
   return (
-    <ProtectedRoute
-      allowedRoles={[
-        SYSTEM_ROLES.DRIVER,
-      ]}
-    >
+    <ProtectedRoute allowedRoles={[SYSTEM_ROLES.DRIVER]}>
       <AppShell
         title="Driver Route Console"
         subtitle={`Touch-first delivery operations & on-page route settlement • ${currentBranchName}`}
@@ -290,7 +341,8 @@ export default function DriverPortal() {
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold">
-                  <Navigation className="w-3.5 h-3.5" /> Active Route Truck Staging
+                  <Navigation className="w-3.5 h-3.5" /> Active Route Truck
+                  Staging
                 </div>
                 {activeSession && (
                   <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-[11px] font-mono font-bold">
@@ -298,14 +350,18 @@ export default function DriverPortal() {
                   </span>
                 )}
               </div>
-              <h1 className="text-xl sm:text-2xl font-black text-white">{user?.fullName || user?.username || "Route Driver"}</h1>
+              <h1 className="text-xl sm:text-2xl font-black text-white">
+                {user?.fullName || user?.username || "Route Driver"}
+              </h1>
               <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 font-mono">
                 <span className="flex items-center gap-1">
-                  <CreditCard className="w-3.5 h-3.5 text-slate-500" /> DL: {driver?.licenseNumber || "Active"}
+                  <CreditCard className="w-3.5 h-3.5 text-slate-500" /> DL:{" "}
+                  {driver?.licenseNumber || "Active"}
                 </span>
                 <span>•</span>
                 <span className="flex items-center gap-1">
-                  <Building className="w-3.5 h-3.5 text-slate-500" /> Depot: <strong className="text-white">{currentBranchName}</strong>
+                  <Building className="w-3.5 h-3.5 text-slate-500" /> Depot:{" "}
+                  <strong className="text-white">{currentBranchName}</strong>
                 </span>
               </div>
             </div>
@@ -317,10 +373,16 @@ export default function DriverPortal() {
                     <Truck className="w-5 h-5" />
                   </div>
                   <div>
-                    <div className="text-xs text-slate-400 font-medium">{vehicle.model || "Isuzu NPR 3.5T"}</div>
-                    <div className="text-sm font-black font-mono text-white">{vehicle.plateNumber}</div>
+                    <div className="text-xs text-slate-400 font-medium">
+                      {vehicle.model || "Isuzu NPR 3.5T"}
+                    </div>
+                    <div className="text-sm font-black font-mono text-white">
+                      {vehicle.plateNumber}
+                    </div>
                     <div className="text-[11px] text-emerald-400 font-mono font-bold mt-0.5 flex items-center gap-1.5">
-                      <span>{totalCrates} / {vehicle.capacityCrates} Crates Loaded</span>
+                      <span>
+                        {totalCrates} / {vehicle.capacityCrates} Crates Loaded
+                      </span>
                       {pendingHandover ? (
                         <span className="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold animate-pulse">
                           Pending Acceptance
@@ -368,19 +430,26 @@ export default function DriverPortal() {
                 </div>
                 <div>
                   <div className="text-xs font-bold text-white flex items-center gap-2">
-                    <span>Mid-Day Top-Up Requested (+{activeTopUpRequest.totalCrates} Crates)</span>
+                    <span>
+                      Mid-Day Top-Up Requested (+
+                      {activeTopUpRequest.totalCrates} Crates)
+                    </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-mono animate-pulse">
                       Awaiting Depot Dispatch
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-400 mt-0.5">
-                    Request {activeTopUpRequest.handoverNumber} submitted at {activeTopUpRequest.requestedAt || "today"}. Depot Admin has been notified to assign inventory.
+                    Request {activeTopUpRequest.handoverNumber} submitted at{" "}
+                    {activeTopUpRequest.requestedAt || "today"}. Depot Admin has
+                    been notified to assign inventory.
                   </div>
                 </div>
               </div>
 
               <div className="text-xs text-amber-400 font-mono self-end sm:self-center shrink-0">
-                {activeTopUpRequest.items.map((it) => `${it.crates}x ${it.productName.split(" ")[0]}`).join(", ")}
+                {activeTopUpRequest.items
+                  .map((it) => `${it.crates}x ${it.productName.split(" ")[0]}`)
+                  .join(", ")}
               </div>
             </div>
           )}
@@ -471,7 +540,9 @@ export default function DriverPortal() {
               }`}
             >
               <Boxes className="w-4 h-4" />
-              <span>3. Today&apos;s Completed Deliveries ({driverSales.length})</span>
+              <span>
+                3. Today&apos;s Completed Deliveries ({driverSales.length})
+              </span>
             </button>
           </div>
 
@@ -486,8 +557,6 @@ export default function DriverPortal() {
           {/* TAB 1: ON-PAGE ROUTE SALE FORM (Unified Reusable Form) */}
           {activeTab === "SALE" && (
             <div className="space-y-6">
-
-
               <UnifiedOnPageSaleForm
                 channel="VEHICLE"
                 stockSourceTitle={`Truck ${vehicle?.plateNumber || "Fleet"} Payload`}
@@ -518,7 +587,9 @@ export default function DriverPortal() {
               branchName={currentBranchName}
               vehiclePlate={vehicle?.plateNumber}
               onShiftSubmitted={() => {
-                toast.success("Shift closing handover successfully submitted to branch cashier!");
+                toast.success(
+                  "Shift closing handover successfully submitted to branch cashier!",
+                );
               }}
             />
           )}
@@ -530,8 +601,13 @@ export default function DriverPortal() {
                 <div className="flex items-center gap-2.5">
                   <Receipt className="w-4 h-4 text-indigo-400" />
                   <div>
-                    <h3 className="text-sm font-black text-white">Today&apos;s Route Deliveries</h3>
-                    <p className="text-[11px] text-slate-400">All customer invoices recorded on {vehicle?.plateNumber || "route truck"} today</p>
+                    <h3 className="text-sm font-black text-white">
+                      Today&apos;s Route Deliveries
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      All customer invoices recorded on{" "}
+                      {vehicle?.plateNumber || "route truck"} today
+                    </p>
                   </div>
                 </div>
                 <span className="text-xs font-mono text-slate-400 font-bold">
@@ -541,7 +617,8 @@ export default function DriverPortal() {
 
               {driverSales.length === 0 ? (
                 <div className="py-8 text-center text-xs text-slate-500">
-                  No sales recorded on this route yet. Use the On-Page Quick Sale tab above to record sales.
+                  No sales recorded on this route yet. Use the On-Page Quick
+                  Sale tab above to record sales.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -560,35 +637,56 @@ export default function DriverPortal() {
                     </thead>
                     <tbody className="divide-y divide-slate-800/60">
                       {driverSales.map((s) => {
-                        const bottleMatch = s.notes?.match(/\[BOTTLE:\s*([^\]]+)\]/);
+                        const bottleMatch = s.notes?.match(
+                          /\[BOTTLE:\s*([^\]]+)\]/,
+                        );
                         const bInfo = bottleMatch ? bottleMatch[1] : null;
 
                         return (
-                          <tr key={s.id} className="hover:bg-slate-800/30 transition">
-                            <td className="py-3 pl-2 font-mono font-bold text-white">{s.saleNumber}</td>
-                            <td className="py-3 font-medium text-slate-200">{s.customerName || "Customer"}</td>
+                          <tr
+                            key={s.id}
+                            className="hover:bg-slate-800/30 transition"
+                          >
+                            <td className="py-3 pl-2 font-mono font-bold text-white">
+                              {s.saleNumber}
+                            </td>
+                            <td className="py-3 font-medium text-slate-200">
+                              {s.customerName || "Customer"}
+                            </td>
                             <td className="py-3 text-[11px]">
                               {bInfo ? (
-                                <span className="text-emerald-400 font-medium">{bInfo}</span>
+                                <span className="text-emerald-400 font-medium">
+                                  {bInfo}
+                                </span>
                               ) : (
-                                <span className="text-slate-500">1-to-1 Swapped</span>
+                                <span className="text-slate-500">
+                                  1-to-1 Swapped
+                                </span>
                               )}
                             </td>
                             <td className="py-3 text-right font-mono font-bold text-white">
-                              ETB {parseFloat(s.netAmount || s.totalAmount || "0").toFixed(2)}
+                              ETB{" "}
+                              {parseFloat(
+                                s.netAmount || s.totalAmount || "0",
+                              ).toFixed(2)}
                             </td>
                             <td className="py-3 text-right font-mono text-emerald-400 font-bold">
                               ETB {parseFloat(s.paidAmount || "0").toFixed(2)}
                             </td>
                             <td className="py-3 text-right font-mono text-amber-400 font-bold">
-                              ETB {parseFloat(s.outstandingAmount || "0").toFixed(2)}
+                              ETB{" "}
+                              {parseFloat(s.outstandingAmount || "0").toFixed(
+                                2,
+                              )}
                             </td>
                             <td className="py-3 text-center">
-                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                s.paymentStatus === "PAID"
-                                  ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                                  : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
-                              }`}>
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  s.paymentStatus === "PAID"
+                                    ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                                    : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
+                                }`}
+                              >
                                 {s.paymentStatus}
                               </span>
                             </td>
@@ -619,8 +717,13 @@ export default function DriverPortal() {
                   <Boxes className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-white">Truck Stock Payload (Physical Crate Count)</h3>
-                  <p className="text-[11px] text-slate-400">Inventory on delivery truck available for immediate retail sale</p>
+                  <h3 className="text-sm font-black text-white">
+                    Truck Stock Payload (Physical Crate Count)
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    Inventory on delivery truck available for immediate retail
+                    sale
+                  </p>
                 </div>
               </div>
               <div className="text-xs font-mono text-purple-300 font-bold">
@@ -640,12 +743,16 @@ export default function DriverPortal() {
                     className="bg-slate-950/60 border border-slate-800 rounded-2xl p-4 space-y-2"
                   >
                     <div className="flex items-start justify-between">
-                      <strong className="text-white text-xs font-bold">{b.productName}</strong>
+                      <strong className="text-white text-xs font-bold">
+                        {b.productName}
+                      </strong>
                       <span className="text-[9px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono">
                         {b.packagingType || "RGB"}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-400">{b.variantName}</div>
+                    <div className="text-[11px] text-slate-400">
+                      {b.variantName}
+                    </div>
                     <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs">
                       <span className="text-slate-500">On Truck:</span>
                       <strong className="text-emerald-400 font-mono font-bold">

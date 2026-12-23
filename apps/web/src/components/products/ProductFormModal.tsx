@@ -1,7 +1,14 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { X, PackagePlus, AlertCircle, Loader2, Plus, Layers } from "lucide-react";
+import {
+  X,
+  PackagePlus,
+  AlertCircle,
+  Loader2,
+  Plus,
+  Layers,
+} from "lucide-react";
 import { fetchApi, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -66,7 +73,9 @@ export function ProductFormModal({
   const [error, setError] = useState<string | null>(null);
 
   // Category/Brand quick add modals
-  const [catBrandModal, setCatBrandModal] = useState<"category" | "brand" | null>(null);
+  const [catBrandModal, setCatBrandModal] = useState<
+    "category" | "brand" | null
+  >(null);
 
   const isEditing = Boolean(productToEdit);
 
@@ -142,7 +151,7 @@ export function ProductFormModal({
     const cat = categories.find(
       (c) =>
         c.code.toUpperCase() === preset.categoryCode.toUpperCase() ||
-        c.name.toLowerCase().includes(preset.categoryCode.toLowerCase())
+        c.name.toLowerCase().includes(preset.categoryCode.toLowerCase()),
     );
     if (cat) setCategoryId(cat.id);
 
@@ -150,7 +159,7 @@ export function ProductFormModal({
     const br = brands.find(
       (b) =>
         b.code.toUpperCase() === preset.brandCode.toUpperCase() ||
-        b.name.toLowerCase().includes(preset.brandCode.toLowerCase())
+        b.name.toLowerCase().includes(preset.brandCode.toLowerCase()),
     );
     if (br) setBrandId(br.id);
 
@@ -167,9 +176,13 @@ export function ProductFormModal({
       setVariantPrice(v.unitPrice);
       setVariantSupplierCode(v.supplierProductCode || "1030");
       setVariantVolumeMl(v.containerVolumeMl || 300);
-      setVariantIsReturnable(v.isReturnable ?? (v.packagingType === "RGB"));
-      setVariantCrateDeposit(v.crateDepositPrice || (v.packagingType === "RGB" ? "300.00" : "0.00"));
-      setVariantBottleDeposit(v.bottleDepositPrice || (v.packagingType === "RGB" ? "10.00" : "0.00"));
+      setVariantIsReturnable(v.isReturnable ?? v.packagingType === "RGB");
+      setVariantCrateDeposit(
+        v.crateDepositPrice || (v.packagingType === "RGB" ? "300.00" : "0.00"),
+      );
+      setVariantBottleDeposit(
+        v.bottleDepositPrice || (v.packagingType === "RGB" ? "10.00" : "0.00"),
+      );
     }
   };
 
@@ -191,8 +204,10 @@ export function ProductFormModal({
     setVariantSku(`${prefix}-${preset.skuCode}`);
     setVariantName(
       `${preset.sizeVolume} ${
-        preset.packagingType === "RGB" ? "Returnable Glass Bottle" : "PET Plastic"
-      } (${preset.unitsPerCrate} btl/crate)`
+        preset.packagingType === "RGB"
+          ? "Returnable Glass Bottle"
+          : "PET Plastic"
+      } (${preset.unitsPerCrate} btl/crate)`,
     );
   };
 
@@ -217,26 +232,33 @@ export function ProductFormModal({
               isActive,
             }),
           },
-          accessToken
+          accessToken,
         );
       } else {
-        const variantsPayload = includeInitialVariant && variantSku
-          ? [
-              {
-                sku: variantSku.trim().toUpperCase(),
-                name: variantName.trim() || `${name} ${variantSize}`,
-                sizeVolume: variantSize.trim(),
-                packagingType: variantPackaging.trim(),
-                unitsPerCrate: Number(variantUnitsPerCrate),
-                unitPrice: variantPrice.trim(),
-                supplierProductCode: variantSupplierCode.trim() || undefined,
-                containerVolumeMl: variantVolumeMl ? Number(variantVolumeMl) : undefined,
-                isReturnable: variantIsReturnable,
-                crateDepositPrice: variantIsReturnable ? variantCrateDeposit.trim() : "0.00",
-                bottleDepositPrice: variantIsReturnable ? variantBottleDeposit.trim() : "0.00",
-              },
-            ]
-          : undefined;
+        const variantsPayload =
+          includeInitialVariant && variantSku
+            ? [
+                {
+                  sku: variantSku.trim().toUpperCase(),
+                  name: variantName.trim() || `${name} ${variantSize}`,
+                  sizeVolume: variantSize.trim(),
+                  packagingType: variantPackaging.trim(),
+                  unitsPerCrate: Number(variantUnitsPerCrate),
+                  unitPrice: variantPrice.trim(),
+                  supplierProductCode: variantSupplierCode.trim() || undefined,
+                  containerVolumeMl: variantVolumeMl
+                    ? Number(variantVolumeMl)
+                    : undefined,
+                  isReturnable: variantIsReturnable,
+                  crateDepositPrice: variantIsReturnable
+                    ? variantCrateDeposit.trim()
+                    : "0.00",
+                  bottleDepositPrice: variantIsReturnable
+                    ? variantBottleDeposit.trim()
+                    : "0.00",
+                },
+              ]
+            : undefined;
 
         await fetchApi(
           "/products",
@@ -251,7 +273,7 @@ export function ProductFormModal({
               variants: variantsPayload,
             }),
           },
-          accessToken
+          accessToken,
         );
       }
 
@@ -271,8 +293,16 @@ export function ProductFormModal({
   if (!isOpen) return null;
 
   const content = (
-    <div className={inline ? "bg-slate-900 border border-red-500/30 rounded-3xl w-full p-6 sm:p-8 shadow-2xl space-y-6 my-6 relative overflow-hidden transition-all duration-300" : "bg-slate-900 border border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-5 my-8"}>
-      {inline && <div className="absolute top-0 right-0 w-64 h-32 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />}
+    <div
+      className={
+        inline
+          ? "bg-slate-900 border border-red-500/30 rounded-3xl w-full p-6 sm:p-8 shadow-2xl space-y-6 my-6 relative overflow-hidden transition-all duration-300"
+          : "bg-slate-900 border border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-5 my-8"
+      }
+    >
+      {inline && (
+        <div className="absolute top-0 right-0 w-64 h-32 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
+      )}
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
         <div className="flex items-center gap-3">
@@ -280,381 +310,408 @@ export function ProductFormModal({
             <PackagePlus className="w-5 h-5 text-red-400" />
           </div>
           <div>
-                <h2 className="text-lg font-bold text-white">
-                  {isEditing ? "Edit Master Product" : "Create Master Product"}
-                </h2>
-                <p className="text-xs text-slate-400">
-                  {isEditing
-                    ? `Updating specification for code: ${productToEdit?.code}`
-                    : "Centralized catalog record accessible across all distribution branches"}
-                </p>
-              </div>
+            <h2 className="text-lg font-bold text-white">
+              {isEditing ? "Edit Master Product" : "Create Master Product"}
+            </h2>
+            <p className="text-xs text-slate-400">
+              {isEditing
+                ? `Updating specification for code: ${productToEdit?.code}`
+                : "Centralized catalog record accessible across all distribution branches"}
+            </p>
+          </div>
+        </div>
+        <button
+          onClick={onClose}
+          className="text-slate-400 hover:text-white p-1 rounded-lg transition"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+
+      {error && (
+        <div className="flex items-center gap-2 p-3 text-xs bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl">
+          <AlertCircle className="w-4 h-4 flex-shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {!isEditing && (
+          <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-red-500/30 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-bold text-red-400">
+                ⚡ Standard Coca-Cola & Ambo Product Preset
+              </label>
+              <span className="text-[10px] text-slate-400">
+                Auto-fills code, name, category, brand & SKU
+              </span>
             </div>
-            <button
-              onClick={onClose}
-              className="text-slate-400 hover:text-white p-1 rounded-lg transition"
+            <select
+              value={selectedProductPreset}
+              onChange={(e) => handleSelectProductPreset(e.target.value)}
+              className="w-full bg-slate-900 border border-red-500/40 focus:border-red-500 rounded-xl px-3 py-2 text-xs text-white font-medium outline-none transition"
             >
-              <X className="w-5 h-5" />
-            </button>
+              <option value="CUSTOM">Custom / Other Beverage Product...</option>
+              {CANONICAL_PRODUCTS.map((p) => (
+                <option key={p.code} value={p.code}>
+                  {p.name} ({p.code}) — {p.variants.length} packaging options
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">
+              Product Code (Slug, e.g. COCA_ORIG, AMBO_NAT)
+            </label>
+            <input
+              type="text"
+              required
+              disabled={isEditing}
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              placeholder="e.g. COCA_ORIG or AMBO_NAT"
+              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-red-500 disabled:opacity-50"
+            />
           </div>
 
-          {error && (
-            <div className="flex items-center gap-2 p-3 text-xs bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">
+              Product Name
+            </label>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Coca-Cola Original Taste or Ambo Wuha"
+              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+            />
+          </div>
+        </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {!isEditing && (
-              <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-red-500/30 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="block text-xs font-bold text-red-400">
-                    ⚡ Standard Coca-Cola & Ambo Product Preset
-                  </label>
-                  <span className="text-[10px] text-slate-400">Auto-fills code, name, category, brand & SKU</span>
-                </div>
-                <select
-                  value={selectedProductPreset}
-                  onChange={(e) => handleSelectProductPreset(e.target.value)}
-                  className="w-full bg-slate-900 border border-red-500/40 focus:border-red-500 rounded-xl px-3 py-2 text-xs text-white font-medium outline-none transition"
-                >
-                  <option value="CUSTOM">Custom / Other Beverage Product...</option>
-                  {CANONICAL_PRODUCTS.map((p) => (
-                    <option key={p.code} value={p.code}>
-                      {p.name} ({p.code}) — {p.variants.length} packaging options
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Product Code (Slug, e.g. COCA_ORIG, AMBO_NAT)
-                </label>
-                <input
-                  type="text"
-                  required
-                  disabled={isEditing}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  placeholder="e.g. COCA_ORIG or AMBO_NAT"
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-red-500 disabled:opacity-50"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Product Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Coca-Cola Original Taste or Ambo Wuha"
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
-                />
-              </div>
-            </div>
-
-            {/* Category & Brand Selectors */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-slate-300">Category</label>
-                  <button
-                    type="button"
-                    onClick={() => setCatBrandModal("category")}
-                    className="text-[10px] text-red-400 hover:text-red-300 flex items-center gap-0.5"
-                  >
-                    <Plus className="w-3 h-3" /> New
-                  </button>
-                </div>
-                <select
-                  required
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                  disabled={loadingMeta}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-red-500"
-                >
-                  <option value="" disabled>
-                    Select Category
-                  </option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.code})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-slate-300">Brand</label>
-                  <button
-                    type="button"
-                    onClick={() => setCatBrandModal("brand")}
-                    className="text-[10px] text-red-400 hover:text-red-300 flex items-center gap-0.5"
-                  >
-                    <Plus className="w-3 h-3" /> New
-                  </button>
-                </div>
-                <select
-                  required
-                  value={brandId}
-                  onChange={(e) => setBrandId(e.target.value)}
-                  disabled={loadingMeta}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-red-500"
-                >
-                  <option value="" disabled>
-                    Select Brand
-                  </option>
-                  {brands.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name} ({b.code})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Description (Optional)
+        {/* Category & Brand Selectors */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-semibold text-slate-300">
+                Category
               </label>
-              <textarea
-                rows={2}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="e.g. Iconic sparkling beverage bottled by East Africa Bottling S.C. or Ambo Mineral Water S.C."
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
-              />
-            </div>
-
-            {isEditing && (
-              <div className="flex items-center gap-3 pt-2">
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isActive}
-                    onChange={(e) => setIsActive(e.target.checked)}
-                    className="sr-only peer"
-                  />
-                  <div className="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
-                  <span className="ml-2.5 text-xs font-semibold text-slate-300">
-                    {isActive ? "Product Active" : "Product Inactive (Deactivated)"}
-                  </span>
-                </label>
-              </div>
-            )}
-
-            {/* Initial Variant Section (Only when creating) */}
-            {!isEditing && (
-              <div className="border border-slate-800 bg-slate-950/40 rounded-xl p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Layers className="w-4 h-4 text-amber-400" />
-                    <span className="text-xs font-bold text-slate-200">
-                      Initial Packaging Variant (SKU)
-                    </span>
-                  </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={includeInitialVariant}
-                      onChange={(e) => setIncludeInitialVariant(e.target.checked)}
-                      className="sr-only peer"
-                    />
-                    <div className="w-7 h-4 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-500"></div>
-                  </label>
-                </div>
-
-                {includeInitialVariant && (
-                  <div className="space-y-3 pt-2">
-                    {/* Quick Package Preset dropdown */}
-                    <div className="bg-slate-900/90 p-2.5 rounded-xl border border-amber-500/20">
-                      <label className="block text-[11px] font-bold text-amber-300 mb-1">
-                        ⚡ Quick Packaging Preset
-                      </label>
-                      <select
-                        onChange={(e) => handleSelectVariantPreset(e.target.value)}
-                        defaultValue="CUSTOM"
-                        className="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none"
-                      >
-                        <option value="CUSTOM">Custom Packaging Selection...</option>
-                        {STANDARD_VARIANT_PRESETS.map((vp) => (
-                          <option key={vp.id} value={vp.id}>
-                            {vp.label} — {vp.unitPrice} ETB ({vp.cratePrice} ETB/crate)
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                          SKU (e.g. CC-RGB-300, AMBO-RGB-500)
-                        </label>
-                        <input
-                          type="text"
-                          required={includeInitialVariant}
-                          value={variantSku}
-                          onChange={(e) => setVariantSku(e.target.value.toUpperCase())}
-                          placeholder="e.g. CC-RGB-300"
-                          className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                          Packaging Type
-                        </label>
-                        <select
-                          value={variantPackaging}
-                          onChange={(e) => setVariantPackaging(e.target.value)}
-                          className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500"
-                        >
-                          {Object.entries(PACKAGING_TYPES).map(([k, v]) => (
-                            <option key={k} value={v}>
-                              {v} ({k})
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                          Supplier Product Code (EABSC)
-                        </label>
-                        <input
-                          type="text"
-                          value={variantSupplierCode}
-                          onChange={(e) => setVariantSupplierCode(e.target.value)}
-                          placeholder="e.g. 1030, 4769"
-                          className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 font-mono"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                          Volume (ml)
-                        </label>
-                        <input
-                          type="number"
-                          min={1}
-                          value={variantVolumeMl}
-                          onChange={(e) => setVariantVolumeMl(e.target.value)}
-                          placeholder="300"
-                          className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Returnable Packaging toggle */}
-                    <div className="bg-slate-900 border border-slate-800 rounded-lg p-2.5 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-slate-300">Returnable RGB Packaging</span>
-                        <label className="relative inline-flex items-center cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={variantIsReturnable}
-                            onChange={(e) => setVariantIsReturnable(e.target.checked)}
-                            className="sr-only peer"
-                          />
-                          <div className="w-8 h-4 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-500"></div>
-                        </label>
-                      </div>
-                      {variantIsReturnable && (
-                        <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-800">
-                          <div>
-                            <label className="block text-[10px] text-amber-300 mb-0.5">Crate Deposit (ETB)</label>
-                            <input
-                              type="text"
-                              value={variantCrateDeposit}
-                              onChange={(e) => setVariantCrateDeposit(e.target.value)}
-                              className="w-full bg-slate-950 border border-amber-500/40 rounded px-2 py-1 text-xs text-white font-mono"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-[10px] text-amber-300 mb-0.5">Bottle Deposit (ETB)</label>
-                            <input
-                              type="text"
-                              value={variantBottleDeposit}
-                              onChange={(e) => setVariantBottleDeposit(e.target.value)}
-                              className="w-full bg-slate-950 border border-amber-500/40 rounded px-2 py-1 text-xs text-white font-mono"
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                          Size / Volume
-                        </label>
-                        <input
-                          type="text"
-                          required={includeInitialVariant}
-                          value={variantSize}
-                          onChange={(e) => setVariantSize(e.target.value)}
-                          placeholder="e.g. 300ml, 500ml, 1.5L"
-                          className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                          Units / Crate
-                        </label>
-                        <input
-                          type="number"
-                          min={1}
-                          required={includeInitialVariant}
-                          value={variantUnitsPerCrate}
-                          onChange={(e) => setVariantUnitsPerCrate(Math.max(1, parseInt(e.target.value) || 1))}
-                          className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                          Unit Price (ETB)
-                        </label>
-                        <input
-                          type="text"
-                          required={includeInitialVariant}
-                          value={variantPrice}
-                          onChange={(e) => setVariantPrice(e.target.value)}
-                          placeholder="e.g. 45.00"
-                          className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
               <button
                 type="button"
-                onClick={onClose}
-                className="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-xl transition"
+                onClick={() => setCatBrandModal("category")}
+                className="text-[10px] text-red-400 hover:text-red-300 flex items-center gap-0.5"
               >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="flex items-center gap-2 px-5 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-500 rounded-xl shadow-lg shadow-red-600/20 transition disabled:opacity-50"
-              >
-                {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>{isEditing ? "Save Changes" : "Create Product"}</span>
+                <Plus className="w-3 h-3" /> New
               </button>
             </div>
-          </form>
+            <select
+              required
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+              disabled={loadingMeta}
+              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-red-500"
+            >
+              <option value="" disabled>
+                Select Category
+              </option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} ({c.code})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-semibold text-slate-300">
+                Brand
+              </label>
+              <button
+                type="button"
+                onClick={() => setCatBrandModal("brand")}
+                className="text-[10px] text-red-400 hover:text-red-300 flex items-center gap-0.5"
+              >
+                <Plus className="w-3 h-3" /> New
+              </button>
+            </div>
+            <select
+              required
+              value={brandId}
+              onChange={(e) => setBrandId(e.target.value)}
+              disabled={loadingMeta}
+              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-red-500"
+            >
+              <option value="" disabled>
+                Select Brand
+              </option>
+              {brands.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name} ({b.code})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-slate-300 mb-1">
+            Description (Optional)
+          </label>
+          <textarea
+            rows={2}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="e.g. Iconic sparkling beverage bottled by East Africa Bottling S.C. or Ambo Mineral Water S.C."
+            className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+          />
+        </div>
+
+        {isEditing && (
+          <div className="flex items-center gap-3 pt-2">
+            <label className="relative inline-flex items-center cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isActive}
+                onChange={(e) => setIsActive(e.target.checked)}
+                className="sr-only peer"
+              />
+              <div className="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+              <span className="ml-2.5 text-xs font-semibold text-slate-300">
+                {isActive ? "Product Active" : "Product Inactive (Deactivated)"}
+              </span>
+            </label>
+          </div>
+        )}
+
+        {/* Initial Variant Section (Only when creating) */}
+        {!isEditing && (
+          <div className="border border-slate-800 bg-slate-950/40 rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Layers className="w-4 h-4 text-amber-400" />
+                <span className="text-xs font-bold text-slate-200">
+                  Initial Packaging Variant (SKU)
+                </span>
+              </div>
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={includeInitialVariant}
+                  onChange={(e) => setIncludeInitialVariant(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <div className="w-7 h-4 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-500"></div>
+              </label>
+            </div>
+
+            {includeInitialVariant && (
+              <div className="space-y-3 pt-2">
+                {/* Quick Package Preset dropdown */}
+                <div className="bg-slate-900/90 p-2.5 rounded-xl border border-amber-500/20">
+                  <label className="block text-[11px] font-bold text-amber-300 mb-1">
+                    ⚡ Quick Packaging Preset
+                  </label>
+                  <select
+                    onChange={(e) => handleSelectVariantPreset(e.target.value)}
+                    defaultValue="CUSTOM"
+                    className="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none"
+                  >
+                    <option value="CUSTOM">
+                      Custom Packaging Selection...
+                    </option>
+                    {STANDARD_VARIANT_PRESETS.map((vp) => (
+                      <option key={vp.id} value={vp.id}>
+                        {vp.label} — {vp.unitPrice} ETB ({vp.cratePrice}{" "}
+                        ETB/crate)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                      SKU (e.g. CC-RGB-300, AMBO-RGB-500)
+                    </label>
+                    <input
+                      type="text"
+                      required={includeInitialVariant}
+                      value={variantSku}
+                      onChange={(e) =>
+                        setVariantSku(e.target.value.toUpperCase())
+                      }
+                      placeholder="e.g. CC-RGB-300"
+                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                      Packaging Type
+                    </label>
+                    <select
+                      value={variantPackaging}
+                      onChange={(e) => setVariantPackaging(e.target.value)}
+                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500"
+                    >
+                      {Object.entries(PACKAGING_TYPES).map(([k, v]) => (
+                        <option key={k} value={v}>
+                          {v} ({k})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                      Supplier Product Code (EABSC)
+                    </label>
+                    <input
+                      type="text"
+                      value={variantSupplierCode}
+                      onChange={(e) => setVariantSupplierCode(e.target.value)}
+                      placeholder="e.g. 1030, 4769"
+                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                      Volume (ml)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={variantVolumeMl}
+                      onChange={(e) => setVariantVolumeMl(e.target.value)}
+                      placeholder="300"
+                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Returnable Packaging toggle */}
+                <div className="bg-slate-900 border border-slate-800 rounded-lg p-2.5 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-slate-300">
+                      Returnable RGB Packaging
+                    </span>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={variantIsReturnable}
+                        onChange={(e) =>
+                          setVariantIsReturnable(e.target.checked)
+                        }
+                        className="sr-only peer"
+                      />
+                      <div className="w-8 h-4 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-500"></div>
+                    </label>
+                  </div>
+                  {variantIsReturnable && (
+                    <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-800">
+                      <div>
+                        <label className="block text-[10px] text-amber-300 mb-0.5">
+                          Crate Deposit (ETB)
+                        </label>
+                        <input
+                          type="text"
+                          value={variantCrateDeposit}
+                          onChange={(e) =>
+                            setVariantCrateDeposit(e.target.value)
+                          }
+                          className="w-full bg-slate-950 border border-amber-500/40 rounded px-2 py-1 text-xs text-white font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-amber-300 mb-0.5">
+                          Bottle Deposit (ETB)
+                        </label>
+                        <input
+                          type="text"
+                          value={variantBottleDeposit}
+                          onChange={(e) =>
+                            setVariantBottleDeposit(e.target.value)
+                          }
+                          className="w-full bg-slate-950 border border-amber-500/40 rounded px-2 py-1 text-xs text-white font-mono"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                      Size / Volume
+                    </label>
+                    <input
+                      type="text"
+                      required={includeInitialVariant}
+                      value={variantSize}
+                      onChange={(e) => setVariantSize(e.target.value)}
+                      placeholder="e.g. 300ml, 500ml, 1.5L"
+                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                      Units / Crate
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      required={includeInitialVariant}
+                      value={variantUnitsPerCrate}
+                      onChange={(e) =>
+                        setVariantUnitsPerCrate(
+                          Math.max(1, parseInt(e.target.value) || 1),
+                        )
+                      }
+                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                      Unit Price (ETB)
+                    </label>
+                    <input
+                      type="text"
+                      required={includeInitialVariant}
+                      value={variantPrice}
+                      onChange={(e) => setVariantPrice(e.target.value)}
+                      placeholder="e.g. 45.00"
+                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-xl transition"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="flex items-center gap-2 px-5 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-500 rounded-xl shadow-lg shadow-red-600/20 transition disabled:opacity-50"
+          >
+            {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            <span>{isEditing ? "Save Changes" : "Create Product"}</span>
+          </button>
+        </div>
+      </form>
     </div>
   );
 

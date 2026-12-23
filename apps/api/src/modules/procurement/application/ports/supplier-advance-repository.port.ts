@@ -13,6 +13,12 @@ export interface SupplierAdvanceRepositoryPort {
   findById(id: string, client?: unknown): Promise<SupplierAdvance | null>;
   generateAdvanceNumber(branchCode: string, client?: unknown): Promise<string>;
   save(advance: SupplierAdvance, client?: unknown): Promise<SupplierAdvance>;
-  saveApplication(app: SaveSupplierAdvanceApplicationParams, client?: unknown): Promise<void>;
-  listActiveBySupplier(supplierId: string, client?: unknown): Promise<SupplierAdvance[]>;
+  saveApplication(
+    app: SaveSupplierAdvanceApplicationParams,
+    client?: unknown,
+  ): Promise<void>;
+  listActiveBySupplier(
+    supplierId: string,
+    client?: unknown,
+  ): Promise<SupplierAdvance[]>;
 }

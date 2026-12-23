@@ -36,17 +36,21 @@ export class InitializeOpeningBalanceUseCase {
   constructor(
     private readonly transactionPort: InventoryTransactionPort,
     private readonly productReadPort: ProductReadPort,
-    private readonly branchReadPort?: BranchReadPort
+    private readonly branchReadPort?: BranchReadPort,
   ) {}
 
-  async execute(command: InitializeOpeningBalanceCommand): Promise<OpeningBalanceResultDto> {
+  async execute(
+    command: InitializeOpeningBalanceCommand,
+  ): Promise<OpeningBalanceResultDto> {
     const branchId = command.branchId?.trim();
     if (!branchId) {
       throw new ValidationError("Branch ID is required");
     }
 
     if (!Array.isArray(command.items) || command.items.length === 0) {
-      throw new ValidationError("Opening balance manifest must contain at least one item");
+      throw new ValidationError(
+        "Opening balance manifest must contain at least one item",
+      );
     }
 
     let branch: BranchReadModel | null = null;
@@ -57,26 +61,31 @@ export class InitializeOpeningBalanceUseCase {
       }
       if (!branch.isActive) {
         throw new BusinessRuleError(
-          `Cannot initialize opening balance for inactive branch ${branch.name}`
+          `Cannot initialize opening balance for inactive branch ${branch.name}`,
         );
       }
     }
 
-    const variantIds = Array.from(new Set(command.items.map((i) => i.variantId.trim())));
+    const variantIds = Array.from(
+      new Set(command.items.map((i) => i.variantId.trim())),
+    );
     const variants = await this.productReadPort.getVariantsByIds(variantIds);
     const variantMap = new Map(variants.map((v) => [v.variantId, v]));
 
     for (const item of command.items) {
       if (!variantMap.has(item.variantId.trim())) {
-        throw new NotFoundError(`Product variant with ID ${item.variantId} not found in catalog`);
+        throw new NotFoundError(
+          `Product variant with ID ${item.variantId} not found in catalog`,
+        );
       }
     }
 
     return await this.transactionPort.runInTransaction(async (uow) => {
-      const existingBalances = await uow.warehouseBalances.findManyByBranchAndVariantsForUpdate(
-        branchId,
-        variantIds
-      );
+      const existingBalances =
+        await uow.warehouseBalances.findManyByBranchAndVariantsForUpdate(
+          branchId,
+          variantIds,
+        );
 
       // Verify no existing non-zero balance is overwritten
       for (const item of command.items) {
@@ -85,12 +94,15 @@ export class InitializeOpeningBalanceUseCase {
         if (existing && existing.quantityOnHand > 0) {
           const variant = variantMap.get(itemVariantId);
           throw new BusinessRuleError(
-            `Opening balance has already been established for variant ${variant?.sku ?? itemVariantId} (${existing.quantityOnHand} units on hand)`
+            `Opening balance has already been established for variant ${variant?.sku ?? itemVariantId} (${existing.quantityOnHand} units on hand)`,
           );
         }
       }
 
-      const balancesToPersist = new Map<string, WarehouseInventoryBalanceEntity>(existingBalances);
+      const balancesToPersist = new Map<
+        string,
+        WarehouseInventoryBalanceEntity
+      >(existingBalances);
       const movementsToPersist: InventoryMovementEntity[] = [];
 
       for (const item of command.items) {
@@ -102,7 +114,7 @@ export class InitializeOpeningBalanceUseCase {
             crates: item.crates,
             looseUnits: item.looseUnits,
           },
-          variant.unitsPerCrate
+          variant.unitsPerCrate,
         );
 
         let balance = balancesToPersist.get(itemVariantId);
@@ -136,7 +148,7 @@ export class InitializeOpeningBalanceUseCase {
       }
 
       const savedBalances = await uow.warehouseBalances.saveBatch(
-        Array.from(balancesToPersist.values())
+        Array.from(balancesToPersist.values()),
       );
       const savedMovements = await uow.movements.saveBatch(movementsToPersist);
 
@@ -144,12 +156,20 @@ export class InitializeOpeningBalanceUseCase {
         branchId,
         itemsCount: command.items.length,
         balances: savedBalances.map((b) =>
-          InventoryDtoMapper.toWarehouseBalanceDto(b, variantMap.get(b.variantId), branch)
+          InventoryDtoMapper.toWarehouseBalanceDto(
+            b,
+            variantMap.get(b.variantId),
+            branch,
+          ),
         ),
         movements: savedMovements.map((m) =>
-          InventoryDtoMapper.toInventoryMovementDto(m, variantMap.get(m.variantId), {
-            destinationBranch: branch,
-          })
+          InventoryDtoMapper.toInventoryMovementDto(
+            m,
+            variantMap.get(m.variantId),
+            {
+              destinationBranch: branch,
+            },
+          ),
         ),
       };
     });

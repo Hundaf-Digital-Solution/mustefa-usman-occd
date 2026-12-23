@@ -3,7 +3,10 @@ import request from "supertest";
 import { randomUUID } from "node:crypto";
 import { inArray } from "drizzle-orm";
 import { createApp } from "../src/app/app.js";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import { usersTable } from "../src/infrastructure/database/schema/users.schema.js";
 import { branchesTable } from "../src/infrastructure/database/schema/branches.schema.js";
 import { customersTable } from "../src/infrastructure/database/schema/customers.schema.js";
@@ -111,24 +114,46 @@ describe("Universal Credit Limit & Frontline Customer Registration Suite", () =>
     cleanup.userIds.push(driverUser!.id);
 
     // Mint auth tokens
-    superAdminToken = tokenService.signAccessToken({ sub: superUser!.id, sid: randomUUID() });
-    branchAdminToken = tokenService.signAccessToken({ sub: adminUser!.id, sid: randomUUID() });
-    salesToken = tokenService.signAccessToken({ sub: salesUser!.id, sid: randomUUID() });
-    driverToken = tokenService.signAccessToken({ sub: driverUser!.id, sid: randomUUID() });
+    superAdminToken = tokenService.signAccessToken({
+      sub: superUser!.id,
+      sid: randomUUID(),
+    });
+    branchAdminToken = tokenService.signAccessToken({
+      sub: adminUser!.id,
+      sid: randomUUID(),
+    });
+    salesToken = tokenService.signAccessToken({
+      sub: salesUser!.id,
+      sid: randomUUID(),
+    });
+    driverToken = tokenService.signAccessToken({
+      sub: driverUser!.id,
+      sid: randomUUID(),
+    });
   });
 
   afterAll(async () => {
     // Clean up customers first to avoid FK constraint on branches
     if (cleanup.customerIds.length > 0) {
-      await db.delete(customersTable).where(inArray(customersTable.id, cleanup.customerIds));
+      await db
+        .delete(customersTable)
+        .where(inArray(customersTable.id, cleanup.customerIds));
     }
     if (cleanup.branchIds.length > 0) {
-      await db.delete(customersTable).where(inArray(customersTable.branchId, cleanup.branchIds));
-      await db.delete(usersTable).where(inArray(usersTable.branchId, cleanup.branchIds));
-      await db.delete(branchesTable).where(inArray(branchesTable.id, cleanup.branchIds));
+      await db
+        .delete(customersTable)
+        .where(inArray(customersTable.branchId, cleanup.branchIds));
+      await db
+        .delete(usersTable)
+        .where(inArray(usersTable.branchId, cleanup.branchIds));
+      await db
+        .delete(branchesTable)
+        .where(inArray(branchesTable.id, cleanup.branchIds));
     }
     if (cleanup.userIds.length > 0) {
-      await db.delete(usersTable).where(inArray(usersTable.id, cleanup.userIds));
+      await db
+        .delete(usersTable)
+        .where(inArray(usersTable.id, cleanup.userIds));
     }
   });
 
@@ -147,7 +172,9 @@ describe("Universal Credit Limit & Frontline Customer Registration Suite", () =>
       expect(resDriver.status).toBe(200);
       expect(resDriver.body.success).toBe(true);
       expect(resDriver.body.data).toHaveProperty("universalCreditLimit");
-      expect(Number(resDriver.body.data.universalCreditLimit)).toBeGreaterThan(0);
+      expect(Number(resDriver.body.data.universalCreditLimit)).toBeGreaterThan(
+        0,
+      );
 
       const resSales = await request(app)
         .get("/api/v1/settings/credit-limit")
@@ -155,7 +182,9 @@ describe("Universal Credit Limit & Frontline Customer Registration Suite", () =>
 
       expect(resSales.status).toBe(200);
       expect(resSales.body.success).toBe(true);
-      expect(resSales.body.data.universalCreditLimit).toBe(resDriver.body.data.universalCreditLimit);
+      expect(resSales.body.data.universalCreditLimit).toBe(
+        resDriver.body.data.universalCreditLimit,
+      );
     });
 
     it("PUT /api/v1/settings/credit-limit should forbid non-super-admins (Driver, Sales, Branch Admin)", async () => {

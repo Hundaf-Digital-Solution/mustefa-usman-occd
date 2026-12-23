@@ -14,7 +14,7 @@ export class InventoryValuation {
   }
 
   public static create(
-    params: Omit<InventoryValuationProps, "id" | "updatedAt"> & { id?: string }
+    params: Omit<InventoryValuationProps, "id" | "updatedAt"> & { id?: string },
   ): InventoryValuation {
     return new InventoryValuation({
       ...params,
@@ -42,7 +42,10 @@ export class InventoryValuation {
       throw new Error("Total cost value cannot be negative");
     }
 
-    if (this.props.quantityOnHand === 0 && (!totalVal.isZero() || this.props.averageUnitCost !== "0.0000")) {
+    if (
+      this.props.quantityOnHand === 0 &&
+      (!totalVal.isZero() || this.props.averageUnitCost !== "0.0000")
+    ) {
       // Normalize zero inventory
       this.props.totalCostValue = "0.00";
       this.props.averageUnitCost = "0.0000";
@@ -87,7 +90,7 @@ export class InventoryValuation {
     }
     if (quantity > this.props.quantityOnHand) {
       throw new Error(
-        `Insufficient inventory for valuation issuance. Available: ${this.props.quantityOnHand}, Requested: ${quantity}`
+        `Insufficient inventory for valuation issuance. Available: ${this.props.quantityOnHand}, Requested: ${quantity}`,
       );
     }
 
@@ -118,13 +121,27 @@ export class InventoryValuation {
   }
 
   // Getters
-  public get id(): string { return this.props.id; }
-  public get branchId(): string { return this.props.branchId; }
-  public get variantId(): string { return this.props.variantId; }
-  public get quantityOnHand(): number { return this.props.quantityOnHand; }
-  public get totalCostValue(): string { return this.props.totalCostValue; }
-  public get averageUnitCost(): string { return this.props.averageUnitCost; }
-  public get updatedAt(): Date { return this.props.updatedAt; }
+  public get id(): string {
+    return this.props.id;
+  }
+  public get branchId(): string {
+    return this.props.branchId;
+  }
+  public get variantId(): string {
+    return this.props.variantId;
+  }
+  public get quantityOnHand(): number {
+    return this.props.quantityOnHand;
+  }
+  public get totalCostValue(): string {
+    return this.props.totalCostValue;
+  }
+  public get averageUnitCost(): string {
+    return this.props.averageUnitCost;
+  }
+  public get updatedAt(): Date {
+    return this.props.updatedAt;
+  }
 
   public toJSON(): InventoryValuationProps {
     return { ...this.props };

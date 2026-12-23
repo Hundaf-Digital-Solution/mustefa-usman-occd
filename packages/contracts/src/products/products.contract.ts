@@ -14,7 +14,8 @@ export const PACKAGING_TYPES = {
   OTHER: "OTHER",
 } as const;
 
-export type PackagingType = (typeof PACKAGING_TYPES)[keyof typeof PACKAGING_TYPES] | string;
+export type PackagingType =
+  (typeof PACKAGING_TYPES)[keyof typeof PACKAGING_TYPES] | string;
 
 /**
  * ============================================================
@@ -40,7 +41,10 @@ export const CreateCategorySchema = z.object({
     .trim()
     .min(1, "Category code is required")
     .max(50, "Category code must not exceed 50 characters")
-    .regex(/^[A-Z0-9_-]+$/, "Category code must be uppercase alphanumeric with dashes or underscores"),
+    .regex(
+      /^[A-Z0-9_-]+$/,
+      "Category code must be uppercase alphanumeric with dashes or underscores",
+    ),
   name: z
     .string()
     .trim()
@@ -98,7 +102,10 @@ export const CreateBrandSchema = z.object({
     .trim()
     .min(1, "Brand code is required")
     .max(50, "Brand code must not exceed 50 characters")
-    .regex(/^[A-Z0-9_-]+$/, "Brand code must be uppercase alphanumeric with dashes or underscores"),
+    .regex(
+      /^[A-Z0-9_-]+$/,
+      "Brand code must be uppercase alphanumeric with dashes or underscores",
+    ),
   name: z
     .string()
     .trim()
@@ -168,7 +175,10 @@ export const CreateVariantInputSchema = z.object({
     .trim()
     .min(1, "SKU is required")
     .max(64, "SKU must not exceed 64 characters")
-    .regex(/^[A-Z0-9_-]+$/, "SKU must be uppercase alphanumeric with dashes or underscores"),
+    .regex(
+      /^[A-Z0-9_-]+$/,
+      "SKU must be uppercase alphanumeric with dashes or underscores",
+    ),
   name: z
     .string()
     .trim()
@@ -196,7 +206,7 @@ export const CreateVariantInputSchema = z.object({
         const num = typeof val === "string" ? parseFloat(val) : val;
         return !isNaN(num) && num >= 0;
       },
-      { message: "Unit price must be a non-negative number" }
+      { message: "Unit price must be a non-negative number" },
     )
     .transform((val) => {
       const num = typeof val === "string" ? parseFloat(val) : val;
@@ -276,7 +286,7 @@ export const UpdateVariantSchema = z.object({
         const num = typeof val === "string" ? parseFloat(val) : val;
         return !isNaN(num) && num >= 0;
       },
-      { message: "Unit price must be a non-negative number" }
+      { message: "Unit price must be a non-negative number" },
     )
     .transform((val) => {
       const num = typeof val === "string" ? parseFloat(val) : val;
@@ -355,7 +365,10 @@ export const CreateProductSchema = z.object({
     .trim()
     .min(1, "Product code is required")
     .max(50, "Product code must not exceed 50 characters")
-    .regex(/^[A-Z0-9_-]+$/, "Product code must be uppercase alphanumeric with dashes or underscores"),
+    .regex(
+      /^[A-Z0-9_-]+$/,
+      "Product code must be uppercase alphanumeric with dashes or underscores",
+    ),
   name: z
     .string()
     .trim()

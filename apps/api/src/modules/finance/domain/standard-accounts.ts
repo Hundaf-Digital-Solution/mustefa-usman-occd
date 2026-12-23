@@ -42,7 +42,8 @@ export const STANDARD_ACCOUNTS = {
     name: "Customer Advance Payments (Liability)",
     category: "LIABILITY",
     normalBalance: "CREDIT",
-    description: "Prepayments received from customers before billing/settlement",
+    description:
+      "Prepayments received from customers before billing/settlement",
   },
   BEVERAGE_REVENUE: {
     code: "4010",
@@ -84,7 +85,8 @@ export const STANDARD_ACCOUNTS = {
     name: "Supplier Advance Payments (Prepayments)",
     category: "ASSET",
     normalBalance: "DEBIT",
-    description: "Advance payments deposited with beverage suppliers prior to billing",
+    description:
+      "Advance payments deposited with beverage suppliers prior to billing",
   },
   ACCOUNTS_PAYABLE: {
     code: "2010",
@@ -98,7 +100,8 @@ export const STANDARD_ACCOUNTS = {
     name: "Cost of Goods Sold (COGS)",
     category: "EXPENSE",
     normalBalance: "DEBIT",
-    description: "Direct acquisition cost of beverage inventory sold to customers",
+    description:
+      "Direct acquisition cost of beverage inventory sold to customers",
   },
   INVENTORY_DAMAGE_EXPENSE: {
     code: "5020",
@@ -112,6 +115,7 @@ export const STANDARD_ACCOUNTS = {
     name: "Opening Balance Equity",
     category: "EQUITY",
     normalBalance: "CREDIT",
-    description: "Equity offset for initial inventory valuation and historical cutover",
+    description:
+      "Equity offset for initial inventory valuation and historical cutover",
   },
 } as const satisfies Record<string, StandardAccountDef>;

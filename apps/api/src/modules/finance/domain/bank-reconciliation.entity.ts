@@ -44,8 +44,12 @@ export class BankReconciliation {
       statementEndingBalance: stmtBalance.toFixed(2),
       glEndingBalance: glBalance.toFixed(2),
       difference: difference.toFixed(2),
-      status: isBalanced ? RECONCILIATION_STATUS.RECONCILED : RECONCILIATION_STATUS.IN_PROGRESS,
-      reconciledByUserId: isBalanced ? (input.reconciledByUserId ?? null) : null,
+      status: isBalanced
+        ? RECONCILIATION_STATUS.RECONCILED
+        : RECONCILIATION_STATUS.IN_PROGRESS,
+      reconciledByUserId: isBalanced
+        ? (input.reconciledByUserId ?? null)
+        : null,
       completedAt: isBalanced ? now : null,
       createdAt: now,
     });
@@ -59,7 +63,7 @@ export class BankReconciliation {
     const diff = Money.fromDecimal(this.props.difference);
     if (!diff.isZero()) {
       throw new BusinessRuleError(
-        `Cannot mark reconciliation as completed with nonzero difference (${diff.toFixed(2)} ETB). Statement and GL balances must match exactly.`
+        `Cannot mark reconciliation as completed with nonzero difference (${diff.toFixed(2)} ETB). Statement and GL balances must match exactly.`,
       );
     }
     this.props.status = RECONCILIATION_STATUS.RECONCILED;

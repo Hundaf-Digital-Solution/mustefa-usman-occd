@@ -3,7 +3,8 @@ import { ValidationError } from "../../../shared/errors/app-error.js";
 import { ProductPrimitive } from "./product.types.js";
 
 const SLUG_REGEX = /^[A-Z0-9_-]+$/;
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface CreateProductProps {
   id?: string;
@@ -38,7 +39,7 @@ export class ProductEntity {
     private _description: string | null,
     private _isActive: boolean,
     private readonly _createdAt: Date,
-    private _updatedAt: Date
+    private _updatedAt: Date,
   ) {}
 
   public static create(props: CreateProductProps): ProductEntity {
@@ -47,7 +48,10 @@ export class ProductEntity {
     const brandId = props.brandId?.trim();
     const code = props.code?.trim();
     const name = props.name?.trim();
-    const description = props.description !== undefined ? (props.description?.trim() || null) : null;
+    const description =
+      props.description !== undefined
+        ? props.description?.trim() || null
+        : null;
     const isActive = props.isActive !== undefined ? props.isActive : true;
     const now = new Date();
 
@@ -66,7 +70,7 @@ export class ProductEntity {
       description,
       isActive,
       props.createdAt || now,
-      props.updatedAt || now
+      props.updatedAt || now,
     );
   }
 
@@ -80,7 +84,7 @@ export class ProductEntity {
       primitive.description,
       primitive.isActive,
       primitive.createdAt,
-      primitive.updatedAt
+      primitive.updatedAt,
     );
   }
 
@@ -184,7 +188,7 @@ export class ProductEntity {
     }
     if (!SLUG_REGEX.test(code)) {
       throw new ValidationError(
-        `Product code '${code}' must be uppercase alphanumeric with dashes or underscores (e.g. CC_REG, FANTA_ORG)`
+        `Product code '${code}' must be uppercase alphanumeric with dashes or underscores (e.g. CC_REG, FANTA_ORG)`,
       );
     }
   }
@@ -198,7 +202,10 @@ export class ProductEntity {
     }
   }
 
-  private static validateId(id?: string, fieldName: string = "ID"): asserts id is string {
+  private static validateId(
+    id?: string,
+    fieldName: string = "ID",
+  ): asserts id is string {
     if (!id || id.length === 0) {
       throw new ValidationError(`${fieldName} is required`);
     }
@@ -209,7 +216,9 @@ export class ProductEntity {
 
   private static validateDescription(description: string | null): void {
     if (description && description.length > 1000) {
-      throw new ValidationError("Product description must not exceed 1000 characters");
+      throw new ValidationError(
+        "Product description must not exceed 1000 characters",
+      );
     }
   }
 }

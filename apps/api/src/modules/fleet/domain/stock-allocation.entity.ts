@@ -3,9 +3,13 @@ import {
   STOCK_ALLOCATION_STATUS,
   type StockAllocationStatus,
 } from "@occd/config";
-import { ValidationError, BusinessRuleError } from "../../../shared/errors/app-error.js";
+import {
+  ValidationError,
+  BusinessRuleError,
+} from "../../../shared/errors/app-error.js";
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface StockAllocationLineProps {
   id?: string;
@@ -26,10 +30,12 @@ export class StockAllocationLineEntity {
     private readonly _requestedCrates: number,
     private readonly _requestedLooseUnits: number,
     private readonly _requestedTotalUnits: number,
-    private _approvedTotalUnits: number | null
+    private _approvedTotalUnits: number | null,
   ) {}
 
-  public static create(props: StockAllocationLineProps): StockAllocationLineEntity {
+  public static create(
+    props: StockAllocationLineProps,
+  ): StockAllocationLineEntity {
     const id = props.id || randomUUID();
     const requestId = props.requestId || "";
     const variantId = props.variantId?.trim();
@@ -37,15 +43,20 @@ export class StockAllocationLineEntity {
     const requestedLooseUnits = Math.max(0, props.requestedLooseUnits ?? 0);
 
     if (!variantId || !UUID_REGEX.test(variantId)) {
-      throw new ValidationError("Invalid product variant ID for stock allocation line");
+      throw new ValidationError(
+        "Invalid product variant ID for stock allocation line",
+      );
     }
 
     let requestedTotalUnits = props.requestedTotalUnits;
     if (requestedTotalUnits === undefined) {
       if (props.unitsPerCrate === undefined) {
-        throw new ValidationError("Either requestedTotalUnits or unitsPerCrate must be provided");
+        throw new ValidationError(
+          "Either requestedTotalUnits or unitsPerCrate must be provided",
+        );
       }
-      requestedTotalUnits = requestedCrates * props.unitsPerCrate + requestedLooseUnits;
+      requestedTotalUnits =
+        requestedCrates * props.unitsPerCrate + requestedLooseUnits;
     }
 
     if (requestedTotalUnits <= 0) {
@@ -59,23 +70,37 @@ export class StockAllocationLineEntity {
       requestedCrates,
       requestedLooseUnits,
       requestedTotalUnits,
-      props.approvedTotalUnits ?? null
+      props.approvedTotalUnits ?? null,
     );
   }
 
-  public get id(): string { return this._id; }
-  public get requestId(): string { return this._requestId; }
+  public get id(): string {
+    return this._id;
+  }
+  public get requestId(): string {
+    return this._requestId;
+  }
   public set requestId(id: string) {
     if (!id || !UUID_REGEX.test(id)) {
       throw new ValidationError("Invalid request ID for stock allocation line");
     }
     this._requestId = id;
   }
-  public get variantId(): string { return this._variantId; }
-  public get requestedCrates(): number { return this._requestedCrates; }
-  public get requestedLooseUnits(): number { return this._requestedLooseUnits; }
-  public get requestedTotalUnits(): number { return this._requestedTotalUnits; }
-  public get approvedTotalUnits(): number | null { return this._approvedTotalUnits; }
+  public get variantId(): string {
+    return this._variantId;
+  }
+  public get requestedCrates(): number {
+    return this._requestedCrates;
+  }
+  public get requestedLooseUnits(): number {
+    return this._requestedLooseUnits;
+  }
+  public get requestedTotalUnits(): number {
+    return this._requestedTotalUnits;
+  }
+  public get approvedTotalUnits(): number | null {
+    return this._approvedTotalUnits;
+  }
 
   public approve(approvedUnits: number): void {
     if (approvedUnits < 0) {
@@ -125,10 +150,12 @@ export class StockAllocationRequestEntity {
     private _notes: string | null,
     private readonly _createdAt: Date,
     private _updatedAt: Date,
-    private _lines: StockAllocationLineEntity[]
+    private _lines: StockAllocationLineEntity[],
   ) {}
 
-  public static create(props: StockAllocationRequestProps): StockAllocationRequestEntity {
+  public static create(
+    props: StockAllocationRequestProps,
+  ): StockAllocationRequestEntity {
     const id = props.id || randomUUID();
     const requestNumber = props.requestNumber?.trim();
     const sessionId = props.sessionId?.trim();
@@ -162,11 +189,16 @@ export class StockAllocationRequestEntity {
     });
 
     if (lines.length === 0) {
-      throw new ValidationError("Stock allocation request must contain at least one line item");
+      throw new ValidationError(
+        "Stock allocation request must contain at least one line item",
+      );
     }
 
-    const totalCrates = props.totalCrates ?? lines.reduce((sum, l) => sum + l.requestedCrates, 0);
-    const totalUnits = props.totalUnits ?? lines.reduce((sum, l) => sum + l.requestedTotalUnits, 0);
+    const totalCrates =
+      props.totalCrates ?? lines.reduce((sum, l) => sum + l.requestedCrates, 0);
+    const totalUnits =
+      props.totalUnits ??
+      lines.reduce((sum, l) => sum + l.requestedTotalUnits, 0);
 
     return new StockAllocationRequestEntity(
       id,
@@ -186,33 +218,75 @@ export class StockAllocationRequestEntity {
       props.notes?.trim() || null,
       props.createdAt ?? new Date(),
       props.updatedAt ?? new Date(),
-      lines
+      lines,
     );
   }
 
   // Getters
-  public get id(): string { return this._id; }
-  public get requestNumber(): string { return this._requestNumber; }
-  public get sessionId(): string { return this._sessionId; }
-  public get branchId(): string { return this._branchId; }
-  public get vehicleId(): string { return this._vehicleId; }
-  public get driverId(): string { return this._driverId; }
-  public get status(): StockAllocationStatus { return this._status; }
-  public get loadingDocumentId(): string | null { return this._loadingDocumentId; }
-  public get totalCrates(): number { return this._totalCrates; }
-  public get totalUnits(): number { return this._totalUnits; }
-  public get requestedByUserId(): string { return this._requestedByUserId; }
-  public get reviewedByUserId(): string | null { return this._reviewedByUserId; }
-  public get reviewedAt(): Date | null { return this._reviewedAt; }
-  public get rejectionReason(): string | null { return this._rejectionReason; }
-  public get notes(): string | null { return this._notes; }
-  public get createdAt(): Date { return this._createdAt; }
-  public get updatedAt(): Date { return this._updatedAt; }
-  public get lines(): StockAllocationLineEntity[] { return [...this._lines]; }
+  public get id(): string {
+    return this._id;
+  }
+  public get requestNumber(): string {
+    return this._requestNumber;
+  }
+  public get sessionId(): string {
+    return this._sessionId;
+  }
+  public get branchId(): string {
+    return this._branchId;
+  }
+  public get vehicleId(): string {
+    return this._vehicleId;
+  }
+  public get driverId(): string {
+    return this._driverId;
+  }
+  public get status(): StockAllocationStatus {
+    return this._status;
+  }
+  public get loadingDocumentId(): string | null {
+    return this._loadingDocumentId;
+  }
+  public get totalCrates(): number {
+    return this._totalCrates;
+  }
+  public get totalUnits(): number {
+    return this._totalUnits;
+  }
+  public get requestedByUserId(): string {
+    return this._requestedByUserId;
+  }
+  public get reviewedByUserId(): string | null {
+    return this._reviewedByUserId;
+  }
+  public get reviewedAt(): Date | null {
+    return this._reviewedAt;
+  }
+  public get rejectionReason(): string | null {
+    return this._rejectionReason;
+  }
+  public get notes(): string | null {
+    return this._notes;
+  }
+  public get createdAt(): Date {
+    return this._createdAt;
+  }
+  public get updatedAt(): Date {
+    return this._updatedAt;
+  }
+  public get lines(): StockAllocationLineEntity[] {
+    return [...this._lines];
+  }
 
-  public approve(reviewerUserId: string, approvedAllocations?: { variantId: string; approvedUnits: number }[], notes?: string): void {
+  public approve(
+    reviewerUserId: string,
+    approvedAllocations?: { variantId: string; approvedUnits: number }[],
+    notes?: string,
+  ): void {
     if (this._status !== STOCK_ALLOCATION_STATUS.REQUESTED) {
-      throw new BusinessRuleError(`Cannot approve stock allocation with status ${this._status}`);
+      throw new BusinessRuleError(
+        `Cannot approve stock allocation with status ${this._status}`,
+      );
     }
     if (!reviewerUserId || !UUID_REGEX.test(reviewerUserId)) {
       throw new ValidationError("Invalid reviewer user ID");
@@ -241,7 +315,9 @@ export class StockAllocationRequestEntity {
 
   public reject(reviewerUserId: string, rejectionReason: string): void {
     if (this._status !== STOCK_ALLOCATION_STATUS.REQUESTED) {
-      throw new BusinessRuleError(`Cannot reject stock allocation with status ${this._status}`);
+      throw new BusinessRuleError(
+        `Cannot reject stock allocation with status ${this._status}`,
+      );
     }
     if (!reviewerUserId || !UUID_REGEX.test(reviewerUserId)) {
       throw new ValidationError("Invalid reviewer user ID");
@@ -259,7 +335,9 @@ export class StockAllocationRequestEntity {
 
   public dispatch(loadingDocumentId: string): void {
     if (this._status !== STOCK_ALLOCATION_STATUS.APPROVED) {
-      throw new BusinessRuleError(`Cannot dispatch stock allocation with status ${this._status}. Must be APPROVED first.`);
+      throw new BusinessRuleError(
+        `Cannot dispatch stock allocation with status ${this._status}. Must be APPROVED first.`,
+      );
     }
     if (!loadingDocumentId || !UUID_REGEX.test(loadingDocumentId)) {
       throw new ValidationError("Invalid loading document ID");
@@ -275,12 +353,16 @@ export class StockAllocationRequestEntity {
       this._status !== STOCK_ALLOCATION_STATUS.REQUESTED &&
       this._status !== STOCK_ALLOCATION_STATUS.APPROVED
     ) {
-      throw new BusinessRuleError(`Cannot cancel stock allocation with status ${this._status}`);
+      throw new BusinessRuleError(
+        `Cannot cancel stock allocation with status ${this._status}`,
+      );
     }
 
     this._status = STOCK_ALLOCATION_STATUS.CANCELLED;
     if (reason) {
-      this._notes = this._notes ? `${this._notes} | Cancelled: ${reason}` : `Cancelled: ${reason}`;
+      this._notes = this._notes
+        ? `${this._notes} | Cancelled: ${reason}`
+        : `Cancelled: ${reason}`;
     }
     this._updatedAt = new Date();
   }

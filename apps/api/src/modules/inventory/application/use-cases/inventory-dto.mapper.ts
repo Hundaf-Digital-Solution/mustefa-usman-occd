@@ -17,9 +17,12 @@ export class InventoryDtoMapper {
   static toWarehouseBalanceDto(
     entity: WarehouseInventoryBalanceEntity,
     variant?: ProductVariantReadModel | null,
-    branch?: BranchReadModel | null
+    branch?: BranchReadModel | null,
   ): WarehouseBalanceDto {
-    const unitsPerCrate = variant?.unitsPerCrate && variant.unitsPerCrate > 0 ? variant.unitsPerCrate : 24;
+    const unitsPerCrate =
+      variant?.unitsPerCrate && variant.unitsPerCrate > 0
+        ? variant.unitsPerCrate
+        : 24;
     const breakdown = entity.getCrateBreakdown(unitsPerCrate);
 
     return {
@@ -56,7 +59,7 @@ export class InventoryDtoMapper {
       sourceBranch?: BranchReadModel | null;
       destinationBranch?: BranchReadModel | null;
       performedByUserName?: string | null;
-    }
+    },
   ): InventoryMovementDto {
     let deltaCrates: number | undefined;
     let deltaLooseUnits: number | undefined;

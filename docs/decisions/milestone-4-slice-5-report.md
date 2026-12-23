@@ -1,4 +1,5 @@
 # Milestone 4 — Vehicle Fleet & Mobile Inventory Loading
+
 ## Slice 5 Verification Report: Application Use Cases & Two-Phase Transaction Workflows
 
 **Date:** 2026-09-09  
@@ -10,6 +11,7 @@
 ### 1. Overview & Objectives
 
 Slice 5 delivers the application orchestration layer for Fleet and Mobile Inventory Loading. All business logic strictly enforces:
+
 1. **Deadlock-Free Two-Phase Locking:** Variant IDs are sorted lexicographically (`[...variants].sort()`) before obtaining row-level pessimistic locks (`FOR UPDATE`).
    - Loading Transaction: Warehouse balances locked first, Vehicle balances locked second.
    - Return Transaction: Vehicle balances locked first, Warehouse balances locked second.
@@ -22,20 +24,20 @@ Slice 5 delivers the application orchestration layer for Fleet and Mobile Invent
 
 ### 2. Delivered Application Use Cases
 
-| Use Case | Description | Security & Business Rules |
-|---|---|---|
-| `RegisterVehicleUseCase` | Registers new fleet vehicles | Uniqueness checks for `code` and `plateNumber`, branch validation |
-| `UpdateVehicleUseCase` | Updates vehicle profile & active status | Uniqueness collision check, prevents deactivating vehicle with active stock |
-| `GetVehicleUseCase` | Fetches vehicle by ID | Enriched with assigned driver and branch metadata |
-| `ListVehiclesUseCase` | Paginated listing with search & filters | Filter by branch, status, active state; enriched with driver details |
-| `AssignDriverUseCase` | 1-to-1 driver vehicle assignment | Verifies active status, branch match, license expiry; unassigns previous vehicle |
-| `UnassignDriverUseCase` | Dissolves driver-vehicle pairing | Prohibits unassignment if vehicle has active mobile inventory on hand |
-| `ListDriversUseCase` | Paginated listing of branch drivers | Filter by branch, assigned status, active state |
-| `RecordVehicleLoadingUseCase` | Daily truck loading dispatch manifest | Capacity validation, two-phase row locking, atomic ledger audit movements |
-| `RecordVehicleReturnUseCase` | Evening return reconciliation | Validates vehicle mobile stock, credits saleable units to warehouse, logs breakage write-offs |
-| `ListVehicleBalancesUseCase` | Mobile stock on-hand balances | Projects integer base units into `{ crates, looseUnits, displayQuantity }` |
-| `ListVehicleLoadingsUseCase` | Queries loading manifests | Filter by branch, vehicle, driver, date range with enriched metadata |
-| `ListVehicleReturnsUseCase` | Queries return manifests | Filter by branch, vehicle, driver with enriched metadata |
+| Use Case                      | Description                             | Security & Business Rules                                                                     |
+| ----------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `RegisterVehicleUseCase`      | Registers new fleet vehicles            | Uniqueness checks for `code` and `plateNumber`, branch validation                             |
+| `UpdateVehicleUseCase`        | Updates vehicle profile & active status | Uniqueness collision check, prevents deactivating vehicle with active stock                   |
+| `GetVehicleUseCase`           | Fetches vehicle by ID                   | Enriched with assigned driver and branch metadata                                             |
+| `ListVehiclesUseCase`         | Paginated listing with search & filters | Filter by branch, status, active state; enriched with driver details                          |
+| `AssignDriverUseCase`         | 1-to-1 driver vehicle assignment        | Verifies active status, branch match, license expiry; unassigns previous vehicle              |
+| `UnassignDriverUseCase`       | Dissolves driver-vehicle pairing        | Prohibits unassignment if vehicle has active mobile inventory on hand                         |
+| `ListDriversUseCase`          | Paginated listing of branch drivers     | Filter by branch, assigned status, active state                                               |
+| `RecordVehicleLoadingUseCase` | Daily truck loading dispatch manifest   | Capacity validation, two-phase row locking, atomic ledger audit movements                     |
+| `RecordVehicleReturnUseCase`  | Evening return reconciliation           | Validates vehicle mobile stock, credits saleable units to warehouse, logs breakage write-offs |
+| `ListVehicleBalancesUseCase`  | Mobile stock on-hand balances           | Projects integer base units into `{ crates, looseUnits, displayQuantity }`                    |
+| `ListVehicleLoadingsUseCase`  | Queries loading manifests               | Filter by branch, vehicle, driver, date range with enriched metadata                          |
+| `ListVehicleReturnsUseCase`   | Queries return manifests                | Filter by branch, vehicle, driver with enriched metadata                                      |
 
 ---
 

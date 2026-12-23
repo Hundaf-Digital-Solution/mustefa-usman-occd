@@ -23,7 +23,11 @@ export interface AuthSessionRepositoryPort {
   /**
    * Rotates a session's token hash and updates its expiration timestamp
    */
-  rotate(sessionId: string, newTokenHash: string, newExpiresAt: Date): Promise<void>;
+  rotate(
+    sessionId: string,
+    newTokenHash: string,
+    newExpiresAt: Date,
+  ): Promise<void>;
 
   /**
    * Marks a session as revoked

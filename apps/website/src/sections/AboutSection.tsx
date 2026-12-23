@@ -27,7 +27,10 @@ export function AboutSection() {
   ];
 
   return (
-    <section id="about" className="py-20 sm:py-28 bg-slate-50 relative overflow-hidden">
+    <section
+      id="about"
+      className="py-20 sm:py-28 bg-slate-50 relative overflow-hidden"
+    >
       {/* Decorative background grid */}
       <div className="absolute inset-0 bg-dot-pattern opacity-60 pointer-events-none" />
 
@@ -59,7 +62,8 @@ export function AboutSection() {
                     Bale Robe & Ginir
                   </div>
                   <p className="text-xs text-red-100/90 leading-relaxed">
-                    Two strategically located hubs supplying soft drinks, sodas, and mineral water to commercial retailers across Oromia.
+                    Two strategically located hubs supplying soft drinks, sodas,
+                    and mineral water to commercial retailers across Oromia.
                   </p>
                 </div>
               </div>
@@ -80,7 +84,9 @@ export function AboutSection() {
                   </div>
                   <div className="flex items-center gap-2.5">
                     <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
-                    <span>End-of-day stock reconciliation & inventory tracking</span>
+                    <span>
+                      End-of-day stock reconciliation & inventory tracking
+                    </span>
                   </div>
                 </div>
               </div>

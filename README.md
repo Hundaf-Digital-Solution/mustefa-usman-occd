@@ -46,6 +46,7 @@ mustefa-usman-occd/
 ### Setup
 
 1. **Clone repository and copy environment variables:**
+
    ```bash
    cp .env.example .env
    cp .env.example apps/api/.env
@@ -53,11 +54,13 @@ mustefa-usman-occd/
    ```
 
 2. **Install dependencies:**
+
    ```bash
    pnpm install
    ```
 
 3. **Start PostgreSQL (pick one):**
+
    ```bash
    # Option A - Docker
    docker compose -f infrastructure/docker/docker-compose.yml up -d
@@ -67,12 +70,14 @@ mustefa-usman-occd/
    ```
 
 4. **Run database migrations and seed demo data:**
+
    ```bash
    pnpm --filter @occd/api db:migrate
    pnpm --filter @occd/api db:reset-clean
    ```
 
 5. **Start all services in development mode:**
+
    ```bash
    pnpm dev
    ```
@@ -83,14 +88,14 @@ mustefa-usman-occd/
 
 ### Demo accounts (after `db:reset-clean`)
 
-| Username | Password | Role |
-|---|---|---|
-| `superadmin` | `SuperAdmin123!` | SUPER_ADMIN |
-| `robe_admin` | `RobeAdmin123!` | BRANCH_ADMIN (Bale Robe) |
-| `ginir_admin` | `GinirAdmin123!` | BRANCH_ADMIN (Ginir) |
-| `sales_abebe` | `SalesPass123!` | SALES |
-| `cashier_tigist` | `CashierPass123!` | CASHIER |
-| `driver_bekele` | `DriverPass123!` | DRIVER |
+| Username         | Password          | Role                     |
+| ---------------- | ----------------- | ------------------------ |
+| `superadmin`     | `SuperAdmin123!`  | SUPER_ADMIN              |
+| `robe_admin`     | `RobeAdmin123!`   | BRANCH_ADMIN (Bale Robe) |
+| `ginir_admin`    | `GinirAdmin123!`  | BRANCH_ADMIN (Ginir)     |
+| `sales_abebe`    | `SalesPass123!`   | SALES                    |
+| `cashier_tigist` | `CashierPass123!` | CASHIER                  |
+| `driver_bekele`  | `DriverPass123!`  | DRIVER                   |
 
 ---
 
@@ -99,11 +104,11 @@ mustefa-usman-occd/
 The repository deploys as **three independent Vercel projects** from the same
 Git repository. The repository root is **not** a deployable app.
 
-| Project | Root Directory | Framework Preset | Production URL |
-|---|---|---|---|
-| API | `apps/api` | Express | `https://mustefa-usman-occd-api.vercel.app` |
-| Portal | `apps/web` | Next.js | `https://mustefa-usman-occd-web.vercel.app` |
-| Website | `apps/website` | Next.js | `https://mustefa-usman-occd.vercel.app` |
+| Project | Root Directory | Framework Preset | Production URL                              |
+| ------- | -------------- | ---------------- | ------------------------------------------- |
+| API     | `apps/api`     | Express          | `https://mustefa-usman-occd-api.vercel.app` |
+| Portal  | `apps/web`     | Next.js          | `https://mustefa-usman-occd-web.vercel.app` |
+| Website | `apps/website` | Next.js          | `https://mustefa-usman-occd.vercel.app`     |
 
 For each project: **Vercel → Add New Project → import the repository → set the
 Root Directory shown above → deploy**. If a project was created with the wrong
@@ -119,13 +124,13 @@ keeps an explicit `import "express"` at the top. Without it the build fails with
 
 Environment variables (Vercel → Project → Settings → Environment Variables):
 
-| Variable | Value |
-|---|---|
-| `DATABASE_URL` | Hosted PostgreSQL URL (Neon/Supabase/Vercel Postgres). `POSTGRES_URL` also works. |
-| `JWT_SECRET` | Unique random string, at least 32 characters |
-| `NODE_ENV` | `production` |
-| `CORS_ORIGIN` | `https://mustefa-usman-occd-web.vercel.app` (add custom domains) |
-| `JWT_EXPIRES_IN` | `7d` |
+| Variable         | Value                                                                             |
+| ---------------- | --------------------------------------------------------------------------------- |
+| `DATABASE_URL`   | Hosted PostgreSQL URL (Neon/Supabase/Vercel Postgres). `POSTGRES_URL` also works. |
+| `JWT_SECRET`     | Unique random string, at least 32 characters                                      |
+| `NODE_ENV`       | `production`                                                                      |
+| `CORS_ORIGIN`    | `https://mustefa-usman-occd-web.vercel.app` (add custom domains)                  |
+| `JWT_EXPIRES_IN` | `7d`                                                                              |
 
 The API refuses to start in production with the placeholder `JWT_SECRET`.
 Serverless instances automatically use a single pooled database connection and
@@ -147,8 +152,8 @@ not exist yet.
 
 ### Portal project
 
-| Variable | Value |
-|---|---|
+| Variable              | Value                                              |
+| --------------------- | -------------------------------------------------- |
 | `NEXT_PUBLIC_API_URL` | `https://mustefa-usman-occd-api.vercel.app/api/v1` |
 
 If `NEXT_PUBLIC_API_URL` is unset, the build falls back to that production URL.
@@ -178,12 +183,12 @@ No environment variables are required.
 
 ## Services & Ports
 
-| Service | Port | Description |
-|---|---|---|
-| **Public Website** | `http://localhost:3002` | Public OCCD Company Portal (`apps/website`) |
+| Service                    | Port                    | Description                                 |
+| -------------------------- | ----------------------- | ------------------------------------------- |
+| **Public Website**         | `http://localhost:3002` | Public OCCD Company Portal (`apps/website`) |
 | **Admin & Driver Web App** | `http://localhost:3000` | Operational System (`apps/web` & `/driver`) |
-| **API Backend** | `http://localhost:4000` | Express API (`/api/v1/health`) |
-| **PostgreSQL** | `localhost:5432` | Primary Database (`occd_db`) |
+| **API Backend**            | `http://localhost:4000` | Express API (`/api/v1/health`)              |
+| **PostgreSQL**             | `localhost:5432`        | Primary Database (`occd_db`)                |
 
 ---
 

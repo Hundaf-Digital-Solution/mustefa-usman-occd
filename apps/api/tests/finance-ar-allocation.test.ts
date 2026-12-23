@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   usersTable,
@@ -9,11 +12,7 @@ import {
   paymentAllocationsTable,
 } from "../src/infrastructure/database/schema/index.js";
 import { eq, inArray } from "drizzle-orm";
-import {
-  SYSTEM_ROLES,
-  SALES_CHANNELS,
-  PAYMENT_METHODS,
-} from "@occd/config";
+import { SYSTEM_ROLES, SALES_CHANNELS, PAYMENT_METHODS } from "@occd/config";
 import { Money } from "@occd/contracts";
 import { PaymentAllocationEngine } from "../src/modules/finance/domain/payment-allocation-engine.js";
 import { DrizzlePaymentAllocationRepository } from "../src/modules/finance/infrastructure/drizzle-payment-allocation.repository.js";
@@ -54,7 +53,9 @@ describe("Milestone 6 Slice 6: AR Subledger & Payment Allocation Engine", () => 
       expect(partial.advanceAmount.isZero()).toBe(true);
       expect(partial.allocations).toHaveLength(1);
       expect(partial.allocations[0]!.allocatedAmount.toFixed(2)).toBe("300.00");
-      expect(partial.allocations[0]!.remainingOutstanding.toFixed(2)).toBe("200.00");
+      expect(partial.allocations[0]!.remainingOutstanding.toFixed(2)).toBe(
+        "200.00",
+      );
       expect(partial.allocations[0]!.isFullyPaid).toBe(false);
 
       // Exact payment
@@ -73,7 +74,7 @@ describe("Milestone 6 Slice 6: AR Subledger & Payment Allocation Engine", () => 
           paymentAmount: Money.fromDecimal("550.00"),
           candidateSales: [sale1],
           singleSaleId: "sale-001",
-        })
+        }),
       ).toThrow(BusinessRuleError);
     });
 
@@ -99,7 +100,9 @@ describe("Milestone 6 Slice 6: AR Subledger & Payment Allocation Engine", () => 
       // 2. Second allocation: sale2 (Jan 5)
       expect(result.allocations[1]!.saleId).toBe("sale-002");
       expect(result.allocations[1]!.allocatedAmount.toFixed(2)).toBe("500.00");
-      expect(result.allocations[1]!.remainingOutstanding.toFixed(2)).toBe("300.00");
+      expect(result.allocations[1]!.remainingOutstanding.toFixed(2)).toBe(
+        "300.00",
+      );
       expect(result.allocations[1]!.isFullyPaid).toBe(false);
     });
 
@@ -243,8 +246,12 @@ describe("Milestone 6 Slice 6: AR Subledger & Payment Allocation Engine", () => 
 
       try {
         if (testPaymentId) {
-          await db.delete(paymentAllocationsTable).where(eq(paymentAllocationsTable.paymentId, testPaymentId));
-          await db.delete(paymentsTable).where(eq(paymentsTable.id, testPaymentId));
+          await db
+            .delete(paymentAllocationsTable)
+            .where(eq(paymentAllocationsTable.paymentId, testPaymentId));
+          await db
+            .delete(paymentsTable)
+            .where(eq(paymentsTable.id, testPaymentId));
         }
 
         const saleIds = [testSaleId1, testSaleId2].filter(Boolean);
@@ -253,13 +260,17 @@ describe("Milestone 6 Slice 6: AR Subledger & Payment Allocation Engine", () => 
         }
 
         if (testCustomerId) {
-          await db.delete(customersTable).where(eq(customersTable.id, testCustomerId));
+          await db
+            .delete(customersTable)
+            .where(eq(customersTable.id, testCustomerId));
         }
         if (testUserId) {
           await db.delete(usersTable).where(eq(usersTable.id, testUserId));
         }
         if (testBranchId) {
-          await db.delete(branchesTable).where(eq(branchesTable.id, testBranchId));
+          await db
+            .delete(branchesTable)
+            .where(eq(branchesTable.id, testBranchId));
         }
       } catch (err) {
         console.error("Cleanup error in Payment Allocation tests:", err);
@@ -270,8 +281,16 @@ describe("Milestone 6 Slice 6: AR Subledger & Payment Allocation Engine", () => 
       if (!isDbOnline) return;
 
       await allocationRepo.saveAllocations([
-        { paymentId: testPaymentId, saleId: testSaleId1, allocatedAmount: "1000.00" },
-        { paymentId: testPaymentId, saleId: testSaleId2, allocatedAmount: "800.00" },
+        {
+          paymentId: testPaymentId,
+          saleId: testSaleId1,
+          allocatedAmount: "1000.00",
+        },
+        {
+          paymentId: testPaymentId,
+          saleId: testSaleId2,
+          allocatedAmount: "800.00",
+        },
       ]);
 
       const byPayment = await allocationRepo.findByPaymentId(testPaymentId);

@@ -24,7 +24,11 @@ export const BRANCHES_DATA: BranchInfo[] = [
     headline: "Central Regional Distribution Center & Fleet Depot",
     description:
       "Serving as the primary commercial hub in the Bale Highlands, our Bale Robe facility operates warehouse dispatch, vehicle sales routes, and direct counter purchasing for retailers, hotels, and cafes across Robe and surrounding areas.",
-    channels: ["Vehicle Direct-Store Delivery (DSD)", "Branch Warehouse Counter Sales", "RGB Empty Bottle Exchange"],
+    channels: [
+      "Vehicle Direct-Store Delivery (DSD)",
+      "Branch Warehouse Counter Sales",
+      "RGB Empty Bottle Exchange",
+    ],
     capabilities: [
       "High-capacity palletized crate warehouse",
       "Dedicated multi-vehicle fleet loading bays",
@@ -44,7 +48,11 @@ export const BRANCHES_DATA: BranchInfo[] = [
     headline: "Eastern Corridor Strategic Distribution Hub",
     description:
       "Strategically positioned to anchor distribution through East Bale, our Ginir warehouse facility guarantees seamless beverage replenishment for retailers, grocers, and commercial partners across the Ginir economic corridor.",
-    channels: ["Mobile Vehicle Sales Routes", "Branch Walk-in Counter Sales", "Returnable Bottle Deposit Management"],
+    channels: [
+      "Mobile Vehicle Sales Routes",
+      "Branch Walk-in Counter Sales",
+      "Returnable Bottle Deposit Management",
+    ],
     capabilities: [
       "Regional crate inventory storage depot",
       "Fast-turnaround loading for mobile sales teams",
@@ -59,17 +67,20 @@ export const BRANCHES_DATA: BranchInfo[] = [
 export const NETWORK_HIGHLIGHTS = [
   {
     title: "High-Frequency Fleet Routes",
-    description: "Scheduled daily vehicle delivery routes ensuring neighborhood kiosks and supermarkets never experience stockouts.",
+    description:
+      "Scheduled daily vehicle delivery routes ensuring neighborhood kiosks and supermarkets never experience stockouts.",
     icon: "Truck",
   },
   {
     title: "Secure Warehouse Standards",
-    description: "Systematic crate stacking, batch verification, and strict glass bottle return management protocols.",
+    description:
+      "Systematic crate stacking, batch verification, and strict glass bottle return management protocols.",
     icon: "Warehouse",
   },
   {
     title: "Seamless Expansion Readiness",
-    description: "Configurable multi-branch operational architecture built to scale effortlessly to new zones and cities.",
+    description:
+      "Configurable multi-branch operational architecture built to scale effortlessly to new zones and cities.",
     icon: "Globe2",
   },
 ];

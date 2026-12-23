@@ -9,9 +9,12 @@ export interface ListPurchaseOrdersParams {
 }
 
 export interface PurchaseOrderRepositoryPort {
-  findById(id: string, client?: any): Promise<PurchaseOrder | null>;
-  findByNumber(poNumber: string, client?: any): Promise<PurchaseOrder | null>;
-  save(po: PurchaseOrder, client?: any): Promise<PurchaseOrder>;
-  list(params: ListPurchaseOrdersParams, client?: any): Promise<{ purchaseOrders: PurchaseOrder[]; total: number }>;
-  generatePoNumber(branchCode: string, client?: any): Promise<string>;
+  findById(id: string, client?: unknown): Promise<PurchaseOrder | null>;
+  findByNumber(poNumber: string, client?: unknown): Promise<PurchaseOrder | null>;
+  save(po: PurchaseOrder, client?: unknown): Promise<PurchaseOrder>;
+  list(
+    params: ListPurchaseOrdersParams,
+    client?: unknown,
+  ): Promise<{ purchaseOrders: PurchaseOrder[]; total: number }>;
+  generatePoNumber(branchCode: string, client?: unknown): Promise<string>;
 }

@@ -57,7 +57,7 @@ class InMemoryWarehouseBalanceRepository implements WarehouseBalanceRepositoryPo
           quantityOnHand: v.quantityOnHand,
           quantityReserved: v.quantityReserved,
           updatedAt: v.updatedAt,
-        })
+        }),
       );
     }
     return copy;
@@ -65,7 +65,7 @@ class InMemoryWarehouseBalanceRepository implements WarehouseBalanceRepositoryPo
 
   async findByBranchAndVariant(
     branchId: string,
-    variantId: string
+    variantId: string,
   ): Promise<WarehouseInventoryBalanceEntity | null> {
     const entity = this.balances.get(this.makeKey(branchId, variantId));
     return entity ? entity : null;
@@ -73,14 +73,14 @@ class InMemoryWarehouseBalanceRepository implements WarehouseBalanceRepositoryPo
 
   async findByBranchAndVariantForUpdate(
     branchId: string,
-    variantId: string
+    variantId: string,
   ): Promise<WarehouseInventoryBalanceEntity | null> {
     return this.findByBranchAndVariant(branchId, variantId);
   }
 
   async findManyByBranchAndVariantsForUpdate(
     branchId: string,
-    variantIds: string[]
+    variantIds: string[],
   ): Promise<Map<string, WarehouseInventoryBalanceEntity>> {
     const map = new Map<string, WarehouseInventoryBalanceEntity>();
     for (const variantId of variantIds) {
@@ -94,9 +94,11 @@ class InMemoryWarehouseBalanceRepository implements WarehouseBalanceRepositoryPo
 
   async listByBranch(
     branchId: string,
-    filter?: WarehouseBalanceFilterOptions
+    filter?: WarehouseBalanceFilterOptions,
   ): Promise<PaginatedResult<WarehouseInventoryBalanceEntity>> {
-    let items = Array.from(this.balances.values()).filter((b) => b.branchId === branchId);
+    let items = Array.from(this.balances.values()).filter(
+      (b) => b.branchId === branchId,
+    );
 
     if (filter?.variantId) {
       items = items.filter((b) => b.variantId === filter.variantId);
@@ -120,13 +122,18 @@ class InMemoryWarehouseBalanceRepository implements WarehouseBalanceRepositoryPo
     };
   }
 
-  async save(balance: WarehouseInventoryBalanceEntity): Promise<WarehouseInventoryBalanceEntity> {
-    this.balances.set(this.makeKey(balance.branchId, balance.variantId), balance);
+  async save(
+    balance: WarehouseInventoryBalanceEntity,
+  ): Promise<WarehouseInventoryBalanceEntity> {
+    this.balances.set(
+      this.makeKey(balance.branchId, balance.variantId),
+      balance,
+    );
     return balance;
   }
 
   async saveBatch(
-    balances: WarehouseInventoryBalanceEntity[]
+    balances: WarehouseInventoryBalanceEntity[],
   ): Promise<WarehouseInventoryBalanceEntity[]> {
     for (const b of balances) {
       await this.save(b);
@@ -144,22 +151,30 @@ class InMemoryInventoryMovementRepository implements InventoryMovementRepository
     return copy;
   }
 
-  async save(movement: InventoryMovementEntity): Promise<InventoryMovementEntity> {
+  async save(
+    movement: InventoryMovementEntity,
+  ): Promise<InventoryMovementEntity> {
     this.movements.push(movement);
     return movement;
   }
 
-  async saveBatch(movements: InventoryMovementEntity[]): Promise<InventoryMovementEntity[]> {
+  async saveBatch(
+    movements: InventoryMovementEntity[],
+  ): Promise<InventoryMovementEntity[]> {
     this.movements.push(...movements);
     return movements;
   }
 
-  async list(filter?: InventoryMovementFilterOptions): Promise<PaginatedResult<InventoryMovementEntity>> {
+  async list(
+    filter?: InventoryMovementFilterOptions,
+  ): Promise<PaginatedResult<InventoryMovementEntity>> {
     let list = [...this.movements];
 
     if (filter?.branchId) {
       list = list.filter(
-        (m) => m.sourceBranchId === filter.branchId || m.destinationBranchId === filter.branchId
+        (m) =>
+          m.sourceBranchId === filter.branchId ||
+          m.destinationBranchId === filter.branchId,
       );
     }
     if (filter?.variantId) {
@@ -175,7 +190,9 @@ class InMemoryInventoryMovementRepository implements InventoryMovementRepository
       list = list.filter((m) => m.referenceId === filter.referenceId);
     }
     if (filter?.performedByUserId) {
-      list = list.filter((m) => m.performedByUserId === filter.performedByUserId);
+      list = list.filter(
+        (m) => m.performedByUserId === filter.performedByUserId,
+      );
     }
     if (filter?.startDate) {
       list = list.filter((m) => m.createdAt >= filter.startDate!);
@@ -207,10 +224,12 @@ class InMemoryInventoryMovementRepository implements InventoryMovementRepository
 class InMemoryInventoryTransactionAdapter implements InventoryTransactionPort {
   constructor(
     private balanceRepo: InMemoryWarehouseBalanceRepository,
-    private movementRepo: InMemoryInventoryMovementRepository
+    private movementRepo: InMemoryInventoryMovementRepository,
   ) {}
 
-  async runInTransaction<T>(work: (uow: InventoryUnitOfWork) => Promise<T>): Promise<T> {
+  async runInTransaction<T>(
+    work: (uow: InventoryUnitOfWork) => Promise<T>,
+  ): Promise<T> {
     const balanceClone = this.balanceRepo.clone();
     const movementClone = this.movementRepo.clone();
 
@@ -234,7 +253,9 @@ class InMemoryInventoryTransactionAdapter implements InventoryTransactionPort {
 class InMemoryProductReadAdapter implements ProductReadPort {
   public variants = new Map<string, ProductVariantReadModel>();
 
-  async getVariantById(variantId: string): Promise<ProductVariantReadModel | null> {
+  async getVariantById(
+    variantId: string,
+  ): Promise<ProductVariantReadModel | null> {
     return this.variants.get(variantId) ?? null;
   }
 
@@ -245,7 +266,9 @@ class InMemoryProductReadAdapter implements ProductReadPort {
     return null;
   }
 
-  async getVariantsByIds(variantIds: string[]): Promise<ProductVariantReadModel[]> {
+  async getVariantsByIds(
+    variantIds: string[],
+  ): Promise<ProductVariantReadModel[]> {
     const list: ProductVariantReadModel[] = [];
     for (const id of variantIds) {
       const v = this.variants.get(id);
@@ -300,7 +323,10 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
   beforeEach(() => {
     balanceRepo = new InMemoryWarehouseBalanceRepository();
     movementRepo = new InMemoryInventoryMovementRepository();
-    transactionAdapter = new InMemoryInventoryTransactionAdapter(balanceRepo, movementRepo);
+    transactionAdapter = new InMemoryInventoryTransactionAdapter(
+      balanceRepo,
+      movementRepo,
+    );
     productReadPort = new InMemoryProductReadAdapter();
     branchReadPort = new InMemoryBranchReadAdapter();
 
@@ -373,7 +399,11 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
       });
       await balanceRepo.save(balance);
 
-      const useCase = new GetWarehouseBalancesUseCase(balanceRepo, productReadPort, branchReadPort);
+      const useCase = new GetWarehouseBalancesUseCase(
+        balanceRepo,
+        productReadPort,
+        branchReadPort,
+      );
       const result = await useCase.execute({ branchId: branchRobeId });
 
       expect(result.total).toBe(1);
@@ -392,17 +422,33 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
     });
 
     it("throws ValidationError if branchId is omitted", async () => {
-      const useCase = new GetWarehouseBalancesUseCase(balanceRepo, productReadPort, branchReadPort);
-      await expect(useCase.execute({ branchId: "" })).rejects.toThrow(ValidationError);
+      const useCase = new GetWarehouseBalancesUseCase(
+        balanceRepo,
+        productReadPort,
+        branchReadPort,
+      );
+      await expect(useCase.execute({ branchId: "" })).rejects.toThrow(
+        ValidationError,
+      );
     });
 
     it("throws NotFoundError if branch does not exist", async () => {
-      const useCase = new GetWarehouseBalancesUseCase(balanceRepo, productReadPort, branchReadPort);
-      await expect(useCase.execute({ branchId: randomUUID() })).rejects.toThrow(NotFoundError);
+      const useCase = new GetWarehouseBalancesUseCase(
+        balanceRepo,
+        productReadPort,
+        branchReadPort,
+      );
+      await expect(useCase.execute({ branchId: randomUUID() })).rejects.toThrow(
+        NotFoundError,
+      );
     });
 
     it("returns empty items array when branch has no inventory", async () => {
-      const useCase = new GetWarehouseBalancesUseCase(balanceRepo, productReadPort, branchReadPort);
+      const useCase = new GetWarehouseBalancesUseCase(
+        balanceRepo,
+        productReadPort,
+        branchReadPort,
+      );
       const result = await useCase.execute({ branchId: branchGinirId });
 
       expect(result.total).toBe(0);
@@ -415,7 +461,11 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
   // ------------------------------------------------------------
   describe("RecordStockAdjustmentUseCase", () => {
     it("adds stock to a non-existent balance (creates balance and logs ADJUSTMENT_ADD)", async () => {
-      const useCase = new RecordStockAdjustmentUseCase(transactionAdapter, productReadPort, branchReadPort);
+      const useCase = new RecordStockAdjustmentUseCase(
+        transactionAdapter,
+        productReadPort,
+        branchReadPort,
+      );
 
       const result = await useCase.execute({
         branchId: branchRobeId,
@@ -433,7 +483,9 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
       expect(result.balance.looseUnits).toBe(4);
       expect(result.balance.displayQuantity).toBe("2 crates, 4 units");
 
-      expect(result.movement.movementType).toBe(STOCK_MOVEMENT_TYPES.ADJUSTMENT_ADD);
+      expect(result.movement.movementType).toBe(
+        STOCK_MOVEMENT_TYPES.ADJUSTMENT_ADD,
+      );
       expect(result.movement.quantityDelta).toBe(52);
       expect(result.movement.destinationBranchId).toBe(branchRobeId);
       expect(result.movement.notes).toContain("Initial physical recount audit");
@@ -449,7 +501,11 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
       });
       await balanceRepo.save(existing);
 
-      const useCase = new RecordStockAdjustmentUseCase(transactionAdapter, productReadPort, branchReadPort);
+      const useCase = new RecordStockAdjustmentUseCase(
+        transactionAdapter,
+        productReadPort,
+        branchReadPort,
+      );
       const result = await useCase.execute({
         branchId: branchRobeId,
         variantId: variantCoke350Id,
@@ -460,13 +516,19 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
       });
 
       expect(result.balance.quantityOnHand).toBe(80);
-      expect(result.movement.movementType).toBe(STOCK_MOVEMENT_TYPES.ADJUSTMENT_SUBTRACT);
+      expect(result.movement.movementType).toBe(
+        STOCK_MOVEMENT_TYPES.ADJUSTMENT_SUBTRACT,
+      );
       expect(result.movement.quantityDelta).toBe(-20);
       expect(result.movement.sourceBranchId).toBe(branchRobeId);
     });
 
     it("throws BusinessRuleError when subtracting stock from non-existent balance", async () => {
-      const useCase = new RecordStockAdjustmentUseCase(transactionAdapter, productReadPort, branchReadPort);
+      const useCase = new RecordStockAdjustmentUseCase(
+        transactionAdapter,
+        productReadPort,
+        branchReadPort,
+      );
 
       await expect(
         useCase.execute({
@@ -475,7 +537,7 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
           adjustmentType: "ADJUSTMENT_SUBTRACT",
           units: 10,
           reason: "Damage write-off",
-        })
+        }),
       ).rejects.toThrow(BusinessRuleError);
     });
 
@@ -488,7 +550,11 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
       });
       await balanceRepo.save(existing);
 
-      const useCase = new RecordStockAdjustmentUseCase(transactionAdapter, productReadPort, branchReadPort);
+      const useCase = new RecordStockAdjustmentUseCase(
+        transactionAdapter,
+        productReadPort,
+        branchReadPort,
+      );
 
       await expect(
         useCase.execute({
@@ -497,7 +563,7 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
           adjustmentType: "ADJUSTMENT_SUBTRACT",
           units: 20,
           reason: "Over-deduction attempt",
-        })
+        }),
       ).rejects.toThrow(BusinessRuleError);
     });
 
@@ -511,7 +577,11 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
       });
       await balanceRepo.save(existing);
 
-      const useCase = new RecordStockAdjustmentUseCase(transactionAdapter, productReadPort, branchReadPort);
+      const useCase = new RecordStockAdjustmentUseCase(
+        transactionAdapter,
+        productReadPort,
+        branchReadPort,
+      );
 
       // Attempting to deduct 15 (which would drop balance to 35 < 40 reserved)
       await expect(
@@ -521,12 +591,16 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
           adjustmentType: "ADJUSTMENT_SUBTRACT",
           units: 15,
           reason: "Damage write-off",
-        })
+        }),
       ).rejects.toThrow(BusinessRuleError);
     });
 
     it("throws NotFoundError when variant does not exist", async () => {
-      const useCase = new RecordStockAdjustmentUseCase(transactionAdapter, productReadPort, branchReadPort);
+      const useCase = new RecordStockAdjustmentUseCase(
+        transactionAdapter,
+        productReadPort,
+        branchReadPort,
+      );
 
       await expect(
         useCase.execute({
@@ -535,7 +609,7 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
           adjustmentType: "ADJUSTMENT_ADD",
           units: 10,
           reason: "Audit correction",
-        })
+        }),
       ).rejects.toThrow(NotFoundError);
     });
 
@@ -548,7 +622,11 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
         isActive: false,
       });
 
-      const useCase = new RecordStockAdjustmentUseCase(transactionAdapter, productReadPort, branchReadPort);
+      const useCase = new RecordStockAdjustmentUseCase(
+        transactionAdapter,
+        productReadPort,
+        branchReadPort,
+      );
 
       await expect(
         useCase.execute({
@@ -557,7 +635,7 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
           adjustmentType: "ADJUSTMENT_ADD",
           units: 10,
           reason: "Audit correction",
-        })
+        }),
       ).rejects.toThrow(BusinessRuleError);
     });
   });
@@ -576,7 +654,11 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
       });
       await balanceRepo.save(existingCoke);
 
-      const useCase = new ReceiveStockUseCase(transactionAdapter, productReadPort, branchReadPort);
+      const useCase = new ReceiveStockUseCase(
+        transactionAdapter,
+        productReadPort,
+        branchReadPort,
+      );
 
       const result = await useCase.execute({
         branchId: branchRobeId,
@@ -602,43 +684,57 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
       expect(result.updatedBalances).toHaveLength(2);
 
       // Coke: 24 + 120 = 144 units (6 crates)
-      const cokeBal = result.updatedBalances.find((b) => b.variantId === variantCoke350Id)!;
+      const cokeBal = result.updatedBalances.find(
+        (b) => b.variantId === variantCoke350Id,
+      )!;
       expect(cokeBal.quantityOnHand).toBe(144);
       expect(cokeBal.crates).toBe(6);
       expect(cokeBal.looseUnits).toBe(0);
 
       // Fanta: 0 + 78 = 78 units (3 crates, 6 units)
-      const fantaBal = result.updatedBalances.find((b) => b.variantId === variantFanta350Id)!;
+      const fantaBal = result.updatedBalances.find(
+        (b) => b.variantId === variantFanta350Id,
+      )!;
       expect(fantaBal.quantityOnHand).toBe(78);
       expect(fantaBal.crates).toBe(3);
       expect(fantaBal.looseUnits).toBe(6);
 
       // Movements: 2 PURCHASE_RECEIPT movements logged
       expect(result.movements).toHaveLength(2);
-      expect(result.movements[0]!.movementType).toBe(STOCK_MOVEMENT_TYPES.PURCHASE_RECEIPT);
+      expect(result.movements[0]!.movementType).toBe(
+        STOCK_MOVEMENT_TYPES.PURCHASE_RECEIPT,
+      );
       expect(result.movements[0]!.destinationBranchId).toBe(branchRobeId);
       expect(result.movements[0]!.notes).toContain("SUP-2026-0909-01");
     });
 
     it("throws ValidationError when manifest contains no items", async () => {
-      const useCase = new ReceiveStockUseCase(transactionAdapter, productReadPort, branchReadPort);
+      const useCase = new ReceiveStockUseCase(
+        transactionAdapter,
+        productReadPort,
+        branchReadPort,
+      );
 
       await expect(
         useCase.execute({
           branchId: branchRobeId,
           items: [],
-        })
+        }),
       ).rejects.toThrow(ValidationError);
     });
 
     it("throws NotFoundError when variant in manifest does not exist", async () => {
-      const useCase = new ReceiveStockUseCase(transactionAdapter, productReadPort, branchReadPort);
+      const useCase = new ReceiveStockUseCase(
+        transactionAdapter,
+        productReadPort,
+        branchReadPort,
+      );
 
       await expect(
         useCase.execute({
           branchId: branchRobeId,
           items: [{ variantId: randomUUID(), units: 50 }],
-        })
+        }),
       ).rejects.toThrow(NotFoundError);
     });
   });
@@ -657,7 +753,11 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
       });
       await balanceRepo.save(sourceBalance);
 
-      const useCase = new TransferStockUseCase(transactionAdapter, productReadPort, branchReadPort);
+      const useCase = new TransferStockUseCase(
+        transactionAdapter,
+        productReadPort,
+        branchReadPort,
+      );
 
       const result = await useCase.execute({
         sourceBranchId: branchRobeId,
@@ -677,31 +777,45 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
       expect(result.totalUnitsTransferred).toBe(48);
 
       // Verify repository states
-      const updatedSource = await balanceRepo.findByBranchAndVariant(branchRobeId, variantCoke350Id);
+      const updatedSource = await balanceRepo.findByBranchAndVariant(
+        branchRobeId,
+        variantCoke350Id,
+      );
       expect(updatedSource!.quantityOnHand).toBe(52); // 100 - 48
 
-      const updatedDest = await balanceRepo.findByBranchAndVariant(branchGinirId, variantCoke350Id);
+      const updatedDest = await balanceRepo.findByBranchAndVariant(
+        branchGinirId,
+        variantCoke350Id,
+      );
       expect(updatedDest!.quantityOnHand).toBe(48); // 0 + 48
 
       // Verify movements: TRANSFER_OUT on source, TRANSFER_IN on dest
       expect(result.sourceMovements).toHaveLength(1);
-      expect(result.sourceMovements[0]!.movementType).toBe(STOCK_MOVEMENT_TYPES.TRANSFER_OUT);
+      expect(result.sourceMovements[0]!.movementType).toBe(
+        STOCK_MOVEMENT_TYPES.TRANSFER_OUT,
+      );
       expect(result.sourceMovements[0]!.quantityDelta).toBe(-48);
 
       expect(result.destinationMovements).toHaveLength(1);
-      expect(result.destinationMovements[0]!.movementType).toBe(STOCK_MOVEMENT_TYPES.TRANSFER_IN);
+      expect(result.destinationMovements[0]!.movementType).toBe(
+        STOCK_MOVEMENT_TYPES.TRANSFER_IN,
+      );
       expect(result.destinationMovements[0]!.quantityDelta).toBe(48);
     });
 
     it("throws ValidationError when source and destination branches are identical", async () => {
-      const useCase = new TransferStockUseCase(transactionAdapter, productReadPort, branchReadPort);
+      const useCase = new TransferStockUseCase(
+        transactionAdapter,
+        productReadPort,
+        branchReadPort,
+      );
 
       await expect(
         useCase.execute({
           sourceBranchId: branchRobeId,
           destinationBranchId: branchRobeId,
           items: [{ variantId: variantCoke350Id, units: 10 }],
-        })
+        }),
       ).rejects.toThrow(ValidationError);
     });
 
@@ -715,14 +829,18 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
       });
       await balanceRepo.save(sourceBalance);
 
-      const useCase = new TransferStockUseCase(transactionAdapter, productReadPort, branchReadPort);
+      const useCase = new TransferStockUseCase(
+        transactionAdapter,
+        productReadPort,
+        branchReadPort,
+      );
 
       await expect(
         useCase.execute({
           sourceBranchId: branchRobeId,
           destinationBranchId: branchGinirId,
           items: [{ variantId: variantCoke350Id, units: 50 }],
-        })
+        }),
       ).rejects.toThrow(BusinessRuleError);
     });
 
@@ -736,7 +854,11 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
       });
       await balanceRepo.save(sourceBalance);
 
-      const useCase = new TransferStockUseCase(transactionAdapter, productReadPort, branchReadPort);
+      const useCase = new TransferStockUseCase(
+        transactionAdapter,
+        productReadPort,
+        branchReadPort,
+      );
 
       // Attempting to transfer 20 units (> 10 available)
       await expect(
@@ -744,7 +866,7 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
           sourceBranchId: branchRobeId,
           destinationBranchId: branchGinirId,
           items: [{ variantId: variantCoke350Id, units: 20 }],
-        })
+        }),
       ).rejects.toThrow(BusinessRuleError);
     });
   });
@@ -772,20 +894,28 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
       });
       await movementRepo.saveBatch([m1, m2]);
 
-      const useCase = new ListMovementsUseCase(movementRepo, productReadPort, branchReadPort);
+      const useCase = new ListMovementsUseCase(
+        movementRepo,
+        productReadPort,
+        branchReadPort,
+      );
       const result = await useCase.execute({ branchId: branchRobeId });
 
       expect(result.total).toBe(2);
       expect(result.items).toHaveLength(2);
 
-      const item1 = result.items.find((i) => i.movementType === STOCK_MOVEMENT_TYPES.PURCHASE_RECEIPT)!;
+      const item1 = result.items.find(
+        (i) => i.movementType === STOCK_MOVEMENT_TYPES.PURCHASE_RECEIPT,
+      )!;
       expect(item1.quantityDelta).toBe(72);
       expect(item1.deltaCrates).toBe(3);
       expect(item1.deltaLooseUnits).toBe(0);
       expect(item1.variantSku).toBe("CC-RGB-350");
       expect(item1.destinationBranchName).toBe("Bale Robe Branch");
 
-      const item2 = result.items.find((i) => i.movementType === STOCK_MOVEMENT_TYPES.ADJUSTMENT_SUBTRACT)!;
+      const item2 = result.items.find(
+        (i) => i.movementType === STOCK_MOVEMENT_TYPES.ADJUSTMENT_SUBTRACT,
+      )!;
       expect(item2.quantityDelta).toBe(-2);
       expect(item2.deltaCrates).toBe(0);
       expect(item2.deltaLooseUnits).toBe(-2);
@@ -810,13 +940,19 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
       });
       await movementRepo.saveBatch([m1, m2]);
 
-      const useCase = new ListMovementsUseCase(movementRepo, productReadPort, branchReadPort);
+      const useCase = new ListMovementsUseCase(
+        movementRepo,
+        productReadPort,
+        branchReadPort,
+      );
       const result = await useCase.execute({
         movementType: STOCK_MOVEMENT_TYPES.TRANSFER_OUT,
       });
 
       expect(result.total).toBe(1);
-      expect(result.items[0]!.movementType).toBe(STOCK_MOVEMENT_TYPES.TRANSFER_OUT);
+      expect(result.items[0]!.movementType).toBe(
+        STOCK_MOVEMENT_TYPES.TRANSFER_OUT,
+      );
     });
   });
 
@@ -828,7 +964,7 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
       const useCase = new InitializeOpeningBalanceUseCase(
         transactionAdapter,
         productReadPort,
-        branchReadPort
+        branchReadPort,
       );
 
       const result = await useCase.execute({
@@ -853,13 +989,19 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
       expect(result.balances).toHaveLength(2);
       expect(result.movements).toHaveLength(2);
 
-      const cokeBal = result.balances.find((b) => b.variantId === variantCoke350Id)!;
+      const cokeBal = result.balances.find(
+        (b) => b.variantId === variantCoke350Id,
+      )!;
       expect(cokeBal.quantityOnHand).toBe(240);
       expect(cokeBal.crates).toBe(10);
       expect(cokeBal.looseUnits).toBe(0);
 
-      const fantaMovement = result.movements.find((m) => m.variantId === variantFanta350Id)!;
-      expect(fantaMovement.movementType).toBe(STOCK_MOVEMENT_TYPES.OPENING_BALANCE);
+      const fantaMovement = result.movements.find(
+        (m) => m.variantId === variantFanta350Id,
+      )!;
+      expect(fantaMovement.movementType).toBe(
+        STOCK_MOVEMENT_TYPES.OPENING_BALANCE,
+      );
       expect(fantaMovement.quantityDelta).toBe(132);
       expect(fantaMovement.notes).toBe("Branch onboarding count 2026");
     });
@@ -877,14 +1019,14 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
       const useCase = new InitializeOpeningBalanceUseCase(
         transactionAdapter,
         productReadPort,
-        branchReadPort
+        branchReadPort,
       );
 
       await expect(
         useCase.execute({
           branchId: branchRobeId,
           items: [{ variantId: variantCoke350Id, units: 100 }],
-        })
+        }),
       ).rejects.toThrow(BusinessRuleError);
     });
 
@@ -892,14 +1034,14 @@ describe("Milestone 3: Inventory Application Use Cases", () => {
       const useCase = new InitializeOpeningBalanceUseCase(
         transactionAdapter,
         productReadPort,
-        branchReadPort
+        branchReadPort,
       );
 
       await expect(
         useCase.execute({
           branchId: branchRobeId,
           items: [],
-        })
+        }),
       ).rejects.toThrow(ValidationError);
     });
   });

@@ -59,7 +59,7 @@ describe("Milestone 7: Goods Receipt Domain Entity & Validation", () => {
             updatedAt: new Date(),
           },
         ],
-      })
+      }),
     ).toThrow("Goods receipt must have at least one accepted item");
   });
 
@@ -83,7 +83,7 @@ describe("Milestone 7: Goods Receipt Domain Entity & Validation", () => {
             updatedAt: new Date(),
           },
         ],
-      })
+      }),
     ).toThrow("Accepted quantity cannot be negative");
   });
 

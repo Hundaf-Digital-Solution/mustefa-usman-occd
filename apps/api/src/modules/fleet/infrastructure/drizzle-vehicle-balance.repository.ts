@@ -17,7 +17,7 @@ export class DrizzleVehicleBalanceRepository implements VehicleBalanceRepository
 
   async findByVehicleAndVariant(
     vehicleId: string,
-    variantId: string
+    variantId: string,
   ): Promise<VehicleInventoryBalanceEntity | null> {
     const rows = await this.db
       .select()
@@ -25,8 +25,8 @@ export class DrizzleVehicleBalanceRepository implements VehicleBalanceRepository
       .where(
         and(
           eq(inventoryVehicleBalancesTable.vehicleId, vehicleId),
-          eq(inventoryVehicleBalancesTable.variantId, variantId)
-        )
+          eq(inventoryVehicleBalancesTable.variantId, variantId),
+        ),
       )
       .limit(1);
 
@@ -36,7 +36,7 @@ export class DrizzleVehicleBalanceRepository implements VehicleBalanceRepository
 
   async findByVehicleAndVariantForUpdate(
     vehicleId: string,
-    variantId: string
+    variantId: string,
   ): Promise<VehicleInventoryBalanceEntity | null> {
     const rows = await this.db
       .select()
@@ -44,8 +44,8 @@ export class DrizzleVehicleBalanceRepository implements VehicleBalanceRepository
       .where(
         and(
           eq(inventoryVehicleBalancesTable.vehicleId, vehicleId),
-          eq(inventoryVehicleBalancesTable.variantId, variantId)
-        )
+          eq(inventoryVehicleBalancesTable.variantId, variantId),
+        ),
       )
       .for("update")
       .limit(1);
@@ -56,7 +56,7 @@ export class DrizzleVehicleBalanceRepository implements VehicleBalanceRepository
 
   async findManyByVehicleAndVariantsForUpdate(
     vehicleId: string,
-    variantIds: string[]
+    variantIds: string[],
   ): Promise<Map<string, VehicleInventoryBalanceEntity>> {
     const map = new Map<string, VehicleInventoryBalanceEntity>();
     if (variantIds.length === 0) return map;
@@ -67,8 +67,8 @@ export class DrizzleVehicleBalanceRepository implements VehicleBalanceRepository
       .where(
         and(
           eq(inventoryVehicleBalancesTable.vehicleId, vehicleId),
-          inArray(inventoryVehicleBalancesTable.variantId, variantIds)
-        )
+          inArray(inventoryVehicleBalancesTable.variantId, variantIds),
+        ),
       )
       .for("update");
 
@@ -81,12 +81,14 @@ export class DrizzleVehicleBalanceRepository implements VehicleBalanceRepository
 
   async listByVehicle(
     vehicleId: string,
-    filter?: VehicleBalanceFilterOptions
+    filter?: VehicleBalanceFilterOptions,
   ): Promise<VehicleInventoryBalanceEntity[]> {
     const conditions = [eq(inventoryVehicleBalancesTable.vehicleId, vehicleId)];
 
     if (filter?.variantId) {
-      conditions.push(eq(inventoryVehicleBalancesTable.variantId, filter.variantId));
+      conditions.push(
+        eq(inventoryVehicleBalancesTable.variantId, filter.variantId),
+      );
     }
 
     const rows = await this.db
@@ -106,7 +108,9 @@ export class DrizzleVehicleBalanceRepository implements VehicleBalanceRepository
     return Number(result?.total || 0);
   }
 
-  async save(balance: VehicleInventoryBalanceEntity): Promise<VehicleInventoryBalanceEntity> {
+  async save(
+    balance: VehicleInventoryBalanceEntity,
+  ): Promise<VehicleInventoryBalanceEntity> {
     const prim = balance.toPrimitives();
 
     await this.db
@@ -119,7 +123,10 @@ export class DrizzleVehicleBalanceRepository implements VehicleBalanceRepository
         updatedAt: prim.updatedAt,
       })
       .onConflictDoUpdate({
-        target: [inventoryVehicleBalancesTable.vehicleId, inventoryVehicleBalancesTable.variantId],
+        target: [
+          inventoryVehicleBalancesTable.vehicleId,
+          inventoryVehicleBalancesTable.variantId,
+        ],
         set: {
           quantityOnHand: prim.quantityOnHand,
           updatedAt: prim.updatedAt,
@@ -130,7 +137,7 @@ export class DrizzleVehicleBalanceRepository implements VehicleBalanceRepository
   }
 
   async saveBatch(
-    balances: VehicleInventoryBalanceEntity[]
+    balances: VehicleInventoryBalanceEntity[],
   ): Promise<VehicleInventoryBalanceEntity[]> {
     for (const balance of balances) {
       await this.save(balance);

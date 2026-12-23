@@ -16,9 +16,11 @@ export const PACKAGING_TYPES = {
   OTHER: "OTHER",
 } as const;
 
-export type PackagingType = (typeof PACKAGING_TYPES)[keyof typeof PACKAGING_TYPES];
+export type PackagingType =
+  (typeof PACKAGING_TYPES)[keyof typeof PACKAGING_TYPES];
 
-export const VALID_PACKAGING_TYPES: readonly string[] = Object.values(PACKAGING_TYPES);
+export const VALID_PACKAGING_TYPES: readonly string[] =
+  Object.values(PACKAGING_TYPES);
 
 /**
  * Primitive properties for Category entity persistence & mapping

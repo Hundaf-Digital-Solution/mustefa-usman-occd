@@ -7,14 +7,20 @@ export class GetInventoryValuationUseCase {
   constructor(
     private readonly valuationRepo: InventoryValuationRepositoryPort,
     private readonly branchReadPort: BranchReadPort,
-    private readonly productReadPort: ProductReadPort
+    private readonly productReadPort: ProductReadPort,
   ) {}
 
-  async execute(branchId: string, variantId: string): Promise<InventoryValuationDto | null> {
+  async execute(
+    branchId: string,
+    variantId: string,
+  ): Promise<InventoryValuationDto | null> {
     const branch = await this.branchReadPort.getBranchById(branchId);
     if (!branch) return null;
 
-    const valuation = await this.valuationRepo.findByBranchAndVariant(branchId, variantId);
+    const valuation = await this.valuationRepo.findByBranchAndVariant(
+      branchId,
+      variantId,
+    );
     if (!valuation) return null;
 
     const variant = await this.productReadPort.getVariantById(variantId);

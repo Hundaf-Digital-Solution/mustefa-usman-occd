@@ -1,7 +1,13 @@
 import { eq, inArray } from "drizzle-orm";
-import { DatabaseInstance, db } from "../../../infrastructure/database/client.js";
+import {
+  DatabaseInstance,
+  db,
+} from "../../../infrastructure/database/client.js";
 import { branchesTable } from "../../../infrastructure/database/schema/branches.schema.js";
-import { BranchReadPort, BranchReadModel } from "../application/ports/branch-read.port.js";
+import {
+  BranchReadPort,
+  BranchReadModel,
+} from "../application/ports/branch-read.port.js";
 
 /**
  * Drizzle ORM implementation of BranchReadPort

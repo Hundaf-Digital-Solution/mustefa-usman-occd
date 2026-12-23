@@ -30,7 +30,11 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
         <div className="space-y-6">
           {/* Header with OCCD logo */}
           <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-            <Link href="/" onClick={onClose} className="flex items-center gap-2.5">
+            <Link
+              href="/"
+              onClick={onClose}
+              className="flex items-center gap-2.5"
+            >
               <div className="relative w-10 h-10 rounded-full overflow-hidden border border-red-200 bg-white p-0.5 shadow-sm">
                 <Image
                   src="/logo/occd-logo.png"

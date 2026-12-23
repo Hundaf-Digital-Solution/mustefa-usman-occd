@@ -42,30 +42,44 @@ export function InboundStockAssignmentNotification({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-start sm:items-center gap-3.5">
           <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center font-bold shrink-0 shadow-lg shadow-amber-950/40">
-            {roleLabel === "Delivery Driver" ? <Truck className="w-6 h-6" /> : <Boxes className="w-6 h-6" />}
+            {roleLabel === "Delivery Driver" ? (
+              <Truck className="w-6 h-6" />
+            ) : (
+              <Boxes className="w-6 h-6" />
+            )}
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-black text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" />
-                {isMidDay ? "Inbound Mid-Day Top-Up Ready" : "Inbound Stock Assignment Ready"}
+                {isMidDay
+                  ? "Inbound Mid-Day Top-Up Ready"
+                  : "Inbound Stock Assignment Ready"}
               </span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
                 {pendingHandover.handoverNumber}
               </span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                +{pendingHandover.totalCrates} Crates ({pendingHandover.totalUnits} Units)
+                +{pendingHandover.totalCrates} Crates (
+                {pendingHandover.totalUnits} Units)
               </span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
                 Zero Approval Wait
               </span>
             </div>
             <p className="text-xs text-slate-300 mt-1">
-              Dispatched by <strong className="text-white">{pendingHandover.dispatchedBy}</strong> at {pendingHandover.dispatchedAt}. Verify physical crates and confirm below to begin selling immediately.
+              Dispatched by{" "}
+              <strong className="text-white">
+                {pendingHandover.dispatchedBy}
+              </strong>{" "}
+              at {pendingHandover.dispatchedAt}. Verify physical crates and
+              confirm below to begin selling immediately.
             </p>
             {pendingHandover.adminResponseNote && (
               <div className="mt-2 p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-xs text-amber-200 flex items-center gap-2">
-                <span className="font-bold text-amber-400">Admin Response:</span>
+                <span className="font-bold text-amber-400">
+                  Admin Response:
+                </span>
                 <span>{pendingHandover.adminResponseNote}</span>
               </div>
             )}
@@ -80,7 +94,9 @@ export function InboundStockAssignmentNotification({
             className="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-lg shadow-emerald-950/60 transition cursor-pointer flex items-center gap-2 active:scale-95 hover:shadow-emerald-600/30"
           >
             <CheckCircle2 className="w-4 h-4 text-emerald-100" />
-            <span>Confirm & Start Working (+{pendingHandover.totalCrates} Crates)</span>
+            <span>
+              Confirm & Start Working (+{pendingHandover.totalCrates} Crates)
+            </span>
           </button>
 
           <button
@@ -103,7 +119,9 @@ export function InboundStockAssignmentNotification({
               className="bg-slate-950/80 border border-slate-800/80 rounded-xl p-2.5 flex items-center justify-between text-xs"
             >
               <div className="truncate pr-2">
-                <div className="text-white font-medium truncate">{it.productName}</div>
+                <div className="text-white font-medium truncate">
+                  {it.productName}
+                </div>
                 <div className="text-[10px] text-slate-400 font-mono">
                   {it.packagingType || "RGB"} • {it.totalUnits} Units
                 </div>
@@ -121,7 +139,9 @@ export function InboundStockAssignmentNotification({
         <div className="bg-slate-950 border border-amber-500/30 rounded-2xl p-4 space-y-3 animate-in fade-in duration-150">
           <div className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
             <AlertCircle className="w-3.5 h-3.5" />
-            <span>Report Staging Crate Discrepancy to Warehouse Dispatcher:</span>
+            <span>
+              Report Staging Crate Discrepancy to Warehouse Dispatcher:
+            </span>
           </div>
           <textarea
             value={disputeReason}

@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   usersTable,
@@ -94,16 +97,19 @@ describe("Milestone 7 Slice 10: Sales-to-COGS Accounting & Vehicle Cost Flow Int
         memo: journalLinesTable.memo,
       })
       .from(journalLinesTable)
-      .innerJoin(chartOfAccountsTable, eq(journalLinesTable.accountId, chartOfAccountsTable.id))
+      .innerJoin(
+        chartOfAccountsTable,
+        eq(journalLinesTable.accountId, chartOfAccountsTable.id),
+      )
       .where(eq(journalLinesTable.journalEntryId, entry.id));
 
     const totalDebit = lines.reduce(
       (acc, l) => acc.add(Money.fromDecimal(l.debitAmount)),
-      Money.zero()
+      Money.zero(),
     );
     const totalCredit = lines.reduce(
       (acc, l) => acc.add(Money.fromDecimal(l.creditAmount)),
-      Money.zero()
+      Money.zero(),
     );
 
     return {
@@ -307,8 +313,12 @@ describe("Milestone 7 Slice 10: Sales-to-COGS Accounting & Vehicle Cost Flow Int
         fiscalYearId: testFiscalYearId,
         periodNumber: now.getMonth() + 1,
         name: `M-COGS-${suffix}`,
-        startDate: new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10),
-        endDate: new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10),
+        startDate: new Date(now.getFullYear(), now.getMonth(), 1)
+          .toISOString()
+          .slice(0, 10),
+        endDate: new Date(now.getFullYear(), now.getMonth() + 1, 0)
+          .toISOString()
+          .slice(0, 10),
         status: "OPEN",
       })
       .returning();
@@ -320,12 +330,16 @@ describe("Milestone 7 Slice 10: Sales-to-COGS Accounting & Vehicle Cost Flow Int
     const financialAccountRepo = new DrizzleFinancialAccountRepository(db);
     inventoryValuationRepo = new DrizzleInventoryValuationRepository(db);
 
-    const postJournalUseCase = new PostJournalEntryUseCase(db, journalRepo, accountRepo);
+    const postJournalUseCase = new PostJournalEntryUseCase(
+      db,
+      journalRepo,
+      accountRepo,
+    );
     financeService = new FinanceAccountingService(
       postJournalUseCase,
       accountRepo,
       financialAccountRepo,
-      inventoryValuationRepo
+      inventoryValuationRepo,
     );
 
     await financeService.ensureStandardAccountsExist();
@@ -355,11 +369,25 @@ describe("Milestone 7 Slice 10: Sales-to-COGS Accounting & Vehicle Cost Flow Int
       },
       getBranchesByIds: async (ids) => {
         if (ids.includes(testBranchId)) {
-          return [{ id: testBranchId, code: testBranchCode, name: "COGS Branch", isActive: true }];
+          return [
+            {
+              id: testBranchId,
+              code: testBranchCode,
+              name: "COGS Branch",
+              isActive: true,
+            },
+          ];
         }
         return [];
       },
-      listBranches: async () => [{ id: testBranchId, code: testBranchCode, name: "COGS Branch", isActive: true }],
+      listBranches: async () => [
+        {
+          id: testBranchId,
+          code: testBranchCode,
+          name: "COGS Branch",
+          isActive: true,
+        },
+      ],
     };
 
     productReadPort = {
@@ -418,14 +446,14 @@ describe("Milestone 7 Slice 10: Sales-to-COGS Accounting & Vehicle Cost Flow Int
       db,
       branchReadPort,
       productReadPort,
-      financeService
+      financeService,
     );
 
     routeSaleUseCase = new ProcessRouteSaleUseCase(
       db,
       branchReadPort,
       productReadPort,
-      financeService
+      financeService,
     );
   });
 
@@ -433,7 +461,11 @@ describe("Milestone 7 Slice 10: Sales-to-COGS Accounting & Vehicle Cost Flow Int
     if (!isDbOnline) return;
 
     for (const saleId of createdSaleIds) {
-      const [sale] = await db.select().from(salesTable).where(eq(salesTable.id, saleId)).limit(1);
+      const [sale] = await db
+        .select()
+        .from(salesTable)
+        .where(eq(salesTable.id, saleId))
+        .limit(1);
       if (sale) {
         const [journal] = await db
           .select()
@@ -443,9 +475,15 @@ describe("Milestone 7 Slice 10: Sales-to-COGS Accounting & Vehicle Cost Flow Int
         if (journal) {
           await db
             .delete(financialAccountTransactionsTable)
-            .where(eq(financialAccountTransactionsTable.journalEntryId, journal.id));
-          await db.delete(journalLinesTable).where(eq(journalLinesTable.journalEntryId, journal.id));
-          await db.delete(journalEntriesTable).where(eq(journalEntriesTable.id, journal.id));
+            .where(
+              eq(financialAccountTransactionsTable.journalEntryId, journal.id),
+            );
+          await db
+            .delete(journalLinesTable)
+            .where(eq(journalLinesTable.journalEntryId, journal.id));
+          await db
+            .delete(journalEntriesTable)
+            .where(eq(journalEntriesTable.id, journal.id));
         }
       }
       await db.delete(paymentsTable).where(eq(paymentsTable.saleId, saleId));
@@ -454,29 +492,70 @@ describe("Milestone 7 Slice 10: Sales-to-COGS Accounting & Vehicle Cost Flow Int
     }
 
     for (const docId of createdLoadingDocIds) {
-      await db.delete(vehicleLoadingLinesTable).where(eq(vehicleLoadingLinesTable.loadingDocumentId, docId));
-      await db.delete(vehicleLoadingDocumentsTable).where(eq(vehicleLoadingDocumentsTable.id, docId));
+      await db
+        .delete(vehicleLoadingLinesTable)
+        .where(eq(vehicleLoadingLinesTable.loadingDocumentId, docId));
+      await db
+        .delete(vehicleLoadingDocumentsTable)
+        .where(eq(vehicleLoadingDocumentsTable.id, docId));
     }
 
-    if (testBranchId) await db.delete(inventoryValuationsTable).where(eq(inventoryValuationsTable.branchId, testBranchId));
-    if (testBranchId) await db.delete(inventoryWarehouseBalancesTable).where(eq(inventoryWarehouseBalancesTable.branchId, testBranchId));
-    if (testVehicleId) await db.delete(inventoryVehicleBalancesTable).where(eq(inventoryVehicleBalancesTable.vehicleId, testVehicleId));
-    const variantIds = [testVariantIdValued, testVariantIdUnvalued].filter(Boolean);
+    if (testBranchId)
+      await db
+        .delete(inventoryValuationsTable)
+        .where(eq(inventoryValuationsTable.branchId, testBranchId));
+    if (testBranchId)
+      await db
+        .delete(inventoryWarehouseBalancesTable)
+        .where(eq(inventoryWarehouseBalancesTable.branchId, testBranchId));
+    if (testVehicleId)
+      await db
+        .delete(inventoryVehicleBalancesTable)
+        .where(eq(inventoryVehicleBalancesTable.vehicleId, testVehicleId));
+    const variantIds = [testVariantIdValued, testVariantIdUnvalued].filter(
+      Boolean,
+    );
     if (variantIds.length > 0) {
-      await db.delete(inventoryMovementsTable).where(inArray(inventoryMovementsTable.variantId, variantIds));
+      await db
+        .delete(inventoryMovementsTable)
+        .where(inArray(inventoryMovementsTable.variantId, variantIds));
     }
-    if (testVehicleId) await db.delete(vehiclesTable).where(eq(vehiclesTable.id, testVehicleId));
-    if (testDriverId) await db.delete(driversTable).where(eq(driversTable.id, testDriverId));
-    if (testProductId) await db.delete(productVariantsTable).where(eq(productVariantsTable.productId, testProductId));
-    if (testProductId) await db.delete(productsTable).where(eq(productsTable.id, testProductId));
-    if (testBrandId) await db.delete(brandsTable).where(eq(brandsTable.id, testBrandId));
-    if (testCategoryId) await db.delete(productCategoriesTable).where(eq(productCategoriesTable.id, testCategoryId));
-    if (testCustomerId) await db.delete(customersTable).where(eq(customersTable.id, testCustomerId));
-    if (testPeriodId) await db.delete(accountingPeriodsTable).where(eq(accountingPeriodsTable.id, testPeriodId));
-    if (testFiscalYearId) await db.delete(fiscalYearsTable).where(eq(fiscalYearsTable.id, testFiscalYearId));
-    if (testBranchId) await db.delete(usersTable).where(eq(usersTable.branchId, testBranchId));
-    if (testBranchId) await db.delete(financialAccountsTable).where(eq(financialAccountsTable.branchId, testBranchId));
-    if (testBranchId) await db.delete(branchesTable).where(eq(branchesTable.id, testBranchId));
+    if (testVehicleId)
+      await db.delete(vehiclesTable).where(eq(vehiclesTable.id, testVehicleId));
+    if (testDriverId)
+      await db.delete(driversTable).where(eq(driversTable.id, testDriverId));
+    if (testProductId)
+      await db
+        .delete(productVariantsTable)
+        .where(eq(productVariantsTable.productId, testProductId));
+    if (testProductId)
+      await db.delete(productsTable).where(eq(productsTable.id, testProductId));
+    if (testBrandId)
+      await db.delete(brandsTable).where(eq(brandsTable.id, testBrandId));
+    if (testCategoryId)
+      await db
+        .delete(productCategoriesTable)
+        .where(eq(productCategoriesTable.id, testCategoryId));
+    if (testCustomerId)
+      await db
+        .delete(customersTable)
+        .where(eq(customersTable.id, testCustomerId));
+    if (testPeriodId)
+      await db
+        .delete(accountingPeriodsTable)
+        .where(eq(accountingPeriodsTable.id, testPeriodId));
+    if (testFiscalYearId)
+      await db
+        .delete(fiscalYearsTable)
+        .where(eq(fiscalYearsTable.id, testFiscalYearId));
+    if (testBranchId)
+      await db.delete(usersTable).where(eq(usersTable.branchId, testBranchId));
+    if (testBranchId)
+      await db
+        .delete(financialAccountsTable)
+        .where(eq(financialAccountsTable.branchId, testBranchId));
+    if (testBranchId)
+      await db.delete(branchesTable).where(eq(branchesTable.id, testBranchId));
   });
 
   it("posts balanced GL journal with 5010 COGS and 1040 Inventory depletion upon Counter Sale of valued stock", async () => {
@@ -489,9 +568,11 @@ describe("Milestone 7 Slice 10: Sales-to-COGS Accounting & Vehicle Cost Flow Int
         customerId: testCustomerId,
         paymentMethod: "CASH",
         paidAmount: "500.00",
-        items: [{ variantId: testVariantIdValued, quantity: 10, unitPrice: "50.00" }],
+        items: [
+          { variantId: testVariantIdValued, quantity: 10, unitPrice: "50.00" },
+        ],
       },
-      testUserId
+      testUserId,
     );
 
     createdSaleIds.push(sale.id);
@@ -501,10 +582,18 @@ describe("Milestone 7 Slice 10: Sales-to-COGS Accounting & Vehicle Cost Flow Int
     expect(journal?.isBalanced).toBe(true);
 
     // Verify lines
-    const cashLine = journal?.lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.CASH_ON_HAND.code);
-    const revLine = journal?.lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.BEVERAGE_REVENUE.code);
-    const cogsLine = journal?.lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.COGS.code);
-    const invLine = journal?.lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.MERCHANDISE_INVENTORY.code);
+    const cashLine = journal?.lines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.CASH_ON_HAND.code,
+    );
+    const revLine = journal?.lines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.BEVERAGE_REVENUE.code,
+    );
+    const cogsLine = journal?.lines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.COGS.code,
+    );
+    const invLine = journal?.lines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.MERCHANDISE_INVENTORY.code,
+    );
 
     expect(cashLine).toBeDefined();
     expect(cashLine?.debitAmount).toBe("500.00");
@@ -523,20 +612,27 @@ describe("Milestone 7 Slice 10: Sales-to-COGS Accounting & Vehicle Cost Flow Int
     expect(invLine?.creditAmount).toBe("300.00");
 
     // Total debits = 500 + 300 = 800; Total credits = 500 + 300 = 800
-    const totalDebits = journal?.lines.reduce((s, l) => s + parseFloat(l.debitAmount), 0);
-    const totalCredits = journal?.lines.reduce((s, l) => s + parseFloat(l.creditAmount), 0);
+    const totalDebits = journal?.lines.reduce(
+      (s, l) => s + parseFloat(l.debitAmount),
+      0,
+    );
+    const totalCredits = journal?.lines.reduce(
+      (s, l) => s + parseFloat(l.creditAmount),
+      0,
+    );
     expect(totalDebits).toBeCloseTo(800.0, 2);
     expect(totalCredits).toBeCloseTo(800.0, 2);
 
     // Verify InventoryValuation state in database
-    const updatedValuation = await inventoryValuationRepo.findByBranchAndVariant(
-      testBranchId,
-      testVariantIdValued
-    );
+    const updatedValuation =
+      await inventoryValuationRepo.findByBranchAndVariant(
+        testBranchId,
+        testVariantIdValued,
+      );
     expect(updatedValuation).not.toBeNull();
     expect(updatedValuation?.quantityOnHand).toBe(90);
     expect(updatedValuation?.totalCostValue).toBe("2700.00");
-    expect(parseFloat(updatedValuation?.averageUnitCost!)).toBeCloseTo(30.00, 2);
+    expect(parseFloat(updatedValuation?.averageUnitCost!)).toBeCloseTo(30.0, 2);
   });
 
   it("posts balanced GL journal with 5010 COGS and 1040 Inventory depletion upon Route Sale from vehicle", async () => {
@@ -550,9 +646,11 @@ describe("Milestone 7 Slice 10: Sales-to-COGS Accounting & Vehicle Cost Flow Int
         customerId: testCustomerId,
         paymentMethod: "CASH",
         paidAmount: "250.00",
-        items: [{ variantId: testVariantIdValued, quantity: 5, unitPrice: "50.00" }],
+        items: [
+          { variantId: testVariantIdValued, quantity: 5, unitPrice: "50.00" },
+        ],
       },
-      testUserId
+      testUserId,
     );
 
     createdSaleIds.push(sale.id);
@@ -561,8 +659,12 @@ describe("Milestone 7 Slice 10: Sales-to-COGS Accounting & Vehicle Cost Flow Int
     expect(journal).not.toBeNull();
     expect(journal?.isBalanced).toBe(true);
 
-    const cogsLine = journal?.lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.COGS.code);
-    const invLine = journal?.lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.MERCHANDISE_INVENTORY.code);
+    const cogsLine = journal?.lines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.COGS.code,
+    );
+    const invLine = journal?.lines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.MERCHANDISE_INVENTORY.code,
+    );
 
     expect(cogsLine).toBeDefined();
     expect(cogsLine?.debitAmount).toBe("150.00");
@@ -571,13 +673,14 @@ describe("Milestone 7 Slice 10: Sales-to-COGS Accounting & Vehicle Cost Flow Int
     expect(invLine?.creditAmount).toBe("150.00");
 
     // InventoryValuation depleted by 5 more units
-    const updatedValuation = await inventoryValuationRepo.findByBranchAndVariant(
-      testBranchId,
-      testVariantIdValued
-    );
+    const updatedValuation =
+      await inventoryValuationRepo.findByBranchAndVariant(
+        testBranchId,
+        testVariantIdValued,
+      );
     expect(updatedValuation?.quantityOnHand).toBe(85);
     expect(updatedValuation?.totalCostValue).toBe("2550.00");
-    expect(parseFloat(updatedValuation?.averageUnitCost!)).toBeCloseTo(30.00, 2);
+    expect(parseFloat(updatedValuation?.averageUnitCost!)).toBeCloseTo(30.0, 2);
   });
 
   it("enforces zero fabricated historical costs: unvalued inventory posts revenue-only journal with 0 COGS lines", async () => {
@@ -590,9 +693,11 @@ describe("Milestone 7 Slice 10: Sales-to-COGS Accounting & Vehicle Cost Flow Int
         customerId: testCustomerId,
         paymentMethod: "CASH",
         paidAmount: "250.00",
-        items: [{ variantId: testVariantIdUnvalued, quantity: 5, unitPrice: "50.00" }],
+        items: [
+          { variantId: testVariantIdUnvalued, quantity: 5, unitPrice: "50.00" },
+        ],
       },
-      testUserId
+      testUserId,
     );
 
     createdSaleIds.push(sale.id);
@@ -602,14 +707,22 @@ describe("Milestone 7 Slice 10: Sales-to-COGS Accounting & Vehicle Cost Flow Int
     expect(journal?.isBalanced).toBe(true);
 
     // Revenue and Cash lines exist
-    const cashLine = journal?.lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.CASH_ON_HAND.code);
-    const revLine = journal?.lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.BEVERAGE_REVENUE.code);
+    const cashLine = journal?.lines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.CASH_ON_HAND.code,
+    );
+    const revLine = journal?.lines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.BEVERAGE_REVENUE.code,
+    );
     expect(cashLine).toBeDefined();
     expect(revLine).toBeDefined();
 
     // STRICT INVARIANT: ZERO fabricated COGS lines
-    const cogsLine = journal?.lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.COGS.code);
-    const invLine = journal?.lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.MERCHANDISE_INVENTORY.code);
+    const cogsLine = journal?.lines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.COGS.code,
+    );
+    const invLine = journal?.lines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.MERCHANDISE_INVENTORY.code,
+    );
     expect(cogsLine).toBeUndefined();
     expect(invLine).toBeUndefined();
 
@@ -621,7 +734,11 @@ describe("Milestone 7 Slice 10: Sales-to-COGS Accounting & Vehicle Cost Flow Int
   it("enforces vehicle movement invariant: vehicle loading does not post to the General Ledger (0 GL entries)", async () => {
     if (!isDbOnline) return;
 
-    const loadingUseCase = new RecordVehicleLoadingUseCase(db, branchReadPort, productReadPort);
+    const loadingUseCase = new RecordVehicleLoadingUseCase(
+      db,
+      branchReadPort,
+      productReadPort,
+    );
     const loadDoc = await loadingUseCase.execute(
       {
         branchId: testBranchId,
@@ -629,7 +746,7 @@ describe("Milestone 7 Slice 10: Sales-to-COGS Accounting & Vehicle Cost Flow Int
         driverId: testDriverId,
         items: [{ variantId: testVariantIdValued, crates: 1, looseUnits: 0 }],
       },
-      testUserId
+      testUserId,
     );
     createdLoadingDocIds.push(loadDoc.id);
 

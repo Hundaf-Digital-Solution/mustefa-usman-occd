@@ -27,7 +27,9 @@ export function PendingTopUpsQueue({
   refreshKey,
   onActionComplete,
 }: PendingTopUpsQueueProps) {
-  const [allocations, setAllocations] = useState<StockAllocationRequestDto[]>([]);
+  const [allocations, setAllocations] = useState<StockAllocationRequestDto[]>(
+    [],
+  );
   const [loading, setLoading] = useState(false);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
@@ -48,7 +50,7 @@ export function PendingTopUpsQueue({
         const pending = list.filter(
           (a) =>
             a.status === STOCK_ALLOCATION_STATUS.REQUESTED ||
-            a.status === STOCK_ALLOCATION_STATUS.APPROVED
+            a.status === STOCK_ALLOCATION_STATUS.APPROVED,
         );
         setAllocations(pending);
       } catch (err: unknown) {
@@ -66,13 +68,19 @@ export function PendingTopUpsQueue({
     setProcessingId(id);
     setActionError(null);
     try {
-      await fetchApi(`/fleet/allocations/${id}/approve`, {
-        method: "POST",
-        body: JSON.stringify({ notes: "Approved by depot management" }),
-      }, token);
+      await fetchApi(
+        `/fleet/allocations/${id}/approve`,
+        {
+          method: "POST",
+          body: JSON.stringify({ notes: "Approved by depot management" }),
+        },
+        token,
+      );
       onActionComplete();
     } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : "Failed to approve allocation");
+      setActionError(
+        err instanceof Error ? err.message : "Failed to approve allocation",
+      );
     } finally {
       setProcessingId(null);
     }
@@ -83,13 +91,19 @@ export function PendingTopUpsQueue({
     setProcessingId(id);
     setActionError(null);
     try {
-      await fetchApi(`/fleet/allocations/${id}/dispatch`, {
-        method: "POST",
-        body: JSON.stringify({ notes: "Dispatched from warehouse depot" }),
-      }, token);
+      await fetchApi(
+        `/fleet/allocations/${id}/dispatch`,
+        {
+          method: "POST",
+          body: JSON.stringify({ notes: "Dispatched from warehouse depot" }),
+        },
+        token,
+      );
       onActionComplete();
     } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : "Failed to dispatch allocation");
+      setActionError(
+        err instanceof Error ? err.message : "Failed to dispatch allocation",
+      );
     } finally {
       setProcessingId(null);
     }
@@ -97,21 +111,29 @@ export function PendingTopUpsQueue({
 
   const handleReject = async (id: string) => {
     if (!token || !rejectionReason.trim()) {
-      setActionError("Please provide a reason for rejecting the top-up request");
+      setActionError(
+        "Please provide a reason for rejecting the top-up request",
+      );
       return;
     }
     setProcessingId(id);
     setActionError(null);
     try {
-      await fetchApi(`/fleet/allocations/${id}/reject`, {
-        method: "POST",
-        body: JSON.stringify({ rejectionReason: rejectionReason.trim() }),
-      }, token);
+      await fetchApi(
+        `/fleet/allocations/${id}/reject`,
+        {
+          method: "POST",
+          body: JSON.stringify({ rejectionReason: rejectionReason.trim() }),
+        },
+        token,
+      );
       setRejectingId(null);
       setRejectionReason("");
       onActionComplete();
     } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : "Failed to reject allocation");
+      setActionError(
+        err instanceof Error ? err.message : "Failed to reject allocation",
+      );
     } finally {
       setProcessingId(null);
     }
@@ -138,7 +160,8 @@ export function PendingTopUpsQueue({
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Active route delivery trucks requiring urgent warehouse beverage replenishment
+              Active route delivery trucks requiring urgent warehouse beverage
+              replenishment
             </p>
           </div>
         </div>
@@ -179,33 +202,47 @@ export function PendingTopUpsQueue({
                   </div>
                   <div className="text-[11px] font-mono text-slate-400 flex items-center gap-1">
                     <Clock className="w-3 h-3" />
-                    {new Date(alloc.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    {new Date(alloc.createdAt).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
                   </div>
                 </div>
 
                 <div className="text-xs text-slate-600 dark:text-slate-300 mb-2 flex items-center gap-3">
                   <span className="flex items-center gap-1">
                     <Truck className="w-3 h-3 text-slate-400" />
-                    <span className="font-semibold">{alloc.vehiclePlateNumber || alloc.vehicleCode}</span>
+                    <span className="font-semibold">
+                      {alloc.vehiclePlateNumber || alloc.vehicleCode}
+                    </span>
                   </span>
                   <span className="flex items-center gap-1">
                     <User className="w-3 h-3 text-slate-400" />
-                    <span className="font-semibold">{alloc.driverName || alloc.requestedByUserName}</span>
+                    <span className="font-semibold">
+                      {alloc.driverName || alloc.requestedByUserName}
+                    </span>
                   </span>
                 </div>
 
                 {/* Requested Items Pill List */}
                 <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 mb-3 space-y-1">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Requested Items: {alloc.totalCrates} Crates ({alloc.totalUnits} Units)
+                    Requested Items: {alloc.totalCrates} Crates (
+                    {alloc.totalUnits} Units)
                   </div>
                   {alloc.items?.map((item, idx) => (
-                    <div key={idx} className="flex justify-between text-xs text-slate-700 dark:text-slate-200">
+                    <div
+                      key={idx}
+                      className="flex justify-between text-xs text-slate-700 dark:text-slate-200"
+                    >
                       <span className="font-medium truncate max-w-[200px]">
-                        {item.productName ? `${item.productName} (${item.variantName})` : item.variantSku}
+                        {item.productName
+                          ? `${item.productName} (${item.variantName})`
+                          : item.variantSku}
                       </span>
                       <span className="font-mono font-bold text-amber-600 dark:text-amber-400 shrink-0">
-                        {item.requestedCrates} crt ({item.requestedTotalUnits} u)
+                        {item.requestedCrates} crt ({item.requestedTotalUnits}{" "}
+                        u)
                       </span>
                     </div>
                   ))}

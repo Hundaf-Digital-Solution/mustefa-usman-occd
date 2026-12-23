@@ -1,17 +1,19 @@
 # Milestone 3: Slice 3 Implementation Report
+
 ## Warehouse Inventory Management — Domain Layer & Application Ports
 
 **Project:** Mustefa Usman OCCD Soft Drinks Distribution System  
 **Milestone:** Milestone 3 — Warehouse Inventory Management  
 **Slice:** Slice 3 — Domain Layer & Application Ports (`apps/api`)  
 **Status:** Completed & Verified — **SYSTEM STOPPED**  
-**Date:** September 9, 2026  
+**Date:** September 9, 2026
 
 ---
 
 ## 1. Files Created & Modified
 
 ### Files Created:
+
 1. `apps/api/src/modules/inventory/domain/inventory.types.ts`: Domain primitives, filter interfaces, paginated result wrapper, and pure domain calculation rules (`calculateCrateBreakdown`, `toBaseUnits`).
 2. `apps/api/src/modules/inventory/domain/warehouse-balance.entity.ts`: Domain entity encapsulating real-time physical stock balances, non-negative balance invariants, and reservation mechanics.
 3. `apps/api/src/modules/inventory/domain/inventory-movement.entity.ts`: Immutable domain entity encapsulating physical inventory movement audit records with transfer and adjustment invariants.
@@ -23,6 +25,7 @@
 9. `docs/decisions/milestone-3-slice-3-report.md`: This implementation report.
 
 ### Files Modified:
+
 None. The domain layer and ports cleanly build upon established contracts without altering any existing codebase files.
 
 ---
@@ -30,6 +33,7 @@ None. The domain layer and ports cleanly build upon established contracts withou
 ## 2. Domain Entities & Business Invariants
 
 ### 1. `WarehouseInventoryBalanceEntity`
+
 - **Encapsulation**: Manages stock balance for a `(branchId, variantId)` pair.
 - **Invariants Enforced**:
   - RFC 4122 UUID validation on `id`, `branchId`, `variantId`.
@@ -56,6 +60,7 @@ None. The domain layer and ports cleanly build upon established contracts withou
     - Projects physical crates and loose units from base units using pure domain calculation.
 
 ### 2. `InventoryMovementEntity`
+
 - **Encapsulation**: Immutable audit log record for stock increases, issuances, receipts, transfers, and adjustments.
 - **Invariants Enforced**:
   - RFC 4122 UUID validation on `id`, `variantId`, and optional foreign keys (`sourceBranchId`, `destinationBranchId`, `performedByUserId`, `referenceId`).
@@ -66,6 +71,7 @@ None. The domain layer and ports cleanly build upon established contracts withou
   - Zero mutation methods (immutable entity).
 
 ### 3. Pure Domain Calculation Rules (`inventory.types.ts`)
+
 - `calculateCrateBreakdown(totalUnits: number, unitsPerCrate: number)`:
   - Validates `totalUnits >= 0` and `unitsPerCrate >= 1`.
   - Computes: `crates = Math.floor(totalUnits / unitsPerCrate)`, `looseUnits = totalUnits % unitsPerCrate`.
@@ -78,6 +84,7 @@ None. The domain layer and ports cleanly build upon established contracts withou
 ## 3. Application Ports Architecture
 
 ### 1. `WarehouseBalanceRepositoryPort`
+
 - `findByBranchAndVariant(branchId, variantId)`
 - `findByBranchAndVariantForUpdate(branchId, variantId)`: Row-level lock (`FOR UPDATE`) in transaction.
 - `findManyByBranchAndVariantsForUpdate(branchId, variantIds)`: Batch row-level lock.
@@ -85,11 +92,13 @@ None. The domain layer and ports cleanly build upon established contracts withou
 - `save(balance)`, `saveBatch(balances)`.
 
 ### 2. `InventoryMovementRepositoryPort`
+
 - `save(movement)`, `saveBatch(movements)`.
 - `list(filter)`: Paginated movement audit query.
 - `findById(id)`.
 
 ### 3. `InventoryTransactionPort` & `InventoryUnitOfWork`
+
 - Decouples application use cases from database driver transactions:
   ```typescript
   export interface InventoryUnitOfWork {
@@ -98,11 +107,14 @@ None. The domain layer and ports cleanly build upon established contracts withou
   }
 
   export interface InventoryTransactionPort {
-    runInTransaction<T>(work: (uow: InventoryUnitOfWork) => Promise<T>): Promise<T>;
+    runInTransaction<T>(
+      work: (uow: InventoryUnitOfWork) => Promise<T>,
+    ): Promise<T>;
   }
   ```
 
 ### 4. `InventoryReadPort` (Inter-Module Boundary)
+
 - `getAvailableStock(branchId, variantId): Promise<number>`
 - `checkStockAvailability(branchId, items): Promise<boolean>`
 - `getWarehouseBalances(branchId, variantIds?): Promise<VariantStockAvailability[]>`
@@ -118,18 +130,19 @@ None. The domain layer and ports cleanly build upon established contracts withou
 
 ## 5. Full Workspace Verification Results
 
-| Quality Gate | Command | Result | Details |
-|---|---|:---:|---|
-| **Workspace Linter** | `pnpm run lint` | **PASSED** | 0 warnings, 0 errors across 7 packages |
+| Quality Gate            | Command              |   Result   | Details                                   |
+| ----------------------- | -------------------- | :--------: | ----------------------------------------- |
+| **Workspace Linter**    | `pnpm run lint`      | **PASSED** | 0 warnings, 0 errors across 7 packages    |
 | **Workspace Typecheck** | `pnpm run typecheck` | **PASSED** | 7/7 packages passed with zero type errors |
-| **Automated Tests** | `pnpm run test` | **PASSED** | **214/214 tests passed** (10 test files) |
-| **Production Build** | `pnpm run build` | **PASSED** | All 5 turbo tasks completed successfully |
+| **Automated Tests**     | `pnpm run test`      | **PASSED** | **214/214 tests passed** (10 test files)  |
+| **Production Build**    | `pnpm run build`     | **PASSED** | All 5 turbo tasks completed successfully  |
 
 ---
 
 ## 6. Test Suite Coverage (`apps/api/tests/inventory-domain.test.ts`)
 
 The dedicated test suite executed 38 test cases verifying:
+
 1. `calculateCrateBreakdown`: Exact crate division, remainder handling, zero handling, negative units rejection, and invalid unitsPerCrate rejection.
 2. `toBaseUnits`: Direct units conversion, crates + loose units calculation, validation of non-negative inputs.
 3. `WarehouseInventoryBalanceEntity`: Construction, reconstitution from storage, UUID validation, negative quantity validation, `availableQuantity` logic.

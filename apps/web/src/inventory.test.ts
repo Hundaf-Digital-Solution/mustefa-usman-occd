@@ -14,7 +14,9 @@ describe("Frontend Inventory Module Integration & Contracts", () => {
     expect(STOCK_MOVEMENT_TYPES.OPENING_BALANCE).toBe("OPENING_BALANCE");
     expect(STOCK_MOVEMENT_TYPES.RETURN_DAMAGE).toBe("RETURN_DAMAGE");
     expect(STOCK_MOVEMENT_TYPES.ADJUSTMENT_ADD).toBe("ADJUSTMENT_ADD");
-    expect(STOCK_MOVEMENT_TYPES.ADJUSTMENT_SUBTRACT).toBe("ADJUSTMENT_SUBTRACT");
+    expect(STOCK_MOVEMENT_TYPES.ADJUSTMENT_SUBTRACT).toBe(
+      "ADJUSTMENT_SUBTRACT",
+    );
   });
 
   it("should validate physical crate breakdown calculation logic", () => {
@@ -49,6 +51,8 @@ describe("Frontend Inventory Module Integration & Contracts", () => {
 
   it("should distinguish stock adjustment types", () => {
     expect(STOCK_ADJUSTMENT_TYPES.ADJUSTMENT_ADD).toBe("ADJUSTMENT_ADD");
-    expect(STOCK_ADJUSTMENT_TYPES.ADJUSTMENT_SUBTRACT).toBe("ADJUSTMENT_SUBTRACT");
+    expect(STOCK_ADJUSTMENT_TYPES.ADJUSTMENT_SUBTRACT).toBe(
+      "ADJUSTMENT_SUBTRACT",
+    );
   });
 });

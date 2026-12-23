@@ -12,11 +12,18 @@ export class Customer {
   }
 
   public static create(
-    params: Omit<CustomerProps, "id" | "currentCreditBalance" | "advanceBalance" | "createdAt" | "updatedAt"> & {
+    params: Omit<
+      CustomerProps,
+      | "id"
+      | "currentCreditBalance"
+      | "advanceBalance"
+      | "createdAt"
+      | "updatedAt"
+    > & {
       id?: string;
       currentCreditBalance?: string;
       advanceBalance?: string;
-    }
+    },
   ): Customer {
     const now = new Date();
     return new Customer({
@@ -60,19 +67,45 @@ export class Customer {
   }
 
   // Getters
-  public get id(): string { return this.props.id; }
-  public get branchId(): string { return this.props.branchId; }
-  public get name(): string { return this.props.name; }
-  public get businessName(): string | null { return this.props.businessName ?? null; }
-  public get phone(): string { return this.props.phone; }
-  public get alternatePhone(): string | null { return this.props.alternatePhone ?? null; }
-  public get address(): string | null { return this.props.address ?? null; }
-  public get creditLimit(): string { return this.props.creditLimit; }
-  public get currentCreditBalance(): string { return this.props.currentCreditBalance; }
-  public get advanceBalance(): string { return this.props.advanceBalance ?? "0.00"; }
-  public get isActive(): boolean { return this.props.isActive; }
-  public get createdAt(): Date { return this.props.createdAt; }
-  public get updatedAt(): Date { return this.props.updatedAt; }
+  public get id(): string {
+    return this.props.id;
+  }
+  public get branchId(): string {
+    return this.props.branchId;
+  }
+  public get name(): string {
+    return this.props.name;
+  }
+  public get businessName(): string | null {
+    return this.props.businessName ?? null;
+  }
+  public get phone(): string {
+    return this.props.phone;
+  }
+  public get alternatePhone(): string | null {
+    return this.props.alternatePhone ?? null;
+  }
+  public get address(): string | null {
+    return this.props.address ?? null;
+  }
+  public get creditLimit(): string {
+    return this.props.creditLimit;
+  }
+  public get currentCreditBalance(): string {
+    return this.props.currentCreditBalance;
+  }
+  public get advanceBalance(): string {
+    return this.props.advanceBalance ?? "0.00";
+  }
+  public get isActive(): boolean {
+    return this.props.isActive;
+  }
+  public get createdAt(): Date {
+    return this.props.createdAt;
+  }
+  public get updatedAt(): Date {
+    return this.props.updatedAt;
+  }
 
   // Credit Operations
   public canExtendCredit(additionalAmount: number): boolean {
@@ -92,7 +125,7 @@ export class Customer {
 
     if (newBalance > limit) {
       throw new Error(
-        `Credit limit exceeded. Current balance: ${balance.toFixed(2)} ETB, Requested credit: ${amount.toFixed(2)} ETB, Credit limit: ${limit.toFixed(2)} ETB`
+        `Credit limit exceeded. Current balance: ${balance.toFixed(2)} ETB, Requested credit: ${amount.toFixed(2)} ETB, Credit limit: ${limit.toFixed(2)} ETB`,
       );
     }
 
@@ -107,7 +140,7 @@ export class Customer {
     const balance = parseFloat(this.props.currentCreditBalance);
     if (amount > balance + 0.001) {
       throw new Error(
-        `Credit decrease amount (${amount.toFixed(2)} ETB) exceeds outstanding debt (${balance.toFixed(2)} ETB). Use recordPayment or recordAdvance instead.`
+        `Credit decrease amount (${amount.toFixed(2)} ETB) exceeds outstanding debt (${balance.toFixed(2)} ETB). Use recordPayment or recordAdvance instead.`,
       );
     }
     const newBalance = Math.max(0, balance - amount);
@@ -115,7 +148,10 @@ export class Customer {
     this.props.updatedAt = new Date();
   }
 
-  public recordPayment(amount: number): { allocatedToDebt: number; advanceCreated: number } {
+  public recordPayment(amount: number): {
+    allocatedToDebt: number;
+    advanceCreated: number;
+  } {
     if (amount <= 0) {
       throw new Error("Payment amount must be positive");
     }
@@ -152,7 +188,7 @@ export class Customer {
     const curAdvance = parseFloat(this.props.advanceBalance ?? "0.00");
     if (amount > curAdvance + 0.001) {
       throw new Error(
-        `Cannot apply ${amount.toFixed(2)} ETB advance. Available advance: ${curAdvance.toFixed(2)} ETB.`
+        `Cannot apply ${amount.toFixed(2)} ETB advance. Available advance: ${curAdvance.toFixed(2)} ETB.`,
       );
     }
     const newAdvance = Math.max(0, curAdvance - amount);
@@ -170,11 +206,14 @@ export class Customer {
     isActive?: boolean;
   }): void {
     if (params.name !== undefined) this.props.name = params.name;
-    if (params.businessName !== undefined) this.props.businessName = params.businessName;
+    if (params.businessName !== undefined)
+      this.props.businessName = params.businessName;
     if (params.phone !== undefined) this.props.phone = params.phone;
-    if (params.alternatePhone !== undefined) this.props.alternatePhone = params.alternatePhone;
+    if (params.alternatePhone !== undefined)
+      this.props.alternatePhone = params.alternatePhone;
     if (params.address !== undefined) this.props.address = params.address;
-    if (params.creditLimit !== undefined) this.props.creditLimit = params.creditLimit;
+    if (params.creditLimit !== undefined)
+      this.props.creditLimit = params.creditLimit;
     if (params.isActive !== undefined) this.props.isActive = params.isActive;
     this.props.updatedAt = new Date();
     this.validate();

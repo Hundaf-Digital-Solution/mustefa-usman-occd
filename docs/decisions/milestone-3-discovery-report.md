@@ -1,11 +1,12 @@
 # Milestone 3: Discovery & Architecture Planning Report
+
 ## Warehouse Inventory Management
 
 **Project:** Mustefa Usman OCCD Soft Drinks Distribution System  
 **Milestone:** Milestone 3 — Warehouse Inventory Management  
 **Phase:** Discovery & Architecture Planning  
 **Status:** Completed & Documented — **SYSTEM STOPPED**  
-**Date:** September 9, 2026  
+**Date:** September 9, 2026
 
 ---
 
@@ -14,6 +15,7 @@
 Milestone 3 establishes the **Warehouse Inventory Management** bounded context for the Mustefa Usman OCCD Soft Drinks Distribution System. Building upon the verified foundation of **Milestone 1 (Database & Core Domain Foundation)**, **Milestone 2A (Authentication Core)**, and **Milestone 2B (Product Catalog & Master Data)**, this milestone provides the core warehouse stock capabilities required for central branch distribution depots.
 
 ### Primary Responsibilities of Milestone 3:
+
 1. **Branch Warehouse Stock Balances**: Managing real-time stock levels of active product packaging variants across regional branch depots (Bale Robe and Ginir, with zero-friction onboarding for future branches).
 2. **Immutable Stock Movement Ledger**: Guaranteeing an append-only audit trail for every physical inventory quantity change.
 3. **Units of Measure & Crate Conversions**: Standardizing storage in **Base Units (individual bottles/pieces)** while projecting physical crate breakdowns (`X crates + Y loose bottles`) across all domain logic, APIs, and user interfaces.
@@ -22,6 +24,7 @@ Milestone 3 establishes the **Warehouse Inventory Management** bounded context f
 6. **ACID Transaction & Concurrency Guarantees**: Protecting stock balances against race conditions using PostgreSQL row-level locking (`SELECT ... FOR UPDATE`) and atomic balance-ledger persistence.
 
 ### Strict Scope Boundaries (Out of Scope for Milestone 3):
+
 - **Vehicle Mobile Inventory & Driver Loading/Unloading**: Explicitly deferred to **Milestone 4 (Driver / Mobile Sales & Vehicle Loading)**.
 - **Direct-Store Delivery (DSD) & Counter Sales Depletions**: Explicitly deferred to **Milestone 5 (Sales Management & Customer Credit)**.
 - **Driver Settlement, Cash Collection & Discrepancy Reconciliation**: Explicitly deferred to **Milestone 6 (Daily Reconciliation & Settlement)**.
@@ -32,6 +35,7 @@ Milestone 3 establishes the **Warehouse Inventory Management** bounded context f
 ## 2. Existing Architecture Findings
 
 ### 2.1 Database Schema & Pre-Migrated Tables `[CONFIRMED FROM EXISTING CODE]`
+
 Inspection of `apps/api/src/infrastructure/database/schema/inventory.schema.ts` and migration `0000_flimsy_proudstar.sql` confirms that the foundational database schema for inventory was already defined and migrated into PostgreSQL 16 during Milestone 1:
 
 1. **`inventory_warehouse_balances`**:
@@ -67,7 +71,9 @@ Inspection of `apps/api/src/infrastructure/database/schema/inventory.schema.ts` 
    - Already declared for mobile vehicle stock (`vehicle_id`, `variant_id`, `quantity_on_hand`). Reserved for Milestone 4.
 
 ### 2.2 Product Catalog Read Port `[CONFIRMED FROM EXISTING CODE]`
+
 Inspection of `apps/api/src/modules/products/application/ports/product-read.port.ts` confirms that the Product Catalog exposes an inter-module boundary read port:
+
 - `getVariantById(variantId: string): Promise<ProductVariantReadModel | null>`
 - `getVariantBySku(sku: string): Promise<ProductVariantReadModel | null>`
 - `getVariantsByIds(variantIds: string[]): Promise<ProductVariantReadModel[]>`
@@ -75,17 +81,20 @@ Inspection of `apps/api/src/modules/products/application/ports/product-read.port
 - Read model returns: `variantId`, `productId`, `productCode`, `productName`, `categoryId`, `categoryCode`, `categoryName`, `brandId`, `brandCode`, `brandName`, `sku`, `variantName`, `packagingType`, `sizeVolume`, `unitsPerCrate`, `unitPrice`, `isActive`.
 
 ### 2.3 Branch & User Model `[CONFIRMED FROM EXISTING CODE]`
+
 - `branchesTable` in `apps/api/src/infrastructure/database/schema/branches.schema.ts` holds physical operating locations (`BALE_ROBE`, `GINIR`).
 - In `apps/api/src/infrastructure/database/seed.ts`, each branch is seeded with its depot address (e.g. `"Bale Robe Branch Warehouse Depot"`).
 - There is currently **no separate `warehouses` table**; each branch represents an operational distribution depot with an integrated central warehouse.
 - Users in `usersTable` have an optional `branchId`. `SUPER_ADMIN` has `branchId = null` (organization-wide), whereas `BRANCH_ADMIN` and `DRIVER` are bound to a specific branch UUID.
 
 ### 2.4 Authentication & Authorization Middleware `[CONFIRMED FROM EXISTING CODE]`
+
 - `authMiddleware.requireAuth`: Statelessly validates Bearer JWT access tokens and injects `{ userId, sessionId }`.
 - `authMiddleware.requireRole(...allowedRoles)`: Resolves authoritative user from database and validates role against `SYSTEM_ROLES` (`SUPER_ADMIN`, `BRANCH_ADMIN`, `DRIVER`, `FINANCE`).
 - `authMiddleware.requireBranchAccess(extractor)`: Authoritatively validates that non-super-admins can only access their assigned `branchId`.
 
 ### 2.5 Current Transaction Architecture `[CONFIRMED FROM EXISTING CODE]`
+
 - Database client in `apps/api/src/infrastructure/database/client.ts` uses `postgres-js` with Drizzle ORM (`db`).
 - Current modules (`products`, `auth`) execute isolated single-statement queries without an application-level transaction port.
 - **Clean Architecture Gap**: Inventory requires atomic balance updates and movement logging. Importing Drizzle directly into use cases violates the architectural boundary. A dedicated transaction port or unit of work must be introduced.
@@ -125,6 +134,7 @@ Inspection of `apps/api/src/modules/products/application/ports/product-read.port
 ```
 
 ### Domain Entities:
+
 1. **`WarehouseInventoryBalanceEntity`**:
    - Encapsulates stock for a specific `(branchId, variantId)` pair.
    - Enforces invariant: `quantityOnHand >= 0` and `quantityReserved >= 0`.
@@ -149,11 +159,13 @@ Inspection of `apps/api/src/modules/products/application/ports/product-read.port
 ## 4. Units of Measure Decision `[RECOMMENDED ARCHITECTURE]`
 
 ### Analysis of Evaluated Options:
+
 - **Option A (Loose Units Only)**: Fails physical warehouse usability. Beverage distribution warehouse staff count and trade in crates (e.g. 500 crates of Coca-Cola 350ml). Forcing staff to calculate 12,000 bottles in their head leads to operational error.
 - **Option B (Crates Only)**: Fails operational reality. Broken bottles, sampling, damaged singles, and retail counter sales occur in loose bottles. Cannot express 10 crates and 3 bottles.
 - **Option C (Dual Stored Columns: crates AND bottles)**: Creates a dual-state synchronization hazard. If a transaction deducts 5 bottles when loose count is 2, complex loan/borrow logic between columns creates race conditions.
 
 ### Selected Architecture: Base-Unit Storage + Domain Crate Projections
+
 1. **Database Storage**:
    - Stock quantities (`quantity_on_hand`, `quantity_reserved`, `quantity_delta`) are stored strictly as **integer Base Units (individual bottles/pieces)**.
    - Eliminates floating-point rounding errors and synchronization hazards.
@@ -182,7 +194,7 @@ Beverage distribution in Ethiopia heavily relies on Returnable Glass Bottles (RG
    - Monetary deposit accounting (e.g., charging 300 ETB deposit per crate of empties).
    - 1-to-1 bottle exchange reconciliation during customer sales.
    - Driver empty bottle return tracking upon trip completion.
-   - *Rationale*: These belong to sales agreements and reconciliation settlements, not core warehouse stock balance tracking.
+   - _Rationale_: These belong to sales agreements and reconciliation settlements, not core warehouse stock balance tracking.
 
 ---
 
@@ -203,6 +215,7 @@ Beverage distribution in Ethiopia heavily relies on Returnable Glass Bottles (RG
 ## 7. Inventory Ledger vs Mutable Balance Decision `[RECOMMENDED ARCHITECTURE]`
 
 ### Evaluation:
+
 - **Option A (Mutable Balance Only)**: Zero auditability. Any theft, shrinkage, or database bug cannot be traced. Unacceptable for commercial beverage distribution.
 - **Option B (Event Sourcing / Ledger Only, calculate via `SUM`)**: Excellent auditability, but running aggregate `SUM(quantity_delta)` across hundreds of thousands of movement records on every page load or stock validation causes severe database latency and locking contention.
 - **Option C (Materialized Real-Time Balance + Immutable Append-Only Ledger)**:
@@ -216,6 +229,7 @@ Beverage distribution in Ethiopia heavily relies on Returnable Glass Bottles (RG
 ## 8. Stock Movement Model `[RECOMMENDED ARCHITECTURE]`
 
 ### Canonical Movement Types for Milestone 3:
+
 1. `OPENING_BALANCE`: Initial warehouse balance setup when a branch or product is initialized.
 2. `ADJUSTMENT_ADD`: Positive stock adjustment (e.g. inventory count surplus, found goods). Mandatory reason.
 3. `ADJUSTMENT_SUBTRACT`: Negative stock adjustment (e.g. warehouse breakage, expired stock, shrinkage). Mandatory reason.
@@ -223,11 +237,13 @@ Beverage distribution in Ethiopia heavily relies on Returnable Glass Bottles (RG
 5. `TRANSFER_IN`: Stock received at destination branch warehouse. Increases `destination_branch_id` balance.
 
 ### Movement Types Deferred to Later Milestones:
+
 - `LOAD_VEHICLE` & `UNLOAD_VEHICLE`: Milestone 4 (Vehicle loading and morning staging).
 - `SALE_VEHICLE` & `SALE_COUNTER`: Milestone 5 (Direct sales fulfillment).
 - `RETURN_DAMAGE` & `RETURN_STOCK`: Milestone 6 (Daily driver trip reconciliation).
 
 ### Factory / Supplier Stock Receipts `[OPEN BUSINESS DECISION]`:
+
 - Factory shipments arriving from the bottler (East African Bottling Share Company) can either be modeled as:
   - **Option 1**: Adding `PURCHASE_RECEIPT` (or `FACTORY_RECEIPT`) to `STOCK_MOVEMENT_TYPES` in `@occd/config`.
   - **Option 2**: Recording as `TRANSFER_IN` with `sourceBranchId = null` and `referenceType = "FACTORY_DELIVERY"`.
@@ -238,13 +254,15 @@ Beverage distribution in Ethiopia heavily relies on Returnable Glass Bottles (RG
 ## 9. Concurrency & Transaction Strategy `[RECOMMENDED ARCHITECTURE]`
 
 ### Concurrency Hazards:
+
 In a multi-user distribution depot, two users (e.g., warehouse manager adjusting stock while a transfer is being received) might update the same variant balance concurrently. A naive `read -> calculate -> write` pattern results in lost updates and potential negative inventory.
 
 ### Mitigation Architecture:
+
 1. **Pessimistic Row-Level Locking (`FOR UPDATE`)**:
    - When mutating stock for `(branchId, variantId)`, the repository executes:
      ```sql
-     SELECT id, quantity_on_hand, quantity_reserved 
+     SELECT id, quantity_on_hand, quantity_reserved
      FROM inventory_warehouse_balances
      WHERE branch_id = $1 AND variant_id = $2
      FOR UPDATE;
@@ -260,7 +278,7 @@ In a multi-user distribution depot, two users (e.g., warehouse manager adjusting
      ```typescript
      export interface InventoryTransactionPort {
        runInTransaction<T>(
-         work: (uow: InventoryUnitOfWork) => Promise<T>
+         work: (uow: InventoryUnitOfWork) => Promise<T>,
        ): Promise<T>;
      }
 
@@ -283,17 +301,26 @@ export const inventoryWarehouseBalancesTable = pgTable(
   "inventory_warehouse_balances",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    branchId: uuid("branch_id").notNull().references(() => branchesTable.id, { onDelete: "restrict" }),
-    variantId: uuid("variant_id").notNull().references(() => productVariantsTable.id, { onDelete: "restrict" }),
+    branchId: uuid("branch_id")
+      .notNull()
+      .references(() => branchesTable.id, { onDelete: "restrict" }),
+    variantId: uuid("variant_id")
+      .notNull()
+      .references(() => productVariantsTable.id, { onDelete: "restrict" }),
     quantityOnHand: integer("quantity_on_hand").default(0).notNull(),
     quantityReserved: integer("quantity_reserved").default(0).notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
-    uniqueIndex("uq_warehouse_balance_branch_variant").on(table.branchId, table.variantId),
+    uniqueIndex("uq_warehouse_balance_branch_variant").on(
+      table.branchId,
+      table.variantId,
+    ),
     index("idx_warehouse_balance_branch").on(table.branchId),
     index("idx_warehouse_balance_variant").on(table.variantId),
-  ]
+  ],
 );
 
 // inventory_movements
@@ -301,19 +328,40 @@ export const inventoryMovementsTable = pgTable(
   "inventory_movements",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    movementType: varchar("movement_type", { length: 50 }).$type<StockMovementType>().notNull(),
-    variantId: uuid("variant_id").notNull().references(() => productVariantsTable.id, { onDelete: "restrict" }),
+    movementType: varchar("movement_type", { length: 50 })
+      .$type<StockMovementType>()
+      .notNull(),
+    variantId: uuid("variant_id")
+      .notNull()
+      .references(() => productVariantsTable.id, { onDelete: "restrict" }),
     quantityDelta: integer("quantity_delta").notNull(),
-    sourceBranchId: uuid("source_branch_id").references(() => branchesTable.id, { onDelete: "restrict" }),
-    sourceVehicleId: uuid("source_vehicle_id").references(() => vehiclesTable.id, { onDelete: "restrict" }),
-    destinationBranchId: uuid("destination_branch_id").references(() => branchesTable.id, { onDelete: "restrict" }),
-    destinationVehicleId: uuid("destination_vehicle_id").references(() => vehiclesTable.id, { onDelete: "restrict" }),
-    performedByUserId: uuid("performed_by_user_id").references(() => usersTable.id, { onDelete: "restrict" }),
+    sourceBranchId: uuid("source_branch_id").references(
+      () => branchesTable.id,
+      { onDelete: "restrict" },
+    ),
+    sourceVehicleId: uuid("source_vehicle_id").references(
+      () => vehiclesTable.id,
+      { onDelete: "restrict" },
+    ),
+    destinationBranchId: uuid("destination_branch_id").references(
+      () => branchesTable.id,
+      { onDelete: "restrict" },
+    ),
+    destinationVehicleId: uuid("destination_vehicle_id").references(
+      () => vehiclesTable.id,
+      { onDelete: "restrict" },
+    ),
+    performedByUserId: uuid("performed_by_user_id").references(
+      () => usersTable.id,
+      { onDelete: "restrict" },
+    ),
     referenceType: varchar("reference_type", { length: 50 }),
     referenceId: uuid("reference_id"),
     batchNumber: varchar("batch_number", { length: 100 }),
     notes: text("notes"),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     index("idx_inventory_movements_variant").on(table.variantId),
@@ -322,7 +370,7 @@ export const inventoryMovementsTable = pgTable(
     index("idx_inventory_movements_ref").on(table.referenceId),
     index("idx_inventory_movements_source_branch").on(table.sourceBranchId),
     index("idx_inventory_movements_dest_branch").on(table.destinationBranchId),
-  ]
+  ],
 );
 ```
 
@@ -331,6 +379,7 @@ export const inventoryMovementsTable = pgTable(
 ## 11. ProductReadPort Integration `[CONFIRMED FROM EXISTING CODE]`
 
 The Inventory module strictly consumes the existing `ProductReadPort` (`apps/api/src/modules/products/application/ports/product-read.port.ts`):
+
 1. **Variant Existence & Active Verification**:
    - `getVariantById(variantId)`:
      - Throws `NotFoundError` if variant does not exist.
@@ -350,6 +399,7 @@ The Inventory module strictly consumes the existing `ProductReadPort` (`apps/api
 All endpoints are mounted under `/api/v1/inventory` with strict authentication and role guards.
 
 ### Endpoints:
+
 1. `GET /api/v1/inventory/balances`
    - **Purpose**: List warehouse stock balances with crate breakdown and variant details.
    - **Access**: `SUPER_ADMIN` (any branch), `BRANCH_ADMIN` (own branch only), `FINANCE` (any branch).
@@ -386,7 +436,12 @@ All endpoints are mounted under `/api/v1/inventory` with strict authentication a
      {
        "branchId": "uuid",
        "items": [
-         { "variantId": "uuid", "crates": 100, "looseUnits": 0, "batchNumber": "LOT-2026-09" }
+         {
+           "variantId": "uuid",
+           "crates": 100,
+           "looseUnits": 0,
+           "batchNumber": "LOT-2026-09"
+         }
        ],
        "supplierReference": "EABSC-INV-99218",
        "notes": "Direct factory delivery from Addis Ababa plant"
@@ -401,9 +456,7 @@ All endpoints are mounted under `/api/v1/inventory` with strict authentication a
      {
        "sourceBranchId": "uuid",
        "destinationBranchId": "uuid",
-       "items": [
-         { "variantId": "uuid", "crates": 50, "looseUnits": 0 }
-       ],
+       "items": [{ "variantId": "uuid", "crates": 50, "looseUnits": 0 }],
        "notes": "Inter-branch rebalance"
      }
      ```
@@ -446,6 +499,7 @@ All endpoints are mounted under `/api/v1/inventory` with strict authentication a
 Target location: `packages/contracts/src/inventory/inventory.contract.ts`
 
 ### Key DTOs & Schemas:
+
 - `WarehouseBalanceDTO`: Variant info, branchId, quantityOnHand, quantityReserved, availableQuantity, crates, looseUnits, displayQuantity, updatedAt.
 - `InventoryMovementDTO`: ID, movementType, variantId, variantSku, variantName, quantityDelta, deltaCrates, sourceBranchName, destBranchName, performedByUserName, referenceType, referenceId, batchNumber, notes, createdAt.
 - `StockAdjustmentInputSchema`: Zod schema validating `branchId`, `variantId`, `adjustmentType`, `units` or `(crates + looseUnits)`, `reason`, `notes`.
@@ -459,21 +513,22 @@ Target location: `packages/contracts/src/inventory/inventory.contract.ts`
 
 ## 15. Authorization Matrix `[CONFIRMED FROM EXISTING CODE]`
 
-| Operation | `SUPER_ADMIN` | `BRANCH_ADMIN` | `FINANCE` | `DRIVER` |
-|---|:---:|:---:|:---:|:---:|
-| List Any Branch Inventory | **ALLOWED** | **FORBIDDEN** (403) | **ALLOWED** (Read) | **FORBIDDEN** (403) |
-| List Own Branch Inventory | **ALLOWED** | **ALLOWED** | **ALLOWED** (Read) | **FORBIDDEN** (403) |
-| View Stock Movements | **ALLOWED** | **ALLOWED** (Own Branch) | **ALLOWED** (Read) | **FORBIDDEN** (403) |
-| Record Stock Adjustment | **ALLOWED** | **ALLOWED** (Own Branch) | **FORBIDDEN** (403) | **FORBIDDEN** (403) |
-| Receive Stock (Factory/Supplier) | **ALLOWED** | **ALLOWED** (Own Branch) | **FORBIDDEN** (403) | **FORBIDDEN** (403) |
-| Inter-Branch Transfer | **ALLOWED** | **ALLOWED** (From Own Branch) | **FORBIDDEN** (403) | **FORBIDDEN** (403) |
-| Initialize Opening Balance | **ALLOWED** | **FORBIDDEN** (403) | **FORBIDDEN** (403) | **FORBIDDEN** (403) |
+| Operation                        | `SUPER_ADMIN` |        `BRANCH_ADMIN`         |      `FINANCE`      |      `DRIVER`       |
+| -------------------------------- | :-----------: | :---------------------------: | :-----------------: | :-----------------: |
+| List Any Branch Inventory        |  **ALLOWED**  |      **FORBIDDEN** (403)      | **ALLOWED** (Read)  | **FORBIDDEN** (403) |
+| List Own Branch Inventory        |  **ALLOWED**  |          **ALLOWED**          | **ALLOWED** (Read)  | **FORBIDDEN** (403) |
+| View Stock Movements             |  **ALLOWED**  |   **ALLOWED** (Own Branch)    | **ALLOWED** (Read)  | **FORBIDDEN** (403) |
+| Record Stock Adjustment          |  **ALLOWED**  |   **ALLOWED** (Own Branch)    | **FORBIDDEN** (403) | **FORBIDDEN** (403) |
+| Receive Stock (Factory/Supplier) |  **ALLOWED**  |   **ALLOWED** (Own Branch)    | **FORBIDDEN** (403) | **FORBIDDEN** (403) |
+| Inter-Branch Transfer            |  **ALLOWED**  | **ALLOWED** (From Own Branch) | **FORBIDDEN** (403) | **FORBIDDEN** (403) |
+| Initialize Opening Balance       |  **ALLOWED**  |      **FORBIDDEN** (403)      | **FORBIDDEN** (403) | **FORBIDDEN** (403) |
 
 ---
 
 ## 16. Testing Strategy
 
 ### 1. Domain Tests (`apps/api/tests/inventory-domain.test.ts`)
+
 - Invariant: `quantityOnHand` cannot become negative.
 - Invariant: `quantityDelta` must not be 0 in stock adjustment.
 - Invariant: Crate calculations: `(100 units, unitsPerCrate=24) -> 4 crates + 4 loose units`.
@@ -481,6 +536,7 @@ Target location: `packages/contracts/src/inventory/inventory.contract.ts`
 - Invariant: Manual adjustment requires non-empty reason.
 
 ### 2. Application Use Cases Tests (`apps/api/tests/inventory-use-cases.test.ts`)
+
 - `RecordStockAdjustmentUseCase`:
   - Enforces `ProductReadPort` existence check (404 on missing variant).
   - Enforces inactive variant invariant: throws `BusinessRuleError` if variant is inactive.
@@ -492,11 +548,13 @@ Target location: `packages/contracts/src/inventory/inventory.contract.ts`
   - Verifies multi-item receipt and lot tracking.
 
 ### 3. Infrastructure & Concurrency Tests (`apps/api/tests/inventory-infrastructure.test.ts`)
+
 - Row-level locking test: Launch 5 concurrent stock adjustments on the same `(branch_id, variant_id)` against local PostgreSQL.
 - Verify zero lost updates and serialized consistency.
 - Verify rollback: Simulated movement failure rolls back balance change.
 
 ### 4. End-to-End API Integration Tests (`apps/api/tests/inventory.test.ts`)
+
 - Authentication guard: 401 on unauthenticated requests.
 - RBAC guard: Branch Admin attempting cross-branch adjustment rejected with 403.
 - Driver attempting warehouse adjustment rejected with 403.
@@ -511,41 +569,49 @@ Target location: `packages/contracts/src/inventory/inventory.contract.ts`
 Following the rigorous sliced-delivery methodology established in Milestone 2B:
 
 ### Slice 1 — Discovery & Architecture Planning (THIS TASK)
+
 - **Scope**: Complete architecture report, domain modeling, transaction strategy, and discovery.
 - **Files**: `docs/decisions/milestone-3-discovery-report.md`.
 - **Stop Condition**: Discovery complete. Awaiting user authorization for Slice 2.
 
 ### Slice 2 — Shared Contracts (`packages/contracts`)
+
 - **Scope**: Zod schemas, TypeScript DTOs, and movement enums in `@occd/contracts`.
 - **Files**: `packages/contracts/src/inventory/inventory.contract.ts`, `packages/contracts/src/index.ts`, `packages/config/src/constants.ts`.
 - **Stop Condition**: Contracts package build, lint, and typecheck clean.
 
 ### Slice 3 — Domain Layer & Application Ports (`apps/api`)
+
 - **Scope**: `WarehouseInventoryBalanceEntity`, `InventoryMovementEntity`, domain calculation rules, and repository/transaction ports (`InventoryWarehouseBalanceRepositoryPort`, `InventoryMovementRepositoryPort`, `InventoryTransactionPort`).
 - **Files**: `apps/api/src/modules/inventory/domain/`, `apps/api/src/modules/inventory/application/ports/`, `apps/api/tests/inventory-domain.test.ts`.
 - **Stop Condition**: Domain unit tests passing.
 
 ### Slice 4 — Infrastructure Repositories & Transaction Unit of Work (`apps/api`)
+
 - **Scope**: Drizzle repository implementations with PostgreSQL row-level locking (`FOR UPDATE`) and `DrizzleInventoryTransactionAdapter`.
 - **Files**: `apps/api/src/modules/inventory/infrastructure/`, `apps/api/tests/inventory-infrastructure.test.ts`.
 - **Stop Condition**: Infrastructure tests passing against PostgreSQL container.
 
 ### Slice 5 — Application Use Cases (`apps/api`)
+
 - **Scope**: Core inventory use cases (`GetWarehouseBalancesUseCase`, `RecordStockAdjustmentUseCase`, `ReceiveStockUseCase`, `TransferStockUseCase`, `ListMovementsUseCase`, `InitializeOpeningBalanceUseCase`).
 - **Files**: `apps/api/src/modules/inventory/application/use-cases/`, `apps/api/tests/inventory-use-cases.test.ts`.
 - **Stop Condition**: Application use cases unit tests passing.
 
 ### Slice 6 — Presentation Controller & Routes (`apps/api`)
+
 - **Scope**: `InventoryController`, `inventory.routes.ts`, route mounting under `/api/v1/inventory`, input validation, and RBAC / branch isolation middleware wiring.
 - **Files**: `apps/api/src/modules/inventory/presentation/`, `apps/api/src/app/routes.ts`, `apps/api/tests/inventory-presentation.test.ts`.
 - **Stop Condition**: Presentation tests passing.
 
 ### Slice 7 — Automated Verification Tests (`apps/api`)
+
 - **Scope**: Comprehensive end-to-end integration and RBAC test suite in `apps/api/tests/inventory.test.ts`.
 - **Files**: `apps/api/tests/inventory.test.ts`, `docs/decisions/milestone-3-slice-7-report.md`.
 - **Stop Condition**: All workspace tests passing (160+ tests).
 
 ### Slice 8 — Frontend Inventory UI (`apps/web`)
+
 - **Scope**: Branch Admin inventory management view, Super Admin inventory dashboard, stock adjustment modal, stock receipt modal, and inter-branch transfer wizard.
 - **Files**: `apps/web/src/app/branch/inventory/`, `apps/web/src/app/admin/inventory/`, `apps/web/src/components/inventory/`.
 - **Stop Condition**: Frontend lint, typecheck, production build passing.
@@ -555,11 +621,11 @@ Following the rigorous sliced-delivery methodology established in Milestone 2B:
 ## 18. Risks & Open Business Decisions
 
 1. **Factory / Bottler Supplier Shipments `[OPEN BUSINESS DECISION]`**:
-   - *Question*: Should we introduce `PURCHASE_RECEIPT` into `STOCK_MOVEMENT_TYPES` in `@occd/config`, or utilize `TRANSFER_IN` with an external reference?
-   - *Recommendation*: Introduce `PURCHASE_RECEIPT` in Slice 2. It is cleaner, self-describing, and separates incoming supplier shipments from internal branch transfers.
+   - _Question_: Should we introduce `PURCHASE_RECEIPT` into `STOCK_MOVEMENT_TYPES` in `@occd/config`, or utilize `TRANSFER_IN` with an external reference?
+   - _Recommendation_: Introduce `PURCHASE_RECEIPT` in Slice 2. It is cleaner, self-describing, and separates incoming supplier shipments from internal branch transfers.
 2. **Inter-Branch Transfer Mechanism `[OPEN BUSINESS DECISION]`**:
-   - *Question*: For Milestone 3, should inter-branch transfers be executed in a single atomic transaction (immediate transfer from Bale Robe to Ginir), or two-step (in-transit status)?
-   - *Recommendation*: For Milestone 3 warehouse inventory, support one-step atomic transfer (`TRANSFER_OUT` + `TRANSFER_IN`). If in-transit vehicle tracking between branches is needed later, it can be extended in Milestone 4.
+   - _Question_: For Milestone 3, should inter-branch transfers be executed in a single atomic transaction (immediate transfer from Bale Robe to Ginir), or two-step (in-transit status)?
+   - _Recommendation_: For Milestone 3 warehouse inventory, support one-step atomic transfer (`TRANSFER_OUT` + `TRANSFER_IN`). If in-transit vehicle tracking between branches is needed later, it can be extended in Milestone 4.
 3. **Negative Stock Policy `[CONFIRMED FROM EXISTING CODE]`**:
    - Strictly forbidden. Inventory on hand cannot be less than 0. Any operation attempting to deduct more stock than available must fail with `422 BusinessRuleError: Insufficient stock`.
 
@@ -567,16 +633,16 @@ Following the rigorous sliced-delivery methodology established in Milestone 2B:
 
 ## 19. Exact Files Expected Per Slice
 
-| Slice | Module / Package | Expected Files |
-|---|---|---|
-| **Slice 1** | Documentation | `docs/decisions/milestone-3-discovery-report.md` |
-| **Slice 2** | `packages/contracts`, `packages/config` | `packages/contracts/src/inventory/inventory.contract.ts`<br>`packages/contracts/src/index.ts`<br>`packages/config/src/constants.ts` |
-| **Slice 3** | `apps/api` (Domain & Ports) | `apps/api/src/modules/inventory/domain/warehouse-balance.entity.ts`<br>`apps/api/src/modules/inventory/domain/inventory-movement.entity.ts`<br>`apps/api/src/modules/inventory/domain/inventory.types.ts`<br>`apps/api/src/modules/inventory/application/ports/warehouse-balance-repository.port.ts`<br>`apps/api/src/modules/inventory/application/ports/inventory-movement-repository.port.ts`<br>`apps/api/src/modules/inventory/application/ports/inventory-transaction.port.ts`<br>`apps/api/src/modules/inventory/application/ports/inventory-read.port.ts`<br>`apps/api/tests/inventory-domain.test.ts` |
-| **Slice 4** | `apps/api` (Infrastructure) | `apps/api/src/modules/inventory/infrastructure/drizzle-warehouse-balance.repository.ts`<br>`apps/api/src/modules/inventory/infrastructure/drizzle-inventory-movement.repository.ts`<br>`apps/api/src/modules/inventory/infrastructure/drizzle-inventory-transaction.adapter.ts`<br>`apps/api/src/modules/inventory/infrastructure/drizzle-inventory-read.adapter.ts`<br>`apps/api/tests/inventory-infrastructure.test.ts` |
-| **Slice 5** | `apps/api` (Use Cases) | `apps/api/src/modules/inventory/application/use-cases/get-warehouse-balances.use-case.ts`<br>`apps/api/src/modules/inventory/application/use-cases/record-stock-adjustment.use-case.ts`<br>`apps/api/src/modules/inventory/application/use-cases/receive-stock.use-case.ts`<br>`apps/api/src/modules/inventory/application/use-cases/transfer-stock.use-case.ts`<br>`apps/api/src/modules/inventory/application/use-cases/list-movements.use-case.ts`<br>`apps/api/src/modules/inventory/application/use-cases/initialize-opening-balance.use-case.ts`<br>`apps/api/tests/inventory-use-cases.test.ts` |
-| **Slice 6** | `apps/api` (Presentation) | `apps/api/src/modules/inventory/presentation/inventory.controller.ts`<br>`apps/api/src/modules/inventory/presentation/inventory.routes.ts`<br>`apps/api/src/app/routes.ts`<br>`apps/api/tests/inventory-presentation.test.ts` |
-| **Slice 7** | `apps/api` (Verification) | `apps/api/tests/inventory.test.ts`<br>`docs/decisions/milestone-3-slice-7-report.md` |
-| **Slice 8** | `apps/web` (Frontend) | `apps/web/src/app/admin/inventory/page.tsx`<br>`apps/web/src/app/branch/inventory/page.tsx`<br>`apps/web/src/components/inventory/InventoryTable.tsx`<br>`apps/web/src/components/inventory/StockAdjustmentModal.tsx`<br>`apps/web/src/components/inventory/StockReceiptModal.tsx`<br>`apps/web/src/components/inventory/StockTransferModal.tsx` |
+| Slice       | Module / Package                        | Expected Files                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Slice 1** | Documentation                           | `docs/decisions/milestone-3-discovery-report.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Slice 2** | `packages/contracts`, `packages/config` | `packages/contracts/src/inventory/inventory.contract.ts`<br>`packages/contracts/src/index.ts`<br>`packages/config/src/constants.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| **Slice 3** | `apps/api` (Domain & Ports)             | `apps/api/src/modules/inventory/domain/warehouse-balance.entity.ts`<br>`apps/api/src/modules/inventory/domain/inventory-movement.entity.ts`<br>`apps/api/src/modules/inventory/domain/inventory.types.ts`<br>`apps/api/src/modules/inventory/application/ports/warehouse-balance-repository.port.ts`<br>`apps/api/src/modules/inventory/application/ports/inventory-movement-repository.port.ts`<br>`apps/api/src/modules/inventory/application/ports/inventory-transaction.port.ts`<br>`apps/api/src/modules/inventory/application/ports/inventory-read.port.ts`<br>`apps/api/tests/inventory-domain.test.ts` |
+| **Slice 4** | `apps/api` (Infrastructure)             | `apps/api/src/modules/inventory/infrastructure/drizzle-warehouse-balance.repository.ts`<br>`apps/api/src/modules/inventory/infrastructure/drizzle-inventory-movement.repository.ts`<br>`apps/api/src/modules/inventory/infrastructure/drizzle-inventory-transaction.adapter.ts`<br>`apps/api/src/modules/inventory/infrastructure/drizzle-inventory-read.adapter.ts`<br>`apps/api/tests/inventory-infrastructure.test.ts`                                                                                                                                                                                      |
+| **Slice 5** | `apps/api` (Use Cases)                  | `apps/api/src/modules/inventory/application/use-cases/get-warehouse-balances.use-case.ts`<br>`apps/api/src/modules/inventory/application/use-cases/record-stock-adjustment.use-case.ts`<br>`apps/api/src/modules/inventory/application/use-cases/receive-stock.use-case.ts`<br>`apps/api/src/modules/inventory/application/use-cases/transfer-stock.use-case.ts`<br>`apps/api/src/modules/inventory/application/use-cases/list-movements.use-case.ts`<br>`apps/api/src/modules/inventory/application/use-cases/initialize-opening-balance.use-case.ts`<br>`apps/api/tests/inventory-use-cases.test.ts`         |
+| **Slice 6** | `apps/api` (Presentation)               | `apps/api/src/modules/inventory/presentation/inventory.controller.ts`<br>`apps/api/src/modules/inventory/presentation/inventory.routes.ts`<br>`apps/api/src/app/routes.ts`<br>`apps/api/tests/inventory-presentation.test.ts`                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Slice 7** | `apps/api` (Verification)               | `apps/api/tests/inventory.test.ts`<br>`docs/decisions/milestone-3-slice-7-report.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| **Slice 8** | `apps/web` (Frontend)                   | `apps/web/src/app/admin/inventory/page.tsx`<br>`apps/web/src/app/branch/inventory/page.tsx`<br>`apps/web/src/components/inventory/InventoryTable.tsx`<br>`apps/web/src/components/inventory/StockAdjustmentModal.tsx`<br>`apps/web/src/components/inventory/StockReceiptModal.tsx`<br>`apps/web/src/components/inventory/StockTransferModal.tsx`                                                                                                                                                                                                                                                               |
 
 ---
 

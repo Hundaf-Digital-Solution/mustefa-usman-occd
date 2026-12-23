@@ -55,7 +55,12 @@ interface AppShellProps {
   actions?: React.ReactNode;
 }
 
-export function AppShell({ children, title, subtitle, actions }: AppShellProps) {
+export function AppShell({
+  children,
+  title,
+  subtitle,
+  actions,
+}: AppShellProps) {
   const { user, branch, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const pathname = usePathname();
@@ -71,11 +76,14 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
 
   // Mid-Day Top-Up Requests Tracking for Depot Admin
   const [pendingTopUps, setPendingTopUps] = useState<StockHandoverItem[]>([]);
-  const [selectedTopUp, setSelectedTopUp] = useState<StockHandoverItem | null>(null);
+  const [selectedTopUp, setSelectedTopUp] = useState<StockHandoverItem | null>(
+    null,
+  );
 
   const loadPendingTopUps = React.useCallback(() => {
     if (isSuperAdmin || isBranchAdmin) {
-      const bId = (isSuperAdmin ? undefined : branch?.id || user?.branchId) || undefined;
+      const bId =
+        (isSuperAdmin ? undefined : branch?.id || user?.branchId) || undefined;
       const list = getPendingStaffTopUpRequests(bId);
       setPendingTopUps(list);
     }
@@ -108,14 +116,14 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
   const dashboardPath = isSuperAdmin
     ? "/admin"
     : isBranchAdmin
-    ? "/branch"
-    : isSales
-    ? "/branch/sales"
-    : isCashier
-    ? "/branch/cashier"
-    : isFinance
-    ? "/finance"
-    : "/driver";
+      ? "/branch"
+      : isSales
+        ? "/branch/sales"
+        : isCashier
+          ? "/branch/cashier"
+          : isFinance
+            ? "/finance"
+            : "/driver";
 
   const navigationGroups: NavGroup[] = [
     {
@@ -125,24 +133,24 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
           name: isDriver
             ? "Driver Route Console"
             : isSales
-            ? "Counter POS Hub"
-            : isCashier
-            ? "Cashier Desk"
-            : isFinance
-            ? "Finance & Accounts"
-            : isSuperAdmin
-            ? "Enterprise Overview"
-            : "Depot Overview",
+              ? "Counter POS Hub"
+              : isCashier
+                ? "Cashier Desk"
+                : isFinance
+                  ? "Finance & Accounts"
+                  : isSuperAdmin
+                    ? "Enterprise Overview"
+                    : "Depot Overview",
           href: dashboardPath,
           icon: isSales
             ? Store
             : isDriver
-            ? Truck
-            : isCashier
-            ? ShieldCheck
-            : isFinance
-            ? Landmark
-            : LayoutDashboard,
+              ? Truck
+              : isCashier
+                ? ShieldCheck
+                : isFinance
+                  ? Landmark
+                  : LayoutDashboard,
           active:
             pathname === dashboardPath ||
             (isSuperAdmin && pathname === "/admin") ||
@@ -157,7 +165,9 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
           visible: isSuperAdmin || isBranchAdmin,
         },
         {
-          name: isSuperAdmin ? "Fleet & Vehicle Registry" : "Daily Fleet Staging",
+          name: isSuperAdmin
+            ? "Fleet & Vehicle Registry"
+            : "Daily Fleet Staging",
           href: isSuperAdmin ? "/admin/fleet" : "/branch/fleet",
           icon: Truck,
           active: pathname.includes("/fleet"),
@@ -193,28 +203,32 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
           name: isSuperAdmin
             ? "Commercial Invoices"
             : isBranchAdmin
-            ? "Sales & Invoices Ledger"
-            : isCashier
-            ? "Sales & Invoices"
-            : "Sales Invoices",
+              ? "Sales & Invoices Ledger"
+              : isCashier
+                ? "Sales & Invoices"
+                : "Sales Invoices",
           href: "/branch/invoices",
           icon: Receipt,
           active: pathname.startsWith("/branch/invoices"),
-          visible: isSuperAdmin || isBranchAdmin || isFinance || isCashier || isSales,
+          visible:
+            isSuperAdmin || isBranchAdmin || isFinance || isCashier || isSales,
         },
         {
           name: isDriver
             ? "Route Performance Report"
             : isSales
-            ? "Sales Performance Report"
-            : isCashier
-            ? "Cashier Clearance Report"
-            : isSuperAdmin
-            ? "Enterprise Reports & Graphs"
-            : "Depot Reports & Graphs",
+              ? "Sales Performance Report"
+              : isCashier
+                ? "Cashier Clearance Report"
+                : isSuperAdmin
+                  ? "Enterprise Reports & Graphs"
+                  : "Depot Reports & Graphs",
           href: "/branch/reports",
           icon: BarChart3,
-          active: pathname.startsWith("/branch/reports") || pathname.startsWith("/admin/reports") || pathname === "/reports",
+          active:
+            pathname.startsWith("/branch/reports") ||
+            pathname.startsWith("/admin/reports") ||
+            pathname === "/reports",
           visible: true,
         },
       ],
@@ -226,10 +240,10 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
           name: isDriver
             ? "Route Customers"
             : isCashier
-            ? "Customer Credit & Debt"
-            : isSuperAdmin
-            ? "Enterprise Retailers"
-            : "Customer Accounts",
+              ? "Customer Credit & Debt"
+              : isSuperAdmin
+                ? "Enterprise Retailers"
+                : "Customer Accounts",
           href: isSuperAdmin ? "/admin/customers" : "/branch/customers",
           icon: Users,
           active: pathname.includes("/customers"),
@@ -256,8 +270,12 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
             <ShieldCheck className="w-4 h-4" />
           </div>
           <div>
-            <div className="text-xs font-black tracking-tight text-white leading-tight">Mustefa Usman OCCD</div>
-            <div className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Soft Drinks ERP</div>
+            <div className="text-xs font-black tracking-tight text-white leading-tight">
+              Mustefa Usman OCCD
+            </div>
+            <div className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
+              Soft Drinks ERP
+            </div>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -266,13 +284,21 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
             className="p-2 rounded-xl bg-slate-800 text-amber-400 hover:text-amber-300"
             title="Toggle theme"
           >
-            {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4 text-indigo-400" />}
+            {theme === "dark" ? (
+              <Sun className="w-4 h-4" />
+            ) : (
+              <Moon className="w-4 h-4 text-indigo-400" />
+            )}
           </button>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white"
           >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {mobileMenuOpen ? (
+              <X className="w-5 h-5" />
+            ) : (
+              <Menu className="w-5 h-5" />
+            )}
           </button>
         </div>
       </div>
@@ -289,7 +315,9 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <div className="text-sm font-black tracking-tight text-white truncate">Mustefa Usman OCCD</div>
+            <div className="text-sm font-black tracking-tight text-white truncate">
+              Mustefa Usman OCCD
+            </div>
             <div className="text-[10px] text-red-400 font-bold uppercase tracking-wider flex items-center gap-1">
               <Sparkles className="w-2.5 h-2.5" />
               {isSuperAdmin ? "Super Admin Command" : "Distribution ERP"}
@@ -300,7 +328,9 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
         {/* Navigation List - Only the navigation items scroll if height is constrained */}
         <nav className="flex-1 p-4 space-y-6 overflow-y-auto custom-scrollbar">
           {navigationGroups.map((group) => {
-            const visibleItems = group.items.filter((item) => item.visible !== false);
+            const visibleItems = group.items.filter(
+              (item) => item.visible !== false,
+            );
             if (visibleItems.length === 0) return null;
 
             return (
@@ -326,7 +356,9 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
                       >
                         <Icon
                           className={`w-4 h-4 transition ${
-                            item.active ? "text-white" : "text-slate-400 group-hover:text-red-400"
+                            item.active
+                              ? "text-white"
+                              : "text-slate-400 group-hover:text-red-400"
                           }`}
                         />
                         <span className="truncate">{item.name}</span>
@@ -346,7 +378,9 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
               {user?.fullName?.charAt(0) || "U"}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-bold text-white truncate">{user?.fullName || "Active User"}</div>
+              <div className="text-xs font-bold text-white truncate">
+                {user?.fullName || "Active User"}
+              </div>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span className="text-[9px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 font-bold uppercase tracking-wider">
                   {user?.role?.replace("_", " ")}
@@ -386,7 +420,11 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
               <h1 className="text-base sm:text-lg font-black text-white tracking-tight leading-tight truncate">
                 {title || "Operations Command Center"}
               </h1>
-              {subtitle && <p className="text-xs text-slate-400 leading-none mt-0.5 truncate hidden sm:block">{subtitle}</p>}
+              {subtitle && (
+                <p className="text-xs text-slate-400 leading-none mt-0.5 truncate hidden sm:block">
+                  {subtitle}
+                </p>
+              )}
             </div>
           </div>
 
@@ -401,7 +439,8 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
               >
                 <Zap className="w-3.5 h-3.5 fill-amber-400" />
                 <span className="font-mono">
-                  {pendingTopUps.length} Top-Up Request{pendingTopUps.length > 1 ? "s" : ""}
+                  {pendingTopUps.length} Top-Up Request
+                  {pendingTopUps.length > 1 ? "s" : ""}
                 </span>
               </button>
             )}
@@ -412,26 +451,41 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
                 <Building className="w-3.5 h-3.5 text-amber-400" />
                 <span className="text-slate-300 font-medium">Scope:</span>
                 <span className="text-white font-bold">
-                  {branch?.name || (isSuperAdmin ? "All Distribution Depots" : "Assigned Depot")}
+                  {branch?.name ||
+                    (isSuperAdmin
+                      ? "All Distribution Depots"
+                      : "Assigned Depot")}
                 </span>
               </div>
             )}
 
-            {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+            {actions && (
+              <div className="flex items-center gap-2 shrink-0">{actions}</div>
+            )}
 
             {/* Light / Dark Mode Switcher */}
             <button
               onClick={toggleTheme}
-              title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              title={
+                theme === "dark"
+                  ? "Switch to Light Mode"
+                  : "Switch to Dark Mode"
+              }
               className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 text-amber-400 hover:text-amber-300 transition shadow-sm"
             >
-              {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4 text-indigo-400" />}
+              {theme === "dark" ? (
+                <Sun className="w-4 h-4" />
+              ) : (
+                <Moon className="w-4 h-4 text-indigo-400" />
+              )}
             </button>
           </div>
         </header>
 
         {/* Scrollable Page Canvas - ONLY page contents scroll vertically */}
-        <main className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 custom-scrollbar">{children}</main>
+        <main className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 custom-scrollbar">
+          {children}
+        </main>
 
         {(isSuperAdmin || isBranchAdmin) && (
           <AdminTopUpAssignModal
@@ -448,4 +502,3 @@ export function AppShell({ children, title, subtitle, actions }: AppShellProps) 
     </div>
   );
 }
-

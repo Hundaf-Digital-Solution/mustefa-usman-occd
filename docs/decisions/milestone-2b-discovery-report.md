@@ -1,4 +1,5 @@
 # Milestone 2B Discovery & Architecture Planning Report
+
 ## Product Catalog & Master Data Foundation
 
 **Project:** Mustefa Usman OCCD Soft Drinks Distribution System  
@@ -6,6 +7,7 @@
 **Status:** Discovery & Architecture Planning (STOP CONDITION OBSERVED — NO CODE MODIFIED)  
 **Date:** September 8, 2026  
 **Authoritative Baseline:**
+
 - `docs/decisions/001-modular-monolith.md`
 - `docs/decisions/002-drizzle-orm.md`
 - `docs/decisions/003-authentication-and-rbac.md`
@@ -89,24 +91,25 @@ In beverage distribution across Ethiopia, soft drinks operations (e.g. Coca-Cola
 
 ### Core Concepts & Entity Designations
 
-| Concept | Designation | Justification |
-|---|---|---|
-| **Product Category** | **Master Entity** (`product_categories`) | Categorizes high-level beverage lines: Returnable Glass Bottles (`RGB`), PET Plastic / Pitty (`PET`), Bottled Mineral Water (`WATER`), Energy/Juices (`JUICE_ENERGY`). |
-| **Product Brand** | **Master Entity** (`brands`) | Beverage brand families: `Coca-Cola`, `Fanta`, `Sprite`, `Ambo Wuha`, `Pepsi`, `Mirinda`. Products and variants belong to a brand. |
-| **Product** | **Master Entity** (`products`) | Core beverage flavor/formula (e.g. `Coca-Cola Regular`, `Fanta Orange`, `Ambo Carbonated Water`). Belongs to a Category and a Brand. |
-| **Product Variant** | **Aggregate Child Entity** (`product_variants`) | The physical, tradeable SKU that is stocked, loaded onto vehicles, and sold. Contains packaging type, volume, crate conversion factor, and baseline price. |
-| **Product Subcategory** | **Virtual / Derived** | Evaluated and determined to be an **unnecessary abstraction**. In soft drinks distribution, "Subcategory" is completely satisfied by the intersection of Category + Brand + Packaging Type. Adding a separate subcategory table would create redundant hierarchies and unnecessary relational joins. |
-| **Packaging Type** | **Domain Field / Enum** | String enum on `product_variants`: `"RGB"` (Returnable Glass Bottle), `"PET"` (Plastic bottle / Pitty), `"CAN"`, `"TETRA_PAK"`. |
-| **Product Size / Volume** | **Domain Field** | String on `product_variants`: `"300ml"`, `"350ml"`, `"500ml"`, `"700ml"`, `"1L"`, `"2L"`. |
-| **Units per Crate (UOM)** | **Domain Field** | Integer on `product_variants`: Represents how many individual units/bottles constitute a standard wholesale crate or shrink-wrapped pack (e.g. 24 for RGB glass bottles, 12 or 24 for PET). |
-| **SKU / Code** | **Domain Field / Unique Index** | Unique identifier on `product_variants` (e.g. `CC-RGB-350`, `CC-PET-500`, `FA-RGB-350`). |
-| **Status (Active/Inactive)** | **Domain Field** | Boolean `isActive` across all catalog entities (`categories`, `brands`, `products`, `variants`). Enforces **soft deactivation** rather than hard deletion to safeguard referential integrity with historical inventory and sales records. |
+| Concept                      | Designation                                     | Justification                                                                                                                                                                                                                                                                                        |
+| ---------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Product Category**         | **Master Entity** (`product_categories`)        | Categorizes high-level beverage lines: Returnable Glass Bottles (`RGB`), PET Plastic / Pitty (`PET`), Bottled Mineral Water (`WATER`), Energy/Juices (`JUICE_ENERGY`).                                                                                                                               |
+| **Product Brand**            | **Master Entity** (`brands`)                    | Beverage brand families: `Coca-Cola`, `Fanta`, `Sprite`, `Ambo Wuha`, `Pepsi`, `Mirinda`. Products and variants belong to a brand.                                                                                                                                                                   |
+| **Product**                  | **Master Entity** (`products`)                  | Core beverage flavor/formula (e.g. `Coca-Cola Regular`, `Fanta Orange`, `Ambo Carbonated Water`). Belongs to a Category and a Brand.                                                                                                                                                                 |
+| **Product Variant**          | **Aggregate Child Entity** (`product_variants`) | The physical, tradeable SKU that is stocked, loaded onto vehicles, and sold. Contains packaging type, volume, crate conversion factor, and baseline price.                                                                                                                                           |
+| **Product Subcategory**      | **Virtual / Derived**                           | Evaluated and determined to be an **unnecessary abstraction**. In soft drinks distribution, "Subcategory" is completely satisfied by the intersection of Category + Brand + Packaging Type. Adding a separate subcategory table would create redundant hierarchies and unnecessary relational joins. |
+| **Packaging Type**           | **Domain Field / Enum**                         | String enum on `product_variants`: `"RGB"` (Returnable Glass Bottle), `"PET"` (Plastic bottle / Pitty), `"CAN"`, `"TETRA_PAK"`.                                                                                                                                                                      |
+| **Product Size / Volume**    | **Domain Field**                                | String on `product_variants`: `"300ml"`, `"350ml"`, `"500ml"`, `"700ml"`, `"1L"`, `"2L"`.                                                                                                                                                                                                            |
+| **Units per Crate (UOM)**    | **Domain Field**                                | Integer on `product_variants`: Represents how many individual units/bottles constitute a standard wholesale crate or shrink-wrapped pack (e.g. 24 for RGB glass bottles, 12 or 24 for PET).                                                                                                          |
+| **SKU / Code**               | **Domain Field / Unique Index**                 | Unique identifier on `product_variants` (e.g. `CC-RGB-350`, `CC-PET-500`, `FA-RGB-350`).                                                                                                                                                                                                             |
+| **Status (Active/Inactive)** | **Domain Field**                                | Boolean `isActive` across all catalog entities (`categories`, `brands`, `products`, `variants`). Enforces **soft deactivation** rather than hard deletion to safeguard referential integrity with historical inventory and sales records.                                                            |
 
 ---
 
 ## 4. Multi-Branch Architecture
 
 ### Architectural Options Evaluated:
+
 - **Option A:** Globally shared catalog records only.
 - **Option B:** Branch-specific product records.
 - **Option C:** Globally shared catalog records with branch-specific inventory and pricing later.
@@ -114,6 +117,7 @@ In beverage distribution across Ethiopia, soft drinks operations (e.g. Coca-Cola
 ### Architecture Recommendation & Decision: **Option C**
 
 **Reasoning:**
+
 1. **Commercial Reality:** Beverage products (e.g. Coca-Cola 350ml RGB, Fanta 350ml RGB, Sprite 500ml PET) are standard manufactured commercial items with identical SKUs, packaging specifications, and bottle return rules across all distribution branches (Bale Robe, Ginir, and future branches).
 2. **Catalog Integrity:** If products were branch-specific (Option B), every new branch opening would duplicate the entire product catalog, resulting in SKU drift, inconsistent naming, duplicate entry errors, and impossible organization-wide consolidated reporting.
 3. **Existing Milestone 1 Schema Alignment:** The existing database schema already enforces this exact boundary:
@@ -126,6 +130,7 @@ In beverage distribution across Ethiopia, soft drinks operations (e.g. Coca-Cola
 ## 5. Pricing Boundary
 
 ### Evaluation & Boundary Decision:
+
 - `product_variants.unit_price` exists in the database schema (`numeric(12, 2)`).
 - **Domain Boundary:** In Milestone 2B, `unit_price` represents the **master catalog baseline list price (MSRP)** per individual unit/bottle.
 - **Deferred Complexity:** Future requirements such as:
@@ -133,7 +138,7 @@ In beverage distribution across Ethiopia, soft drinks operations (e.g. Coca-Cola
   - Customer wholesale vs retail tier discounts,
   - Driver route pricing vs branch counter cash pricing,
   - Time-limited promotional pricing,
-  **MUST BE DEFERRED** to the Sales & Pricing Engine module.
+    **MUST BE DEFERRED** to the Sales & Pricing Engine module.
 - **Auditing & Historical Integrity:** The sales schema (`sale_itemsTable`) already features an independent `unit_price` snapshot column. When a sale transaction is posted, the unit price is locked into the sale line item, ensuring that future master catalog price updates never alter historical financial figures.
 
 ---
@@ -184,18 +189,18 @@ apps/api/src/modules/products/
 
 Product Catalog operations will be strictly guarded using the existing server-authoritative middleware (`authMiddleware.requireAuth` and `authMiddleware.requireRole`):
 
-| Operation | HTTP & Route | `SUPER_ADMIN` | `BRANCH_ADMIN` | `DRIVER` | `FINANCE` | Rationale |
-|---|---|:---:|:---:|:---:|:---:|---|
-| **List Products** | `GET /api/v1/products` | **ALLOWED** | **ALLOWED** | **ALLOWED** | **ALLOWED** | All operational roles must inspect catalog to manage stock, sales, or audits. |
-| **Get Product Detail** | `GET /api/v1/products/:id` | **ALLOWED** | **ALLOWED** | **ALLOWED** | **ALLOWED** | Required to view variant specifications and packaging factors. |
-| **Create Product** | `POST /api/v1/products` | **ALLOWED** | **FORBIDDEN (403)** | **FORBIDDEN (403)** | **FORBIDDEN (403)** | Master catalog creation is centralized organization-wide privilege. |
-| **Update Product** | `PUT /api/v1/products/:id` | **ALLOWED** | **FORBIDDEN (403)** | **FORBIDDEN (403)** | **FORBIDDEN (403)** | Prevents branch-level tampering with standard product specifications. |
-| **Create Variant** | `POST /api/v1/products/:id/variants`| **ALLOWED** | **FORBIDDEN (403)** | **FORBIDDEN (403)** | **FORBIDDEN (403)** | SKU generation is centrally controlled. |
-| **Update Variant** | `PUT /api/v1/products/:id/variants/:variantId`| **ALLOWED** | **FORBIDDEN (403)** | **FORBIDDEN (403)** | **FORBIDDEN (403)** | Base price and packaging alterations require central authority. |
-| **List Categories** | `GET /api/v1/categories` | **ALLOWED** | **ALLOWED** | **ALLOWED** | **ALLOWED** | Read access required for filtering. |
-| **Create Category** | `POST /api/v1/categories` | **ALLOWED** | **FORBIDDEN (403)** | **FORBIDDEN (403)** | **FORBIDDEN (403)** | Centralized master taxonomy. |
-| **List Brands** | `GET /api/v1/brands` | **ALLOWED** | **ALLOWED** | **ALLOWED** | **ALLOWED** | Read access required for filtering. |
-| **Create Brand** | `POST /api/v1/brands` | **ALLOWED** | **FORBIDDEN (403)** | **FORBIDDEN (403)** | **FORBIDDEN (403)** | Centralized brand management. |
+| Operation              | HTTP & Route                                   | `SUPER_ADMIN` |   `BRANCH_ADMIN`    |      `DRIVER`       |      `FINANCE`      | Rationale                                                                     |
+| ---------------------- | ---------------------------------------------- | :-----------: | :-----------------: | :-----------------: | :-----------------: | ----------------------------------------------------------------------------- |
+| **List Products**      | `GET /api/v1/products`                         |  **ALLOWED**  |     **ALLOWED**     |     **ALLOWED**     |     **ALLOWED**     | All operational roles must inspect catalog to manage stock, sales, or audits. |
+| **Get Product Detail** | `GET /api/v1/products/:id`                     |  **ALLOWED**  |     **ALLOWED**     |     **ALLOWED**     |     **ALLOWED**     | Required to view variant specifications and packaging factors.                |
+| **Create Product**     | `POST /api/v1/products`                        |  **ALLOWED**  | **FORBIDDEN (403)** | **FORBIDDEN (403)** | **FORBIDDEN (403)** | Master catalog creation is centralized organization-wide privilege.           |
+| **Update Product**     | `PUT /api/v1/products/:id`                     |  **ALLOWED**  | **FORBIDDEN (403)** | **FORBIDDEN (403)** | **FORBIDDEN (403)** | Prevents branch-level tampering with standard product specifications.         |
+| **Create Variant**     | `POST /api/v1/products/:id/variants`           |  **ALLOWED**  | **FORBIDDEN (403)** | **FORBIDDEN (403)** | **FORBIDDEN (403)** | SKU generation is centrally controlled.                                       |
+| **Update Variant**     | `PUT /api/v1/products/:id/variants/:variantId` |  **ALLOWED**  | **FORBIDDEN (403)** | **FORBIDDEN (403)** | **FORBIDDEN (403)** | Base price and packaging alterations require central authority.               |
+| **List Categories**    | `GET /api/v1/categories`                       |  **ALLOWED**  |     **ALLOWED**     |     **ALLOWED**     |     **ALLOWED**     | Read access required for filtering.                                           |
+| **Create Category**    | `POST /api/v1/categories`                      |  **ALLOWED**  | **FORBIDDEN (403)** | **FORBIDDEN (403)** | **FORBIDDEN (403)** | Centralized master taxonomy.                                                  |
+| **List Brands**        | `GET /api/v1/brands`                           |  **ALLOWED**  |     **ALLOWED**     |     **ALLOWED**     |     **ALLOWED**     | Read access required for filtering.                                           |
+| **Create Brand**       | `POST /api/v1/brands`                          |  **ALLOWED**  | **FORBIDDEN (403)** | **FORBIDDEN (403)** | **FORBIDDEN (403)** | Centralized brand management.                                                 |
 
 ---
 
@@ -204,6 +209,7 @@ Product Catalog operations will be strictly guarded using the existing server-au
 ### Endpoints Specification
 
 #### 1. `GET /api/v1/categories`
+
 - **Purpose:** Retrieve all product categories.
 - **Roles:** `SUPER_ADMIN`, `BRANCH_ADMIN`, `DRIVER`, `FINANCE`
 - **Query Params:** `isActive?: boolean`
@@ -211,6 +217,7 @@ Product Catalog operations will be strictly guarded using the existing server-au
 - **Errors:** 401 Unauthorized
 
 #### 2. `POST /api/v1/categories`
+
 - **Purpose:** Register a new product category.
 - **Roles:** `SUPER_ADMIN`
 - **Request Body DTO:** `CreateCategoryDto` (`code: string`, `name: string`, `description?: string`)
@@ -218,6 +225,7 @@ Product Catalog operations will be strictly guarded using the existing server-au
 - **Errors:** 400 Validation Error, 401 Unauthorized, 403 Forbidden, 409 Conflict (duplicate code)
 
 #### 3. `GET /api/v1/brands`
+
 - **Purpose:** Retrieve all beverage brands.
 - **Roles:** `SUPER_ADMIN`, `BRANCH_ADMIN`, `DRIVER`, `FINANCE`
 - **Query Params:** `isActive?: boolean`
@@ -225,6 +233,7 @@ Product Catalog operations will be strictly guarded using the existing server-au
 - **Errors:** 401 Unauthorized
 
 #### 4. `POST /api/v1/brands`
+
 - **Purpose:** Register a new beverage brand.
 - **Roles:** `SUPER_ADMIN`
 - **Request Body DTO:** `CreateBrandDto` (`code: string`, `name: string`, `description?: string`)
@@ -232,6 +241,7 @@ Product Catalog operations will be strictly guarded using the existing server-au
 - **Errors:** 400 Validation Error, 401 Unauthorized, 403 Forbidden, 409 Conflict (duplicate code)
 
 #### 5. `GET /api/v1/products`
+
 - **Purpose:** Paginated product catalog search and filtering.
 - **Roles:** `SUPER_ADMIN`, `BRANCH_ADMIN`, `DRIVER`, `FINANCE`
 - **Query Params:** `page?: number`, `limit?: number`, `categoryId?: string`, `brandId?: string`, `packagingType?: string`, `isActive?: boolean`, `search?: string`
@@ -239,12 +249,14 @@ Product Catalog operations will be strictly guarded using the existing server-au
 - **Errors:** 400 Bad Request, 401 Unauthorized
 
 #### 6. `GET /api/v1/products/:id`
+
 - **Purpose:** Retrieve product detail with all variants, category, and brand relations.
 - **Roles:** `SUPER_ADMIN`, `BRANCH_ADMIN`, `DRIVER`, `FINANCE`
 - **Response DTO:** `ApiResponse<ProductDetailDto>`
 - **Errors:** 401 Unauthorized, 404 Not Found
 
 #### 7. `POST /api/v1/products`
+
 - **Purpose:** Create a new product with optional initial variants.
 - **Roles:** `SUPER_ADMIN`
 - **Request Body DTO:** `CreateProductDto` (`categoryId: string`, `brandId: string`, `code: string`, `name: string`, `description?: string`, `variants?: CreateVariantInputDto[]`)
@@ -252,6 +264,7 @@ Product Catalog operations will be strictly guarded using the existing server-au
 - **Errors:** 400 Validation Error, 401 Unauthorized, 403 Forbidden, 404 Not Found (category/brand ID), 409 Conflict (duplicate code or SKU)
 
 #### 8. `PUT /api/v1/products/:id`
+
 - **Purpose:** Update product metadata and status.
 - **Roles:** `SUPER_ADMIN`
 - **Request Body DTO:** `UpdateProductDto` (`name?: string`, `description?: string`, `categoryId?: string`, `brandId?: string`, `isActive?: boolean`)
@@ -259,6 +272,7 @@ Product Catalog operations will be strictly guarded using the existing server-au
 - **Errors:** 400 Validation Error, 401 Unauthorized, 403 Forbidden, 404 Not Found, 409 Conflict
 
 #### 9. `POST /api/v1/products/:id/variants`
+
 - **Purpose:** Add a new variant / packaging SKU to an existing product.
 - **Roles:** `SUPER_ADMIN`
 - **Request Body DTO:** `CreateVariantDto` (`sku: string`, `name: string`, `sizeVolume: string`, `packagingType: string`, `unitsPerCrate: number`, `unitPrice: string`)
@@ -266,6 +280,7 @@ Product Catalog operations will be strictly guarded using the existing server-au
 - **Errors:** 400 Validation Error, 401 Unauthorized, 403 Forbidden, 404 Not Found (product), 409 Conflict (duplicate SKU)
 
 #### 10. `PUT /api/v1/products/:id/variants/:variantId`
+
 - **Purpose:** Update variant attributes, pricing, crate conversion factor, or active status.
 - **Roles:** `SUPER_ADMIN`
 - **Request Body DTO:** `UpdateVariantDto` (`name?: string`, `sizeVolume?: string`, `packagingType?: string`, `unitsPerCrate?: number`, `unitPrice?: string`, `isActive?: boolean`)
@@ -333,6 +348,7 @@ Indexes:
 ```
 
 **Referential Integrity Safeguards:**
+
 - All foreign keys enforce `ON DELETE RESTRICT`. It is impossible to delete a category or brand while products exist under it, or delete a product while variants exist under it.
 - Downstream tables (`inventory_warehouse_balances`, `inventory_vehicle_balances`, `inventory_movements`, `sale_items`) reference `product_variants.id` with `ON DELETE RESTRICT`.
 
@@ -456,6 +472,7 @@ Comprehensive automated tests will be prepared in `apps/api/tests/products.test.
 ```
 
 ### Immutable Fields Critical for Downstream Modules:
+
 1. `product_variants.id` (UUID): Primary key foreign anchor across inventory balances, movement logs, and sale line items.
 2. `product_variants.units_per_crate` (Integer): Required for crate <-> individual bottle conversions during warehouse receiving and vehicle loading.
 3. `product_variants.packaging_type` (Varchar): Dictates returnable glass bottle (RGB) deposit accounting vs one-way PET plastic.
@@ -470,13 +487,13 @@ The following items should be resolved prior to or during downstream milestones:
 
 1. **Empty Bottle & Crate Deposit Asset Accounting:**
    - For RGB products (e.g. Coca-Cola 350ml glass bottles), are empty bottles and plastic shells tracked as distinct inventory SKUs in the catalog (e.g. `CRATE-RGB-SHELL-24`, `BOTTLE-350-RGB`), or tracked purely as metadata balances attached to beverage sales?
-   - *Recommendation:* Model them as standard catalog items with packaging type `ASSET_SHELL` and `ASSET_BOTTLE` so warehouse inventory can track physical crate shortages.
+   - _Recommendation:_ Model them as standard catalog items with packaging type `ASSET_SHELL` and `ASSET_BOTTLE` so warehouse inventory can track physical crate shortages.
 2. **Branch Pricing Differentiation:**
    - Will regional branches (e.g. Ginir) have higher wholesale prices than Bale Robe due to transport distances, or is catalog pricing unified at launch?
-   - *Recommendation:* Keep catalog `unit_price` as universal base MSRP; introduce branch price override tables in Milestone 5 (Sales & Pricing).
+   - _Recommendation:_ Keep catalog `unit_price` as universal base MSRP; introduce branch price override tables in Milestone 5 (Sales & Pricing).
 3. **Transaction Unit of Measure Hierarchy:**
    - Are sales transactions and physical inventory counts recorded primarily in "Crates" or in "Pieces/Bottles"?
-   - *Recommendation:* Store all inventory and sales quantities internally in base pieces (individual bottles), while displaying crates dynamically in UI using `units_per_crate`.
+   - _Recommendation:_ Store all inventory and sales quantities internally in base pieces (individual bottles), while displaying crates dynamically in UI using `units_per_crate`.
 4. **Authoritative Initial Product Catalog Dataset:**
    - What are the exact initial product SKUs for Mustefa Usman OCCD? (e.g. Coca-Cola 350ml RGB, Fanta 350ml RGB, Sprite 350ml RGB, Coca-Cola 500ml PET, Coca-Cola 1L PET, Ambo Wuha 500ml Glass/PET).
 
@@ -484,12 +501,12 @@ The following items should be resolved prior to or during downstream milestones:
 
 ## 16. Risks & Mitigations
 
-| Risk | Impact | Mitigation Strategy |
-|---|---|---|
-| **Accidental Hard Deletion** | Critical | Database schema enforces `ON DELETE RESTRICT`. Domain layer exclusively supports soft deactivation (`isActive: false`). |
-| **SKU / Code Collisions** | High | PostgreSQL unique constraints on `code` and `sku`. Zod middleware validates slug patterns. |
-| **Module Coupling with Inventory** | High | Strictly forbid product module from querying stock balances. Inventory queries products via `ProductReadPort`. |
-| **Numeric Floating Point Inaccuracies** | Medium | Catalog prices use PostgreSQL `numeric(12, 2)` and string representation in contracts/DTOs. |
+| Risk                                    | Impact   | Mitigation Strategy                                                                                                     |
+| --------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Accidental Hard Deletion**            | Critical | Database schema enforces `ON DELETE RESTRICT`. Domain layer exclusively supports soft deactivation (`isActive: false`). |
+| **SKU / Code Collisions**               | High     | PostgreSQL unique constraints on `code` and `sku`. Zod middleware validates slug patterns.                              |
+| **Module Coupling with Inventory**      | High     | Strictly forbid product module from querying stock balances. Inventory queries products via `ProductReadPort`.          |
+| **Numeric Floating Point Inaccuracies** | Medium   | Catalog prices use PostgreSQL `numeric(12, 2)` and string representation in contracts/DTOs.                             |
 
 ---
 
@@ -518,9 +535,11 @@ Implementation will proceed in strictly bounded, independently verifiable slices
 ## 18. Files Expected to be Created in Future Slices
 
 ### In `packages/contracts/`:
+
 - `packages/contracts/src/products/products.contract.ts`
 
 ### In `apps/api/src/modules/products/`:
+
 - `apps/api/src/modules/products/domain/product.types.ts`
 - `apps/api/src/modules/products/domain/product.entity.ts`
 - `apps/api/src/modules/products/domain/product-variant.entity.ts`
@@ -549,9 +568,11 @@ Implementation will proceed in strictly bounded, independently verifiable slices
 - `apps/api/src/modules/products/presentation/products.schemas.ts`
 
 ### In `apps/api/tests/`:
+
 - `apps/api/tests/products.test.ts`
 
 ### In `apps/web/`:
+
 - `apps/web/src/app/admin/products/page.tsx`
 - `apps/web/src/components/products/ProductListTable.tsx`
 - `apps/web/src/components/products/ProductFormModal.tsx`
@@ -570,6 +591,7 @@ Implementation will proceed in strictly bounded, independently verifiable slices
 ## 20. Explicit Confirmation That No Code Was Modified
 
 **STRICT COMPLIANCE CONFIRMATION:**
+
 - **NO SOURCE CODE FILES WERE CREATED, MODIFIED, OR REMOVED.**
 - **NO DATABASE SCHEMAS WERE ALTERED.**
 - **NO DATABASE MIGRATIONS WERE CREATED OR RUN.**

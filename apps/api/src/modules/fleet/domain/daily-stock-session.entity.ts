@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
+import { STOCK_SESSION_STATUS, type StockSessionStatus } from "@occd/config";
 import {
-  STOCK_SESSION_STATUS,
-  type StockSessionStatus,
-} from "@occd/config";
-import { ValidationError, BusinessRuleError } from "../../../shared/errors/app-error.js";
+  ValidationError,
+  BusinessRuleError,
+} from "../../../shared/errors/app-error.js";
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface DailyStockSessionItemProps {
   id?: string;
@@ -31,16 +32,20 @@ export class DailyStockSessionItemEntity {
     private _returnedSaleableUnits: number,
     private _returnedDamagedUnits: number,
     private _stockDiscrepancyUnits: number,
-    private _notes: string | null
+    private _notes: string | null,
   ) {}
 
-  public static create(props: DailyStockSessionItemProps): DailyStockSessionItemEntity {
+  public static create(
+    props: DailyStockSessionItemProps,
+  ): DailyStockSessionItemEntity {
     const id = props.id || randomUUID();
     const sessionId = props.sessionId || "";
     const variantId = props.variantId?.trim();
 
     if (!variantId || !UUID_REGEX.test(variantId)) {
-      throw new ValidationError("Invalid product variant ID for stock session item");
+      throw new ValidationError(
+        "Invalid product variant ID for stock session item",
+      );
     }
 
     return new DailyStockSessionItemEntity(
@@ -53,7 +58,7 @@ export class DailyStockSessionItemEntity {
       Math.max(0, props.returnedSaleableUnits ?? 0),
       Math.max(0, props.returnedDamagedUnits ?? 0),
       props.stockDiscrepancyUnits ?? 0,
-      props.notes?.trim() || null
+      props.notes?.trim() || null,
     );
   }
 
@@ -95,7 +100,8 @@ export class DailyStockSessionItemEntity {
   }
 
   public addMorningLoadedUnits(units: number): void {
-    if (units < 0) throw new ValidationError("Morning loaded units cannot be negative");
+    if (units < 0)
+      throw new ValidationError("Morning loaded units cannot be negative");
     this._morningLoadedUnits += units;
   }
 
@@ -109,7 +115,11 @@ export class DailyStockSessionItemEntity {
     this._soldUnits += units;
   }
 
-  public setReturnsAndReconcile(saleableUnits: number, damagedUnits: number, notes?: string): void {
+  public setReturnsAndReconcile(
+    saleableUnits: number,
+    damagedUnits: number,
+    notes?: string,
+  ): void {
     if (saleableUnits < 0 || damagedUnits < 0) {
       throw new ValidationError("Returned units cannot be negative");
     }
@@ -119,7 +129,8 @@ export class DailyStockSessionItemEntity {
 
     const totalAvailable = this._morningLoadedUnits + this._topUpUnits;
     const expectedRemaining = totalAvailable - this._soldUnits;
-    const actualRemaining = this._returnedSaleableUnits + this._returnedDamagedUnits;
+    const actualRemaining =
+      this._returnedSaleableUnits + this._returnedDamagedUnits;
     this._stockDiscrepancyUnits = actualRemaining - expectedRemaining;
   }
 }
@@ -196,7 +207,7 @@ export class DailyStockSessionEntity {
     private _closedAt: Date | null,
     private readonly _createdAt: Date,
     private _updatedAt: Date,
-    private _items: DailyStockSessionItemEntity[]
+    private _items: DailyStockSessionItemEntity[],
   ) {}
 
   public static create(props: DailyStockSessionProps): DailyStockSessionEntity {
@@ -266,49 +277,123 @@ export class DailyStockSessionEntity {
       props.closedAt ?? null,
       props.createdAt ?? new Date(),
       props.updatedAt ?? new Date(),
-      items
+      items,
     );
   }
 
   // Getters
-  public get id(): string { return this._id; }
-  public get sessionNumber(): string { return this._sessionNumber; }
-  public get sessionDate(): string { return this._sessionDate; }
-  public get branchId(): string { return this._branchId; }
-  public get vehicleId(): string { return this._vehicleId; }
-  public get driverId(): string { return this._driverId; }
-  public get status(): StockSessionStatus { return this._status; }
-  public get openingLoadingDocumentId(): string | null { return this._openingLoadingDocumentId; }
-  public get totalMorningLoadedCrates(): number { return this._totalMorningLoadedCrates; }
-  public get totalMorningLoadedUnits(): number { return this._totalMorningLoadedUnits; }
-  public get totalTopUpCrates(): number { return this._totalTopUpCrates; }
-  public get totalTopUpUnits(): number { return this._totalTopUpUnits; }
-  public get totalSoldCrates(): number { return this._totalSoldCrates; }
-  public get totalSoldUnits(): number { return this._totalSoldUnits; }
-  public get totalSalesAmount(): number { return this._totalSalesAmount; }
-  public get totalReturnedSaleableCrates(): number { return this._totalReturnedSaleableCrates; }
-  public get totalReturnedSaleableUnits(): number { return this._totalReturnedSaleableUnits; }
-  public get totalReturnedDamagedCrates(): number { return this._totalReturnedDamagedCrates; }
-  public get totalReturnedDamagedUnits(): number { return this._totalReturnedDamagedUnits; }
-  public get expectedEmptiesBottles(): number { return this._expectedEmptiesBottles; }
-  public get returnedEmptiesBottles(): number { return this._returnedEmptiesBottles; }
-  public get emptiesDiscrepancyBottles(): number { return this._emptiesDiscrepancyBottles; }
-  public get stockDiscrepancyUnits(): number { return this._stockDiscrepancyUnits; }
-  public get cashCollected(): number { return this._cashCollected; }
-  public get bankCollected(): number { return this._bankCollected; }
-  public get telebirrCollected(): number { return this._telebirrCollected; }
-  public get notes(): string | null { return this._notes; }
-  public get openedByUserId(): string { return this._openedByUserId; }
-  public get closedByUserId(): string | null { return this._closedByUserId; }
-  public get openedAt(): Date { return this._openedAt; }
-  public get closedAt(): Date | null { return this._closedAt; }
-  public get createdAt(): Date { return this._createdAt; }
-  public get updatedAt(): Date { return this._updatedAt; }
-  public get items(): DailyStockSessionItemEntity[] { return [...this._items]; }
+  public get id(): string {
+    return this._id;
+  }
+  public get sessionNumber(): string {
+    return this._sessionNumber;
+  }
+  public get sessionDate(): string {
+    return this._sessionDate;
+  }
+  public get branchId(): string {
+    return this._branchId;
+  }
+  public get vehicleId(): string {
+    return this._vehicleId;
+  }
+  public get driverId(): string {
+    return this._driverId;
+  }
+  public get status(): StockSessionStatus {
+    return this._status;
+  }
+  public get openingLoadingDocumentId(): string | null {
+    return this._openingLoadingDocumentId;
+  }
+  public get totalMorningLoadedCrates(): number {
+    return this._totalMorningLoadedCrates;
+  }
+  public get totalMorningLoadedUnits(): number {
+    return this._totalMorningLoadedUnits;
+  }
+  public get totalTopUpCrates(): number {
+    return this._totalTopUpCrates;
+  }
+  public get totalTopUpUnits(): number {
+    return this._totalTopUpUnits;
+  }
+  public get totalSoldCrates(): number {
+    return this._totalSoldCrates;
+  }
+  public get totalSoldUnits(): number {
+    return this._totalSoldUnits;
+  }
+  public get totalSalesAmount(): number {
+    return this._totalSalesAmount;
+  }
+  public get totalReturnedSaleableCrates(): number {
+    return this._totalReturnedSaleableCrates;
+  }
+  public get totalReturnedSaleableUnits(): number {
+    return this._totalReturnedSaleableUnits;
+  }
+  public get totalReturnedDamagedCrates(): number {
+    return this._totalReturnedDamagedCrates;
+  }
+  public get totalReturnedDamagedUnits(): number {
+    return this._totalReturnedDamagedUnits;
+  }
+  public get expectedEmptiesBottles(): number {
+    return this._expectedEmptiesBottles;
+  }
+  public get returnedEmptiesBottles(): number {
+    return this._returnedEmptiesBottles;
+  }
+  public get emptiesDiscrepancyBottles(): number {
+    return this._emptiesDiscrepancyBottles;
+  }
+  public get stockDiscrepancyUnits(): number {
+    return this._stockDiscrepancyUnits;
+  }
+  public get cashCollected(): number {
+    return this._cashCollected;
+  }
+  public get bankCollected(): number {
+    return this._bankCollected;
+  }
+  public get telebirrCollected(): number {
+    return this._telebirrCollected;
+  }
+  public get notes(): string | null {
+    return this._notes;
+  }
+  public get openedByUserId(): string {
+    return this._openedByUserId;
+  }
+  public get closedByUserId(): string | null {
+    return this._closedByUserId;
+  }
+  public get openedAt(): Date {
+    return this._openedAt;
+  }
+  public get closedAt(): Date | null {
+    return this._closedAt;
+  }
+  public get createdAt(): Date {
+    return this._createdAt;
+  }
+  public get updatedAt(): Date {
+    return this._updatedAt;
+  }
+  public get items(): DailyStockSessionItemEntity[] {
+    return [...this._items];
+  }
 
-  public setOpeningLoading(loadingDocId: string, crates: number, units: number): void {
+  public setOpeningLoading(
+    loadingDocId: string,
+    crates: number,
+    units: number,
+  ): void {
     if (this._status !== STOCK_SESSION_STATUS.OPEN) {
-      throw new BusinessRuleError("Cannot modify loading document for a non-open stock session");
+      throw new BusinessRuleError(
+        "Cannot modify loading document for a non-open stock session",
+      );
     }
     this._openingLoadingDocumentId = loadingDocId;
     this._totalMorningLoadedCrates = crates;
@@ -316,9 +401,15 @@ export class DailyStockSessionEntity {
     this._updatedAt = new Date();
   }
 
-  public addTopUpAllocation(crates: number, units: number, itemTopUps: { variantId: string; units: number }[]): void {
+  public addTopUpAllocation(
+    crates: number,
+    units: number,
+    itemTopUps: { variantId: string; units: number }[],
+  ): void {
     if (this._status !== STOCK_SESSION_STATUS.OPEN) {
-      throw new BusinessRuleError("Cannot add top-up allocation to a non-open stock session");
+      throw new BusinessRuleError(
+        "Cannot add top-up allocation to a non-open stock session",
+      );
     }
     this._totalTopUpCrates += crates;
     this._totalTopUpUnits += units;
@@ -350,13 +441,18 @@ export class DailyStockSessionEntity {
     itemSales?: { variantId: string; soldUnits: number }[];
   }): void {
     if (this._status !== STOCK_SESSION_STATUS.OPEN) {
-      throw new BusinessRuleError("Cannot record sales on a non-open stock session");
+      throw new BusinessRuleError(
+        "Cannot record sales on a non-open stock session",
+      );
     }
     this._totalSoldCrates += Math.max(0, params.soldCrates);
     this._totalSoldUnits += Math.max(0, params.soldUnits);
     this._totalSalesAmount += Math.max(0, params.salesAmount);
     if (params.expectedEmptiesBottles !== undefined) {
-      this._expectedEmptiesBottles += Math.max(0, params.expectedEmptiesBottles);
+      this._expectedEmptiesBottles += Math.max(
+        0,
+        params.expectedEmptiesBottles,
+      );
     }
     if (params.cashCollected !== undefined) {
       this._cashCollected += Math.max(0, params.cashCollected);
@@ -393,20 +489,36 @@ export class DailyStockSessionEntity {
     returnedDamagedCrates: number;
     returnedDamagedUnits: number;
     returnedEmptiesBottles: number;
-    itemReturns: { variantId: string; returnedSaleableUnits: number; returnedDamagedUnits: number; notes?: string }[];
+    itemReturns: {
+      variantId: string;
+      returnedSaleableUnits: number;
+      returnedDamagedUnits: number;
+      notes?: string;
+    }[];
     cashHandedIn?: number;
     notes?: string;
   }): void {
     if (this._status !== STOCK_SESSION_STATUS.OPEN) {
-      throw new BusinessRuleError(`Cannot close session with status ${this._status}`);
+      throw new BusinessRuleError(
+        `Cannot close session with status ${this._status}`,
+      );
     }
     if (!params.closedByUserId || !UUID_REGEX.test(params.closedByUserId)) {
       throw new ValidationError("Invalid closed by user ID");
     }
 
-    this._totalReturnedSaleableCrates = Math.max(0, params.returnedSaleableCrates);
-    this._totalReturnedSaleableUnits = Math.max(0, params.returnedSaleableUnits);
-    this._totalReturnedDamagedCrates = Math.max(0, params.returnedDamagedCrates);
+    this._totalReturnedSaleableCrates = Math.max(
+      0,
+      params.returnedSaleableCrates,
+    );
+    this._totalReturnedSaleableUnits = Math.max(
+      0,
+      params.returnedSaleableUnits,
+    );
+    this._totalReturnedDamagedCrates = Math.max(
+      0,
+      params.returnedDamagedCrates,
+    );
     this._totalReturnedDamagedUnits = Math.max(0, params.returnedDamagedUnits);
     this._returnedEmptiesBottles = Math.max(0, params.returnedEmptiesBottles);
 
@@ -423,18 +535,23 @@ export class DailyStockSessionEntity {
         });
         this._items.push(line);
       }
-      line.setReturnsAndReconcile(ret.returnedSaleableUnits, ret.returnedDamagedUnits, ret.notes);
+      line.setReturnsAndReconcile(
+        ret.returnedSaleableUnits,
+        ret.returnedDamagedUnits,
+        ret.notes,
+      );
     }
 
     // Compute total session stock discrepancy
     this._stockDiscrepancyUnits = this._items.reduce(
       (sum, item) => sum + item.stockDiscrepancyUnits,
-      0
+      0,
     );
 
     // Expected empties = total sold units (for returnable RGB products)
     // Empties discrepancy = returned empties - expected empties (negative = shortfall/deposit owed, positive = extra empties returned)
-    this._emptiesDiscrepancyBottles = this._returnedEmptiesBottles - this._expectedEmptiesBottles;
+    this._emptiesDiscrepancyBottles =
+      this._returnedEmptiesBottles - this._expectedEmptiesBottles;
 
     if (params.cashHandedIn !== undefined && params.cashHandedIn > 0) {
       this._cashCollected = params.cashHandedIn;
@@ -451,13 +568,17 @@ export class DailyStockSessionEntity {
 
   public cancel(userId: string, reason?: string): void {
     if (this._status !== STOCK_SESSION_STATUS.OPEN) {
-      throw new BusinessRuleError(`Cannot cancel session in status ${this._status}`);
+      throw new BusinessRuleError(
+        `Cannot cancel session in status ${this._status}`,
+      );
     }
     this._status = STOCK_SESSION_STATUS.CANCELLED;
     this._closedByUserId = userId;
     this._closedAt = new Date();
     if (reason) {
-      this._notes = this._notes ? `${this._notes} | Cancelled: ${reason}` : `Cancelled: ${reason}`;
+      this._notes = this._notes
+        ? `${this._notes} | Cancelled: ${reason}`
+        : `Cancelled: ${reason}`;
     }
     this._updatedAt = new Date();
   }

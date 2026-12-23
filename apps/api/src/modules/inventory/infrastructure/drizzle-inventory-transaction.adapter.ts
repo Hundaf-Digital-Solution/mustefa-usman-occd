@@ -1,4 +1,7 @@
-import { DatabaseInstance, db } from "../../../infrastructure/database/client.js";
+import {
+  DatabaseInstance,
+  db,
+} from "../../../infrastructure/database/client.js";
 import {
   InventoryTransactionPort,
   InventoryUnitOfWork,
@@ -15,7 +18,9 @@ import { DrizzleStockTransferRepository } from "./drizzle-stock-transfer.reposit
 export class DrizzleInventoryTransactionAdapter implements InventoryTransactionPort {
   constructor(private readonly dbInstance: DatabaseInstance = db) {}
 
-  async runInTransaction<T>(work: (uow: InventoryUnitOfWork) => Promise<T>): Promise<T> {
+  async runInTransaction<T>(
+    work: (uow: InventoryUnitOfWork) => Promise<T>,
+  ): Promise<T> {
     return await this.dbInstance.transaction(async (tx) => {
       const uow: InventoryUnitOfWork = {
         warehouseBalances: new DrizzleWarehouseBalanceRepository(tx),

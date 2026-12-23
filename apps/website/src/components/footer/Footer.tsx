@@ -36,7 +36,10 @@ export function Footer() {
             </a>
 
             <p className="text-sm text-gray-400 leading-relaxed">
-              Authorized regional beverage distribution enterprise ensuring reliable, ice-cold soft drink replenishment, Direct-Store Delivery fleet runs, and depot counter fulfillment across Bale Robe, Ginir, and Southwest Oromia.
+              Authorized regional beverage distribution enterprise ensuring
+              reliable, ice-cold soft drink replenishment, Direct-Store Delivery
+              fleet runs, and depot counter fulfillment across Bale Robe, Ginir,
+              and Southwest Oromia.
             </p>
 
             <div className="flex items-center gap-4 mt-2">
@@ -65,27 +68,42 @@ export function Footer() {
             </h4>
             <ul className="flex flex-col gap-3">
               <li>
-                <a href="#products" className="text-sm text-gray-400 hover:text-brand-red transition-colors">
+                <a
+                  href="#products"
+                  className="text-sm text-gray-400 hover:text-brand-red transition-colors"
+                >
                   Beverage Portfolio
                 </a>
               </li>
               <li>
-                <a href="#about" className="text-sm text-gray-400 hover:text-brand-red transition-colors">
+                <a
+                  href="#about"
+                  className="text-sm text-gray-400 hover:text-brand-red transition-colors"
+                >
                   About Mustefa Usman OCCD
                 </a>
               </li>
               <li>
-                <a href="#distribution" className="text-sm text-gray-400 hover:text-brand-red transition-colors">
+                <a
+                  href="#distribution"
+                  className="text-sm text-gray-400 hover:text-brand-red transition-colors"
+                >
                   Distribution Model
                 </a>
               </li>
               <li>
-                <a href="#branches" className="text-sm text-gray-400 hover:text-brand-red transition-colors">
+                <a
+                  href="#branches"
+                  className="text-sm text-gray-400 hover:text-brand-red transition-colors"
+                >
                   Bale Robe & Ginir Depots
                 </a>
               </li>
               <li>
-                <a href="#packaging" className="text-sm text-gray-400 hover:text-brand-red transition-colors">
+                <a
+                  href="#packaging"
+                  className="text-sm text-gray-400 hover:text-brand-red transition-colors"
+                >
                   RGB Returnable Packaging
                 </a>
               </li>
@@ -106,7 +124,9 @@ export function Footer() {
                 <p className="text-xs text-gray-400">
                   Main Commercial Corridor, Robe, Bale Zone, Oromia
                 </p>
-                <span className="text-[11px] text-emerald-400 font-semibold">Active Daily Dispatch</span>
+                <span className="text-[11px] text-emerald-400 font-semibold">
+                  Active Daily Dispatch
+                </span>
               </div>
 
               <div className="space-y-1 pt-1 border-t border-gray-800">
@@ -117,7 +137,9 @@ export function Footer() {
                 <p className="text-xs text-gray-400">
                   Depot Complex, Ginir Commercial Zone, Bale
                 </p>
-                <span className="text-[11px] text-emerald-400 font-semibold">Active Fleet Dispatch</span>
+                <span className="text-[11px] text-emerald-400 font-semibold">
+                  Active Fleet Dispatch
+                </span>
               </div>
             </div>
           </div>
@@ -155,7 +177,8 @@ export function Footer() {
         {/* Bottom Bar matching familysacco.com */}
         <div className="border-t border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-gray-500">
           <p className="text-center md:text-left">
-            © {new Date().getFullYear()} Mustefa Usman OCCD. All rights reserved. Official Soft Drinks & Beverage Distributor.
+            © {new Date().getFullYear()} Mustefa Usman OCCD. All rights
+            reserved. Official Soft Drinks & Beverage Distributor.
           </p>
           <div className="flex items-center gap-5 text-gray-400">
             <span className="flex items-center gap-1.5">

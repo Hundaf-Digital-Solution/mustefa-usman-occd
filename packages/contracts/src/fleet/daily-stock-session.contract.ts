@@ -48,7 +48,9 @@ export const DailyStockSessionItemDtoSchema = z.object({
   unitsPerCrate: z.number().int().positive().optional(),
 });
 
-export type DailyStockSessionItemDto = z.infer<typeof DailyStockSessionItemDtoSchema>;
+export type DailyStockSessionItemDto = z.infer<
+  typeof DailyStockSessionItemDtoSchema
+>;
 
 export const DailyStockSessionDtoSchema = z.object({
   id: z.string().uuid("Invalid session UUID"),
@@ -119,9 +121,10 @@ export const OpenDailyStockSessionOpeningItemSchema = z
       return hasUnits || hasCratesOrLoose;
     },
     {
-      message: "Must provide either positive units or positive crates/loose units",
+      message:
+        "Must provide either positive units or positive crates/loose units",
       path: ["units"],
-    }
+    },
   );
 
 export type OpenDailyStockSessionOpeningItem = z.infer<
@@ -137,11 +140,16 @@ export const OpenDailyStockSessionSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, "sessionDate must be formatted as YYYY-MM-DD")
     .optional(),
   notes: z.string().trim().max(500).optional().nullable(),
-  openingLoadingDocumentId: z.string().uuid("Invalid loading document UUID").optional(),
+  openingLoadingDocumentId: z
+    .string()
+    .uuid("Invalid loading document UUID")
+    .optional(),
   items: z.array(OpenDailyStockSessionOpeningItemSchema).optional(),
 });
 
-export type OpenDailyStockSessionInput = z.infer<typeof OpenDailyStockSessionSchema>;
+export type OpenDailyStockSessionInput = z.infer<
+  typeof OpenDailyStockSessionSchema
+>;
 
 export const DailyStockSessionsQuerySchema = PaginationQuerySchema.extend({
   branchId: z.string().uuid("Invalid branch UUID").optional(),
@@ -153,7 +161,9 @@ export const DailyStockSessionsQuerySchema = PaginationQuerySchema.extend({
   endDate: z.string().trim().optional(),
 });
 
-export type DailyStockSessionsQuery = z.input<typeof DailyStockSessionsQuerySchema>;
+export type DailyStockSessionsQuery = z.input<
+  typeof DailyStockSessionsQuerySchema
+>;
 
 /**
  * ============================================================
@@ -177,12 +187,15 @@ export const StockAllocationLineInputSchema = z
       return hasUnits || hasCratesOrLoose;
     },
     {
-      message: "Must provide either positive units or positive crates/loose units",
+      message:
+        "Must provide either positive units or positive crates/loose units",
       path: ["units"],
-    }
+    },
   );
 
-export type StockAllocationLineInput = z.infer<typeof StockAllocationLineInputSchema>;
+export type StockAllocationLineInput = z.infer<
+  typeof StockAllocationLineInputSchema
+>;
 
 export const RequestStockAllocationSchema = z.object({
   sessionId: z.string().uuid("Invalid session UUID"),
@@ -192,13 +205,17 @@ export const RequestStockAllocationSchema = z.object({
     .min(1, "Top-up allocation request must contain at least one item"),
 });
 
-export type RequestStockAllocationInput = z.infer<typeof RequestStockAllocationSchema>;
+export type RequestStockAllocationInput = z.infer<
+  typeof RequestStockAllocationSchema
+>;
 
 export const ApproveStockAllocationSchema = z.object({
   notes: z.string().trim().max(500).optional().nullable(),
 });
 
-export type ApproveStockAllocationInput = z.infer<typeof ApproveStockAllocationSchema>;
+export type ApproveStockAllocationInput = z.infer<
+  typeof ApproveStockAllocationSchema
+>;
 
 export const RejectStockAllocationSchema = z.object({
   rejectionReason: z
@@ -208,7 +225,9 @@ export const RejectStockAllocationSchema = z.object({
     .max(500),
 });
 
-export type RejectStockAllocationInput = z.infer<typeof RejectStockAllocationSchema>;
+export type RejectStockAllocationInput = z.infer<
+  typeof RejectStockAllocationSchema
+>;
 
 export const StockAllocationLineDtoSchema = z.object({
   id: z.string().uuid("Invalid line UUID"),
@@ -225,7 +244,9 @@ export const StockAllocationLineDtoSchema = z.object({
   unitsPerCrate: z.number().int().positive().optional(),
 });
 
-export type StockAllocationLineDto = z.infer<typeof StockAllocationLineDtoSchema>;
+export type StockAllocationLineDto = z.infer<
+  typeof StockAllocationLineDtoSchema
+>;
 
 export const StockAllocationRequestDtoSchema = z.object({
   id: z.string().uuid("Invalid request UUID"),
@@ -255,7 +276,9 @@ export const StockAllocationRequestDtoSchema = z.object({
   items: z.array(StockAllocationLineDtoSchema).optional(),
 });
 
-export type StockAllocationRequestDto = z.infer<typeof StockAllocationRequestDtoSchema>;
+export type StockAllocationRequestDto = z.infer<
+  typeof StockAllocationRequestDtoSchema
+>;
 
 export const StockAllocationsQuerySchema = PaginationQuerySchema.extend({
   sessionId: z.string().uuid("Invalid session UUID").optional(),
@@ -276,7 +299,10 @@ export type StockAllocationsQuery = z.input<typeof StockAllocationsQuerySchema>;
 export const SessionClosingReturnItemSchema = z
   .object({
     variantId: z.string().uuid("Invalid variant UUID"),
-    returnType: z.enum([VEHICLE_RETURN_TYPE.SALEABLE, VEHICLE_RETURN_TYPE.DAMAGED]),
+    returnType: z.enum([
+      VEHICLE_RETURN_TYPE.SALEABLE,
+      VEHICLE_RETURN_TYPE.DAMAGED,
+    ]),
     units: z.number().int().positive().optional(),
     crates: z.number().int().nonnegative().optional(),
     looseUnits: z.number().int().nonnegative().optional(),
@@ -291,12 +317,15 @@ export const SessionClosingReturnItemSchema = z
       return hasUnits || hasCratesOrLoose;
     },
     {
-      message: "Must provide either positive units or positive crates/loose units",
+      message:
+        "Must provide either positive units or positive crates/loose units",
       path: ["units"],
-    }
+    },
   );
 
-export type SessionClosingReturnItem = z.infer<typeof SessionClosingReturnItemSchema>;
+export type SessionClosingReturnItem = z.infer<
+  typeof SessionClosingReturnItemSchema
+>;
 
 export const CloseDailyStockSessionSchema = z.object({
   returnedItems: z.array(SessionClosingReturnItemSchema).default([]),
@@ -318,12 +347,16 @@ export const CloseDailyStockSessionSchema = z.object({
   notes: z.string().trim().max(500).optional().nullable(),
 });
 
-export type CloseDailyStockSessionInput = z.infer<typeof CloseDailyStockSessionSchema>;
+export type CloseDailyStockSessionInput = z.infer<
+  typeof CloseDailyStockSessionSchema
+>;
 
 export const DispatchStockAllocationSchema = z.object({
   notes: z.string().trim().max(500).optional().nullable(),
 });
-export type DispatchStockAllocationInput = z.infer<typeof DispatchStockAllocationSchema>;
+export type DispatchStockAllocationInput = z.infer<
+  typeof DispatchStockAllocationSchema
+>;
 export const DispatchStockAllocationInputSchema = DispatchStockAllocationSchema;
 
 export const StartDailyStockSessionSchema = OpenDailyStockSessionSchema;
@@ -341,4 +374,3 @@ export const RejectStockAllocationInputSchema = RejectStockAllocationSchema;
 
 export const ListStockAllocationsQuerySchema = StockAllocationsQuerySchema;
 export type ListStockAllocationsQuery = StockAllocationsQuery;
-

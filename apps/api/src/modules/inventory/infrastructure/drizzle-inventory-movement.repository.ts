@@ -5,7 +5,10 @@ import {
 } from "../../../infrastructure/database/schema/inventory.schema.js";
 import { InventoryMovementRepositoryPort } from "../application/ports/inventory-movement-repository.port.js";
 import { InventoryMovementEntity } from "../domain/inventory-movement.entity.js";
-import { InventoryMovementFilterOptions, PaginatedResult } from "../domain/inventory.types.js";
+import {
+  InventoryMovementFilterOptions,
+  PaginatedResult,
+} from "../domain/inventory.types.js";
 import { DbClient } from "./drizzle-warehouse-balance.repository.js";
 
 /**
@@ -15,7 +18,9 @@ import { DbClient } from "./drizzle-warehouse-balance.repository.js";
 export class DrizzleInventoryMovementRepository implements InventoryMovementRepositoryPort {
   constructor(private readonly db: DbClient) {}
 
-  async save(movement: InventoryMovementEntity): Promise<InventoryMovementEntity> {
+  async save(
+    movement: InventoryMovementEntity,
+  ): Promise<InventoryMovementEntity> {
     await this.db.insert(inventoryMovementsTable).values({
       id: movement.id,
       movementType: movement.movementType,
@@ -36,7 +41,9 @@ export class DrizzleInventoryMovementRepository implements InventoryMovementRepo
     return movement;
   }
 
-  async saveBatch(movements: InventoryMovementEntity[]): Promise<InventoryMovementEntity[]> {
+  async saveBatch(
+    movements: InventoryMovementEntity[],
+  ): Promise<InventoryMovementEntity[]> {
     if (movements.length === 0) return [];
 
     await this.db.insert(inventoryMovementsTable).values(
@@ -55,14 +62,14 @@ export class DrizzleInventoryMovementRepository implements InventoryMovementRepo
         batchNumber: m.batchNumber ?? null,
         notes: m.notes ?? null,
         createdAt: m.createdAt,
-      }))
+      })),
     );
 
     return movements;
   }
 
   async list(
-    filter: InventoryMovementFilterOptions
+    filter: InventoryMovementFilterOptions,
   ): Promise<PaginatedResult<InventoryMovementEntity>> {
     const page = Math.max(1, filter.page || 1);
     const limit = Math.min(100, Math.max(1, filter.limit || 20));
@@ -74,8 +81,8 @@ export class DrizzleInventoryMovementRepository implements InventoryMovementRepo
       conditions.push(
         or(
           eq(inventoryMovementsTable.sourceBranchId, filter.branchId),
-          eq(inventoryMovementsTable.destinationBranchId, filter.branchId)
-        )!
+          eq(inventoryMovementsTable.destinationBranchId, filter.branchId),
+        )!,
       );
     }
 
@@ -84,19 +91,27 @@ export class DrizzleInventoryMovementRepository implements InventoryMovementRepo
     }
 
     if (filter.movementType) {
-      conditions.push(eq(inventoryMovementsTable.movementType, filter.movementType));
+      conditions.push(
+        eq(inventoryMovementsTable.movementType, filter.movementType),
+      );
     }
 
     if (filter.referenceType) {
-      conditions.push(eq(inventoryMovementsTable.referenceType, filter.referenceType));
+      conditions.push(
+        eq(inventoryMovementsTable.referenceType, filter.referenceType),
+      );
     }
 
     if (filter.referenceId) {
-      conditions.push(eq(inventoryMovementsTable.referenceId, filter.referenceId));
+      conditions.push(
+        eq(inventoryMovementsTable.referenceId, filter.referenceId),
+      );
     }
 
     if (filter.performedByUserId) {
-      conditions.push(eq(inventoryMovementsTable.performedByUserId, filter.performedByUserId));
+      conditions.push(
+        eq(inventoryMovementsTable.performedByUserId, filter.performedByUserId),
+      );
     }
 
     if (filter.startDate) {

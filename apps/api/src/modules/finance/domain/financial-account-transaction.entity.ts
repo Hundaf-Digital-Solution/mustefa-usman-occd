@@ -49,7 +49,9 @@ export class FinancialAccountTransaction {
       throw new BusinessRuleError("Linked journal entry ID is required.");
     }
     if (!this.props.amount || Number(this.props.amount) <= 0) {
-      throw new BusinessRuleError("Transaction amount must be strictly greater than zero.");
+      throw new BusinessRuleError(
+        "Transaction amount must be strictly greater than zero.",
+      );
     }
   }
 

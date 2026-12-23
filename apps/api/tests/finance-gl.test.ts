@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   usersTable,
@@ -25,7 +28,11 @@ import { CreateAccountUseCase } from "../src/modules/finance/application/use-cas
 import { ListAccountsUseCase } from "../src/modules/finance/application/use-cases/list-accounts.use-case.js";
 import { PostJournalEntryUseCase } from "../src/modules/finance/application/use-cases/post-journal-entry.use-case.js";
 import { GetTrialBalanceUseCase } from "../src/modules/finance/application/use-cases/get-trial-balance.use-case.js";
-import { ConflictError, BusinessRuleError, NotFoundError } from "../src/shared/errors/app-error.js";
+import {
+  ConflictError,
+  BusinessRuleError,
+  NotFoundError,
+} from "../src/shared/errors/app-error.js";
 
 describe("Milestone 6 Slice 3: General Ledger & Chart of Accounts Integration Tests", () => {
   let isDbOnline = false;
@@ -58,7 +65,11 @@ describe("Milestone 6 Slice 3: General Ledger & Chart of Accounts Integration Te
     journalRepo = new DrizzleJournalRepository(db);
     createAccountUseCase = new CreateAccountUseCase(accountRepo);
     listAccountsUseCase = new ListAccountsUseCase(accountRepo);
-    postJournalEntryUseCase = new PostJournalEntryUseCase(db, journalRepo, accountRepo);
+    postJournalEntryUseCase = new PostJournalEntryUseCase(
+      db,
+      journalRepo,
+      accountRepo,
+    );
     getTrialBalanceUseCase = new GetTrialBalanceUseCase(db);
 
     const suffix = Date.now().toString().slice(-6);
@@ -137,30 +148,46 @@ describe("Milestone 6 Slice 3: General Ledger & Chart of Accounts Integration Te
 
     try {
       if (createdJournalIds.length > 0) {
-        await db.delete(journalLinesTable).where(inArray(journalLinesTable.journalEntryId, createdJournalIds));
-        await db.delete(journalEntriesTable).where(inArray(journalEntriesTable.id, createdJournalIds));
+        await db
+          .delete(journalLinesTable)
+          .where(inArray(journalLinesTable.journalEntryId, createdJournalIds));
+        await db
+          .delete(journalEntriesTable)
+          .where(inArray(journalEntriesTable.id, createdJournalIds));
       }
 
       if (createdAccountIds.length > 0) {
-        await db.delete(chartOfAccountsTable).where(inArray(chartOfAccountsTable.id, createdAccountIds));
+        await db
+          .delete(chartOfAccountsTable)
+          .where(inArray(chartOfAccountsTable.id, createdAccountIds));
       }
 
-      await db.delete(documentSequencesTable).where(eq(documentSequencesTable.branchCode, testBranchCode));
+      await db
+        .delete(documentSequencesTable)
+        .where(eq(documentSequencesTable.branchCode, testBranchCode));
 
       if (testClosedPeriodId) {
-        await db.delete(accountingPeriodsTable).where(eq(accountingPeriodsTable.id, testClosedPeriodId));
+        await db
+          .delete(accountingPeriodsTable)
+          .where(eq(accountingPeriodsTable.id, testClosedPeriodId));
       }
       if (testOpenPeriodId) {
-        await db.delete(accountingPeriodsTable).where(eq(accountingPeriodsTable.id, testOpenPeriodId));
+        await db
+          .delete(accountingPeriodsTable)
+          .where(eq(accountingPeriodsTable.id, testOpenPeriodId));
       }
       if (testFiscalYearId) {
-        await db.delete(fiscalYearsTable).where(eq(fiscalYearsTable.id, testFiscalYearId));
+        await db
+          .delete(fiscalYearsTable)
+          .where(eq(fiscalYearsTable.id, testFiscalYearId));
       }
       if (testUserId) {
         await db.delete(usersTable).where(eq(usersTable.id, testUserId));
       }
       if (testBranchId) {
-        await db.delete(branchesTable).where(eq(branchesTable.id, testBranchId));
+        await db
+          .delete(branchesTable)
+          .where(eq(branchesTable.id, testBranchId));
       }
     } catch (err) {
       console.error("Cleanup error in GL test suite:", err);
@@ -228,7 +255,7 @@ describe("Milestone 6 Slice 3: General Ledger & Chart of Accounts Integration Te
           name: "Duplicate Account",
           category: ACCOUNT_CATEGORIES.ASSET,
           normalBalance: NORMAL_BALANCES.DEBIT,
-        })
+        }),
       ).rejects.toThrow(ConflictError);
     });
 
@@ -241,7 +268,7 @@ describe("Milestone 6 Slice 3: General Ledger & Chart of Accounts Integration Te
           name: "Alpha Code",
           category: ACCOUNT_CATEGORIES.ASSET,
           normalBalance: NORMAL_BALANCES.DEBIT,
-        })
+        }),
       ).rejects.toThrow(/must consist of 3 to 10 digits/);
     });
 
@@ -327,13 +354,15 @@ describe("Milestone 6 Slice 3: General Ledger & Chart of Accounts Integration Te
             },
           ],
         },
-        testUserId
+        testUserId,
       );
 
       createdJournalIds.push(journal.id);
 
       expect(journal.id).toBeDefined();
-      expect(journal.entryNumber).toMatch(new RegExp(`^JRN-${testBranchCode}-\\d{5}$`));
+      expect(journal.entryNumber).toMatch(
+        new RegExp(`^JRN-${testBranchCode}-\\d{5}$`),
+      );
       expect(journal.status).toBe("POSTED");
       expect(journal.totalDebit).toBe("1500.00");
       expect(journal.totalCredit).toBe("1500.00");
@@ -364,8 +393,8 @@ describe("Milestone 6 Slice 3: General Ledger & Chart of Accounts Integration Te
               },
             ],
           },
-          testUserId
-        )
+          testUserId,
+        ),
       ).rejects.toThrow(BusinessRuleError);
     });
 
@@ -388,8 +417,8 @@ describe("Milestone 6 Slice 3: General Ledger & Chart of Accounts Integration Te
               },
             ],
           },
-          testUserId
-        )
+          testUserId,
+        ),
       ).rejects.toThrow(BusinessRuleError);
     });
 
@@ -417,9 +446,11 @@ describe("Milestone 6 Slice 3: General Ledger & Chart of Accounts Integration Te
               },
             ],
           },
-          testUserId
-        )
-      ).rejects.toThrow(/Cannot post financial transactions to closed or locked periods/);
+          testUserId,
+        ),
+      ).rejects.toThrow(
+        /Cannot post financial transactions to closed or locked periods/,
+      );
     });
 
     it("should reject posting to an entry date with no accounting period defined", async () => {
@@ -446,8 +477,8 @@ describe("Milestone 6 Slice 3: General Ledger & Chart of Accounts Integration Te
               },
             ],
           },
-          testUserId
-        )
+          testUserId,
+        ),
       ).rejects.toThrow(/No accounting period defined/);
     });
 
@@ -475,8 +506,8 @@ describe("Milestone 6 Slice 3: General Ledger & Chart of Accounts Integration Te
               },
             ],
           },
-          testUserId
-        )
+          testUserId,
+        ),
       ).rejects.toThrow(NotFoundError);
     });
 
@@ -506,7 +537,7 @@ describe("Milestone 6 Slice 3: General Ledger & Chart of Accounts Integration Te
             },
           ],
         },
-        testUserId
+        testUserId,
       );
       createdJournalIds.push(expJournal.id);
 

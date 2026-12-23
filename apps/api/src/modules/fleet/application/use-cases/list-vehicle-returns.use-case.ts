@@ -17,10 +17,12 @@ export class ListVehicleReturnsUseCase {
     private readonly driverRepo: DriverRepositoryPort,
     private readonly branchReadPort: BranchReadPort,
     private readonly productReadPort: ProductReadPort,
-    private readonly userReadPort: UserReadPort
+    private readonly userReadPort: UserReadPort,
   ) {}
 
-  async execute(query: VehicleReturnsQuery): Promise<PaginatedApiResponse<VehicleReturnDocumentDto>> {
+  async execute(
+    query: VehicleReturnsQuery,
+  ): Promise<PaginatedApiResponse<VehicleReturnDocumentDto>> {
     const paginated = await this.returnRepo.list({
       branchId: query.branchId,
       vehicleId: query.vehicleId,
@@ -45,10 +47,14 @@ export class ListVehicleReturnsUseCase {
     const branchIds = [...new Set(paginated.items.map((d) => d.branchId))];
     const vehicleIds = [...new Set(paginated.items.map((d) => d.vehicleId))];
     const driverIds = [...new Set(paginated.items.map((d) => d.driverId))];
-    const userIds = [...new Set(paginated.items.map((d) => d.receivedByUserId))];
+    const userIds = [
+      ...new Set(paginated.items.map((d) => d.receivedByUserId)),
+    ];
 
     const allVariantIds = [
-      ...new Set(paginated.items.flatMap((d) => d.lines.map((l) => l.variantId))),
+      ...new Set(
+        paginated.items.flatMap((d) => d.lines.map((l) => l.variantId)),
+      ),
     ];
 
     const [branches, users, catalogVariants] = await Promise.all([
@@ -67,7 +73,9 @@ export class ListVehicleReturnsUseCase {
       Promise.all(driverIds.map((id) => this.driverRepo.findById(id))),
     ]);
 
-    const vehicleMap = new Map(vehicles.filter(Boolean).map((v) => [v!.id, v!]));
+    const vehicleMap = new Map(
+      vehicles.filter(Boolean).map((v) => [v!.id, v!]),
+    );
     const driverMap = new Map(drivers.filter(Boolean).map((d) => [d!.id, d!]));
 
     const items: VehicleReturnDocumentDto[] = paginated.items.map((doc) => {

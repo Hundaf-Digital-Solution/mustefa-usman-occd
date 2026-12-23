@@ -1,6 +1,9 @@
 import { StockTransferRepositoryPort } from "../ports/stock-transfer-repository.port.js";
 import { StockTransferDto } from "@occd/contracts";
-import { NotFoundError, BusinessRuleError } from "../../../../shared/errors/app-error.js";
+import {
+  NotFoundError,
+  BusinessRuleError,
+} from "../../../../shared/errors/app-error.js";
 
 export interface CancelStockTransferCommand {
   transferId: string;
@@ -11,10 +14,14 @@ export interface CancelStockTransferCommand {
 export class CancelStockTransferUseCase {
   constructor(private readonly transferRepo: StockTransferRepositoryPort) {}
 
-  async execute(command: CancelStockTransferCommand): Promise<StockTransferDto> {
+  async execute(
+    command: CancelStockTransferCommand,
+  ): Promise<StockTransferDto> {
     const transfer = await this.transferRepo.findById(command.transferId);
     if (!transfer) {
-      throw new NotFoundError(`Stock transfer with ID ${command.transferId} not found`);
+      throw new NotFoundError(
+        `Stock transfer with ID ${command.transferId} not found`,
+      );
     }
 
     transfer.cancel(command.performedByUserId, command.reason);
@@ -22,7 +29,9 @@ export class CancelStockTransferUseCase {
 
     const detailed = await this.transferRepo.findByIdWithDetails(transfer.id);
     if (!detailed) {
-      throw new BusinessRuleError("Failed to retrieve cancelled transfer details");
+      throw new BusinessRuleError(
+        "Failed to retrieve cancelled transfer details",
+      );
     }
 
     return detailed;

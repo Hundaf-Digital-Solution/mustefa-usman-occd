@@ -94,7 +94,7 @@ export function toProductDetailDto(agg: ProductAggregate): ProductDetailDto {
 }
 
 export function toPaginatedProductsDto(
-  result: PaginatedResult<ProductAggregate>
+  result: PaginatedResult<ProductAggregate>,
 ): PaginatedProductsDto {
   return {
     items: result.items.map(toProductDetailDto),
@@ -118,7 +118,7 @@ export class ProductsController {
     private readonly listCategoriesUseCase: ListCategoriesUseCase,
     private readonly createCategoryUseCase: CreateCategoryUseCase,
     private readonly listBrandsUseCase: ListBrandsUseCase,
-    private readonly createBrandUseCase: CreateBrandUseCase
+    private readonly createBrandUseCase: CreateBrandUseCase,
   ) {}
 
   // ============================================================
@@ -128,7 +128,7 @@ export class ProductsController {
   listCategories = async (
     req: AppRequest,
     res: Response<ApiResponse<CategoryDto[]>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const isActiveParam = req.query.isActive;
@@ -136,9 +136,13 @@ export class ProductsController {
       if (isActiveParam === "true") isActive = true;
       if (isActiveParam === "false") isActive = false;
 
-      const search = typeof req.query.search === "string" ? req.query.search : undefined;
+      const search =
+        typeof req.query.search === "string" ? req.query.search : undefined;
 
-      const categories = await this.listCategoriesUseCase.execute({ isActive, search });
+      const categories = await this.listCategoriesUseCase.execute({
+        isActive,
+        search,
+      });
       const dtos = categories.map(toCategoryDto);
 
       res.status(200).json({
@@ -158,7 +162,7 @@ export class ProductsController {
   createCategory = async (
     req: AppRequest,
     res: Response<ApiResponse<CategoryDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const validated = CreateCategorySchema.parse(req.body);
@@ -185,7 +189,7 @@ export class ProductsController {
   listBrands = async (
     req: AppRequest,
     res: Response<ApiResponse<BrandDto[]>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const isActiveParam = req.query.isActive;
@@ -193,7 +197,8 @@ export class ProductsController {
       if (isActiveParam === "true") isActive = true;
       if (isActiveParam === "false") isActive = false;
 
-      const search = typeof req.query.search === "string" ? req.query.search : undefined;
+      const search =
+        typeof req.query.search === "string" ? req.query.search : undefined;
 
       const brands = await this.listBrandsUseCase.execute({ isActive, search });
       const dtos = brands.map(toBrandDto);
@@ -215,7 +220,7 @@ export class ProductsController {
   createBrand = async (
     req: AppRequest,
     res: Response<ApiResponse<BrandDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const validated = CreateBrandSchema.parse(req.body);
@@ -242,12 +247,14 @@ export class ProductsController {
   listProducts = async (
     req: AppRequest,
     res: Response<ApiResponse<PaginatedProductsDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const filter = ProductFilterQuerySchema.parse(req.query);
       const sortBy =
-        filter.sortBy === "name" || filter.sortBy === "code" || filter.sortBy === "createdAt"
+        filter.sortBy === "name" ||
+        filter.sortBy === "code" ||
+        filter.sortBy === "createdAt"
           ? filter.sortBy
           : undefined;
 
@@ -273,7 +280,7 @@ export class ProductsController {
   getProductById = async (
     req: AppRequest,
     res: Response<ApiResponse<ProductDetailDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const id = String(req.params.id || "");
@@ -296,11 +303,12 @@ export class ProductsController {
   createProduct = async (
     req: AppRequest,
     res: Response<ApiResponse<ProductDetailDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const validated = CreateProductSchema.parse(req.body);
-      const productAggregate = await this.createProductUseCase.execute(validated);
+      const productAggregate =
+        await this.createProductUseCase.execute(validated);
 
       res.status(201).json({
         success: true,
@@ -319,7 +327,7 @@ export class ProductsController {
   updateProduct = async (
     req: AppRequest,
     res: Response<ApiResponse<ProductDetailDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const id = String(req.params.id || "");
@@ -350,7 +358,7 @@ export class ProductsController {
   createVariant = async (
     req: AppRequest,
     res: Response<ApiResponse<VariantDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const productId = String(req.params.id || "");
@@ -377,7 +385,7 @@ export class ProductsController {
   updateVariant = async (
     req: AppRequest,
     res: Response<ApiResponse<VariantDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const variantId = String(req.params.variantId || "");

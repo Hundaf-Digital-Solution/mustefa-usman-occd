@@ -37,18 +37,14 @@ export function LoadingManifestTable({
       setLoading(true);
       try {
         if (docType === "LOADINGS") {
-          const res = await fetchApi<{ data: VehicleLoadingDocumentDto[] } | VehicleLoadingDocumentDto[]>(
-            `/fleet/loadings?branchId=${branchId}`,
-            {},
-            token
-          );
+          const res = await fetchApi<
+            { data: VehicleLoadingDocumentDto[] } | VehicleLoadingDocumentDto[]
+          >(`/fleet/loadings?branchId=${branchId}`, {}, token);
           setLoadings(Array.isArray(res) ? res : res.data || []);
         } else {
-          const res = await fetchApi<{ data: VehicleReturnDocumentDto[] } | VehicleReturnDocumentDto[]>(
-            `/fleet/returns?branchId=${branchId}`,
-            {},
-            token
-          );
+          const res = await fetchApi<
+            { data: VehicleReturnDocumentDto[] } | VehicleReturnDocumentDto[]
+          >(`/fleet/returns?branchId=${branchId}`, {}, token);
           setReturns(Array.isArray(res) ? res : res.data || []);
         }
       } catch (err: unknown) {
@@ -105,7 +101,9 @@ export function LoadingManifestTable({
       {/* Table */}
       <div className="bg-slate-900/80 border border-slate-800 rounded-3xl overflow-hidden shadow-xl">
         {loading ? (
-          <div className="p-12 text-center text-xs text-slate-400">Loading document manifests...</div>
+          <div className="p-12 text-center text-xs text-slate-400">
+            Loading document manifests...
+          </div>
         ) : docType === "LOADINGS" ? (
           loadings.length === 0 ? (
             <div className="p-12 text-center text-xs text-slate-500">
@@ -127,9 +125,16 @@ export function LoadingManifestTable({
                 </thead>
                 <tbody className="divide-y divide-slate-800/70">
                   {loadings
-                    .filter((l) => l.documentNumber.toLowerCase().includes(search.toLowerCase()))
+                    .filter((l) =>
+                      l.documentNumber
+                        .toLowerCase()
+                        .includes(search.toLowerCase()),
+                    )
                     .map((l) => (
-                      <tr key={l.id} className="hover:bg-slate-800/40 transition">
+                      <tr
+                        key={l.id}
+                        className="hover:bg-slate-800/40 transition"
+                      >
                         <td className="px-5 py-3.5 font-mono font-bold text-cyan-400">
                           {l.documentNumber}
                         </td>
@@ -179,7 +184,11 @@ export function LoadingManifestTable({
               </thead>
               <tbody className="divide-y divide-slate-800/70">
                 {returns
-                  .filter((r) => r.documentNumber.toLowerCase().includes(search.toLowerCase()))
+                  .filter((r) =>
+                    r.documentNumber
+                      .toLowerCase()
+                      .includes(search.toLowerCase()),
+                  )
                   .map((r) => (
                     <tr key={r.id} className="hover:bg-slate-800/40 transition">
                       <td className="px-5 py-3.5 font-mono font-bold text-emerald-400">

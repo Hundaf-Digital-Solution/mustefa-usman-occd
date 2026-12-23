@@ -64,7 +64,7 @@ describe("Milestone 7: Purchase Order Domain Entity & Lifecycle", () => {
           supplierId,
           orderDate: "2026-09-13",
           items: [],
-        })
+        }),
       ).toThrow("Purchase order must contain at least one line item");
     });
 
@@ -88,7 +88,7 @@ describe("Milestone 7: Purchase Order Domain Entity & Lifecycle", () => {
               updatedAt: new Date(),
             },
           ],
-        })
+        }),
       ).toThrow("Ordered quantity must be greater than zero");
 
       expect(() =>
@@ -110,7 +110,7 @@ describe("Milestone 7: Purchase Order Domain Entity & Lifecycle", () => {
               updatedAt: new Date(),
             },
           ],
-        })
+        }),
       ).toThrow("Unit cost must be greater than zero");
     });
   });
@@ -167,7 +167,7 @@ describe("Milestone 7: Purchase Order Domain Entity & Lifecycle", () => {
       activePo.recordReceipt(variantId1, 20);
 
       expect(() => activePo.cancel("Late cancel")).toThrow(
-        "Cannot cancel purchase order with received goods"
+        "Cannot cancel purchase order with received goods",
       );
     });
   });

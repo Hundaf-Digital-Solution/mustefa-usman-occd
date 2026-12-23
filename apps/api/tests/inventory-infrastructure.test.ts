@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   BranchRow,
@@ -150,13 +153,19 @@ describe("Milestone 3: Inventory Infrastructure Repositories & Transactions", ()
     if (!isDbOnline) return;
 
     for (const id of cleanup.movementIds) {
-      await db.delete(inventoryMovementsTable).where(eq(inventoryMovementsTable.id, id));
+      await db
+        .delete(inventoryMovementsTable)
+        .where(eq(inventoryMovementsTable.id, id));
     }
     for (const id of cleanup.balanceIds) {
-      await db.delete(inventoryWarehouseBalancesTable).where(eq(inventoryWarehouseBalancesTable.id, id));
+      await db
+        .delete(inventoryWarehouseBalancesTable)
+        .where(eq(inventoryWarehouseBalancesTable.id, id));
     }
     for (const id of cleanup.variantIds) {
-      await db.delete(productVariantsTable).where(eq(productVariantsTable.id, id));
+      await db
+        .delete(productVariantsTable)
+        .where(eq(productVariantsTable.id, id));
     }
     for (const id of cleanup.productIds) {
       await db.delete(productsTable).where(eq(productsTable.id, id));
@@ -165,7 +174,9 @@ describe("Milestone 3: Inventory Infrastructure Repositories & Transactions", ()
       await db.delete(brandsTable).where(eq(brandsTable.id, id));
     }
     for (const id of cleanup.categoryIds) {
-      await db.delete(productCategoriesTable).where(eq(productCategoriesTable.id, id));
+      await db
+        .delete(productCategoriesTable)
+        .where(eq(productCategoriesTable.id, id));
     }
     for (const id of cleanup.userIds) {
       await db.delete(usersTable).where(eq(usersTable.id, id));
@@ -190,7 +201,10 @@ describe("Milestone 3: Inventory Infrastructure Repositories & Transactions", ()
 
       await balanceRepo.save(balance);
 
-      const retrieved = await balanceRepo.findByBranchAndVariant(testBranch.id, testVariantId1);
+      const retrieved = await balanceRepo.findByBranchAndVariant(
+        testBranch.id,
+        testVariantId1,
+      );
       expect(retrieved).not.toBeNull();
       expect(retrieved!.id).toBe(balance.id);
       expect(retrieved!.branchId).toBe(testBranch.id);
@@ -201,13 +215,19 @@ describe("Milestone 3: Inventory Infrastructure Repositories & Transactions", ()
     });
 
     it("should update existing balance on save (upsert behavior)", async () => {
-      const existing = await balanceRepo.findByBranchAndVariant(testBranch.id, testVariantId1);
+      const existing = await balanceRepo.findByBranchAndVariant(
+        testBranch.id,
+        testVariantId1,
+      );
       expect(existing).not.toBeNull();
 
       existing!.applyDelta(48); // 240 + 48 = 288
       await balanceRepo.save(existing!);
 
-      const updated = await balanceRepo.findByBranchAndVariant(testBranch.id, testVariantId1);
+      const updated = await balanceRepo.findByBranchAndVariant(
+        testBranch.id,
+        testVariantId1,
+      );
       expect(updated).not.toBeNull();
       expect(updated!.quantityOnHand).toBe(288);
       expect(updated!.availableQuantity).toBe(264);
@@ -216,7 +236,10 @@ describe("Milestone 3: Inventory Infrastructure Repositories & Transactions", ()
     it("should lock row with findByBranchAndVariantForUpdate in a transaction", async () => {
       await db.transaction(async (tx) => {
         const repo = new DrizzleWarehouseBalanceRepository(tx);
-        const locked = await repo.findByBranchAndVariantForUpdate(testBranch.id, testVariantId1);
+        const locked = await repo.findByBranchAndVariantForUpdate(
+          testBranch.id,
+          testVariantId1,
+        );
         expect(locked).not.toBeNull();
         expect(locked!.variantId).toBe(testVariantId1);
       });
@@ -234,10 +257,10 @@ describe("Milestone 3: Inventory Infrastructure Repositories & Transactions", ()
 
       await db.transaction(async (tx) => {
         const repo = new DrizzleWarehouseBalanceRepository(tx);
-        const map = await repo.findManyByBranchAndVariantsForUpdate(testBranch.id, [
-          testVariantId1,
-          testVariantId2,
-        ]);
+        const map = await repo.findManyByBranchAndVariantsForUpdate(
+          testBranch.id,
+          [testVariantId1, testVariantId2],
+        );
 
         expect(map.size).toBe(2);
         expect(map.get(testVariantId1)?.quantityOnHand).toBe(288);
@@ -282,7 +305,9 @@ describe("Milestone 3: Inventory Infrastructure Repositories & Transactions", ()
       const retrieved = await movementRepo.findById(movement.id);
       expect(retrieved).not.toBeNull();
       expect(retrieved!.id).toBe(movement.id);
-      expect(retrieved!.movementType).toBe(STOCK_MOVEMENT_TYPES.PURCHASE_RECEIPT);
+      expect(retrieved!.movementType).toBe(
+        STOCK_MOVEMENT_TYPES.PURCHASE_RECEIPT,
+      );
       expect(retrieved!.quantityDelta).toBe(240);
       expect(retrieved!.destinationBranchId).toBe(testBranch.id);
       expect(retrieved!.notes).toBe("Test factory delivery arrival");
@@ -324,7 +349,11 @@ describe("Milestone 3: Inventory Infrastructure Repositories & Transactions", ()
       });
 
       expect(result.total).toBeGreaterThanOrEqual(1);
-      expect(result.items.every((m) => m.movementType === STOCK_MOVEMENT_TYPES.PURCHASE_RECEIPT)).toBe(true);
+      expect(
+        result.items.every(
+          (m) => m.movementType === STOCK_MOVEMENT_TYPES.PURCHASE_RECEIPT,
+        ),
+      ).toBe(true);
     });
   });
 
@@ -337,10 +366,11 @@ describe("Milestone 3: Inventory Infrastructure Repositories & Transactions", ()
       cleanup.movementIds.push(movementId);
 
       await transactionAdapter.runInTransaction(async (uow) => {
-        const balance = await uow.warehouseBalances.findByBranchAndVariantForUpdate(
-          testBranch.id,
-          testVariantId1
-        );
+        const balance =
+          await uow.warehouseBalances.findByBranchAndVariantForUpdate(
+            testBranch.id,
+            testVariantId1,
+          );
         expect(balance).not.toBeNull();
 
         balance!.applyDelta(24);
@@ -359,7 +389,10 @@ describe("Milestone 3: Inventory Infrastructure Repositories & Transactions", ()
       });
 
       // Verify both persisted
-      const balanceAfter = await balanceRepo.findByBranchAndVariant(testBranch.id, testVariantId1);
+      const balanceAfter = await balanceRepo.findByBranchAndVariant(
+        testBranch.id,
+        testVariantId1,
+      );
       const movementAfter = await movementRepo.findById(movementId);
 
       expect(balanceAfter).not.toBeNull();
@@ -368,7 +401,10 @@ describe("Milestone 3: Inventory Infrastructure Repositories & Transactions", ()
     });
 
     it("should roll back both balance update and movement log on failure", async () => {
-      const balanceBefore = await balanceRepo.findByBranchAndVariant(testBranch.id, testVariantId1);
+      const balanceBefore = await balanceRepo.findByBranchAndVariant(
+        testBranch.id,
+        testVariantId1,
+      );
       const initialQty = balanceBefore!.quantityOnHand;
 
       const failedMovementId = randomUUID();
@@ -376,10 +412,11 @@ describe("Milestone 3: Inventory Infrastructure Repositories & Transactions", ()
 
       await expect(
         transactionAdapter.runInTransaction(async (uow) => {
-          const balance = await uow.warehouseBalances.findByBranchAndVariantForUpdate(
-            testBranch.id,
-            testVariantId1
-          );
+          const balance =
+            await uow.warehouseBalances.findByBranchAndVariantForUpdate(
+              testBranch.id,
+              testVariantId1,
+            );
 
           balance!.applyDelta(100);
           await uow.warehouseBalances.save(balance!);
@@ -397,11 +434,14 @@ describe("Milestone 3: Inventory Infrastructure Repositories & Transactions", ()
 
           // Force transaction failure
           throw new Error("Simulated database failure during transaction");
-        })
+        }),
       ).rejects.toThrow("Simulated database failure during transaction");
 
       // Verify balance did NOT change
-      const balanceAfter = await balanceRepo.findByBranchAndVariant(testBranch.id, testVariantId1);
+      const balanceAfter = await balanceRepo.findByBranchAndVariant(
+        testBranch.id,
+        testVariantId1,
+      );
       expect(balanceAfter!.quantityOnHand).toBe(initialQty);
 
       // Verify movement was NOT inserted
@@ -415,22 +455,30 @@ describe("Milestone 3: Inventory Infrastructure Repositories & Transactions", ()
   // =========================================================================
   describe("DrizzleInventoryReadAdapter", () => {
     it("should return available stock for a variant", async () => {
-      const balance = await balanceRepo.findByBranchAndVariant(testBranch.id, testVariantId1);
+      const balance = await balanceRepo.findByBranchAndVariant(
+        testBranch.id,
+        testVariantId1,
+      );
       expect(balance).not.toBeNull();
 
-      const available = await readAdapter.getAvailableStock(testBranch.id, testVariantId1);
+      const available = await readAdapter.getAvailableStock(
+        testBranch.id,
+        testVariantId1,
+      );
       expect(available).toBe(balance!.availableQuantity);
     });
 
     it("should check stock availability accurately", async () => {
-      const isAvailable = await readAdapter.checkStockAvailability(testBranch.id, [
-        { variantId: testVariantId1, quantity: 10 },
-      ]);
+      const isAvailable = await readAdapter.checkStockAvailability(
+        testBranch.id,
+        [{ variantId: testVariantId1, quantity: 10 }],
+      );
       expect(isAvailable).toBe(true);
 
-      const isUnavailable = await readAdapter.checkStockAvailability(testBranch.id, [
-        { variantId: testVariantId1, quantity: 999999 },
-      ]);
+      const isUnavailable = await readAdapter.checkStockAvailability(
+        testBranch.id,
+        [{ variantId: testVariantId1, quantity: 999999 }],
+      );
       expect(isUnavailable).toBe(false);
     });
 

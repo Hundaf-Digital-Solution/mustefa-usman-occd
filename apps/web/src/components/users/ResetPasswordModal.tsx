@@ -4,7 +4,10 @@ import React, { useState } from "react";
 import { UserDto } from "@occd/contracts";
 import { resetUserPassword } from "@/lib/api/users";
 import { useAuth } from "@/lib/auth-context";
-import { setTempPasswordFlag, clearTempPasswordFlag } from "@/lib/temp-password-store";
+import {
+  setTempPasswordFlag,
+  clearTempPasswordFlag,
+} from "@/lib/temp-password-store";
 import {
   X,
   KeyRound,
@@ -77,7 +80,8 @@ export function ResetPasswordModal({
       onSuccess();
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to reset password.";
+      const msg =
+        err instanceof Error ? err.message : "Failed to reset password.";
       setError(msg);
     } finally {
       setIsLoading(false);
@@ -94,9 +98,15 @@ export function ResetPasswordModal({
               <KeyRound className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-slate-100">Reset Staff Password</h2>
+              <h2 className="text-base font-semibold text-slate-100">
+                Reset Staff Password
+              </h2>
               <p className="text-xs text-slate-400">
-                Issue a new password for <span className="text-slate-200 font-medium">{user.fullName}</span> (@{user.username})
+                Issue a new password for{" "}
+                <span className="text-slate-200 font-medium">
+                  {user.fullName}
+                </span>{" "}
+                (@{user.username})
               </p>
             </div>
           </div>
@@ -121,7 +131,9 @@ export function ResetPasswordModal({
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {/* Quick Temp Password Helper Button */}
           <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-            <span className="text-xs text-slate-400">Forgotten Password Help:</span>
+            <span className="text-xs text-slate-400">
+              Forgotten Password Help:
+            </span>
             <button
               type="button"
               onClick={handleGenerateTempPassword}
@@ -135,7 +147,9 @@ export function ResetPasswordModal({
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1">
               New / Temporary Password <span className="text-rose-400">*</span>{" "}
-              <span className="text-slate-500 text-[10px]">(Min 8 characters)</span>
+              <span className="text-slate-500 text-[10px]">
+                (Min 8 characters)
+              </span>
             </label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
@@ -153,14 +167,19 @@ export function ResetPasswordModal({
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 cursor-pointer"
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
               </button>
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1">
-              Confirm New / Temporary Password <span className="text-rose-400">*</span>
+              Confirm New / Temporary Password{" "}
+              <span className="text-rose-400">*</span>
             </label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
@@ -185,9 +204,13 @@ export function ResetPasswordModal({
               className="mt-0.5 rounded border-slate-700 text-amber-500 focus:ring-amber-500"
             />
             <div className="text-xs text-slate-300">
-              <span className="font-bold text-amber-400 block">Require user to change password on next sign-in</span>
+              <span className="font-bold text-amber-400 block">
+                Require user to change password on next sign-in
+              </span>
               <span className="text-[11px] text-slate-400">
-                When checked, the user is given this temporary password and must set their own permanent password before accessing their dashboard.
+                When checked, the user is given this temporary password and must
+                set their own permanent password before accessing their
+                dashboard.
               </span>
             </div>
           </label>

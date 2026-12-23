@@ -1,7 +1,10 @@
 import { UserRepositoryPort } from "../ports/user-repository.port.js";
 import { type UserDto } from "@occd/contracts";
 import { SYSTEM_ROLES, type SystemRole } from "@occd/config";
-import { NotFoundError, ForbiddenError } from "../../../../shared/errors/app-error.js";
+import {
+  NotFoundError,
+  ForbiddenError,
+} from "../../../../shared/errors/app-error.js";
 
 export interface GetUserCaller {
   id: string;

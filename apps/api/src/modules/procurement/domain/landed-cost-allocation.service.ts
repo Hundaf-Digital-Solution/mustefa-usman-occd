@@ -30,7 +30,7 @@ export class LandedCostAllocationService {
   public static allocate(
     items: LandedCostItemInput[],
     totalFreight: Money,
-    method: "QUANTITY" | "VALUE" = "QUANTITY"
+    method: "QUANTITY" | "VALUE" = "QUANTITY",
   ): LandedCostAllocationResult {
     if (items.length === 0) {
       throw new Error("Cannot allocate landed cost across an empty item list");
@@ -43,10 +43,14 @@ export class LandedCostAllocationService {
     let subtotal = Money.zero();
     for (const item of items) {
       if (item.quantity <= 0) {
-        throw new Error(`Item ${item.variantId} has non-positive quantity: ${item.quantity}`);
+        throw new Error(
+          `Item ${item.variantId} has non-positive quantity: ${item.quantity}`,
+        );
       }
       if (item.unitCost.isNegative()) {
-        throw new Error(`Item ${item.variantId} has negative unit cost: ${item.unitCost.toFixed(2)}`);
+        throw new Error(
+          `Item ${item.variantId} has negative unit cost: ${item.unitCost.toFixed(2)}`,
+        );
       }
       const lineSubtotal = item.unitCost.multiply(item.quantity);
       subtotal = subtotal.add(lineSubtotal);
@@ -60,16 +64,21 @@ export class LandedCostAllocationService {
       const ratios =
         method === "QUANTITY"
           ? items.map((i) => i.quantity)
-          : items.map((i) => Number(i.unitCost.multiply(i.quantity).toMinorUnits()));
+          : items.map((i) =>
+              Number(i.unitCost.multiply(i.quantity).toMinorUnits()),
+            );
 
       allocatedFreights = totalFreight.allocate(ratios);
     }
 
     // Verify exact sum invariant
-    const sumAllocated = allocatedFreights.reduce((acc, f) => acc.add(f), Money.zero());
+    const sumAllocated = allocatedFreights.reduce(
+      (acc, f) => acc.add(f),
+      Money.zero(),
+    );
     if (!sumAllocated.equals(totalFreight)) {
       throw new Error(
-        `Landed cost allocation invariant violated: allocated sum ${sumAllocated.toFixed(2)} !== total ${totalFreight.toFixed(2)}`
+        `Landed cost allocation invariant violated: allocated sum ${sumAllocated.toFixed(2)} !== total ${totalFreight.toFixed(2)}`,
       );
     }
 

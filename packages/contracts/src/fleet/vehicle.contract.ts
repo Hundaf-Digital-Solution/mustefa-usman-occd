@@ -18,7 +18,10 @@ export const VehicleDtoSchema = z.object({
   code: z.string().min(2).max(50),
   plateNumber: z.string().min(3).max(50),
   model: z.string().max(100).nullable().optional(),
-  capacityCrates: z.number().int().positive("Capacity must be positive integer"),
+  capacityCrates: z
+    .number()
+    .int()
+    .positive("Capacity must be positive integer"),
   status: VehicleStatusEnum,
   isActive: z.boolean(),
   // Driver assignment enrichment
@@ -45,7 +48,12 @@ export const CreateVehicleInputSchema = z.object({
     .trim()
     .min(3, "Plate number must be at least 3 characters")
     .max(50, "Plate number must not exceed 50 characters"),
-  model: z.string().trim().max(100, "Model must not exceed 100 characters").optional().nullable(),
+  model: z
+    .string()
+    .trim()
+    .max(100, "Model must not exceed 100 characters")
+    .optional()
+    .nullable(),
   capacityCrates: z
     .number()
     .int("Crate capacity must be an integer")
@@ -70,7 +78,12 @@ export const UpdateVehicleInputSchema = z.object({
     .min(3, "Plate number must be at least 3 characters")
     .max(50, "Plate number must not exceed 50 characters")
     .optional(),
-  model: z.string().trim().max(100, "Model must not exceed 100 characters").optional().nullable(),
+  model: z
+    .string()
+    .trim()
+    .max(100, "Model must not exceed 100 characters")
+    .optional()
+    .nullable(),
   capacityCrates: z
     .number()
     .int("Crate capacity must be an integer")

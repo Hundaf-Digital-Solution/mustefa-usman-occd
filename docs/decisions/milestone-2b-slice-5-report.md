@@ -1,11 +1,12 @@
 # Milestone 2B: Slice 5 Implementation Report
+
 ## Product Catalog & Master Data — Presentation Controller & Route Integration
 
 **Project:** Mustefa Usman OCCD Soft Drinks Distribution System  
 **Milestone:** Milestone 2B — Product Catalog & Master Data  
 **Slice:** Slice 5 — Presentation Controller & Route Integration  
 **Status:** Completed & Verified — **SYSTEM STOPPED**  
-**Date:** September 9, 2026  
+**Date:** September 9, 2026
 
 ---
 
@@ -28,24 +29,25 @@
 
 The presentation layer introduces `ProductsController` and Express routers wiring HTTP requests to application use cases while enforcing strict Zod validation schemas from `@occd/contracts` and returning standardized `ApiResponse<T>` envelopes.
 
-| # | HTTP Method | Endpoint Route | Middleware & RBAC Guard | Controller Action | Request DTO Schema | Response DTO |
-|---|---|---|---|---|---|---|
-| 1 | `GET` | `/api/v1/categories` | `requireAuth` | `listCategories` | `query.isActive`, `query.search` | `ApiResponse<CategoryDto[]>` |
-| 2 | `POST` | `/api/v1/categories` | `requireAuth` + `requireRole(SUPER_ADMIN)` | `createCategory` | `CreateCategorySchema` | `ApiResponse<CategoryDto>` (201) |
-| 3 | `GET` | `/api/v1/brands` | `requireAuth` | `listBrands` | `query.isActive`, `query.search` | `ApiResponse<BrandDto[]>` |
-| 4 | `POST` | `/api/v1/brands` | `requireAuth` + `requireRole(SUPER_ADMIN)` | `createBrand` | `CreateBrandSchema` | `ApiResponse<BrandDto>` (201) |
-| 5 | `GET` | `/api/v1/products` | `requireAuth` | `listProducts` | `ProductFilterQuerySchema` | `ApiResponse<PaginatedProductsDto>` |
-| 6 | `GET` | `/api/v1/products/:id` | `requireAuth` | `getProductById` | `params.id` | `ApiResponse<ProductDetailDto>` |
-| 7 | `POST` | `/api/v1/products` | `requireAuth` + `requireRole(SUPER_ADMIN)` | `createProduct` | `CreateProductSchema` | `ApiResponse<ProductDetailDto>` (201) |
-| 8 | `PUT` | `/api/v1/products/:id` | `requireAuth` + `requireRole(SUPER_ADMIN)` | `updateProduct` | `UpdateProductSchema` | `ApiResponse<ProductDetailDto>` (200) |
-| 9 | `POST` | `/api/v1/products/:id/variants` | `requireAuth` + `requireRole(SUPER_ADMIN)` | `createVariant` | `CreateVariantSchema` | `ApiResponse<VariantDto>` (201) |
-| 10 | `PUT` | `/api/v1/products/:id/variants/:variantId` | `requireAuth` + `requireRole(SUPER_ADMIN)` | `updateVariant` | `UpdateVariantSchema` | `ApiResponse<VariantDto>` (200) |
+| #   | HTTP Method | Endpoint Route                             | Middleware & RBAC Guard                    | Controller Action | Request DTO Schema               | Response DTO                          |
+| --- | ----------- | ------------------------------------------ | ------------------------------------------ | ----------------- | -------------------------------- | ------------------------------------- |
+| 1   | `GET`       | `/api/v1/categories`                       | `requireAuth`                              | `listCategories`  | `query.isActive`, `query.search` | `ApiResponse<CategoryDto[]>`          |
+| 2   | `POST`      | `/api/v1/categories`                       | `requireAuth` + `requireRole(SUPER_ADMIN)` | `createCategory`  | `CreateCategorySchema`           | `ApiResponse<CategoryDto>` (201)      |
+| 3   | `GET`       | `/api/v1/brands`                           | `requireAuth`                              | `listBrands`      | `query.isActive`, `query.search` | `ApiResponse<BrandDto[]>`             |
+| 4   | `POST`      | `/api/v1/brands`                           | `requireAuth` + `requireRole(SUPER_ADMIN)` | `createBrand`     | `CreateBrandSchema`              | `ApiResponse<BrandDto>` (201)         |
+| 5   | `GET`       | `/api/v1/products`                         | `requireAuth`                              | `listProducts`    | `ProductFilterQuerySchema`       | `ApiResponse<PaginatedProductsDto>`   |
+| 6   | `GET`       | `/api/v1/products/:id`                     | `requireAuth`                              | `getProductById`  | `params.id`                      | `ApiResponse<ProductDetailDto>`       |
+| 7   | `POST`      | `/api/v1/products`                         | `requireAuth` + `requireRole(SUPER_ADMIN)` | `createProduct`   | `CreateProductSchema`            | `ApiResponse<ProductDetailDto>` (201) |
+| 8   | `PUT`       | `/api/v1/products/:id`                     | `requireAuth` + `requireRole(SUPER_ADMIN)` | `updateProduct`   | `UpdateProductSchema`            | `ApiResponse<ProductDetailDto>` (200) |
+| 9   | `POST`      | `/api/v1/products/:id/variants`            | `requireAuth` + `requireRole(SUPER_ADMIN)` | `createVariant`   | `CreateVariantSchema`            | `ApiResponse<VariantDto>` (201)       |
+| 10  | `PUT`       | `/api/v1/products/:id/variants/:variantId` | `requireAuth` + `requireRole(SUPER_ADMIN)` | `updateVariant`   | `UpdateVariantSchema`            | `ApiResponse<VariantDto>` (200)       |
 
 ---
 
 ## 4. RBAC Authorization Enforcement
 
 In strict alignment with the Milestone 2B Authorization Matrix (Discovery Report Section 7):
+
 - **Read Operations (`GET`):** Guarded exclusively by `authMiddleware.requireAuth`. All authenticated roles (`SUPER_ADMIN`, `BRANCH_ADMIN`, `DRIVER`, `FINANCE`) are permitted to read the catalog, categories, and brands to support inventory operations, deliveries, and billing.
 - **Write Operations (`POST`, `PUT`):** Guarded by `authMiddleware.requireAuth` followed by `authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN)`. Attempts by `BRANCH_ADMIN`, `DRIVER`, or `FINANCE` yield `403 Forbidden` (`ACCESS_FORBIDDEN`), ensuring centralized control over product codes, SKUs, and standard master data.
 - **Unauthenticated Requests:** Fail immediately with `401 Unauthorized` (`AUTHENTICATION_ERROR`).
@@ -55,6 +57,7 @@ In strict alignment with the Milestone 2B Authorization Matrix (Discovery Report
 ## 5. Architectural Compliance & Dependency Audit
 
 The dependency structure rigorously adheres to Hexagonal Architecture:
+
 ```
 Presentation Layer (Express Routers, ProductsController)
     ↓
@@ -74,6 +77,7 @@ Infrastructure Layer (Drizzle Repositories, Database Client)
 ## 6. Error Mapping & Serialization
 
 Controller methods route errors directly to Express's `next(error)` callback. The centralized application error handler (`apps/api/src/app/middleware.ts`) automatically formats:
+
 - `ZodError` → HTTP 400 (`VALIDATION_ERROR`) with flattened schema error details.
 - `ValidationError` → HTTP 400 (`VALIDATION_ERROR`) for domain invariant failures.
 - `AuthenticationError` → HTTP 401 (`AUTHENTICATION_ERROR`).
@@ -102,13 +106,13 @@ Controller methods route errors directly to Express's `next(error)` callback. Th
 
 ## 8. Full Verification Matrix
 
-| Verification Step | Command | Result | Details |
-|---|---|:---:|---|
-| Contracts Package Build | `pnpm --filter @occd/contracts build` | **PASSED** | 0 errors |
-| Workspace Typecheck | `pnpm run typecheck` | **PASSED** | 7/7 packages, 0 errors |
-| Full Workspace Test Suite | `pnpm run test` | **PASSED** | **116/116 tests passed** (100% pass rate) |
-| Workspace Linter | `pnpm run lint` | **PASSED** | 0 warnings, 0 errors |
-| Workspace Production Build | `pnpm run build` | **PASSED** | All applications & packages built cleanly |
+| Verification Step          | Command                               |   Result   | Details                                   |
+| -------------------------- | ------------------------------------- | :--------: | ----------------------------------------- |
+| Contracts Package Build    | `pnpm --filter @occd/contracts build` | **PASSED** | 0 errors                                  |
+| Workspace Typecheck        | `pnpm run typecheck`                  | **PASSED** | 7/7 packages, 0 errors                    |
+| Full Workspace Test Suite  | `pnpm run test`                       | **PASSED** | **116/116 tests passed** (100% pass rate) |
+| Workspace Linter           | `pnpm run lint`                       | **PASSED** | 0 warnings, 0 errors                      |
+| Workspace Production Build | `pnpm run build`                      | **PASSED** | All applications & packages built cleanly |
 
 ---
 

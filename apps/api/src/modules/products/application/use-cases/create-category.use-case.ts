@@ -1,6 +1,9 @@
 import { CategoryRepositoryPort } from "../ports/category-repository.port.js";
 import { CategoryEntity } from "../../domain/category.entity.js";
-import { ConflictError, ValidationError } from "../../../../shared/errors/app-error.js";
+import {
+  ConflictError,
+  ValidationError,
+} from "../../../../shared/errors/app-error.js";
 
 export interface CreateCategoryInput {
   code: string;

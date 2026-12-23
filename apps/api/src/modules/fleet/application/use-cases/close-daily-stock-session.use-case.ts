@@ -20,12 +20,12 @@ export class CloseDailyStockSessionUseCase {
   constructor(
     private readonly db: DatabaseInstance,
     private readonly branchReadPort: BranchReadPort,
-    private readonly productReadPort: ProductReadPort
+    private readonly productReadPort: ProductReadPort,
   ) {}
 
   async execute(
     input: CloseDailyStockSessionCommand,
-    closedByUserId: string
+    closedByUserId: string,
   ): Promise<DailyStockSessionDto> {
     const sessionRepo = new DrizzleDailyStockSessionRepository(this.db);
     const session = await sessionRepo.findById(input.id);
@@ -40,7 +40,12 @@ export class CloseDailyStockSessionUseCase {
     let returnedDamagedUnits = 0;
     const itemReturnsMap = new Map<
       string,
-      { variantId: string; returnedSaleableUnits: number; returnedDamagedUnits: number; notes?: string }
+      {
+        variantId: string;
+        returnedSaleableUnits: number;
+        returnedDamagedUnits: number;
+        notes?: string;
+      }
     >();
 
     // 1. If returns exist, execute vehicle return workflow to offload back to warehouse
@@ -48,7 +53,7 @@ export class CloseDailyStockSessionUseCase {
       const returnUseCase = new RecordVehicleReturnUseCase(
         this.db,
         this.branchReadPort,
-        this.productReadPort
+        this.productReadPort,
       );
 
       const returnDoc: VehicleReturnDocumentDto = await returnUseCase.execute(
@@ -59,7 +64,7 @@ export class CloseDailyStockSessionUseCase {
           items: input.returnedItems,
           notes: `End-of-day return for session ${session.sessionNumber}`,
         },
-        closedByUserId
+        closedByUserId,
       );
 
       for (const line of returnDoc.items ?? []) {
@@ -85,7 +90,8 @@ export class CloseDailyStockSessionUseCase {
     }
 
     const returnedEmptiesBottles =
-      (input.returnedEmptiesCrates ?? 0) * 24 + (input.returnedEmptiesLooseBottles ?? 0);
+      (input.returnedEmptiesCrates ?? 0) * 24 +
+      (input.returnedEmptiesLooseBottles ?? 0);
 
     // 2. Close and reconcile session domain entity
     session.closeAndReconcile({
@@ -104,4 +110,3 @@ export class CloseDailyStockSessionUseCase {
     return toDailyStockSessionDto(savedSession);
   }
 }
-

@@ -10,7 +10,7 @@ export class GetVehicleUseCase {
     private readonly vehicleRepo: VehicleRepositoryPort,
     private readonly driverRepo: DriverRepositoryPort,
     private readonly branchReadPort: BranchReadPort,
-    private readonly userReadPort?: UserReadPort
+    private readonly userReadPort?: UserReadPort,
   ) {}
 
   async execute(id: string): Promise<VehicleDto> {

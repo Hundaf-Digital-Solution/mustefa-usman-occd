@@ -54,7 +54,8 @@ export function ReceiveTransferModal({
     if (transfer) {
       const initialLines: ReceiveLineState[] = transfer.items.map((item) => {
         const upc = item.unitsPerCrate || 24;
-        const dispatchedUnits = item.quantityDispatched || item.quantityRequested;
+        const dispatchedUnits =
+          item.quantityDispatched || item.quantityRequested;
         const crates = Math.floor(dispatchedUnits / upc);
         const loose = dispatchedUnits % upc;
 
@@ -99,7 +100,10 @@ export function ReceiveTransferModal({
   }
 
   const totalAccountedUnits = totalGoodUnits + totalDamagedUnits;
-  const totalShortageUnits = Math.max(0, totalDispatchedUnits - totalAccountedUnits);
+  const totalShortageUnits = Math.max(
+    0,
+    totalDispatchedUnits - totalAccountedUnits,
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,11 +119,12 @@ export function ReceiveTransferModal({
         const dc = Number(l.damagedCrates) || 0;
         const dl = Number(l.damagedLoose) || 0;
 
-        const totalAccounted = rc * l.unitsPerCrate + rl + (dc * l.unitsPerCrate + dl);
+        const totalAccounted =
+          rc * l.unitsPerCrate + rl + (dc * l.unitsPerCrate + dl);
 
         if (totalAccounted > l.dispatchedUnits) {
           setError(
-            `${l.productName}: Total accounted units (${totalAccounted}) cannot exceed dispatched units (${l.dispatchedUnits})`
+            `${l.productName}: Total accounted units (${totalAccounted}) cannot exceed dispatched units (${l.dispatchedUnits})`,
           );
           setSubmitting(false);
           return;
@@ -147,12 +152,13 @@ export function ReceiveTransferModal({
           method: "POST",
           body: JSON.stringify(payload),
         },
-        accessToken
+        accessToken,
       );
 
       onSuccess(result);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to receive stock transfer";
+      const msg =
+        err instanceof Error ? err.message : "Failed to receive stock transfer";
       setError(msg);
     } finally {
       setSubmitting(false);
@@ -173,7 +179,8 @@ export function ReceiveTransferModal({
                 Receive Stock Transfer & Log Breakage
               </h2>
               <p className="text-xs text-zinc-400">
-                Transfer #{transfer.transferNumber} • Arrival at {transfer.destinationBranchName}
+                Transfer #{transfer.transferNumber} • Arrival at{" "}
+                {transfer.destinationBranchName}
               </p>
             </div>
           </div>
@@ -187,7 +194,10 @@ export function ReceiveTransferModal({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto flex-1 space-y-5">
+        <form
+          onSubmit={handleSubmit}
+          className="p-6 overflow-y-auto flex-1 space-y-5"
+        >
           {error && (
             <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-400 text-xs flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -199,21 +209,32 @@ export function ReceiveTransferModal({
           <div className="p-4 bg-zinc-950/60 border border-zinc-800 rounded-xl flex flex-wrap items-center justify-between gap-4 text-xs">
             <div className="flex items-center gap-4">
               <div>
-                <span className="text-zinc-500 text-[11px] block">Origin Depot</span>
-                <span className="font-semibold text-zinc-200">{transfer.sourceBranchName}</span>
+                <span className="text-zinc-500 text-[11px] block">
+                  Origin Depot
+                </span>
+                <span className="font-semibold text-zinc-200">
+                  {transfer.sourceBranchName}
+                </span>
               </div>
               <span className="text-zinc-600">→</span>
               <div>
-                <span className="text-zinc-500 text-[11px] block">Receiving Depot</span>
-                <span className="font-semibold text-amber-400">{transfer.destinationBranchName}</span>
+                <span className="text-zinc-500 text-[11px] block">
+                  Receiving Depot
+                </span>
+                <span className="font-semibold text-amber-400">
+                  {transfer.destinationBranchName}
+                </span>
               </div>
             </div>
 
             <div className="flex items-center gap-4 border-l border-zinc-800 pl-4">
               <div>
-                <span className="text-zinc-500 text-[11px] block">Truck & Driver</span>
+                <span className="text-zinc-500 text-[11px] block">
+                  Truck & Driver
+                </span>
                 <span className="font-mono text-zinc-200">
-                  {transfer.vehiclePlateNumber || "Plate N/A"} • {transfer.driverName || "Driver N/A"}
+                  {transfer.vehiclePlateNumber || "Plate N/A"} •{" "}
+                  {transfer.driverName || "Driver N/A"}
                 </span>
               </div>
             </div>
@@ -236,7 +257,9 @@ export function ReceiveTransferModal({
                 const dl = Number(line.damagedLoose) || 0;
                 const damagedBottles = dc * line.unitsPerCrate + dl;
 
-                const totalDispatchedCrates = Math.floor(line.dispatchedUnits / line.unitsPerCrate);
+                const totalDispatchedCrates = Math.floor(
+                  line.dispatchedUnits / line.unitsPerCrate,
+                );
 
                 return (
                   <div
@@ -254,7 +277,11 @@ export function ReceiveTransferModal({
                         </span>
                       </div>
                       <div className="text-xs font-mono text-zinc-400">
-                        Dispatched: <span className="font-semibold text-zinc-200">{totalDispatchedCrates} crates</span> ({line.dispatchedUnits.toLocaleString()} bottles)
+                        Dispatched:{" "}
+                        <span className="font-semibold text-zinc-200">
+                          {totalDispatchedCrates} crates
+                        </span>{" "}
+                        ({line.dispatchedUnits.toLocaleString()} bottles)
                       </div>
                     </div>
 
@@ -270,7 +297,10 @@ export function ReceiveTransferModal({
                           min="0"
                           value={line.receivedCrates}
                           onChange={(e) => {
-                            const val = e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value) || 0);
+                            const val =
+                              e.target.value === ""
+                                ? ""
+                                : Math.max(0, parseInt(e.target.value) || 0);
                             setLines((prev) => {
                               const next = [...prev];
                               next[idx].receivedCrates = val;
@@ -291,7 +321,10 @@ export function ReceiveTransferModal({
                           min="0"
                           value={line.receivedLoose}
                           onChange={(e) => {
-                            const val = e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value) || 0);
+                            const val =
+                              e.target.value === ""
+                                ? ""
+                                : Math.max(0, parseInt(e.target.value) || 0);
                             setLines((prev) => {
                               const next = [...prev];
                               next[idx].receivedLoose = val;
@@ -312,7 +345,10 @@ export function ReceiveTransferModal({
                           min="0"
                           value={line.damagedCrates}
                           onChange={(e) => {
-                            const val = e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value) || 0);
+                            const val =
+                              e.target.value === ""
+                                ? ""
+                                : Math.max(0, parseInt(e.target.value) || 0);
                             setLines((prev) => {
                               const next = [...prev];
                               next[idx].damagedCrates = val;
@@ -333,7 +369,10 @@ export function ReceiveTransferModal({
                           min="0"
                           value={line.damagedLoose}
                           onChange={(e) => {
-                            const val = e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value) || 0);
+                            const val =
+                              e.target.value === ""
+                                ? ""
+                                : Math.max(0, parseInt(e.target.value) || 0);
                             setLines((prev) => {
                               const next = [...prev];
                               next[idx].damagedLoose = val;
@@ -349,8 +388,11 @@ export function ReceiveTransferModal({
                     {(() => {
                       const totalAccounted = goodBottles + damagedBottles;
                       const isShortage = totalAccounted < line.dispatchedUnits;
-                      const shortageUnits = line.dispatchedUnits - totalAccounted;
-                      const shortageCrates = Math.floor(shortageUnits / line.unitsPerCrate);
+                      const shortageUnits =
+                        line.dispatchedUnits - totalAccounted;
+                      const shortageCrates = Math.floor(
+                        shortageUnits / line.unitsPerCrate,
+                      );
                       const shortageLoose = shortageUnits % line.unitsPerCrate;
 
                       return (
@@ -359,7 +401,8 @@ export function ReceiveTransferModal({
                             <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center justify-between">
                               <span className="font-semibold flex items-center gap-1.5">
                                 <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
-                                Physical Shortage Detected: {shortageCrates} crates, {shortageLoose} loose bottles missing
+                                Physical Shortage Detected: {shortageCrates}{" "}
+                                crates, {shortageLoose} loose bottles missing
                               </span>
                               <span className="text-[11px] text-amber-400 font-mono">
                                 ({shortageUnits} units short)
@@ -401,7 +444,10 @@ export function ReceiveTransferModal({
                     {/* Line Summary */}
                     <div className="flex flex-wrap items-center justify-between text-[11px] font-mono pt-1 text-zinc-400 gap-2">
                       <span className="text-emerald-400 font-medium">
-                        ✓ Credited to depot warehouse: {goodBottles.toLocaleString()} bottles ({line.receivedCrates || 0} crt, {line.receivedLoose || 0} btl)
+                        ✓ Credited to depot warehouse:{" "}
+                        {goodBottles.toLocaleString()} bottles (
+                        {line.receivedCrates || 0} crt,{" "}
+                        {line.receivedLoose || 0} btl)
                       </span>
                       <div className="flex items-center gap-3">
                         {damagedBottles > 0 && (
@@ -409,14 +455,24 @@ export function ReceiveTransferModal({
                             ⚠ Damaged: {damagedBottles.toLocaleString()} btl
                           </span>
                         )}
-                        {goodBottles + damagedBottles < line.dispatchedUnits && (
+                        {goodBottles + damagedBottles <
+                          line.dispatchedUnits && (
                           <span className="text-amber-400 font-semibold">
-                            ⚠ Shortage: {(line.dispatchedUnits - (goodBottles + damagedBottles)).toLocaleString()} btl
+                            ⚠ Shortage:{" "}
+                            {(
+                              line.dispatchedUnits -
+                              (goodBottles + damagedBottles)
+                            ).toLocaleString()}{" "}
+                            btl
                           </span>
                         )}
-                        {goodBottles + damagedBottles === line.dispatchedUnits && damagedBottles === 0 && (
-                          <span className="text-emerald-500/80">100% matched dispatch count</span>
-                        )}
+                        {goodBottles + damagedBottles ===
+                          line.dispatchedUnits &&
+                          damagedBottles === 0 && (
+                            <span className="text-emerald-500/80">
+                              100% matched dispatch count
+                            </span>
+                          )}
                       </div>
                     </div>
                   </div>
@@ -479,7 +535,9 @@ export function ReceiveTransferModal({
 
               {totalShortageUnits > 0 && (
                 <div className="text-[11px] text-amber-400/90 font-sans max-w-xs text-right">
-                  ⚠️ Physical count differs from Super Admin dispatch. This discrepancy will be recorded on the transfer record for ledger adjustment.
+                  ⚠️ Physical count differs from Super Admin dispatch. This
+                  discrepancy will be recorded on the transfer record for ledger
+                  adjustment.
                 </div>
               )}
             </div>

@@ -18,9 +18,16 @@ import {
   Zap,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
-import { type SaleDto, type WarehouseBalanceDto, type ProductDto } from "@occd/contracts";
+import {
+  type SaleDto,
+  type WarehouseBalanceDto,
+  type ProductDto,
+} from "@occd/contracts";
 import { SalesTable } from "@/components/sales/SalesTable";
-import { UnifiedOnPageSaleForm, type AvailableStockItem } from "@/components/sales/UnifiedOnPageSaleForm";
+import {
+  UnifiedOnPageSaleForm,
+  type AvailableStockItem,
+} from "@/components/sales/UnifiedOnPageSaleForm";
 import { TransactionDetailView } from "@/components/sales/TransactionDetailView";
 import { CounterOnPageShiftClose } from "@/components/sales/CounterOnPageShiftClose";
 import { InboundStockAssignmentNotification } from "@/components/common/InboundStockAssignmentNotification";
@@ -45,7 +52,9 @@ export default function BranchSalesPage() {
   const { branches } = useBranches();
   const toast = useToast();
 
-  const [selectedBranchId, setSelectedBranchId] = useState<string>(branches[0]?.id || "");
+  const [selectedBranchId, setSelectedBranchId] = useState<string>(
+    branches[0]?.id || "",
+  );
 
   useEffect(() => {
     if (!selectedBranchId && branches.length > 0) {
@@ -53,31 +62,52 @@ export default function BranchSalesPage() {
     }
   }, [branches, selectedBranchId]);
 
-  const activeBranchId = isSuperAdmin ? selectedBranchId : (user?.branchId || branch?.id || branches[0]?.id || "");
+  const activeBranchId = isSuperAdmin
+    ? selectedBranchId
+    : user?.branchId || branch?.id || branches[0]?.id || "";
   const activeBranch = branches.find((b) => b.id === activeBranchId);
-  const branchName = activeBranch?.name || branch?.name || "Bale Robe Regional Depot";
+  const branchName =
+    activeBranch?.name || branch?.name || "Bale Robe Regional Depot";
 
   const [sales, setSales] = useState<SaleDto[]>([]);
-  const [warehouseBalances, setWarehouseBalances] = useState<AvailableStockItem[]>([]);
+  const [warehouseBalances, setWarehouseBalances] = useState<
+    AvailableStockItem[]
+  >([]);
   const [loading, setLoading] = useState(false);
   const [allocatedCrates, setAllocatedCrates] = useState<number>(150);
 
   // Inbound Stock Handover & Acceptance State
-  const [pendingHandover, setPendingHandover] = useState<StockHandoverItem | null>(null);
-  const [acceptedHandovers, setAcceptedHandovers] = useState<StockHandoverItem[]>([]);
-  const [activeTopUpRequest, setActiveTopUpRequest] = useState<StockHandoverItem | null>(null);
+  const [pendingHandover, setPendingHandover] =
+    useState<StockHandoverItem | null>(null);
+  const [acceptedHandovers, setAcceptedHandovers] = useState<
+    StockHandoverItem[]
+  >([]);
+  const [activeTopUpRequest, setActiveTopUpRequest] =
+    useState<StockHandoverItem | null>(null);
   const [isAlertModalOpen, setIsAlertModalOpen] = useState(false);
   const [isBreakdownModalOpen, setIsBreakdownModalOpen] = useState(false);
   const hasAutoOpenedRef = React.useRef(false);
 
   const loadHandovers = useCallback(() => {
-    const pending = getPendingHandover(user?.id || user?.username || "", "BRANCH_COUNTER", activeBranchId);
+    const pending = getPendingHandover(
+      user?.id || user?.username || "",
+      "BRANCH_COUNTER",
+      activeBranchId,
+    );
     setPendingHandover(pending);
 
-    const accepted = getAcceptedHandovers(user?.id || user?.username || "", "BRANCH_COUNTER", activeBranchId);
+    const accepted = getAcceptedHandovers(
+      user?.id || user?.username || "",
+      "BRANCH_COUNTER",
+      activeBranchId,
+    );
     setAcceptedHandovers(accepted);
 
-    const activeReq = getStaffActiveRequest(user?.id || user?.username || "", "BRANCH_COUNTER", activeBranchId);
+    const activeReq = getStaffActiveRequest(
+      user?.id || user?.username || "",
+      "BRANCH_COUNTER",
+      activeBranchId,
+    );
     setActiveTopUpRequest(activeReq);
 
     if (accepted.length > 0) {
@@ -115,10 +145,13 @@ export default function BranchSalesPage() {
   }, [loadHandovers]);
 
   const handleAcceptHandover = (handoverId: string) => {
-    const updated = acceptStockHandover(handoverId, user?.fullName || user?.username || "Counter Sales");
+    const updated = acceptStockHandover(
+      handoverId,
+      user?.fullName || user?.username || "Counter Sales",
+    );
     if (updated) {
       toast.success(
-        `Counter Staging ${updated.handoverNumber} accepted! +${updated.totalCrates} crates confirmed for POS sales.`
+        `Counter Staging ${updated.handoverNumber} accepted! +${updated.totalCrates} crates confirmed for POS sales.`,
       );
       setIsAlertModalOpen(false);
       loadHandovers();
@@ -129,7 +162,9 @@ export default function BranchSalesPage() {
     const reasonText = customReason || "Crate count mismatch";
     const updated = disputeStockHandover(handoverId, reasonText.trim());
     if (updated) {
-      toast.success(`Discrepancy reported for ${updated.handoverNumber}. Warehouse dispatcher notified.`);
+      toast.success(
+        `Discrepancy reported for ${updated.handoverNumber}. Warehouse dispatcher notified.`,
+      );
       loadHandovers();
     }
   };
@@ -140,7 +175,15 @@ export default function BranchSalesPage() {
       return warehouseBalances;
     }
 
-    const acceptedMap = new Map<string, { crates: number; totalUnits: number; productName: string; packagingType: string }>();
+    const acceptedMap = new Map<
+      string,
+      {
+        crates: number;
+        totalUnits: number;
+        productName: string;
+        packagingType?: string;
+      }
+    >();
     for (const handover of acceptedHandovers) {
       for (const item of handover.items) {
         const key = item.productName.toLowerCase();
@@ -159,12 +202,18 @@ export default function BranchSalesPage() {
     const matched = warehouseBalances
       .filter((wb) => {
         const wbName = wb.productName.toLowerCase();
-        return Array.from(acceptedMap.keys()).some((k) => wbName.includes(k) || k.includes(wbName));
+        return Array.from(acceptedMap.keys()).some(
+          (k) => wbName.includes(k) || k.includes(wbName),
+        );
       })
       .map((wb) => {
         const wbName = wb.productName.toLowerCase();
-        const found = Array.from(acceptedMap.entries()).find(([k]) => wbName.includes(k) || k.includes(wbName));
-        const maxUnits = found ? (found[1].totalUnits ?? wb.availableQuantity ?? 0) : (wb.availableQuantity ?? 0);
+        const found = Array.from(acceptedMap.entries()).find(
+          ([k]) => wbName.includes(k) || k.includes(wbName),
+        );
+        const maxUnits = found
+          ? (found[1].totalUnits ?? wb.availableQuantity ?? 0)
+          : (wb.availableQuantity ?? 0);
         return {
           ...wb,
           availableQuantity: Math.min(wb.availableQuantity ?? 0, maxUnits),
@@ -182,7 +231,9 @@ export default function BranchSalesPage() {
         productName: s.productName,
         variantName: s.variantName,
         packagingType: s.packagingType,
-        crates: Math.floor((s.availableQuantity || 0) / (s.unitsPerCrate || 24)),
+        crates: Math.floor(
+          (s.availableQuantity || 0) / (s.unitsPerCrate || 24),
+        ),
         looseUnits: (s.availableQuantity || 0) % (s.unitsPerCrate || 24),
         totalUnits: s.availableQuantity || 0,
         unitsPerCrate: s.unitsPerCrate || 24,
@@ -190,7 +241,15 @@ export default function BranchSalesPage() {
       }));
     }
     if (acceptedHandovers.length > 0) {
-      const res: any[] = [];
+      const res: Array<{
+        productName: string;
+        packagingType?: string;
+        crates: number;
+        looseUnits: number;
+        totalUnits: number;
+        unitsPerCrate: number;
+        unitPrice?: number;
+      }> = [];
       for (const h of acceptedHandovers) {
         for (const it of h.items) {
           res.push({
@@ -209,48 +268,63 @@ export default function BranchSalesPage() {
     return [];
   }, [counterSellableStock, acceptedHandovers]);
 
-  const counterTotalCrates = counterStockBreakdownItems.reduce((acc, it) => acc + (it.crates || 0), 0);
-  const counterTotalUnits = counterStockBreakdownItems.reduce((acc, it) => acc + (it.totalUnits || 0), 0);
+  const counterTotalCrates = counterStockBreakdownItems.reduce(
+    (acc, it) => acc + (it.crates || 0),
+    0,
+  );
+  const counterTotalUnits = counterStockBreakdownItems.reduce(
+    (acc, it) => acc + (it.totalUnits || 0),
+    0,
+  );
 
   // Active On-Page Tab: "POS" | "SHIFT_CLOSE" | "HISTORY"
-  const [activeTab, setActiveTab] = useState<"POS" | "SHIFT_CLOSE" | "HISTORY">("POS");
-  const [historyChannelFilter, setHistoryChannelFilter] = useState<"ALL" | "COUNTER" | "VEHICLE">("ALL");
+  const [activeTab, setActiveTab] = useState<"POS" | "SHIFT_CLOSE" | "HISTORY">(
+    "POS",
+  );
+  const [historyChannelFilter, setHistoryChannelFilter] = useState<
+    "ALL" | "COUNTER" | "VEHICLE"
+  >("ALL");
 
   // Inline Receipt / Transaction Detail preview (Zero popup modals!)
-  const [selectedSaleDetail, setSelectedSaleDetail] = useState<SaleDto | null>(null);
+  const [selectedSaleDetail, setSelectedSaleDetail] = useState<SaleDto | null>(
+    null,
+  );
 
   const loadData = useCallback(async () => {
     if (!accessToken || !activeBranchId) return;
     setLoading(true);
     try {
       // 1. Load Sales
-      const salesRes = await fetchApi<{ items: SaleDto[]; total: number } | SaleDto[] | { data: SaleDto[] }>(
-        `/sales?branchId=${activeBranchId}&limit=100`,
-        {},
-        accessToken
-      );
+      const salesRes = await fetchApi<
+        { items: SaleDto[]; total: number } | SaleDto[] | { data: SaleDto[] }
+      >(`/sales?branchId=${activeBranchId}&limit=100`, {}, accessToken);
       const saleList = Array.isArray(salesRes)
         ? salesRes
         : "items" in salesRes && Array.isArray(salesRes.items)
-        ? salesRes.items
-        : "data" in salesRes && Array.isArray(salesRes.data)
-        ? salesRes.data
-        : [];
+          ? salesRes.items
+          : "data" in salesRes && Array.isArray(salesRes.data)
+            ? salesRes.data
+            : [];
       setSales(saleList);
 
       // 2. Load Warehouse Stock Balances
       try {
         const invRes = await fetchApi<
-          { items?: WarehouseBalanceDto[]; data?: WarehouseBalanceDto[] } | WarehouseBalanceDto[]
-        >(`/inventory/balances?branchId=${activeBranchId}&limit=100`, {}, accessToken);
+          | { items?: WarehouseBalanceDto[]; data?: WarehouseBalanceDto[] }
+          | WarehouseBalanceDto[]
+        >(
+          `/inventory/balances?branchId=${activeBranchId}&limit=100`,
+          {},
+          accessToken,
+        );
 
         const items = Array.isArray(invRes)
           ? invRes
           : "items" in invRes && Array.isArray(invRes.items)
-          ? invRes.items
-          : "data" in invRes && Array.isArray(invRes.data)
-          ? invRes.data
-          : [];
+            ? invRes.items
+            : "data" in invRes && Array.isArray(invRes.data)
+              ? invRes.data
+              : [];
 
         if (items.length > 0) {
           setWarehouseBalances(
@@ -264,21 +338,23 @@ export default function BranchSalesPage() {
                 packagingType: String(item.packagingType || "RGB"),
                 unitsPerCrate: Number(item.unitsPerCrate) || 24,
                 quantityOnHand: Number(item.quantityOnHand) || 0,
-                availableQuantity: Number(item.availableQuantity ?? item.quantityOnHand ?? 0),
+                availableQuantity: Number(
+                  item.availableQuantity ?? item.quantityOnHand ?? 0,
+                ),
                 unitPrice: Number(item.unitPrice) || 35.0,
               };
-            })
+            }),
           );
         } else {
           // Graceful fallback from catalog products
-          const prodRes = await fetchApi<{ items?: ProductDto[]; data?: ProductDto[] } | ProductDto[]>(
-            "/products?limit=100",
-            {},
-            accessToken
-          );
+          const prodRes = await fetchApi<
+            { items?: ProductDto[]; data?: ProductDto[] } | ProductDto[]
+          >("/products?limit=100", {}, accessToken);
           const rawProds: unknown[] = Array.isArray(prodRes)
             ? prodRes
-            : ("items" in prodRes && prodRes.items) || ("data" in prodRes && prodRes.data) || [];
+            : ("items" in prodRes && prodRes.items) ||
+              ("data" in prodRes && prodRes.data) ||
+              [];
 
           const fallbackStock: AvailableStockItem[] = [];
           rawProds.forEach((prodRaw) => {
@@ -306,7 +382,8 @@ export default function BranchSalesPage() {
         console.error("Failed to load warehouse stock balances:", err);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to load sales history.";
+      const msg =
+        err instanceof Error ? err.message : "Failed to load sales history.";
       toast.error(msg);
     } finally {
       setLoading(false);
@@ -335,34 +412,36 @@ export default function BranchSalesPage() {
     return (
       sum +
       (s.items || []).reduce(
-        (itemSum, it) => itemSum + Math.floor((it.quantity || 0) / (it.unitsPerCrate || 24)),
-        0
+        (itemSum, it) =>
+          itemSum + Math.floor((it.quantity || 0) / (it.unitsPerCrate || 24)),
+        0,
       )
     );
   }, 0);
-  const remainingCounterCrates = Math.max(0, allocatedCrates - counterCratesSold);
-
-
+  const remainingCounterCrates = Math.max(
+    0,
+    allocatedCrates - counterCratesSold,
+  );
 
   const totalCollected = counterSales.reduce(
     (sum, s) => sum + parseFloat(s.paidAmount || "0"),
-    0
+    0,
   );
   const totalCounterGross = counterSales.reduce(
     (sum, s) => sum + parseFloat(s.netAmount || s.totalAmount || "0"),
-    0
+    0,
   );
   const totalCounterUnpaid = counterSales.reduce(
     (sum, s) => sum + parseFloat(s.outstandingAmount || "0"),
-    0
+    0,
   );
 
   const displayedSales =
     historyChannelFilter === "COUNTER"
       ? counterSales
       : historyChannelFilter === "VEHICLE"
-      ? driverRouteSales
-      : sales;
+        ? driverRouteSales
+        : sales;
 
   const topActions = (
     <div className="flex items-center gap-3">
@@ -375,7 +454,11 @@ export default function BranchSalesPage() {
             className="bg-transparent text-xs text-white font-medium outline-none cursor-pointer"
           >
             {branches.map((b) => (
-              <option key={b.id} value={b.id} className="bg-slate-900 text-white">
+              <option
+                key={b.id}
+                value={b.id}
+                className="bg-slate-900 text-white"
+              >
                 {b.name} ({b.code})
               </option>
             ))}
@@ -387,10 +470,7 @@ export default function BranchSalesPage() {
 
   return (
     <ProtectedRoute
-      allowedRoles={[
-        SYSTEM_ROLES.SALES,
-        SYSTEM_ROLES.BRANCH_ADMIN,
-      ]}
+      allowedRoles={[SYSTEM_ROLES.SALES, SYSTEM_ROLES.BRANCH_ADMIN]}
     >
       <AppShell
         title="Depot Counter POS & Sales Desk"
@@ -409,11 +489,15 @@ export default function BranchSalesPage() {
               </h1>
               <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 font-mono">
                 <span className="flex items-center gap-1">
-                  <User className="w-3.5 h-3.5 text-slate-500" /> Seller: <strong className="text-white">{user?.username || "counter_seller"}</strong>
+                  <User className="w-3.5 h-3.5 text-slate-500" /> Seller:{" "}
+                  <strong className="text-white">
+                    {user?.username || "counter_seller"}
+                  </strong>
                 </span>
                 <span>•</span>
                 <span className="flex items-center gap-1">
-                  <Building className="w-3.5 h-3.5 text-slate-500" /> Depot: <strong className="text-white">{branchName}</strong>
+                  <Building className="w-3.5 h-3.5 text-slate-500" /> Depot:{" "}
+                  <strong className="text-white">{branchName}</strong>
                 </span>
               </div>
             </div>
@@ -421,11 +505,13 @@ export default function BranchSalesPage() {
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               {/* Counter Staging Shift Quota Card */}
               <div className="flex items-center gap-3.5 bg-slate-950 p-4 rounded-2xl border border-slate-800 shrink-0">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold ${
-                  pendingHandover
-                    ? "bg-amber-500/20 border border-amber-500/40 text-amber-400 animate-pulse"
-                    : "bg-emerald-500/10 border border-emerald-500/20 text-emerald-400"
-                }`}>
+                <div
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold ${
+                    pendingHandover
+                      ? "bg-amber-500/20 border border-amber-500/40 text-amber-400 animate-pulse"
+                      : "bg-emerald-500/10 border border-emerald-500/20 text-emerald-400"
+                  }`}
+                >
                   <Boxes className="w-5 h-5" />
                 </div>
                 <div className="space-y-0.5">
@@ -445,7 +531,12 @@ export default function BranchSalesPage() {
                     {remainingCounterCrates} / {allocatedCrates} Crates Avail
                   </div>
                   <div className="text-[11px] text-slate-400 font-mono flex items-center gap-2">
-                    <span>Sold: <strong className="text-white">{counterCratesSold} crt</strong></span>
+                    <span>
+                      Sold:{" "}
+                      <strong className="text-white">
+                        {counterCratesSold} crt
+                      </strong>
+                    </span>
                     <button
                       type="button"
                       onClick={() => router.push("/branch/sales/top-up")}
@@ -465,9 +556,15 @@ export default function BranchSalesPage() {
                   <Building className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-[10px] text-slate-400 font-bold uppercase">Warehouse In-Charge</div>
-                  <div className="text-sm font-black text-white">Depot Admin (Store Manager)</div>
-                  <div className="text-[11px] text-emerald-400 font-mono">Central Depot Inventory Controller</div>
+                  <div className="text-[10px] text-slate-400 font-bold uppercase">
+                    Warehouse In-Charge
+                  </div>
+                  <div className="text-sm font-black text-white">
+                    Depot Admin (Store Manager)
+                  </div>
+                  <div className="text-[11px] text-emerald-400 font-mono">
+                    Central Depot Inventory Controller
+                  </div>
                 </div>
               </div>
             </div>
@@ -490,19 +587,26 @@ export default function BranchSalesPage() {
                 </div>
                 <div>
                   <div className="text-xs font-bold text-white flex items-center gap-2">
-                    <span>Mid-Day Top-Up Requested (+{activeTopUpRequest.totalCrates} Crates)</span>
+                    <span>
+                      Mid-Day Top-Up Requested (+
+                      {activeTopUpRequest.totalCrates} Crates)
+                    </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-mono animate-pulse">
                       Awaiting Depot Dispatch
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-400 mt-0.5">
-                    Request {activeTopUpRequest.handoverNumber} submitted at {activeTopUpRequest.requestedAt || "today"}. Depot Admin has been notified to assign inventory.
+                    Request {activeTopUpRequest.handoverNumber} submitted at{" "}
+                    {activeTopUpRequest.requestedAt || "today"}. Depot Admin has
+                    been notified to assign inventory.
                   </div>
                 </div>
               </div>
 
               <div className="text-xs text-amber-400 font-mono self-end sm:self-center shrink-0">
-                {activeTopUpRequest.items.map((it) => `${it.crates}x ${it.productName.split(" ")[0]}`).join(", ")}
+                {activeTopUpRequest.items
+                  .map((it) => `${it.crates}x ${it.productName.split(" ")[0]}`)
+                  .join(", ")}
               </div>
             </div>
           )}
@@ -606,8 +710,6 @@ export default function BranchSalesPage() {
           {/* TAB 1: ON-PAGE COUNTER POS (Unified Reusable Sale Form!) */}
           {activeTab === "POS" && activeBranchId && (
             <div className="space-y-6">
-
-
               <UnifiedOnPageSaleForm
                 channel="COUNTER"
                 stockSourceTitle="Counter Staging Bay (Allocated Shift Stock)"
@@ -630,12 +732,16 @@ export default function BranchSalesPage() {
             <CounterOnPageShiftClose
               sales={counterSales}
               userId={user?.id || user?.username || ""}
-              sellerName={user?.fullName || user?.username || "Counter Sales Staff"}
+              sellerName={
+                user?.fullName || user?.username || "Counter Sales Staff"
+              }
               branchId={activeBranchId}
               branchName={branchName}
               allocatedCrates={allocatedCrates}
               onShiftSubmitted={() => {
-                toast.success("Shift closing handover submitted to branch cashier!");
+                toast.success(
+                  "Shift closing handover submitted to branch cashier!",
+                );
               }}
             />
           )}
@@ -691,27 +797,39 @@ export default function BranchSalesPage() {
               {/* KPI Header */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="bg-slate-800/40 border border-slate-700/60 rounded-3xl p-5 space-y-1">
-                  <div className="text-xs text-slate-400 font-medium">Counter Walk-in Revenue</div>
+                  <div className="text-xs text-slate-400 font-medium">
+                    Counter Walk-in Revenue
+                  </div>
                   <div className="text-2xl font-black text-white font-mono">
                     ETB {totalCounterGross.toFixed(2)}
                   </div>
-                  <div className="text-[11px] text-slate-500">{counterSales.length} walk-in sales</div>
+                  <div className="text-[11px] text-slate-500">
+                    {counterSales.length} walk-in sales
+                  </div>
                 </div>
 
                 <div className="bg-slate-800/40 border border-slate-700/60 rounded-3xl p-5 space-y-1">
-                  <div className="text-xs text-slate-400 font-medium">Cash Collected at Counter</div>
+                  <div className="text-xs text-slate-400 font-medium">
+                    Cash Collected at Counter
+                  </div>
                   <div className="text-2xl font-black text-emerald-400 font-mono">
                     ETB {totalCollected.toFixed(2)}
                   </div>
-                  <div className="text-[11px] text-emerald-400/80 font-medium">Settled upfront</div>
+                  <div className="text-[11px] text-emerald-400/80 font-medium">
+                    Settled upfront
+                  </div>
                 </div>
 
                 <div className="bg-slate-800/40 border border-slate-700/60 rounded-3xl p-5 space-y-1">
-                  <div className="text-xs text-slate-400 font-medium">Shop Debt Added</div>
+                  <div className="text-xs text-slate-400 font-medium">
+                    Shop Debt Added
+                  </div>
                   <div className="text-2xl font-black text-amber-400 font-mono">
                     ETB {totalCounterUnpaid.toFixed(2)}
                   </div>
-                  <div className="text-[11px] text-amber-400/80 font-medium">Pay-later debt issued</div>
+                  <div className="text-[11px] text-amber-400/80 font-medium">
+                    Pay-later debt issued
+                  </div>
                 </div>
               </div>
 

@@ -22,7 +22,10 @@ import { ProductEntity } from "../domain/product.entity.js";
 import { ProductVariantEntity } from "../domain/product-variant.entity.js";
 import { CategoryEntity } from "../domain/category.entity.js";
 import { BrandEntity } from "../domain/brand.entity.js";
-import { ProductFilterOptions, PaginatedResult } from "../domain/product.types.js";
+import {
+  ProductFilterOptions,
+  PaginatedResult,
+} from "../domain/product.types.js";
 
 /**
  * Drizzle ORM implementation of ProductRepositoryPort
@@ -63,7 +66,9 @@ export class DrizzleProductRepository implements ProductRepositoryPort {
     return this.mapToProductEntity(row);
   }
 
-  async list(filter: ProductFilterOptions): Promise<PaginatedResult<ProductAggregate>> {
+  async list(
+    filter: ProductFilterOptions,
+  ): Promise<PaginatedResult<ProductAggregate>> {
     const page = Math.max(1, filter.page || 1);
     const limit = Math.min(100, Math.max(1, filter.limit || 20));
     const offset = (page - 1) * limit;
@@ -85,10 +90,7 @@ export class DrizzleProductRepository implements ProductRepositoryPort {
     if (filter.search) {
       const term = `%${filter.search.trim()}%`;
       conditions.push(
-        or(
-          ilike(productsTable.name, term),
-          ilike(productsTable.code, term)
-        )!
+        or(ilike(productsTable.name, term), ilike(productsTable.code, term))!,
       );
     }
 
@@ -96,7 +98,9 @@ export class DrizzleProductRepository implements ProductRepositoryPort {
       const matchingProductIdsSubquery = this.db
         .select({ productId: productVariantsTable.productId })
         .from(productVariantsTable)
-        .where(eq(productVariantsTable.packagingType, filter.packagingType.trim()));
+        .where(
+          eq(productVariantsTable.packagingType, filter.packagingType.trim()),
+        );
 
       conditions.push(inArray(productsTable.id, matchingProductIdsSubquery));
     }
@@ -222,7 +226,7 @@ export class DrizzleProductRepository implements ProductRepositoryPort {
 
   async listVariantsByProductId(
     productId: string,
-    filter?: { isActive?: boolean }
+    filter?: { isActive?: boolean },
   ): Promise<ProductVariantEntity[]> {
     const conditions = [eq(productVariantsTable.productId, productId)];
 
@@ -239,7 +243,9 @@ export class DrizzleProductRepository implements ProductRepositoryPort {
     return rows.map((row) => this.mapToVariantEntity(row));
   }
 
-  async createVariant(variant: ProductVariantEntity): Promise<ProductVariantEntity> {
+  async createVariant(
+    variant: ProductVariantEntity,
+  ): Promise<ProductVariantEntity> {
     const primitives = variant.toPrimitives();
 
     const [inserted] = await this.db
@@ -267,7 +273,9 @@ export class DrizzleProductRepository implements ProductRepositoryPort {
     return this.mapToVariantEntity(inserted!);
   }
 
-  async updateVariant(variant: ProductVariantEntity): Promise<ProductVariantEntity> {
+  async updateVariant(
+    variant: ProductVariantEntity,
+  ): Promise<ProductVariantEntity> {
     const primitives = variant.toPrimitives();
 
     const [updated] = await this.db
@@ -362,4 +370,3 @@ export class DrizzleProductRepository implements ProductRepositoryPort {
     };
   }
 }
-

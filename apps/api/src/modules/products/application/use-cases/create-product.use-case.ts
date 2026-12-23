@@ -43,7 +43,7 @@ export class CreateProductUseCase {
   constructor(
     private readonly productRepository: ProductRepositoryPort,
     private readonly categoryRepository: CategoryRepositoryPort,
-    private readonly brandRepository: BrandRepositoryPort
+    private readonly brandRepository: BrandRepositoryPort,
   ) {}
 
   async execute(input: CreateProductInput): Promise<ProductAggregate> {
@@ -88,11 +88,14 @@ export class CreateProductUseCase {
           throw new ValidationError("Variant SKU cannot be empty");
         }
         if (seenSkus.has(skuNormalized)) {
-          throw new ConflictError(`Duplicate SKU '${v.sku}' provided in variants list`);
+          throw new ConflictError(
+            `Duplicate SKU '${v.sku}' provided in variants list`,
+          );
         }
         seenSkus.add(skuNormalized);
 
-        const existingVariant = await this.productRepository.findVariantBySku(skuNormalized);
+        const existingVariant =
+          await this.productRepository.findVariantBySku(skuNormalized);
         if (existingVariant) {
           throw new ConflictError(`Variant SKU '${v.sku}' is already in use`);
         }
@@ -131,7 +134,8 @@ export class CreateProductUseCase {
           isActive: v.isActive,
         });
 
-        const createdVariant = await this.productRepository.createVariant(variantEntity);
+        const createdVariant =
+          await this.productRepository.createVariant(variantEntity);
         createdVariants.push(createdVariant);
       }
     }

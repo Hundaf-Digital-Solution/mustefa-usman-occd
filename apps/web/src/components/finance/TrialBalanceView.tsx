@@ -70,13 +70,21 @@ export function TrialBalanceView({
     const matchesSearch =
       row.accountCode.toLowerCase().includes(term) ||
       row.accountName.toLowerCase().includes(term);
-    const matchesCategory = categoryFilter === "ALL" || row.category === categoryFilter;
+    const matchesCategory =
+      categoryFilter === "ALL" || row.category === categoryFilter;
     return matchesSearch && matchesCategory;
   });
 
   const exportCSV = () => {
     if (!report || !report.rows.length) return;
-    const headers = ["Account Code", "Account Name", "Category", "Debit", "Credit", "Net Balance"];
+    const headers = [
+      "Account Code",
+      "Account Name",
+      "Category",
+      "Debit",
+      "Credit",
+      "Net Balance",
+    ];
     const lines = report.rows.map((r) => [
       `"${r.accountCode}"`,
       `"${r.accountName.replace(/"/g, '""')}"`,
@@ -86,7 +94,14 @@ export function TrialBalanceView({
       r.balance,
     ]);
 
-    lines.push(["", '"TOTAL"', "", report.totalDebit, report.totalCredit, "0.00"]);
+    lines.push([
+      "",
+      '"TOTAL"',
+      "",
+      report.totalDebit,
+      report.totalCredit,
+      "0.00",
+    ]);
 
     const csvContent =
       "data:text/csv;charset=utf-8," +
@@ -96,7 +111,7 @@ export function TrialBalanceView({
     link.setAttribute("href", encodedUri);
     link.setAttribute(
       "download",
-      `Trial_Balance_${branchId || "All_Branches"}_${asOfDate}.csv`
+      `Trial_Balance_${branchId || "All_Branches"}_${asOfDate}.csv`,
     );
     document.body.appendChild(link);
     link.click();
@@ -139,7 +154,11 @@ export function TrialBalanceView({
                   Consolidated (All Branches)
                 </option>
                 {branches.map((b) => (
-                  <option key={b.id} value={b.id} className="bg-slate-900 text-white">
+                  <option
+                    key={b.id}
+                    value={b.id}
+                    className="bg-slate-900 text-white"
+                  >
                     {b.name}
                   </option>
                 ))}
@@ -153,7 +172,9 @@ export function TrialBalanceView({
               disabled={loading}
               className="flex items-center gap-2 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition disabled:opacity-50 cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`}
+              />
               <span>Refresh</span>
             </button>
 
@@ -180,7 +201,9 @@ export function TrialBalanceView({
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider">GL Ledger Invariant</span>
+            <span className="text-xs font-bold uppercase tracking-wider">
+              GL Ledger Invariant
+            </span>
             <Scale className="w-4 h-4" />
           </div>
           <div className="my-2">
@@ -204,7 +227,9 @@ export function TrialBalanceView({
             </div>
           </div>
           <div className="text-[10px] font-mono opacity-80">
-            {report?.branchName ? `Branch: ${report.branchName}` : "Consolidated Ledger"}
+            {report?.branchName
+              ? `Branch: ${report.branchName}`
+              : "Consolidated Ledger"}
           </div>
         </div>
 
@@ -221,7 +246,9 @@ export function TrialBalanceView({
 
         {/* Total Credits */}
         <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 relative overflow-hidden backdrop-blur">
-          <div className="text-xs text-slate-400 font-medium">Total Credits</div>
+          <div className="text-xs text-slate-400 font-medium">
+            Total Credits
+          </div>
           <div className="text-2xl font-black text-white font-mono mt-1">
             ETB {report ? formatETB(report.totalCredit) : "0.00"}
           </div>
@@ -232,7 +259,9 @@ export function TrialBalanceView({
 
         {/* Total Accounts */}
         <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 relative overflow-hidden backdrop-blur">
-          <div className="text-xs text-slate-400 font-medium">Active Accounts with Activity</div>
+          <div className="text-xs text-slate-400 font-medium">
+            Active Accounts with Activity
+          </div>
           <div className="text-2xl font-black text-purple-400 mt-1">
             {report ? report.rows.length : 0}
           </div>
@@ -258,7 +287,16 @@ export function TrialBalanceView({
         </div>
 
         <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
-          {(["ALL", "ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"] as const).map((cat) => (
+          {(
+            [
+              "ALL",
+              "ASSET",
+              "LIABILITY",
+              "EQUITY",
+              "REVENUE",
+              "EXPENSE",
+            ] as const
+          ).map((cat) => (
             <button
               key={cat}
               onClick={() => setCategoryFilter(cat)}
@@ -291,7 +329,10 @@ export function TrialBalanceView({
             <tbody className="divide-y divide-slate-800/50 text-slate-300 font-mono">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-500 font-sans">
+                  <td
+                    colSpan={6}
+                    className="py-12 text-center text-slate-500 font-sans"
+                  >
                     <div className="inline-flex items-center gap-2">
                       <div className="w-4 h-4 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
                       Computing General Ledger Trial Balance...
@@ -300,21 +341,30 @@ export function TrialBalanceView({
                 </tr>
               ) : !report || filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-500 font-sans">
-                    No account balances found for the selected period and branch scope.
+                  <td
+                    colSpan={6}
+                    className="py-12 text-center text-slate-500 font-sans"
+                  >
+                    No account balances found for the selected period and branch
+                    scope.
                   </td>
                 </tr>
               ) : (
                 filteredRows.map((row) => (
-                  <tr key={row.accountId} className="hover:bg-slate-800/40 transition">
-                    <td className="py-3 px-4 font-bold text-purple-400">{row.accountCode}</td>
+                  <tr
+                    key={row.accountId}
+                    className="hover:bg-slate-800/40 transition"
+                  >
+                    <td className="py-3 px-4 font-bold text-purple-400">
+                      {row.accountCode}
+                    </td>
                     <td className="py-3 px-4 font-sans font-medium text-white">
                       {row.accountName}
                     </td>
                     <td className="py-3 px-4 text-center font-sans">
                       <span
                         className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${getCategoryBadgeClass(
-                          row.category
+                          row.category,
                         )}`}
                       >
                         {row.category}
@@ -322,14 +372,18 @@ export function TrialBalanceView({
                     </td>
                     <td className="py-3 px-4 text-right">
                       {parseFloat(row.debit) > 0 ? (
-                        <span className="text-white font-semibold">{formatETB(row.debit)}</span>
+                        <span className="text-white font-semibold">
+                          {formatETB(row.debit)}
+                        </span>
                       ) : (
                         <span className="text-slate-600">-</span>
                       )}
                     </td>
                     <td className="py-3 px-4 text-right">
                       {parseFloat(row.credit) > 0 ? (
-                        <span className="text-white font-semibold">{formatETB(row.credit)}</span>
+                        <span className="text-white font-semibold">
+                          {formatETB(row.credit)}
+                        </span>
                       ) : (
                         <span className="text-slate-600">-</span>
                       )}
@@ -344,7 +398,10 @@ export function TrialBalanceView({
             {report && report.rows.length > 0 && (
               <tfoot>
                 <tr className="border-t-2 border-slate-700 bg-slate-950/80 font-mono font-bold text-white">
-                  <td colSpan={3} className="py-4 px-4 font-sans uppercase tracking-wider text-xs">
+                  <td
+                    colSpan={3}
+                    className="py-4 px-4 font-sans uppercase tracking-wider text-xs"
+                  >
                     Grand Totals (Balance Verification)
                   </td>
                   <td className="py-4 px-4 text-right text-emerald-400 text-sm">

@@ -1,4 +1,12 @@
-import { pgTable, uuid, varchar, integer, text, timestamp, index } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  uuid,
+  varchar,
+  integer,
+  text,
+  timestamp,
+  index,
+} from "drizzle-orm/pg-core";
 import { branchesTable } from "./branches.schema.js";
 import { vehiclesTable } from "./vehicles.schema.js";
 import { driversTable } from "./drivers.schema.js";
@@ -13,7 +21,9 @@ export const stockTransfersTable = pgTable(
   "stock_transfers",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    transferNumber: varchar("transfer_number", { length: 50 }).notNull().unique(),
+    transferNumber: varchar("transfer_number", { length: 50 })
+      .notNull()
+      .unique(),
     sourceBranchId: uuid("source_branch_id")
       .notNull()
       .references(() => branchesTable.id, { onDelete: "restrict" }),
@@ -24,25 +34,39 @@ export const stockTransfersTable = pgTable(
       .$type<StockTransferStatus>()
       .default(STOCK_TRANSFER_STATUS.REQUESTED)
       .notNull(),
-    vehicleId: uuid("vehicle_id")
-      .references(() => vehiclesTable.id, { onDelete: "set null" }),
-    driverId: uuid("driver_id")
-      .references(() => driversTable.id, { onDelete: "set null" }),
+    vehicleId: uuid("vehicle_id").references(() => vehiclesTable.id, {
+      onDelete: "set null",
+    }),
+    driverId: uuid("driver_id").references(() => driversTable.id, {
+      onDelete: "set null",
+    }),
     notes: text("notes"),
-    requestedByUserId: uuid("requested_by_user_id")
-      .references(() => usersTable.id, { onDelete: "set null" }),
-    approvedByUserId: uuid("approved_by_user_id")
-      .references(() => usersTable.id, { onDelete: "set null" }),
-    dispatchedByUserId: uuid("dispatched_by_user_id")
-      .references(() => usersTable.id, { onDelete: "set null" }),
-    receivedByUserId: uuid("received_by_user_id")
-      .references(() => usersTable.id, { onDelete: "set null" }),
+    requestedByUserId: uuid("requested_by_user_id").references(
+      () => usersTable.id,
+      { onDelete: "set null" },
+    ),
+    approvedByUserId: uuid("approved_by_user_id").references(
+      () => usersTable.id,
+      { onDelete: "set null" },
+    ),
+    dispatchedByUserId: uuid("dispatched_by_user_id").references(
+      () => usersTable.id,
+      { onDelete: "set null" },
+    ),
+    receivedByUserId: uuid("received_by_user_id").references(
+      () => usersTable.id,
+      { onDelete: "set null" },
+    ),
     requestedAt: timestamp("requested_at", { withTimezone: true }),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
     dispatchedAt: timestamp("dispatched_at", { withTimezone: true }),
     receivedAt: timestamp("received_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     index("idx_stock_transfers_source").on(table.sourceBranchId),
@@ -50,7 +74,7 @@ export const stockTransfersTable = pgTable(
     index("idx_stock_transfers_status").on(table.status),
     index("idx_stock_transfers_created_at").on(table.createdAt),
     index("idx_stock_transfers_transfer_number").on(table.transferNumber),
-  ]
+  ],
 );
 
 /**
@@ -72,16 +96,21 @@ export const stockTransferItemsTable = pgTable(
     quantityDamaged: integer("quantity_damaged").default(0).notNull(),
     batchNumber: varchar("batch_number", { length: 100 }),
     notes: text("notes"),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     index("idx_stock_transfer_items_transfer").on(table.transferId),
     index("idx_stock_transfer_items_variant").on(table.variantId),
-  ]
+  ],
 );
 
 export type StockTransferRow = typeof stockTransfersTable.$inferSelect;
 export type NewStockTransferRow = typeof stockTransfersTable.$inferInsert;
 export type StockTransferItemRow = typeof stockTransferItemsTable.$inferSelect;
-export type NewStockTransferItemRow = typeof stockTransferItemsTable.$inferInsert;
+export type NewStockTransferItemRow =
+  typeof stockTransferItemsTable.$inferInsert;

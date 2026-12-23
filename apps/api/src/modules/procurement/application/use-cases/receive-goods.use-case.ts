@@ -20,22 +20,29 @@ export class ReceiveGoodsUseCase {
     private readonly purchaseOrderRepo: PurchaseOrderRepositoryPort,
     private readonly warehouseBalanceRepo: WarehouseBalanceRepositoryPort,
     private readonly inventoryMovementRepo: InventoryMovementRepositoryPort,
-    private readonly branchReadPort: BranchReadPort
+    private readonly branchReadPort: BranchReadPort,
   ) {}
 
-  async execute(input: CreateGoodsReceiptInput, receivedByUserId: string): Promise<GoodsReceiptDto> {
+  async execute(
+    input: CreateGoodsReceiptInput,
+    receivedByUserId: string,
+  ): Promise<GoodsReceiptDto> {
     const validated = CreateGoodsReceiptInputSchema.parse(input);
 
     const po = await this.purchaseOrderRepo.findById(validated.purchaseOrderId);
     if (!po) {
-      throw new Error(`Purchase order with ID '${validated.purchaseOrderId}' not found`);
+      throw new Error(
+        `Purchase order with ID '${validated.purchaseOrderId}' not found`,
+      );
     }
 
     if (
       po.status !== PURCHASE_ORDER_STATUS.APPROVED &&
       po.status !== PURCHASE_ORDER_STATUS.PARTIALLY_RECEIVED
     ) {
-      throw new Error(`Cannot receive goods for purchase order in '${po.status}' status`);
+      throw new Error(
+        `Cannot receive goods for purchase order in '${po.status}' status`,
+      );
     }
 
     const branch = await this.branchReadPort.getBranchById(po.branchId);
@@ -43,7 +50,9 @@ export class ReceiveGoodsUseCase {
       throw new Error(`Branch with ID '${po.branchId}' not found`);
     }
 
-    const grnNumber = await this.goodsReceiptRepo.generateGrnNumber(branch.code);
+    const grnNumber = await this.goodsReceiptRepo.generateGrnNumber(
+      branch.code,
+    );
 
     const grn = GoodsReceipt.create({
       grnNumber,
@@ -81,7 +90,7 @@ export class ReceiveGoodsUseCase {
       if (item.quantityAccepted > 0) {
         let balance = await this.warehouseBalanceRepo.findByBranchAndVariant(
           po.branchId,
-          item.variantId
+          item.variantId,
         );
 
         if (!balance) {

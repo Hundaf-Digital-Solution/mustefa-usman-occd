@@ -14,6 +14,13 @@ export interface AccountRepositoryPort {
   save(account: Account, client?: unknown): Promise<Account>;
   findById(id: string, client?: unknown): Promise<Account | null>;
   findByCode(code: string, client?: unknown): Promise<Account | null>;
-  list(params: ListAccountsFilters, client?: unknown): Promise<{ accounts: Account[]; total: number }>;
-  updateBalance(id: string, netDebitDelta: Money, client?: unknown): Promise<void>;
+  list(
+    params: ListAccountsFilters,
+    client?: unknown,
+  ): Promise<{ accounts: Account[]; total: number }>;
+  updateBalance(
+    id: string,
+    netDebitDelta: Money,
+    client?: unknown,
+  ): Promise<void>;
 }

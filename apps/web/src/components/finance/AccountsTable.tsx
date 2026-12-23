@@ -16,14 +16,19 @@ interface AccountsTableProps {
   }) => Promise<void>;
 }
 
-export function AccountsTable({ accounts, loading, onCreateAccount }: AccountsTableProps) {
+export function AccountsTable({
+  accounts,
+  loading,
+  onCreateAccount,
+}: AccountsTableProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [formData, setFormData] = useState({
     code: "",
     name: "",
-    category: "ASSET" as "ASSET" | "LIABILITY" | "EQUITY" | "REVENUE" | "EXPENSE",
+    category: "ASSET" as
+      "ASSET" | "LIABILITY" | "EQUITY" | "REVENUE" | "EXPENSE",
     normalBalance: "DEBIT" as "DEBIT" | "CREDIT",
     description: "",
   });
@@ -37,11 +42,14 @@ export function AccountsTable({ accounts, loading, onCreateAccount }: AccountsTa
       acc.code.toLowerCase().includes(q) ||
       acc.name.toLowerCase().includes(q) ||
       (acc.description && acc.description.toLowerCase().includes(q));
-    const matchesCategory = categoryFilter === "ALL" || acc.category === categoryFilter;
+    const matchesCategory =
+      categoryFilter === "ALL" || acc.category === categoryFilter;
     return matchesSearch && matchesCategory;
   });
 
-  const handleCategoryChange = (cat: "ASSET" | "LIABILITY" | "EQUITY" | "REVENUE" | "EXPENSE") => {
+  const handleCategoryChange = (
+    cat: "ASSET" | "LIABILITY" | "EQUITY" | "REVENUE" | "EXPENSE",
+  ) => {
     const defaultNormal: "DEBIT" | "CREDIT" =
       cat === "ASSET" || cat === "EXPENSE" ? "DEBIT" : "CREDIT";
     setFormData((prev) => ({
@@ -154,13 +162,19 @@ export function AccountsTable({ accounts, loading, onCreateAccount }: AccountsTa
           <tbody className="divide-y divide-slate-800/60">
             {loading ? (
               <tr>
-                <td colSpan={5} className="px-5 py-8 text-center text-slate-500">
+                <td
+                  colSpan={5}
+                  className="px-5 py-8 text-center text-slate-500"
+                >
                   Loading Chart of Accounts...
                 </td>
               </tr>
             ) : filtered.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-5 py-8 text-center text-slate-500">
+                <td
+                  colSpan={5}
+                  className="px-5 py-8 text-center text-slate-500"
+                >
                   No accounts found matching search criteria.
                 </td>
               </tr>
@@ -171,21 +185,27 @@ export function AccountsTable({ accounts, loading, onCreateAccount }: AccountsTa
                     {acc.code}
                   </td>
                   <td className="px-5 py-3.5">
-                    <div className="font-semibold text-slate-200">{acc.name}</div>
+                    <div className="font-semibold text-slate-200">
+                      {acc.name}
+                    </div>
                     {acc.description && (
-                      <div className="text-[11px] text-slate-500 line-clamp-1">{acc.description}</div>
+                      <div className="text-[11px] text-slate-500 line-clamp-1">
+                        {acc.description}
+                      </div>
                     )}
                   </td>
                   <td className="px-5 py-3.5">
                     <span
                       className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getCategoryBadgeClass(
-                        acc.category
+                        acc.category,
                       )}`}
                     >
                       {acc.category}
                     </span>
                   </td>
-                  <td className="px-5 py-3.5 font-mono text-slate-300">{acc.normalBalance}</td>
+                  <td className="px-5 py-3.5 font-mono text-slate-300">
+                    {acc.normalBalance}
+                  </td>
                   <td className="px-5 py-3.5">
                     {acc.isActive ? (
                       <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold text-[11px]">
@@ -207,7 +227,9 @@ export function AccountsTable({ accounts, loading, onCreateAccount }: AccountsTa
       {isCreateOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
           <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
-            <h2 className="text-lg font-bold text-white">Create General Ledger Account</h2>
+            <h2 className="text-lg font-bold text-white">
+              Create General Ledger Account
+            </h2>
             {error && (
               <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-semibold">
                 {error}
@@ -224,31 +246,44 @@ export function AccountsTable({ accounts, loading, onCreateAccount }: AccountsTa
                   pattern="^\d{3,10}$"
                   placeholder="e.g. 1010"
                   value={formData.code}
-                  onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, code: e.target.value })
+                  }
                   className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-purple-500 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Account Title</label>
+                <label className="block text-xs font-bold text-slate-400 mb-1">
+                  Account Title
+                </label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Petty Cash Safe"
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, name: e.target.value })
+                  }
                   className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-purple-500"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 mb-1">Category</label>
+                  <label className="block text-xs font-bold text-slate-400 mb-1">
+                    Category
+                  </label>
                   <select
                     value={formData.category}
                     onChange={(e) =>
                       handleCategoryChange(
-                        e.target.value as "ASSET" | "LIABILITY" | "EQUITY" | "REVENUE" | "EXPENSE"
+                        e.target.value as
+                          | "ASSET"
+                          | "LIABILITY"
+                          | "EQUITY"
+                          | "REVENUE"
+                          | "EXPENSE",
                       )
                     }
                     className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-purple-500"
@@ -262,7 +297,9 @@ export function AccountsTable({ accounts, loading, onCreateAccount }: AccountsTa
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 mb-1">Normal Balance</label>
+                  <label className="block text-xs font-bold text-slate-400 mb-1">
+                    Normal Balance
+                  </label>
                   <select
                     value={formData.normalBalance}
                     onChange={(e) =>
@@ -280,12 +317,16 @@ export function AccountsTable({ accounts, loading, onCreateAccount }: AccountsTa
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Description (Optional)</label>
+                <label className="block text-xs font-bold text-slate-400 mb-1">
+                  Description (Optional)
+                </label>
                 <textarea
                   rows={2}
                   placeholder="Operational notes on account usage..."
                   value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, description: e.target.value })
+                  }
                   className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-purple-500 resize-none"
                 />
               </div>

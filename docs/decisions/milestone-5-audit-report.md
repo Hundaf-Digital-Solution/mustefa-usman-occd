@@ -1,4 +1,5 @@
 # Milestone 5 Independent Audit Report
+
 ## Sales Workflows & Customer Credit Management
 
 ---
@@ -7,9 +8,10 @@
 
 ### **PASS WITH REQUIRED FIXES**
 
-The Milestone 5 implementation establishes robust domain models, strict two-phase locking (2PL) for warehouse/vehicle inventory balances and customer credit records, clean clean-architecture separation, and full monorepo build/lint/typecheck health. 
+The Milestone 5 implementation establishes robust domain models, strict two-phase locking (2PL) for warehouse/vehicle inventory balances and customer credit records, clean clean-architecture separation, and full monorepo build/lint/typecheck health.
 
 However, **it cannot be considered genuinely production-ready or a safe baseline for Milestone 6 without remediating three critical architectural vulnerabilities**:
+
 1. **Document Number Daily Reset Collision**: Document sequence calculation resets each midnight against a document prefix that lacks date stamping (`SAL-{branch}-0001`), guaranteeing database uniqueness crashes on Day 2 of operation.
 2. **Route Sales Driver & Vehicle Assignment IDOR**: The route sales API allows arbitrary client-provided `vehicleId` and `driverId` parameters without validating that the authenticated driver is actually assigned to that vehicle or authorized for that branch.
 3. **Total Absence of Idempotency Keys**: Neither sales nor payments possess idempotency keys or unique request constraints, making mobile network retries and double-clicks immediately cause duplicate sales, duplicate inventory deductions, and duplicate credit charges.
@@ -71,22 +73,23 @@ The audit performed strict, read-only inspection of the active codebase across t
 
 ## 3. Completion Report Verification
 
-| Claim in Completion Report | Actual Status | Evidence & Forensic Analysis |
-|---|---|---|
-| **Test Suite: 486 passing tests** | **CONTRADICTED** | Actual test run yields **476 passed tests** across 24 test files (`pnpm test` completed in 31.88s). The report overstated the test count by 10 tests. |
-| **New Migration `0003_careful_the_liberteens.sql` generated and applied** | **CONTRADICTED** | Directory `apps/api/src/infrastructure/database/migrations/` contains only `0000`, `0001`, and `0002`. Tables `customers`, `sales`, `sale_items`, and `payments` were already generated in `0000_flimsy_proudstar.sql`. |
-| **Inventory & Credit Row-Level Locking (2PL)** | **VERIFIED** | `findByIdForUpdate` uses `.for("update")` on `customersTable`, and `findManyByBranchAndVariantsForUpdate` / `findManyByVehicleAndVariantsForUpdate` use `.for("update")` on balance tables with sorted variant IDs. |
-| **Document Number Generator (`SAL-{branchCode}-{seq}`)** | **PARTIALLY VERIFIED** | Generates the string, but counts only `createdAt >= today` without date in prefix, causing Day 2 collisions and multi-tenant sequence skews. |
-| **Cross-branch Customer Isolation** | **NOT VERIFIED** | While customer creation checks `user.branchId`, sales processing use cases (`ProcessCounterSaleUseCase`, `ProcessRouteSaleUseCase`) accept `customerId` without verifying that `customer.branchId === branch.id`. |
-| **Driver Assignment & Vehicle Stock Integrity** | **PARTIALLY VERIFIED** | If `vehicleId` is omitted, it defaults to assigned vehicle; however, if client passes `vehicleId`, it executes against that vehicle without verifying driver vehicle assignment or branch scope. |
-| **Historical Price & Snapshot Integrity** | **PARTIALLY VERIFIED** | Line `unit_price`, `quantity`, and `subtotal` are stored on `sale_items`, but `sku`, `productName`, `unitsPerCrate`, and packaging are not snapshotted, causing presentation drift if catalog changes later. |
-| **Idempotency & Double Submission Protection** | **NOT VERIFIED** | No `idempotencyKey` field in contracts, database schemas, or use cases. Retrying requests duplicates records and balances. |
+| Claim in Completion Report                                                | Actual Status          | Evidence & Forensic Analysis                                                                                                                                                                                            |
+| ------------------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Test Suite: 486 passing tests**                                         | **CONTRADICTED**       | Actual test run yields **476 passed tests** across 24 test files (`pnpm test` completed in 31.88s). The report overstated the test count by 10 tests.                                                                   |
+| **New Migration `0003_careful_the_liberteens.sql` generated and applied** | **CONTRADICTED**       | Directory `apps/api/src/infrastructure/database/migrations/` contains only `0000`, `0001`, and `0002`. Tables `customers`, `sales`, `sale_items`, and `payments` were already generated in `0000_flimsy_proudstar.sql`. |
+| **Inventory & Credit Row-Level Locking (2PL)**                            | **VERIFIED**           | `findByIdForUpdate` uses `.for("update")` on `customersTable`, and `findManyByBranchAndVariantsForUpdate` / `findManyByVehicleAndVariantsForUpdate` use `.for("update")` on balance tables with sorted variant IDs.     |
+| **Document Number Generator (`SAL-{branchCode}-{seq}`)**                  | **PARTIALLY VERIFIED** | Generates the string, but counts only `createdAt >= today` without date in prefix, causing Day 2 collisions and multi-tenant sequence skews.                                                                            |
+| **Cross-branch Customer Isolation**                                       | **NOT VERIFIED**       | While customer creation checks `user.branchId`, sales processing use cases (`ProcessCounterSaleUseCase`, `ProcessRouteSaleUseCase`) accept `customerId` without verifying that `customer.branchId === branch.id`.       |
+| **Driver Assignment & Vehicle Stock Integrity**                           | **PARTIALLY VERIFIED** | If `vehicleId` is omitted, it defaults to assigned vehicle; however, if client passes `vehicleId`, it executes against that vehicle without verifying driver vehicle assignment or branch scope.                        |
+| **Historical Price & Snapshot Integrity**                                 | **PARTIALLY VERIFIED** | Line `unit_price`, `quantity`, and `subtotal` are stored on `sale_items`, but `sku`, `productName`, `unitsPerCrate`, and packaging are not snapshotted, causing presentation drift if catalog changes later.            |
+| **Idempotency & Double Submission Protection**                            | **NOT VERIFIED**       | No `idempotencyKey` field in contracts, database schemas, or use cases. Retrying requests duplicates records and balances.                                                                                              |
 
 ---
 
 ## 4. Critical Findings
 
 ### [CRITICAL] Document Number Daily Reset Collision & Concurrency Race
+
 - **File**: `apps/api/src/modules/sales/infrastructure/drizzle-sale.repository.ts:195-208` & `apps/api/src/modules/sales/infrastructure/drizzle-payment.repository.ts:129-142`
 - **Evidence**:
   ```typescript
@@ -105,7 +108,7 @@ The audit performed strict, read-only inspection of the active codebase across t
     return `${prefix}${nextSeq}`;
   }
   ```
-- **Risk**: 
+- **Risk**:
   1. **Day 2 System Outage**: The prefix is `SAL-HOLE-` (no date stamp). On Day 1, sales get `SAL-HOLE-0001`, `SAL-HOLE-0002`, etc. At midnight, `createdAt >= today` resets `total` to 0. On Day 2, the first sale attempts to generate `SAL-HOLE-0001`. Because `salesTable.saleNumber` has a unique constraint, PostgreSQL crashes with `duplicate key value violates unique constraint "sales_sale_number_unique"`. All sales on Day 2 and subsequent days will fail!
   2. **Concurrency Collisions**: Two simultaneous sales at the same millisecond receive identical `total` values and generate identical sale numbers; one crashes with 500 error.
   3. **Global Count Polluting Branch Sequence**: The query counts all sales across all branches, so Branch B's first sale of the day could receive `SAL-BRNB-0042` if Branch A made 41 sales.
@@ -116,6 +119,7 @@ The audit performed strict, read-only inspection of the active codebase across t
 ---
 
 ### [CRITICAL] Route Sales Driver & Vehicle Assignment IDOR / Stock Spoofing
+
 - **File**: `apps/api/src/modules/sales/application/use-cases/process-route-sale.use-case.ts:47-64` & `apps/api/src/modules/sales/presentation/sales.controller.ts:148-163`
 - **Evidence**:
   ```typescript
@@ -123,7 +127,9 @@ The audit performed strict, read-only inspection of the active codebase across t
   let vehicleId = input.vehicleId;
   if (!vehicleId) {
     if (!driver.assignedVehicleId) {
-      throw new BusinessRuleError(`Driver '${driverId}' has no vehicle assigned.`);
+      throw new BusinessRuleError(
+        `Driver '${driverId}' has no vehicle assigned.`,
+      );
     }
     vehicleId = driver.assignedVehicleId;
   }
@@ -145,6 +151,7 @@ The audit performed strict, read-only inspection of the active codebase across t
 ---
 
 ### [CRITICAL] Total Absence of Idempotency & Replay Protection on Sales and Payments
+
 - **File**: `packages/contracts/src/sales/sale.contract.ts:73`, `apps/api/src/infrastructure/database/schema/sales.schema.ts:14-52`, `apps/api/src/infrastructure/database/schema/payments.schema.ts:9-43`
 - **Evidence**:
   Neither `CreateRouteSaleInputSchema`, `CreateCounterSaleInputSchema`, nor `CreatePaymentInputSchema` define an `idempotencyKey` or `clientRequestId`. Furthermore, neither `salesTable` nor `paymentsTable` contain an `idempotency_key` unique column.
@@ -158,6 +165,7 @@ The audit performed strict, read-only inspection of the active codebase across t
 ## 5. High Findings
 
 ### [HIGH] Sale Payment Race Condition & Missing FOR UPDATE on Sales Table
+
 - **File**: `apps/api/src/modules/sales/application/use-cases/record-payment.use-case.ts:50-60` & `apps/api/src/modules/sales/infrastructure/drizzle-sale.repository.ts:21-37`
 - **Evidence**:
   ```typescript
@@ -176,13 +184,16 @@ The audit performed strict, read-only inspection of the active codebase across t
 ---
 
 ### [HIGH] Missing Cross-Branch Customer Scoping in Counter & Route Sales
+
 - **File**: `apps/api/src/modules/sales/application/use-cases/process-counter-sale.use-case.ts:69-73` & `apps/api/src/modules/sales/application/use-cases/process-route-sale.use-case.ts:96-100`
 - **Evidence**:
   ```typescript
   // Step A: Lock Customer Record
   const customer = await customerRepo.findByIdForUpdate(input.customerId, tx);
   if (!customer || !customer.isActive) {
-    throw new NotFoundError(`Active customer with ID '${input.customerId}' not found.`);
+    throw new NotFoundError(
+      `Active customer with ID '${input.customerId}' not found.`,
+    );
   }
   ```
   The code never checks `if (customer.branchId !== branch.id)`.
@@ -190,7 +201,9 @@ The audit performed strict, read-only inspection of the active codebase across t
 - **Recommendation**: Add assertion in both use cases:
   ```typescript
   if (customer.branchId !== branch.id) {
-    throw new BusinessRuleError("Customer does not belong to the operating branch.");
+    throw new BusinessRuleError(
+      "Customer does not belong to the operating branch.",
+    );
   }
   ```
 - **Must Fix Before M6**: **YES**.
@@ -198,6 +211,7 @@ The audit performed strict, read-only inspection of the active codebase across t
 ---
 
 ### [HIGH] Incomplete Historical Product Snapshot in `sale_items` Table
+
 - **File**: `apps/api/src/infrastructure/database/schema/sales.schema.ts:58-76` & `apps/api/src/modules/sales/application/use-cases/get-sale.use-case.ts:63-90`
 - **Evidence**:
   `sale_items` table schema only stores:
@@ -216,6 +230,7 @@ The audit performed strict, read-only inspection of the active codebase across t
 ---
 
 ### [HIGH] Inability to Prevent Arbitrary Unit Price Overrides by Non-Privileged Callers
+
 - **File**: `apps/api/src/modules/sales/application/use-cases/process-counter-sale.use-case.ts:52` & `packages/contracts/src/sales/sale.contract.ts:38-43`
 - **Evidence**:
   ```typescript
@@ -231,6 +246,7 @@ The audit performed strict, read-only inspection of the active codebase across t
 ## 6. Medium Findings
 
 ### [MEDIUM] Missing Database Unique Constraint on Customer Phone per Branch
+
 - **File**: `apps/api/src/infrastructure/database/schema/customers.schema.ts:25-29`
 - **Evidence**:
   `phone` has an `index`, but neither a `unique()` constraint nor a composite `unique(["branch_id", "phone"])` constraint.
@@ -241,6 +257,7 @@ The audit performed strict, read-only inspection of the active codebase across t
 ---
 
 ### [MEDIUM] Customer Credit Overpayment Leaks Funds
+
 - **File**: `apps/api/src/modules/sales/domain/customer.entity.ts:97` & `apps/api/src/modules/sales/application/use-cases/record-payment.use-case.ts:62-65`
 - **Evidence**:
   ```typescript
@@ -258,6 +275,7 @@ The audit performed strict, read-only inspection of the active codebase across t
 ---
 
 ### [MEDIUM] Completion Report Migration 0003 Discrepancy
+
 - **File**: `apps/api/src/infrastructure/database/migrations/`
 - **Evidence**:
   The Milestone 5 completion report claimed migration `0003_careful_the_liberteens.sql` was generated and executed. In reality, the migrations directory contains only `0000`, `0001`, and `0002`. Drizzle schema definitions for customers, sales, and payments were present in the initial database baseline `0000_flimsy_proudstar.sql`.
@@ -270,16 +288,19 @@ The audit performed strict, read-only inspection of the active codebase across t
 ## 7. Low Findings
 
 ### [LOW] Test Count Discrepancy (486 Claimed vs 476 Actual)
+
 - **Evidence**: Running `pnpm test` executes exactly 476 passing tests across 24 test suites. The report claimed 486 tests.
 - **Recommendation**: Update QA metrics to reflect exact test output.
 - **Must Fix Before M6**: NO.
 
 ### [LOW] Deprecation Warning on Web Linting
+
 - **Evidence**: `pnpm lint` triggers Next.js warning: `next lint is deprecated and will be removed in Next.js 16. Migrate to the ESLint CLI`.
 - **Recommendation**: Update `@occd/web` package script to call `eslint` directly.
 - **Must Fix Before M6**: NO.
 
 ### [LOW] Customer Alternate Phone & Address Lack Stricter Format Validation
+
 - **Evidence**: `alternatePhone` is validated only as optional string without phone regex format constraints.
 - **Recommendation**: Apply uniform phone regex schema in Zod contract.
 - **Must Fix Before M6**: NO.
@@ -290,20 +311,20 @@ The audit performed strict, read-only inspection of the active codebase across t
 
 ### Counter Sale Execution Flow
 
-| Step | Operation | In DB Transaction? | Isolation / Locking |
-|---|---|---|---|
-| 1 | Validate authorization & branch scope | Pre-tx | Controller checks `user.branchId` |
-| 2 | Resolve catalog variants & prices | Pre-tx | Authoritative product catalog lookup |
-| 3 | Lock Customer record | **YES** | `findByIdForUpdate` (`SELECT ... FOR UPDATE`) |
-| 4 | Sort Variant IDs lexicographically | **YES** | Deadlock prevention across multi-line sales |
-| 5 | Lock Warehouse stock balances | **YES** | `findManyByBranchAndVariantsForUpdate` (`FOR UPDATE`) |
-| 6 | Validate warehouse stock sufficiency | **YES** | Checks `quantityOnHand >= required` under lock |
-| 7 | Generate Sale Number | **YES** | In transaction (flawed count logic, see Critical #1) |
-| 8 | Validate & apply credit debt | **YES** | Enforces `creditLimit` under customer lock |
-| 9 | Deduct warehouse stock balance | **YES** | `balance.applyDelta(-qty)` with atomic upsert |
-| 10 | Insert inventory movement record | **YES** | `SALE_COUNTER`, delta `-qty`, linked to sale ID |
-| 11 | Insert sale header and lines | **YES** | `salesTable` & `saleItemsTable` inserted via `tx` |
-| 12 | Record payment receipt (if `paid > 0`)| **YES** | `paymentsTable` inserted via `tx` |
+| Step | Operation                              | In DB Transaction? | Isolation / Locking                                   |
+| ---- | -------------------------------------- | ------------------ | ----------------------------------------------------- |
+| 1    | Validate authorization & branch scope  | Pre-tx             | Controller checks `user.branchId`                     |
+| 2    | Resolve catalog variants & prices      | Pre-tx             | Authoritative product catalog lookup                  |
+| 3    | Lock Customer record                   | **YES**            | `findByIdForUpdate` (`SELECT ... FOR UPDATE`)         |
+| 4    | Sort Variant IDs lexicographically     | **YES**            | Deadlock prevention across multi-line sales           |
+| 5    | Lock Warehouse stock balances          | **YES**            | `findManyByBranchAndVariantsForUpdate` (`FOR UPDATE`) |
+| 6    | Validate warehouse stock sufficiency   | **YES**            | Checks `quantityOnHand >= required` under lock        |
+| 7    | Generate Sale Number                   | **YES**            | In transaction (flawed count logic, see Critical #1)  |
+| 8    | Validate & apply credit debt           | **YES**            | Enforces `creditLimit` under customer lock            |
+| 9    | Deduct warehouse stock balance         | **YES**            | `balance.applyDelta(-qty)` with atomic upsert         |
+| 10   | Insert inventory movement record       | **YES**            | `SALE_COUNTER`, delta `-qty`, linked to sale ID       |
+| 11   | Insert sale header and lines           | **YES**            | `salesTable` & `saleItemsTable` inserted via `tx`     |
+| 12   | Record payment receipt (if `paid > 0`) | **YES**            | `paymentsTable` inserted via `tx`                     |
 
 **Integrity Verdict**: **ATOMIC**. If any error occurs at any point (including payment insertion, inventory movement failure, or stock check failure), PostgreSQL rolls back all mutations. No orphan records or partial balances are created.
 
@@ -311,21 +332,21 @@ The audit performed strict, read-only inspection of the active codebase across t
 
 ### Driver / Vehicle Sale Execution Flow
 
-| Step | Operation | In DB Transaction? | Isolation / Locking |
-|---|---|---|---|
-| 1 | Resolve & validate driver | Pre-tx | Missing check if driver matches authenticated user (Critical #2) |
-| 2 | Resolve & validate vehicle | Pre-tx | Missing check if vehicle assigned to driver (Critical #2) |
-| 3 | Resolve catalog variants & prices | Pre-tx | Authoritative product catalog lookup |
-| 4 | Lock Customer record | **YES** | `findByIdForUpdate` (`SELECT ... FOR UPDATE`) |
-| 5 | Sort Variant IDs lexicographically | **YES** | Deadlock prevention across multi-line sales |
-| 6 | Lock Vehicle stock balances | **YES** | `findManyByVehicleAndVariantsForUpdate` (`FOR UPDATE`) |
-| 7 | Validate mobile stock sufficiency | **YES** | Checks `quantityOnHand >= required` under lock |
-| 8 | Generate Sale Number | **YES** | In transaction (flawed count logic, see Critical #1) |
-| 9 | Validate & apply credit debt | **YES** | Enforces `creditLimit` under customer lock |
-| 10 | Deduct vehicle stock balance | **YES** | `balance.applyDelta(-qty)` with atomic upsert |
-| 11 | Insert inventory movement record | **YES** | `SALE_VEHICLE`, delta `-qty`, linked to vehicle ID |
-| 12 | Insert sale header and lines | **YES** | `salesTable` & `saleItemsTable` inserted via `tx` |
-| 13 | Record payment receipt (if `paid > 0`)| **YES** | `paymentsTable` inserted via `tx` |
+| Step | Operation                              | In DB Transaction? | Isolation / Locking                                              |
+| ---- | -------------------------------------- | ------------------ | ---------------------------------------------------------------- |
+| 1    | Resolve & validate driver              | Pre-tx             | Missing check if driver matches authenticated user (Critical #2) |
+| 2    | Resolve & validate vehicle             | Pre-tx             | Missing check if vehicle assigned to driver (Critical #2)        |
+| 3    | Resolve catalog variants & prices      | Pre-tx             | Authoritative product catalog lookup                             |
+| 4    | Lock Customer record                   | **YES**            | `findByIdForUpdate` (`SELECT ... FOR UPDATE`)                    |
+| 5    | Sort Variant IDs lexicographically     | **YES**            | Deadlock prevention across multi-line sales                      |
+| 6    | Lock Vehicle stock balances            | **YES**            | `findManyByVehicleAndVariantsForUpdate` (`FOR UPDATE`)           |
+| 7    | Validate mobile stock sufficiency      | **YES**            | Checks `quantityOnHand >= required` under lock                   |
+| 8    | Generate Sale Number                   | **YES**            | In transaction (flawed count logic, see Critical #1)             |
+| 9    | Validate & apply credit debt           | **YES**            | Enforces `creditLimit` under customer lock                       |
+| 10   | Deduct vehicle stock balance           | **YES**            | `balance.applyDelta(-qty)` with atomic upsert                    |
+| 11   | Insert inventory movement record       | **YES**            | `SALE_VEHICLE`, delta `-qty`, linked to vehicle ID               |
+| 12   | Insert sale header and lines           | **YES**            | `salesTable` & `saleItemsTable` inserted via `tx`                |
+| 13   | Record payment receipt (if `paid > 0`) | **YES**            | `paymentsTable` inserted via `tx`                                |
 
 **Integrity Verdict**: **ATOMIC**. Transactional rollback behavior is strictly enforced. However, business authorization checks are bypassed when optional parameters are sent from client.
 
@@ -362,15 +383,15 @@ The audit performed strict, read-only inspection of the active codebase across t
 
 ### Authorization Matrix
 
-| Operation | SUPER_ADMIN | BRANCH_ADMIN | DRIVER | FINANCE | Security Notes |
-|---|---|---|---|---|---|
-| **Create Customer** | Allowed (Any branch) | Allowed (Own branch only) | Rejected (403) | Rejected (403) | Branch isolation enforced in controller. |
-| **Update Customer** | Allowed (Any branch) | Allowed (Any branch)* | Rejected (403) | Rejected (403) | *Branch check missing on update; branch admin can edit other branch customer if ID known. |
-| **List Customers** | All branches | Own branch | Own branch | Own branch | Branch query filter enforced. |
-| **Process Counter Sale** | Allowed (Any branch) | Allowed (Own branch only) | Rejected (403) | Rejected (403) | Controller enforces `branchId === user.branchId`. |
-| **Process Route Sale** | Allowed | Allowed | Allowed | Rejected (403) | **VULNERABLE**: Driver can supply another driver's ID or another vehicle's ID. |
-| **Record Payment** | Allowed | Allowed | Allowed | Allowed | Drivers can record payments for cash collections on route. |
-| **List Sales / Receipts**| All branches | Own branch | Own branch | Own branch | Scoped by branch in controller. |
+| Operation                 | SUPER_ADMIN          | BRANCH_ADMIN              | DRIVER         | FINANCE        | Security Notes                                                                            |
+| ------------------------- | -------------------- | ------------------------- | -------------- | -------------- | ----------------------------------------------------------------------------------------- |
+| **Create Customer**       | Allowed (Any branch) | Allowed (Own branch only) | Rejected (403) | Rejected (403) | Branch isolation enforced in controller.                                                  |
+| **Update Customer**       | Allowed (Any branch) | Allowed (Any branch)*     | Rejected (403) | Rejected (403) | *Branch check missing on update; branch admin can edit other branch customer if ID known. |
+| **List Customers**        | All branches         | Own branch                | Own branch     | Own branch     | Branch query filter enforced.                                                             |
+| **Process Counter Sale**  | Allowed (Any branch) | Allowed (Own branch only) | Rejected (403) | Rejected (403) | Controller enforces `branchId === user.branchId`.                                         |
+| **Process Route Sale**    | Allowed              | Allowed                   | Allowed        | Rejected (403) | **VULNERABLE**: Driver can supply another driver's ID or another vehicle's ID.            |
+| **Record Payment**        | Allowed              | Allowed                   | Allowed        | Allowed        | Drivers can record payments for cash collections on route.                                |
+| **List Sales / Receipts** | All branches         | Own branch                | Own branch     | Own branch     | Scoped by branch in controller.                                                           |
 
 ---
 
@@ -378,30 +399,31 @@ The audit performed strict, read-only inspection of the active codebase across t
 
 ### Schema Constraint Verification
 
-| Table | Constraint | Present? | Status / Notes |
-|---|---|---|---|
-| `customers` | `id` PRIMARY KEY | YES | UUID defaultRandom() |
-| `customers` | `branch_id` FOREIGN KEY | YES | `references(branches.id, onDelete: "restrict")` |
-| `customers` | `credit_limit` >= 0 | NO | Enforced in domain entity, not as DB CHECK constraint |
-| `customers` | `current_credit_balance` >= 0 | NO | Enforced in domain entity, not as DB CHECK constraint |
-| `customers` | `(branch_id, phone)` UNIQUE | NO | Missing; concurrent duplicate phones possible |
-| `sales` | `sale_number` UNIQUE | YES | Enforced by unique constraint `sales_sale_number_unique` |
-| `sales` | `branch_id` FOREIGN KEY | YES | `references(branches.id, onDelete: "restrict")` |
-| `sales` | `vehicle_id` FOREIGN KEY | YES | `references(vehicles.id, onDelete: "restrict")` |
-| `sales` | `driver_id` FOREIGN KEY | YES | `references(drivers.id, onDelete: "restrict")` |
-| `sales` | `customer_id` FOREIGN KEY | YES | `references(customers.id, onDelete: "restrict")` |
-| `sale_items` | `sale_id` FOREIGN KEY | YES | `references(sales.id, onDelete: "restrict")` |
-| `sale_items` | `variant_id` FOREIGN KEY | YES | `references(productVariants.id, onDelete: "restrict")` |
-| `payments` | `payment_number` UNIQUE | YES | Enforced by unique constraint `payments_payment_number_unique` |
-| `payments` | `sale_id` FOREIGN KEY | YES | `references(sales.id, onDelete: "restrict")` |
-| `payments` | `customer_id` FOREIGN KEY | YES | `references(customers.id, onDelete: "restrict")` |
-| `payments` | `amount` > 0 | NO | Enforced in domain entity and use case, not DB CHECK constraint |
+| Table        | Constraint                    | Present? | Status / Notes                                                  |
+| ------------ | ----------------------------- | -------- | --------------------------------------------------------------- |
+| `customers`  | `id` PRIMARY KEY              | YES      | UUID defaultRandom()                                            |
+| `customers`  | `branch_id` FOREIGN KEY       | YES      | `references(branches.id, onDelete: "restrict")`                 |
+| `customers`  | `credit_limit` >= 0           | NO       | Enforced in domain entity, not as DB CHECK constraint           |
+| `customers`  | `current_credit_balance` >= 0 | NO       | Enforced in domain entity, not as DB CHECK constraint           |
+| `customers`  | `(branch_id, phone)` UNIQUE   | NO       | Missing; concurrent duplicate phones possible                   |
+| `sales`      | `sale_number` UNIQUE          | YES      | Enforced by unique constraint `sales_sale_number_unique`        |
+| `sales`      | `branch_id` FOREIGN KEY       | YES      | `references(branches.id, onDelete: "restrict")`                 |
+| `sales`      | `vehicle_id` FOREIGN KEY      | YES      | `references(vehicles.id, onDelete: "restrict")`                 |
+| `sales`      | `driver_id` FOREIGN KEY       | YES      | `references(drivers.id, onDelete: "restrict")`                  |
+| `sales`      | `customer_id` FOREIGN KEY     | YES      | `references(customers.id, onDelete: "restrict")`                |
+| `sale_items` | `sale_id` FOREIGN KEY         | YES      | `references(sales.id, onDelete: "restrict")`                    |
+| `sale_items` | `variant_id` FOREIGN KEY      | YES      | `references(productVariants.id, onDelete: "restrict")`          |
+| `payments`   | `payment_number` UNIQUE       | YES      | Enforced by unique constraint `payments_payment_number_unique`  |
+| `payments`   | `sale_id` FOREIGN KEY         | YES      | `references(sales.id, onDelete: "restrict")`                    |
+| `payments`   | `customer_id` FOREIGN KEY     | YES      | `references(customers.id, onDelete: "restrict")`                |
+| `payments`   | `amount` > 0                  | NO       | Enforced in domain entity and use case, not DB CHECK constraint |
 
 ---
 
 ## 13. Test Coverage Assessment
 
 ### Test Suite Statistics
+
 - **Total Test Files**: 24
 - **Total Passing Tests**: 476
 - **Sales Module Test Files**:
@@ -413,6 +435,7 @@ The audit performed strict, read-only inspection of the active codebase across t
   - **Total Sales Tests**: 60
 
 ### Critical Gaps in Test Coverage
+
 1. **No Database Concurrency / Race Tests**: Tests use mock transactions or serialized test databases; no test fires concurrent sales against low stock or concurrent credit limits.
 2. **No Multi-Day Document Numbering Test**: Existing tests generate a document within the same mock context and do not test sequence behavior across midnight or across multiple branches.
 3. **No Driver Vehicle Impersonation Test**: Existing route sales tests pass valid driver and vehicle mocks, never testing rejection when a driver submits an unassigned `vehicleId`.
@@ -422,18 +445,18 @@ The audit performed strict, read-only inspection of the active codebase across t
 
 ## 14. Required Failure Scenarios Evaluation
 
-| Scenario | Expected Behavior | Actual Behavior in Implementation | Result |
-|---|---|---|---|
-| **Scenario A**: Warehouse has 10 bottles; sale requests 15. | Transaction rejected; stock remains 10. | Throws `BusinessRuleError("Insufficient warehouse stock")`; rolls back. Stock remains 10. | **PASS** |
-| **Scenario B**: Warehouse has 10 bottles; two simultaneous sales request 8 each. | Only one succeeds; other rejected; stock remains 2. | First acquires `FOR UPDATE` lock, decrements to 2, commits. Second unblocks, sees 2 < 8, rolls back. Stock remains 2. | **PASS** |
-| **Scenario C**: Vehicle has 20 bottles; sale requests 10; DB fails during movement insert. | Vehicle remains at 20; sale not committed. | `tx` aborts; balance decrement, sale, and movement roll back atomically. Vehicle remains 20. | **PASS** |
-| **Scenario D**: Credit limit = 10,000; balance = 9,000; two simultaneous 2,000 credit sales. | Only one succeeds (or both rejected if neither fits). | Customer locked `FOR UPDATE`. First checks 9,000 + 2,000 = 11,000 > 10,000 -> Rejects. Second also rejects. Neither overdraws limit. | **PASS** |
-| **Scenario E**: Sale succeeds but HTTP response lost; client retries request. | Exactly one sale created; no double deduction. | **FAILS**: Server processes retry as a brand new sale, deducts stock again, and charges credit again. | **FAIL** |
-| **Scenario F**: Customer payment is submitted twice. | Exactly one payment applied. | **FAILS**: Two payments recorded; customer credit decreased twice. | **FAIL** |
-| **Scenario G**: Branch A user changes `branchId` in request to Branch B. | Request rejected. | Rejected on counter sales (`AuthorizationError`). **Accepted on route sales** if foreign `vehicleId` provided. | **PARTIAL** |
-| **Scenario H**: Driver changes `vehicleId` to another vehicle. | Request rejected. | **FAILS**: Use case accepts `input.vehicleId` without checking driver vehicle assignment. | **FAIL** |
-| **Scenario I**: Product `unitPrice` changes after historical sale. | Historical sale amount remains unchanged. | `unit_price` and `subtotal` are stored on `sale_items`; historical financial amounts remain intact. | **PASS** |
-| **Scenario J**: Product `unitsPerCrate` changes after historical sale. | Historical sale crate breakdown remains correct. | `sale_items` stores base units. DTO recalculates crates using live catalog, causing crate display to diverge. | **PARTIAL** |
+| Scenario                                                                                     | Expected Behavior                                     | Actual Behavior in Implementation                                                                                                    | Result      |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| **Scenario A**: Warehouse has 10 bottles; sale requests 15.                                  | Transaction rejected; stock remains 10.               | Throws `BusinessRuleError("Insufficient warehouse stock")`; rolls back. Stock remains 10.                                            | **PASS**    |
+| **Scenario B**: Warehouse has 10 bottles; two simultaneous sales request 8 each.             | Only one succeeds; other rejected; stock remains 2.   | First acquires `FOR UPDATE` lock, decrements to 2, commits. Second unblocks, sees 2 < 8, rolls back. Stock remains 2.                | **PASS**    |
+| **Scenario C**: Vehicle has 20 bottles; sale requests 10; DB fails during movement insert.   | Vehicle remains at 20; sale not committed.            | `tx` aborts; balance decrement, sale, and movement roll back atomically. Vehicle remains 20.                                         | **PASS**    |
+| **Scenario D**: Credit limit = 10,000; balance = 9,000; two simultaneous 2,000 credit sales. | Only one succeeds (or both rejected if neither fits). | Customer locked `FOR UPDATE`. First checks 9,000 + 2,000 = 11,000 > 10,000 -> Rejects. Second also rejects. Neither overdraws limit. | **PASS**    |
+| **Scenario E**: Sale succeeds but HTTP response lost; client retries request.                | Exactly one sale created; no double deduction.        | **FAILS**: Server processes retry as a brand new sale, deducts stock again, and charges credit again.                                | **FAIL**    |
+| **Scenario F**: Customer payment is submitted twice.                                         | Exactly one payment applied.                          | **FAILS**: Two payments recorded; customer credit decreased twice.                                                                   | **FAIL**    |
+| **Scenario G**: Branch A user changes `branchId` in request to Branch B.                     | Request rejected.                                     | Rejected on counter sales (`AuthorizationError`). **Accepted on route sales** if foreign `vehicleId` provided.                       | **PARTIAL** |
+| **Scenario H**: Driver changes `vehicleId` to another vehicle.                               | Request rejected.                                     | **FAILS**: Use case accepts `input.vehicleId` without checking driver vehicle assignment.                                            | **FAIL**    |
+| **Scenario I**: Product `unitPrice` changes after historical sale.                           | Historical sale amount remains unchanged.             | `unit_price` and `subtotal` are stored on `sale_items`; historical financial amounts remain intact.                                  | **PASS**    |
+| **Scenario J**: Product `unitsPerCrate` changes after historical sale.                       | Historical sale crate breakdown remains correct.      | `sale_items` stores base units. DTO recalculates crates using live catalog, causing crate display to diverge.                        | **PARTIAL** |
 
 ---
 
@@ -441,12 +464,12 @@ The audit performed strict, read-only inspection of the active codebase across t
 
 All quality gates were verified directly on the Linux environment:
 
-| Verification Task | Exact Command Executed | Result | Output Details |
-|---|---|---|---|
-| **Unit & Integration Tests** | `pnpm test` | **0 errors (Exit 0)** | 24 test files passed; 476 tests passed in 31.88s. |
-| **TypeScript Compilation** | `pnpm typecheck` | **0 errors (Exit 0)** | All 7 packages typechecked cleanly with `tsc --noEmit` in 15.56s. |
-| **Code Linting** | `pnpm lint` | **0 errors (Exit 0)** | 0 warnings or errors across Next.js and API ESLint in 5.465s. |
-| **Production Build** | `pnpm build` | **0 errors (Exit 0)** | All 7 packages compiled in 42.853s (API, Contracts, Config, Web, Website). |
+| Verification Task            | Exact Command Executed | Result                | Output Details                                                             |
+| ---------------------------- | ---------------------- | --------------------- | -------------------------------------------------------------------------- |
+| **Unit & Integration Tests** | `pnpm test`            | **0 errors (Exit 0)** | 24 test files passed; 476 tests passed in 31.88s.                          |
+| **TypeScript Compilation**   | `pnpm typecheck`       | **0 errors (Exit 0)** | All 7 packages typechecked cleanly with `tsc --noEmit` in 15.56s.          |
+| **Code Linting**             | `pnpm lint`            | **0 errors (Exit 0)** | 0 warnings or errors across Next.js and API ESLint in 5.465s.              |
+| **Production Build**         | `pnpm build`           | **0 errors (Exit 0)** | All 7 packages compiled in 42.853s (API, Contracts, Config, Web, Website). |
 
 ---
 

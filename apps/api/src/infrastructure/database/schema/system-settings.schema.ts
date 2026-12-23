@@ -11,8 +11,12 @@ export const systemSettingsTable = pgTable("system_settings", {
   updatedByUserId: uuid("updated_by_user_id").references(() => usersTable.id, {
     onDelete: "set null",
   }),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
 });
 
 export type SystemSettingRow = typeof systemSettingsTable.$inferSelect;

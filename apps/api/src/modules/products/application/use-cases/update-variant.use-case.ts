@@ -1,6 +1,9 @@
 import { ProductRepositoryPort } from "../ports/product-repository.port.js";
 import { ProductVariantEntity } from "../../domain/product-variant.entity.js";
-import { NotFoundError, ValidationError } from "../../../../shared/errors/app-error.js";
+import {
+  NotFoundError,
+  ValidationError,
+} from "../../../../shared/errors/app-error.js";
 
 export interface UpdateVariantInput {
   variantId: string;

@@ -34,7 +34,9 @@ export function CustomerDetailDrawer({
   onBottleDebtUpdated,
 }: CustomerDetailDrawerProps) {
   const toast = useToast();
-  const [bottleDebt, setBottleDebt] = useState<number>(getCustomerBottleDebt(customer.id));
+  const [bottleDebt, setBottleDebt] = useState<number>(
+    getCustomerBottleDebt(customer.id),
+  );
   const [isEditingBottles, setIsEditingBottles] = useState(false);
   const [bottleInput, setBottleInput] = useState(String(bottleDebt));
 
@@ -95,7 +97,9 @@ export function CustomerDetailDrawer({
             <Phone className="w-3.5 h-3.5 text-emerald-400" />
             <span>Contact Telephones</span>
           </div>
-          <div className="font-mono text-sm text-white font-bold">{customer.phone}</div>
+          <div className="font-mono text-sm text-white font-bold">
+            {customer.phone}
+          </div>
           {customer.alternatePhone && (
             <div className="font-mono text-xs text-slate-400">
               Alternate: {customer.alternatePhone}
@@ -109,7 +113,8 @@ export function CustomerDetailDrawer({
             <span>Physical Delivery Location</span>
           </div>
           <div className="text-sm text-white font-medium">
-            {customer.address || "Local retail district, Bale Robe / Ginir Zone"}
+            {customer.address ||
+              "Local retail district, Bale Robe / Ginir Zone"}
           </div>
           <div className="text-[10px] text-slate-500">
             Registered Depot: {customer.branchName || "Bale Robe Central Depot"}
@@ -172,7 +177,9 @@ export function CustomerDetailDrawer({
             <span className="text-slate-400 text-[10px] uppercase font-bold font-sans">
               Remaining Debt Room
             </span>
-            <div className={`text-base font-black mt-1 ${remainingRoom > 0 ? "text-emerald-400" : "text-rose-400"}`}>
+            <div
+              className={`text-base font-black mt-1 ${remainingRoom > 0 ? "text-emerald-400" : "text-rose-400"}`}
+            >
               ETB {remainingRoom.toFixed(2)}
             </div>
             <div className="text-[10px] text-slate-500 font-sans mt-0.5">
@@ -202,7 +209,8 @@ export function CustomerDetailDrawer({
               Glass Crates Circulation Balance
             </div>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              These are unreturned empty glass crates held at this customer&apos;s shop.
+              These are unreturned empty glass crates held at this
+              customer&apos;s shop.
             </p>
           </div>
 

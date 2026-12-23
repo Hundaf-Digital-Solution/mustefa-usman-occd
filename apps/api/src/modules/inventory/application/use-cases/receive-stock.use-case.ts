@@ -38,7 +38,7 @@ export class ReceiveStockUseCase {
   constructor(
     private readonly transactionPort: InventoryTransactionPort,
     private readonly productReadPort: ProductReadPort,
-    private readonly branchReadPort?: BranchReadPort
+    private readonly branchReadPort?: BranchReadPort,
   ) {}
 
   async execute(command: ReceiveStockCommand): Promise<StockReceiptResultDto> {
@@ -48,7 +48,9 @@ export class ReceiveStockUseCase {
     }
 
     if (!Array.isArray(command.items) || command.items.length === 0) {
-      throw new ValidationError("Stock receipt manifest must contain at least one item");
+      throw new ValidationError(
+        "Stock receipt manifest must contain at least one item",
+      );
     }
 
     let branch: BranchReadModel | null = null;
@@ -58,31 +60,42 @@ export class ReceiveStockUseCase {
         throw new NotFoundError(`Branch with ID ${branchId} not found`);
       }
       if (!branch.isActive) {
-        throw new BusinessRuleError(`Cannot receive stock into inactive branch ${branch.name}`);
+        throw new BusinessRuleError(
+          `Cannot receive stock into inactive branch ${branch.name}`,
+        );
       }
     }
 
-    const variantIds = Array.from(new Set(command.items.map((i) => i.variantId.trim())));
+    const variantIds = Array.from(
+      new Set(command.items.map((i) => i.variantId.trim())),
+    );
     const variants = await this.productReadPort.getVariantsByIds(variantIds);
     const variantMap = new Map(variants.map((v) => [v.variantId, v]));
 
     for (const item of command.items) {
       if (!variantMap.has(item.variantId.trim())) {
-        throw new NotFoundError(`Product variant with ID ${item.variantId} not found in catalog`);
+        throw new NotFoundError(
+          `Product variant with ID ${item.variantId} not found in catalog`,
+        );
       }
     }
 
     const referenceId = randomUUID();
     const receiptReference =
-      command.supplierReference?.trim() || `REC-${Date.now().toString(36).toUpperCase()}`;
+      command.supplierReference?.trim() ||
+      `REC-${Date.now().toString(36).toUpperCase()}`;
 
     return await this.transactionPort.runInTransaction(async (uow) => {
-      const existingBalances = await uow.warehouseBalances.findManyByBranchAndVariantsForUpdate(
-        branchId,
-        variantIds
-      );
+      const existingBalances =
+        await uow.warehouseBalances.findManyByBranchAndVariantsForUpdate(
+          branchId,
+          variantIds,
+        );
 
-      const balancesToPersist = new Map<string, WarehouseInventoryBalanceEntity>(existingBalances);
+      const balancesToPersist = new Map<
+        string,
+        WarehouseInventoryBalanceEntity
+      >(existingBalances);
       const movementsToPersist: InventoryMovementEntity[] = [];
       let totalUnitsReceived = 0;
 
@@ -95,12 +108,12 @@ export class ReceiveStockUseCase {
             crates: item.crates,
             looseUnits: item.looseUnits,
           },
-          variant.unitsPerCrate
+          variant.unitsPerCrate,
         );
 
         if (units <= 0) {
           throw new ValidationError(
-            `Received quantity for variant ${variant.sku} must be greater than zero`
+            `Received quantity for variant ${variant.sku} must be greater than zero`,
           );
         }
 
@@ -139,7 +152,7 @@ export class ReceiveStockUseCase {
       }
 
       const savedBalances = await uow.warehouseBalances.saveBatch(
-        Array.from(balancesToPersist.values())
+        Array.from(balancesToPersist.values()),
       );
       const savedMovements = await uow.movements.saveBatch(movementsToPersist);
 
@@ -149,12 +162,20 @@ export class ReceiveStockUseCase {
         itemsCount: command.items.length,
         totalUnitsReceived,
         movements: savedMovements.map((m) =>
-          InventoryDtoMapper.toInventoryMovementDto(m, variantMap.get(m.variantId), {
-            destinationBranch: branch,
-          })
+          InventoryDtoMapper.toInventoryMovementDto(
+            m,
+            variantMap.get(m.variantId),
+            {
+              destinationBranch: branch,
+            },
+          ),
         ),
         updatedBalances: savedBalances.map((b) =>
-          InventoryDtoMapper.toWarehouseBalanceDto(b, variantMap.get(b.variantId), branch)
+          InventoryDtoMapper.toWarehouseBalanceDto(
+            b,
+            variantMap.get(b.variantId),
+            branch,
+          ),
         ),
       };
     });

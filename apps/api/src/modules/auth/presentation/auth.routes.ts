@@ -22,12 +22,12 @@ export const loginUseCase = new LoginUseCase(
   userRepository,
   passwordHasher,
   tokenService,
-  sessionRepository
+  sessionRepository,
 );
 export const refreshTokenUseCase = new RefreshTokenUseCase(
   sessionRepository,
   userRepository,
-  tokenService
+  tokenService,
 );
 export const logoutUseCase = new LogoutUseCase(sessionRepository, tokenService);
 export const getCurrentUserUseCase = new GetCurrentUserUseCase(userRepository);
@@ -36,10 +36,13 @@ export const authController = new AuthController(
   loginUseCase,
   refreshTokenUseCase,
   logoutUseCase,
-  getCurrentUserUseCase
+  getCurrentUserUseCase,
 );
 
-export const authMiddleware = createAuthMiddleware(tokenService, userRepository);
+export const authMiddleware = createAuthMiddleware(
+  tokenService,
+  userRepository,
+);
 
 // Express Router definition
 const router: Router = Router();

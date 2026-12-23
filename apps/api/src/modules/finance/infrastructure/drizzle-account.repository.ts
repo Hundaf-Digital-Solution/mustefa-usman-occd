@@ -2,7 +2,10 @@ import { eq, and, or, ilike, count } from "drizzle-orm";
 import { type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { chartOfAccountsTable } from "../../../infrastructure/database/schema/index.js";
 import { Account } from "../domain/account.entity.js";
-import { type AccountRepositoryPort, type ListAccountsFilters } from "../application/ports/account.repository.port.js";
+import {
+  type AccountRepositoryPort,
+  type ListAccountsFilters,
+} from "../application/ports/account.repository.port.js";
 import { Money } from "@occd/contracts";
 
 type DbClient = PostgresJsDatabase<Record<string, unknown>>;
@@ -72,7 +75,7 @@ export class DrizzleAccountRepository implements AccountRepositoryPort {
 
   async list(
     params: ListAccountsFilters,
-    client?: unknown
+    client?: unknown,
   ): Promise<{ accounts: Account[]; total: number }> {
     const db = this.getClient(client);
     const limit = Math.min(100, Math.max(1, params.limit ?? 50));
@@ -91,8 +94,8 @@ export class DrizzleAccountRepository implements AccountRepositoryPort {
       conditions.push(
         or(
           ilike(chartOfAccountsTable.code, term),
-          ilike(chartOfAccountsTable.name, term)
-        )
+          ilike(chartOfAccountsTable.name, term),
+        ),
       );
     }
 
@@ -118,7 +121,11 @@ export class DrizzleAccountRepository implements AccountRepositoryPort {
     return { accounts, total };
   }
 
-  async updateBalance(id: string, netDebitDelta: Money, client?: unknown): Promise<void> {
+  async updateBalance(
+    id: string,
+    netDebitDelta: Money,
+    client?: unknown,
+  ): Promise<void> {
     const db = this.getClient(client);
     const rows = await db
       .select()

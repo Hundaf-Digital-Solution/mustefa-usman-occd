@@ -62,7 +62,10 @@ describe("Stock Handover & Staff Acceptance Workflow", () => {
     const pending = getPendingHandover("sales_abebe", "BRANCH_COUNTER");
     expect(pending).not.toBeNull();
 
-    const disputed = disputeStockHandover(pending!.id, "Missing 5 crates of Coke");
+    const disputed = disputeStockHandover(
+      pending!.id,
+      "Missing 5 crates of Coke",
+    );
     expect(disputed?.status).toBe("DISPUTED");
     expect(disputed?.disputeReason).toBe("Missing 5 crates of Coke");
   });
@@ -110,10 +113,23 @@ describe("Stock Handover & Staff Acceptance Workflow", () => {
       type: "MIDDAY_TOPUP",
       totalCrates: 30,
       totalUnits: 720,
-      notes: "Need 20 crates Coke and 10 crates Sprite for afternoon delivery rush",
+      notes:
+        "Need 20 crates Coke and 10 crates Sprite for afternoon delivery rush",
       items: [
-        { productName: "Coca-Cola Regular 300ml RGB", packagingType: "RGB", crates: 20, looseUnits: 0, totalUnits: 480 },
-        { productName: "Sprite 300ml RGB", packagingType: "RGB", crates: 10, looseUnits: 0, totalUnits: 240 },
+        {
+          productName: "Coca-Cola Regular 300ml RGB",
+          packagingType: "RGB",
+          crates: 20,
+          looseUnits: 0,
+          totalUnits: 480,
+        },
+        {
+          productName: "Sprite 300ml RGB",
+          packagingType: "RGB",
+          crates: 10,
+          looseUnits: 0,
+          totalUnits: 240,
+        },
       ],
     });
 
@@ -121,13 +137,20 @@ describe("Stock Handover & Staff Acceptance Workflow", () => {
     expect(req.isStaffRequest).toBe(true);
 
     // Staff sees active request pending admin assignment, but NOT yet pending acceptance
-    const staffActiveReq = getStaffActiveRequest("67890878GHJ", "VEHICLE", "branch_bale_robe");
+    const staffActiveReq = getStaffActiveRequest(
+      "67890878GHJ",
+      "VEHICLE",
+      "branch_bale_robe",
+    );
     expect(staffActiveReq).not.toBeNull();
     expect(staffActiveReq?.id).toBe(req.id);
-    expect(getPendingHandover("67890878GHJ", "VEHICLE", "branch_bale_robe")).toBeNull();
+    expect(
+      getPendingHandover("67890878GHJ", "VEHICLE", "branch_bale_robe"),
+    ).toBeNull();
 
     // 2. Admin is notified (sees in pending top-up requests)
-    const adminPendingRequests = getPendingStaffTopUpRequests("branch_bale_robe");
+    const adminPendingRequests =
+      getPendingStaffTopUpRequests("branch_bale_robe");
     expect(adminPendingRequests.length).toBeGreaterThanOrEqual(1);
     const foundInAdmin = adminPendingRequests.find((r) => r.id === req.id);
     expect(foundInAdmin).toBeDefined();
@@ -139,8 +162,20 @@ describe("Stock Handover & Staff Acceptance Workflow", () => {
       adminName: "Admin Mustefa Usman",
       adminNote: "Staged at Loading Dock TRK-01 for immediate route departure",
       items: [
-        { productName: "Coca-Cola Regular 300ml RGB", packagingType: "RGB", crates: 20, looseUnits: 0, totalUnits: 480 },
-        { productName: "Sprite 300ml RGB", packagingType: "RGB", crates: 10, looseUnits: 0, totalUnits: 240 },
+        {
+          productName: "Coca-Cola Regular 300ml RGB",
+          packagingType: "RGB",
+          crates: 20,
+          looseUnits: 0,
+          totalUnits: 480,
+        },
+        {
+          productName: "Sprite 300ml RGB",
+          packagingType: "RGB",
+          crates: 10,
+          looseUnits: 0,
+          totalUnits: 240,
+        },
       ],
     });
 
@@ -149,11 +184,16 @@ describe("Stock Handover & Staff Acceptance Workflow", () => {
     expect(dispatched?.adminResponseNote).toContain("Staged at Loading Dock");
 
     // Admin pending list is now cleared for this item
-    const adminRemainingRequests = getPendingStaffTopUpRequests("branch_bale_robe");
+    const adminRemainingRequests =
+      getPendingStaffTopUpRequests("branch_bale_robe");
     expect(adminRemainingRequests.find((r) => r.id === req.id)).toBeUndefined();
 
     // 4. Staff is notified back: getPendingHandover now finds it!
-    const staffInbound = getPendingHandover("67890878GHJ", "VEHICLE", "branch_bale_robe");
+    const staffInbound = getPendingHandover(
+      "67890878GHJ",
+      "VEHICLE",
+      "branch_bale_robe",
+    );
     expect(staffInbound).not.toBeNull();
     expect(staffInbound?.id).toBe(req.id);
     expect(staffInbound?.totalCrates).toBe(30);
@@ -164,8 +204,14 @@ describe("Stock Handover & Staff Acceptance Workflow", () => {
     expect(accepted?.acceptedBy).toBe("Lemma Driver");
 
     // Inbound is now resolved, and accepted handovers contains this top-up
-    expect(getPendingHandover("67890878GHJ", "VEHICLE", "branch_bale_robe")).toBeNull();
-    const acceptedList = getAcceptedHandovers("67890878GHJ", "VEHICLE", "branch_bale_robe");
+    expect(
+      getPendingHandover("67890878GHJ", "VEHICLE", "branch_bale_robe"),
+    ).toBeNull();
+    const acceptedList = getAcceptedHandovers(
+      "67890878GHJ",
+      "VEHICLE",
+      "branch_bale_robe",
+    );
     expect(acceptedList.some((h) => h.id === req.id)).toBe(true);
   });
 });

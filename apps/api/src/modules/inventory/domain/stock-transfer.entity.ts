@@ -1,8 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { type StockTransferStatus, STOCK_TRANSFER_STATUS } from "@occd/config";
-import { ValidationError, BusinessRuleError } from "../../../shared/errors/app-error.js";
+import {
+  ValidationError,
+  BusinessRuleError,
+} from "../../../shared/errors/app-error.js";
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface StockTransferItemProps {
   id?: string;
@@ -30,7 +34,7 @@ export class StockTransferItemEntity {
     private _batchNumber: string | null,
     private _notes: string | null,
     private readonly _createdAt: Date,
-    private _updatedAt: Date
+    private _updatedAt: Date,
   ) {}
 
   public static create(props: StockTransferItemProps): StockTransferItemEntity {
@@ -57,7 +61,7 @@ export class StockTransferItemEntity {
       props.batchNumber?.trim() || null,
       props.notes?.trim() || null,
       props.createdAt ?? new Date(),
-      props.updatedAt ?? new Date()
+      props.updatedAt ?? new Date(),
     );
   }
 
@@ -100,7 +104,9 @@ export class StockTransferItemEntity {
 
   public dispatch(quantity: number, batchNumber?: string | null): void {
     if (quantity <= 0) {
-      throw new ValidationError("Dispatched quantity must be greater than zero");
+      throw new ValidationError(
+        "Dispatched quantity must be greater than zero",
+      );
     }
     this._quantityDispatched = quantity;
     if (batchNumber !== undefined) {
@@ -109,7 +115,11 @@ export class StockTransferItemEntity {
     this._updatedAt = new Date();
   }
 
-  public receive(quantityReceived: number, quantityDamaged: number = 0, notes?: string | null): void {
+  public receive(
+    quantityReceived: number,
+    quantityDamaged: number = 0,
+    notes?: string | null,
+  ): void {
     if (quantityReceived < 0) {
       throw new ValidationError("Received quantity cannot be negative");
     }
@@ -120,7 +130,7 @@ export class StockTransferItemEntity {
       throw new BusinessRuleError(
         `Total accounted units (${quantityReceived} received + ${quantityDamaged} damaged = ${
           quantityReceived + quantityDamaged
-        }) cannot exceed dispatched units (${this._quantityDispatched})`
+        }) cannot exceed dispatched units (${this._quantityDispatched})`,
       );
     }
     this._quantityReceived = quantityReceived;
@@ -174,7 +184,7 @@ export class StockTransferEntity {
     private _receivedAt: Date | null,
     private _items: StockTransferItemEntity[],
     private readonly _createdAt: Date,
-    private _updatedAt: Date
+    private _updatedAt: Date,
   ) {}
 
   public static create(props: CreateStockTransferProps): StockTransferEntity {
@@ -193,10 +203,14 @@ export class StockTransferEntity {
       throw new ValidationError("Invalid destination branch ID");
     }
     if (sourceBranchId === destinationBranchId) {
-      throw new ValidationError("Source and destination branches cannot be the same");
+      throw new ValidationError(
+        "Source and destination branches cannot be the same",
+      );
     }
     if (!Array.isArray(props.items) || props.items.length === 0) {
-      throw new ValidationError("Stock transfer must contain at least one item");
+      throw new ValidationError(
+        "Stock transfer must contain at least one item",
+      );
     }
 
     const items = props.items.map((itemProps) => {
@@ -207,7 +221,9 @@ export class StockTransferEntity {
 
     const status = props.status ?? STOCK_TRANSFER_STATUS.REQUESTED;
     const requestedAt =
-      status === STOCK_TRANSFER_STATUS.REQUESTED ? props.requestedAt ?? new Date() : props.requestedAt ?? null;
+      status === STOCK_TRANSFER_STATUS.REQUESTED
+        ? (props.requestedAt ?? new Date())
+        : (props.requestedAt ?? null);
 
     return new StockTransferEntity(
       id,
@@ -228,7 +244,7 @@ export class StockTransferEntity {
       props.receivedAt ?? null,
       items,
       props.createdAt ?? new Date(),
-      props.updatedAt ?? new Date()
+      props.updatedAt ?? new Date(),
     );
   }
 
@@ -312,14 +328,16 @@ export class StockTransferEntity {
   public approve(userId: string, notes?: string | null): void {
     if (this._status !== STOCK_TRANSFER_STATUS.REQUESTED) {
       throw new BusinessRuleError(
-        `Cannot approve transfer in status ${this._status}. Must be in REQUESTED status.`
+        `Cannot approve transfer in status ${this._status}. Must be in REQUESTED status.`,
       );
     }
     this._status = STOCK_TRANSFER_STATUS.APPROVED;
     this._approvedByUserId = userId;
     this._approvedAt = new Date();
     if (notes) {
-      this._notes = this._notes ? `${this._notes} | Approval note: ${notes}` : notes;
+      this._notes = this._notes
+        ? `${this._notes} | Approval note: ${notes}`
+        : notes;
     }
     this._updatedAt = new Date();
   }
@@ -328,7 +346,11 @@ export class StockTransferEntity {
     userId: string;
     vehicleId?: string | null;
     driverId?: string | null;
-    dispatchedItems?: { variantId: string; quantityDispatched: number; batchNumber?: string | null }[];
+    dispatchedItems?: {
+      variantId: string;
+      quantityDispatched: number;
+      batchNumber?: string | null;
+    }[];
     notes?: string | null;
   }): void {
     if (
@@ -336,12 +358,14 @@ export class StockTransferEntity {
       this._status !== STOCK_TRANSFER_STATUS.REQUESTED
     ) {
       throw new BusinessRuleError(
-        `Cannot dispatch transfer in status ${this._status}. Must be in APPROVED or REQUESTED status.`
+        `Cannot dispatch transfer in status ${this._status}. Must be in APPROVED or REQUESTED status.`,
       );
     }
 
     if (params.dispatchedItems && params.dispatchedItems.length > 0) {
-      const dispatchedMap = new Map(params.dispatchedItems.map((d) => [d.variantId, d]));
+      const dispatchedMap = new Map(
+        params.dispatchedItems.map((d) => [d.variantId, d]),
+      );
       for (const item of this._items) {
         const d = dispatchedMap.get(item.variantId);
         if (d) {
@@ -364,7 +388,9 @@ export class StockTransferEntity {
     if (params.vehicleId) this._vehicleId = params.vehicleId;
     if (params.driverId) this._driverId = params.driverId;
     if (params.notes) {
-      this._notes = this._notes ? `${this._notes} | Dispatch note: ${params.notes}` : params.notes;
+      this._notes = this._notes
+        ? `${this._notes} | Dispatch note: ${params.notes}`
+        : params.notes;
     }
     this._updatedAt = new Date();
   }
@@ -381,17 +407,19 @@ export class StockTransferEntity {
   }): void {
     if (this._status !== STOCK_TRANSFER_STATUS.IN_TRANSIT) {
       throw new BusinessRuleError(
-        `Cannot receive transfer in status ${this._status}. Transfer must be IN_TRANSIT.`
+        `Cannot receive transfer in status ${this._status}. Transfer must be IN_TRANSIT.`,
       );
     }
 
-    const receivedMap = new Map(params.receivedItems.map((r) => [r.variantId, r]));
+    const receivedMap = new Map(
+      params.receivedItems.map((r) => [r.variantId, r]),
+    );
 
     for (const item of this._items) {
       const r = receivedMap.get(item.variantId);
       if (!r) {
         throw new ValidationError(
-          `Missing receiving quantities for variant ${item.variantId} in transfer manifest`
+          `Missing receiving quantities for variant ${item.variantId} in transfer manifest`,
         );
       }
       item.receive(r.quantityReceived, r.quantityDamaged ?? 0, r.notes);
@@ -401,7 +429,9 @@ export class StockTransferEntity {
     this._receivedByUserId = params.userId;
     this._receivedAt = new Date();
     if (params.notes) {
-      this._notes = this._notes ? `${this._notes} | Receiving note: ${params.notes}` : params.notes;
+      this._notes = this._notes
+        ? `${this._notes} | Receiving note: ${params.notes}`
+        : params.notes;
     }
     this._updatedAt = new Date();
   }
@@ -412,7 +442,7 @@ export class StockTransferEntity {
       this._status === STOCK_TRANSFER_STATUS.RECEIVED
     ) {
       throw new BusinessRuleError(
-        `Cannot cancel transfer in status ${this._status}. Once dispatched or received, transfer is locked.`
+        `Cannot cancel transfer in status ${this._status}. Once dispatched or received, transfer is locked.`,
       );
     }
 

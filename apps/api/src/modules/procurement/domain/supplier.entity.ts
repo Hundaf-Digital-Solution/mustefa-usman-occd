@@ -19,11 +19,18 @@ export class Supplier {
   }
 
   public static create(
-    params: Omit<SupplierProps, "id" | "currentPayableBalance" | "advanceBalance" | "createdAt" | "updatedAt"> & {
+    params: Omit<
+      SupplierProps,
+      | "id"
+      | "currentPayableBalance"
+      | "advanceBalance"
+      | "createdAt"
+      | "updatedAt"
+    > & {
       id?: string;
       currentPayableBalance?: string;
       advanceBalance?: string;
-    }
+    },
   ): Supplier {
     const now = new Date();
     return new Supplier({
@@ -86,7 +93,9 @@ export class Supplier {
     }
     const current = Money.fromDecimal(this.props.currentPayableBalance);
     if (amount.greaterThan(current)) {
-      throw new Error(`Settlement amount (${amount.toFixed(2)}) cannot exceed current payable balance (${current.toFixed(2)})`);
+      throw new Error(
+        `Settlement amount (${amount.toFixed(2)}) cannot exceed current payable balance (${current.toFixed(2)})`,
+      );
     }
     this.props.currentPayableBalance = current.subtract(amount).toFixed(2);
     this.props.updatedAt = new Date();
@@ -107,7 +116,9 @@ export class Supplier {
     }
     const current = Money.fromDecimal(this.props.advanceBalance);
     if (amount.greaterThan(current)) {
-      throw new Error(`Consumed amount (${amount.toFixed(2)}) cannot exceed advance balance (${current.toFixed(2)})`);
+      throw new Error(
+        `Consumed amount (${amount.toFixed(2)}) cannot exceed advance balance (${current.toFixed(2)})`,
+      );
     }
     this.props.advanceBalance = current.subtract(amount).toFixed(2);
     this.props.updatedAt = new Date();
@@ -128,12 +139,15 @@ export class Supplier {
     if (params.name !== undefined) this.props.name = params.name;
     if (params.tradeName !== undefined) this.props.tradeName = params.tradeName;
     if (params.tin !== undefined) this.props.tin = params.tin;
-    if (params.contactPerson !== undefined) this.props.contactPerson = params.contactPerson;
+    if (params.contactPerson !== undefined)
+      this.props.contactPerson = params.contactPerson;
     if (params.phone !== undefined) this.props.phone = params.phone;
     if (params.email !== undefined) this.props.email = params.email;
     if (params.address !== undefined) this.props.address = params.address;
-    if (params.paymentTermsDays !== undefined) this.props.paymentTermsDays = params.paymentTermsDays;
-    if (params.creditLimit !== undefined) this.props.creditLimit = params.creditLimit;
+    if (params.paymentTermsDays !== undefined)
+      this.props.paymentTermsDays = params.paymentTermsDays;
+    if (params.creditLimit !== undefined)
+      this.props.creditLimit = params.creditLimit;
     if (params.isActive !== undefined) this.props.isActive = params.isActive;
 
     this.props.updatedAt = new Date();
@@ -151,22 +165,54 @@ export class Supplier {
   }
 
   // Getters
-  public get id(): string { return this.props.id; }
-  public get code(): string { return this.props.code; }
-  public get name(): string { return this.props.name; }
-  public get tradeName(): string | null { return this.props.tradeName ?? null; }
-  public get tin(): string | null { return this.props.tin ?? null; }
-  public get contactPerson(): string | null { return this.props.contactPerson ?? null; }
-  public get phone(): string { return this.props.phone; }
-  public get email(): string | null { return this.props.email ?? null; }
-  public get address(): string | null { return this.props.address ?? null; }
-  public get paymentTermsDays(): number { return this.props.paymentTermsDays; }
-  public get creditLimit(): string { return this.props.creditLimit; }
-  public get currentPayableBalance(): string { return this.props.currentPayableBalance; }
-  public get advanceBalance(): string { return this.props.advanceBalance; }
-  public get isActive(): boolean { return this.props.isActive; }
-  public get createdAt(): Date { return this.props.createdAt; }
-  public get updatedAt(): Date { return this.props.updatedAt; }
+  public get id(): string {
+    return this.props.id;
+  }
+  public get code(): string {
+    return this.props.code;
+  }
+  public get name(): string {
+    return this.props.name;
+  }
+  public get tradeName(): string | null {
+    return this.props.tradeName ?? null;
+  }
+  public get tin(): string | null {
+    return this.props.tin ?? null;
+  }
+  public get contactPerson(): string | null {
+    return this.props.contactPerson ?? null;
+  }
+  public get phone(): string {
+    return this.props.phone;
+  }
+  public get email(): string | null {
+    return this.props.email ?? null;
+  }
+  public get address(): string | null {
+    return this.props.address ?? null;
+  }
+  public get paymentTermsDays(): number {
+    return this.props.paymentTermsDays;
+  }
+  public get creditLimit(): string {
+    return this.props.creditLimit;
+  }
+  public get currentPayableBalance(): string {
+    return this.props.currentPayableBalance;
+  }
+  public get advanceBalance(): string {
+    return this.props.advanceBalance;
+  }
+  public get isActive(): boolean {
+    return this.props.isActive;
+  }
+  public get createdAt(): Date {
+    return this.props.createdAt;
+  }
+  public get updatedAt(): Date {
+    return this.props.updatedAt;
+  }
 
   public toJSON(): SupplierProps {
     return { ...this.props };

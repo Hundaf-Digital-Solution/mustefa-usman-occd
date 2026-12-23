@@ -1,4 +1,13 @@
-import { pgTable, uuid, varchar, integer, text, timestamp, index, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  uuid,
+  varchar,
+  integer,
+  text,
+  timestamp,
+  index,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { branchesTable } from "./branches.schema.js";
 import { vehiclesTable } from "./vehicles.schema.js";
 import { productVariantsTable } from "./products.schema.js";
@@ -20,13 +29,18 @@ export const inventoryWarehouseBalancesTable = pgTable(
       .references(() => productVariantsTable.id, { onDelete: "restrict" }),
     quantityOnHand: integer("quantity_on_hand").default(0).notNull(),
     quantityReserved: integer("quantity_reserved").default(0).notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
-    uniqueIndex("uq_warehouse_balance_branch_variant").on(table.branchId, table.variantId),
+    uniqueIndex("uq_warehouse_balance_branch_variant").on(
+      table.branchId,
+      table.variantId,
+    ),
     index("idx_warehouse_balance_branch").on(table.branchId),
     index("idx_warehouse_balance_variant").on(table.variantId),
-  ]
+  ],
 );
 
 /**
@@ -43,13 +57,18 @@ export const inventoryVehicleBalancesTable = pgTable(
       .notNull()
       .references(() => productVariantsTable.id, { onDelete: "restrict" }),
     quantityOnHand: integer("quantity_on_hand").default(0).notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
-    uniqueIndex("uq_vehicle_balance_vehicle_variant").on(table.vehicleId, table.variantId),
+    uniqueIndex("uq_vehicle_balance_vehicle_variant").on(
+      table.vehicleId,
+      table.variantId,
+    ),
     index("idx_vehicle_balance_vehicle").on(table.vehicleId),
     index("idx_vehicle_balance_variant").on(table.variantId),
-  ]
+  ],
 );
 
 /**
@@ -59,26 +78,40 @@ export const inventoryMovementsTable = pgTable(
   "inventory_movements",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    movementType: varchar("movement_type", { length: 50 }).$type<StockMovementType>().notNull(),
+    movementType: varchar("movement_type", { length: 50 })
+      .$type<StockMovementType>()
+      .notNull(),
     variantId: uuid("variant_id")
       .notNull()
       .references(() => productVariantsTable.id, { onDelete: "restrict" }),
     quantityDelta: integer("quantity_delta").notNull(),
-    sourceBranchId: uuid("source_branch_id")
-      .references(() => branchesTable.id, { onDelete: "restrict" }),
-    sourceVehicleId: uuid("source_vehicle_id")
-      .references(() => vehiclesTable.id, { onDelete: "restrict" }),
-    destinationBranchId: uuid("destination_branch_id")
-      .references(() => branchesTable.id, { onDelete: "restrict" }),
-    destinationVehicleId: uuid("destination_vehicle_id")
-      .references(() => vehiclesTable.id, { onDelete: "restrict" }),
-    performedByUserId: uuid("performed_by_user_id")
-      .references(() => usersTable.id, { onDelete: "restrict" }),
+    sourceBranchId: uuid("source_branch_id").references(
+      () => branchesTable.id,
+      { onDelete: "restrict" },
+    ),
+    sourceVehicleId: uuid("source_vehicle_id").references(
+      () => vehiclesTable.id,
+      { onDelete: "restrict" },
+    ),
+    destinationBranchId: uuid("destination_branch_id").references(
+      () => branchesTable.id,
+      { onDelete: "restrict" },
+    ),
+    destinationVehicleId: uuid("destination_vehicle_id").references(
+      () => vehiclesTable.id,
+      { onDelete: "restrict" },
+    ),
+    performedByUserId: uuid("performed_by_user_id").references(
+      () => usersTable.id,
+      { onDelete: "restrict" },
+    ),
     referenceType: varchar("reference_type", { length: 50 }),
     referenceId: uuid("reference_id"),
     batchNumber: varchar("batch_number", { length: 100 }),
     notes: text("notes"),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     index("idx_inventory_movements_variant").on(table.variantId),
@@ -87,10 +120,13 @@ export const inventoryMovementsTable = pgTable(
     index("idx_inventory_movements_ref").on(table.referenceId),
     index("idx_inventory_movements_source_branch").on(table.sourceBranchId),
     index("idx_inventory_movements_dest_branch").on(table.destinationBranchId),
-  ]
+  ],
 );
 
-export type WarehouseBalanceRow = typeof inventoryWarehouseBalancesTable.$inferSelect;
-export type VehicleBalanceRow = typeof inventoryVehicleBalancesTable.$inferSelect;
+export type WarehouseBalanceRow =
+  typeof inventoryWarehouseBalancesTable.$inferSelect;
+export type VehicleBalanceRow =
+  typeof inventoryVehicleBalancesTable.$inferSelect;
 export type InventoryMovementRow = typeof inventoryMovementsTable.$inferSelect;
-export type NewInventoryMovementRow = typeof inventoryMovementsTable.$inferInsert;
+export type NewInventoryMovementRow =
+  typeof inventoryMovementsTable.$inferInsert;

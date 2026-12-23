@@ -17,7 +17,10 @@ import { STANDARD_ACCOUNTS } from "../../../finance/domain/standard-accounts.js"
 import { Account } from "../../../finance/domain/account.entity.js";
 import { SupplierPayment } from "../../domain/supplier-payment.entity.js";
 import { type DatabaseInstance } from "../../../../infrastructure/database/client.js";
-import { BusinessRuleError, NotFoundError } from "../../../../shared/errors/app-error.js";
+import {
+  BusinessRuleError,
+  NotFoundError,
+} from "../../../../shared/errors/app-error.js";
 
 export class RecordSupplierPaymentUseCase {
   constructor(
@@ -28,16 +31,21 @@ export class RecordSupplierPaymentUseCase {
     private readonly financialAccountRepo: FinancialAccountRepositoryPort,
     private readonly branchReadPort: BranchReadPort,
     private readonly postJournalEntryUseCase: PostJournalEntryUseCase,
-    private readonly accountRepo: AccountRepositoryPort
+    private readonly accountRepo: AccountRepositoryPort,
   ) {}
 
-  private async getOrCreateAccount(code: string, client?: unknown): Promise<Account> {
+  private async getOrCreateAccount(
+    code: string,
+    client?: unknown,
+  ): Promise<Account> {
     const existing = await this.accountRepo.findByCode(code, client);
     if (existing) return existing;
 
     const def = Object.values(STANDARD_ACCOUNTS).find((d) => d.code === code);
     if (!def) {
-      throw new BusinessRuleError(`Standard account definition for code '${code}' not found.`);
+      throw new BusinessRuleError(
+        `Standard account definition for code '${code}' not found.`,
+      );
     }
 
     const account = Account.create({
@@ -51,13 +59,18 @@ export class RecordSupplierPaymentUseCase {
     return this.accountRepo.save(account, client);
   }
 
-  async execute(input: CreateSupplierPaymentInput, userId: string): Promise<SupplierPaymentDto> {
+  async execute(
+    input: CreateSupplierPaymentInput,
+    userId: string,
+  ): Promise<SupplierPaymentDto> {
     const validated = CreateSupplierPaymentInputSchema.parse(input);
 
     // 1. Verify Branch
     const branch = await this.branchReadPort.getBranchById(validated.branchId);
     if (!branch) {
-      throw new NotFoundError(`Branch with ID '${validated.branchId}' not found`);
+      throw new NotFoundError(
+        `Branch with ID '${validated.branchId}' not found`,
+      );
     }
     if (!branch.isActive) {
       throw new BusinessRuleError(`Branch '${branch.name}' is inactive`);
@@ -66,7 +79,9 @@ export class RecordSupplierPaymentUseCase {
     // 2. Verify Supplier
     const supplier = await this.supplierRepo.findById(validated.supplierId);
     if (!supplier) {
-      throw new NotFoundError(`Supplier with ID '${validated.supplierId}' not found`);
+      throw new NotFoundError(
+        `Supplier with ID '${validated.supplierId}' not found`,
+      );
     }
     if (!supplier.isActive) {
       throw new BusinessRuleError(`Supplier '${supplier.name}' is inactive`);
@@ -84,57 +99,73 @@ export class RecordSupplierPaymentUseCase {
     for (const alloc of allocations) {
       const allocAmount = Money.fromDecimal(alloc.amount);
       if (!allocAmount.isPositive()) {
-        throw new BusinessRuleError("Allocation amount must be greater than zero");
+        throw new BusinessRuleError(
+          "Allocation amount must be greater than zero",
+        );
       }
       totalAllocated = totalAllocated.add(allocAmount);
     }
 
     if (totalAllocated.greaterThan(paymentAmount)) {
       throw new BusinessRuleError(
-        `Total allocated amount (${totalAllocated.toFixed(2)}) cannot exceed payment amount (${paymentAmount.toFixed(2)})`
+        `Total allocated amount (${totalAllocated.toFixed(2)}) cannot exceed payment amount (${paymentAmount.toFixed(2)})`,
       );
     }
 
     // 4. Atomic Execution inside DB Transaction
     return this.db.transaction(async (tx) => {
       // A. Lock and validate Financial Account
-      const financialAccount = await this.financialAccountRepo.findByIdForUpdate(
-        validated.financialAccountId,
-        tx
-      );
+      const financialAccount =
+        await this.financialAccountRepo.findByIdForUpdate(
+          validated.financialAccountId,
+          tx,
+        );
       if (!financialAccount) {
-        throw new NotFoundError(`Financial account with ID '${validated.financialAccountId}' not found`);
+        throw new NotFoundError(
+          `Financial account with ID '${validated.financialAccountId}' not found`,
+        );
       }
       if (!financialAccount.isActive) {
-        throw new BusinessRuleError(`Financial account '${financialAccount.name}' is inactive`);
+        throw new BusinessRuleError(
+          `Financial account '${financialAccount.name}' is inactive`,
+        );
       }
 
       const currentBalance = Money.fromDecimal(financialAccount.currentBalance);
       if (currentBalance.lessThan(paymentAmount)) {
         throw new BusinessRuleError(
-          `Insufficient funds in financial account '${financialAccount.name}'. Available: ${currentBalance.toFixed(2)}, Required: ${paymentAmount.toFixed(2)}`
+          `Insufficient funds in financial account '${financialAccount.name}'. Available: ${currentBalance.toFixed(2)}, Required: ${paymentAmount.toFixed(2)}`,
         );
       }
 
       // B. Lock and validate each invoice to allocate
       const validatedInvoices = [];
       for (const alloc of allocations) {
-        const invoice = await this.purchaseInvoiceRepo.findById(alloc.invoiceId, tx);
+        const invoice = await this.purchaseInvoiceRepo.findById(
+          alloc.invoiceId,
+          tx,
+        );
         if (!invoice) {
-          throw new NotFoundError(`Purchase invoice with ID '${alloc.invoiceId}' not found`);
+          throw new NotFoundError(
+            `Purchase invoice with ID '${alloc.invoiceId}' not found`,
+          );
         }
         if (invoice.supplierId !== validated.supplierId) {
-          throw new BusinessRuleError(`Invoice '${invoice.invoiceNumber}' does not belong to supplier '${supplier.name}'`);
+          throw new BusinessRuleError(
+            `Invoice '${invoice.invoiceNumber}' does not belong to supplier '${supplier.name}'`,
+          );
         }
         if (invoice.branchId !== validated.branchId) {
-          throw new BusinessRuleError(`Invoice '${invoice.invoiceNumber}' does not belong to branch '${branch.name}'`);
+          throw new BusinessRuleError(
+            `Invoice '${invoice.invoiceNumber}' does not belong to branch '${branch.name}'`,
+          );
         }
 
         const allocMoney = Money.fromDecimal(alloc.amount);
         const outstanding = Money.fromDecimal(invoice.outstandingAmount);
         if (allocMoney.greaterThan(outstanding)) {
           throw new BusinessRuleError(
-            `Allocated amount (${allocMoney.toFixed(2)}) exceeds invoice '${invoice.invoiceNumber}' outstanding balance (${outstanding.toFixed(2)})`
+            `Allocated amount (${allocMoney.toFixed(2)}) exceeds invoice '${invoice.invoiceNumber}' outstanding balance (${outstanding.toFixed(2)})`,
           );
         }
 
@@ -142,10 +173,14 @@ export class RecordSupplierPaymentUseCase {
       }
 
       // C. Generate Payment Sequence
-      const paymentNumber = await this.supplierPaymentRepo.generatePaymentNumber(branch.code, tx);
+      const paymentNumber =
+        await this.supplierPaymentRepo.generatePaymentNumber(branch.code, tx);
 
       // D. Resolve GL Accounts & Post Journal Entry
-      const apAccount = await this.getOrCreateAccount(STANDARD_ACCOUNTS.ACCOUNTS_PAYABLE.code, tx);
+      const apAccount = await this.getOrCreateAccount(
+        STANDARD_ACCOUNTS.ACCOUNTS_PAYABLE.code,
+        tx,
+      );
 
       const journalEntry = await this.postJournalEntryUseCase.execute(
         {
@@ -170,12 +205,16 @@ export class RecordSupplierPaymentUseCase {
           ],
         },
         userId,
-        tx
+        tx,
       );
 
       // E. Update Financial Account Balance
       const updatedBalance = currentBalance.subtract(paymentAmount);
-      await this.financialAccountRepo.updateBalance(financialAccount.id, updatedBalance, tx);
+      await this.financialAccountRepo.updateBalance(
+        financialAccount.id,
+        updatedBalance,
+        tx,
+      );
 
       // F. Apply Payment to Invoices
       for (const { invoice, allocMoney } of validatedInvoices) {
@@ -188,7 +227,7 @@ export class RecordSupplierPaymentUseCase {
         validated.supplierId,
         -paymentAmount.toMinorUnits(),
         0n,
-        tx
+        tx,
       );
 
       // H. Persist Supplier Payment Aggregate

@@ -6,7 +6,11 @@ import {
   journalLinesTable,
   branchesTable,
 } from "../../../../infrastructure/database/schema/index.js";
-import { type TrialBalanceReportDto, type TrialBalanceRow, Money } from "@occd/contracts";
+import {
+  type TrialBalanceReportDto,
+  type TrialBalanceRow,
+  Money,
+} from "@occd/contracts";
 import { type AccountCategory, SYSTEM_ROLES } from "@occd/config";
 import { AuthorizationError } from "../../../../shared/errors/app-error.js";
 
@@ -23,17 +27,21 @@ export class GetTrialBalanceUseCase {
   async execute(
     params: { asOfDate: string; branchId?: string },
     client?: unknown,
-    userContext?: UserContext
+    userContext?: UserContext,
   ): Promise<TrialBalanceReportDto> {
     const dbClient = (client as DbClient) ?? this.db;
 
     // Enforce branch isolation for BRANCH_ADMIN
     if (userContext?.role === SYSTEM_ROLES.BRANCH_ADMIN) {
       if (!userContext.branchId) {
-        throw new AuthorizationError("Branch admin must be assigned to a branch.");
+        throw new AuthorizationError(
+          "Branch admin must be assigned to a branch.",
+        );
       }
       if (params.branchId && params.branchId !== userContext.branchId) {
-        throw new AuthorizationError("Branch admin cannot request trial balance for another branch.");
+        throw new AuthorizationError(
+          "Branch admin cannot request trial balance for another branch.",
+        );
       }
       params.branchId = userContext.branchId;
     }
@@ -62,13 +70,19 @@ export class GetTrialBalanceUseCase {
     const journalLinesSubquery = dbClient
       .select({
         accountId: journalLinesTable.accountId,
-        totalDebit: sql<string>`COALESCE(SUM(${journalLinesTable.debitAmount}), '0.00')`.as("sub_debit"),
-        totalCredit: sql<string>`COALESCE(SUM(${journalLinesTable.creditAmount}), '0.00')`.as("sub_credit"),
+        totalDebit:
+          sql<string>`COALESCE(SUM(${journalLinesTable.debitAmount}), '0.00')`.as(
+            "sub_debit",
+          ),
+        totalCredit:
+          sql<string>`COALESCE(SUM(${journalLinesTable.creditAmount}), '0.00')`.as(
+            "sub_credit",
+          ),
       })
       .from(journalLinesTable)
       .innerJoin(
         journalEntriesTable,
-        eq(journalLinesTable.journalEntryId, journalEntriesTable.id)
+        eq(journalLinesTable.journalEntryId, journalEntriesTable.id),
       )
       .where(and(...conditions))
       .groupBy(journalLinesTable.accountId)
@@ -88,7 +102,7 @@ export class GetTrialBalanceUseCase {
       .from(chartOfAccountsTable)
       .leftJoin(
         journalLinesSubquery,
-        eq(chartOfAccountsTable.id, journalLinesSubquery.accountId)
+        eq(chartOfAccountsTable.id, journalLinesSubquery.accountId),
       )
       .where(eq(chartOfAccountsTable.isActive, true))
       .orderBy(chartOfAccountsTable.code);

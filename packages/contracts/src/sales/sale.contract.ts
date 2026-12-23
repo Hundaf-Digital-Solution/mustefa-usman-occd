@@ -9,7 +9,12 @@ import { PaginationQuerySchema } from "../common/api-response.dto.js";
 
 import { PaymentMethodEnum } from "./payment.contract.js";
 
-export { SALES_CHANNELS, PAYMENT_METHODS, type SalesChannel, type PaymentMethod };
+export {
+  SALES_CHANNELS,
+  PAYMENT_METHODS,
+  type SalesChannel,
+  type PaymentMethod,
+};
 export { PaymentMethodEnum };
 
 export const SalesChannelEnum = z.nativeEnum(SALES_CHANNELS);
@@ -20,7 +25,8 @@ export const PAYMENT_STATUS = {
   PENDING: "PENDING",
 } as const;
 
-export type PaymentStatus = (typeof PAYMENT_STATUS)[keyof typeof PAYMENT_STATUS];
+export type PaymentStatus =
+  (typeof PAYMENT_STATUS)[keyof typeof PAYMENT_STATUS];
 export const PaymentStatusEnum = z.nativeEnum(PAYMENT_STATUS);
 
 /**
@@ -38,7 +44,10 @@ export const SaleItemInputSchema = z.object({
   unitPrice: z
     .string()
     .trim()
-    .regex(/^\d+(\.\d{1,2})?$/, "Unit price must be a valid non-negative amount")
+    .regex(
+      /^\d+(\.\d{1,2})?$/,
+      "Unit price must be a valid non-negative amount",
+    )
     .optional(), // If omitted, server resolves variant catalog unit price
 });
 
@@ -73,8 +82,10 @@ export type SaleItemDto = z.infer<typeof SaleItemDtoSchema>;
 export const CreateRouteSaleInputSchema = z.object({
   customerId: z.string().uuid("Invalid customer UUID"),
   vehicleId: z.string().uuid("Invalid vehicle UUID").optional(), // Inferred from active driver if omitted
-  driverId: z.string().uuid("Invalid driver UUID").optional(),   // Inferred from active session if omitted
-  items: z.array(SaleItemInputSchema).min(1, "Sale must include at least one item"),
+  driverId: z.string().uuid("Invalid driver UUID").optional(), // Inferred from active session if omitted
+  items: z
+    .array(SaleItemInputSchema)
+    .min(1, "Sale must include at least one item"),
   discountAmount: z
     .string()
     .trim()
@@ -99,7 +110,9 @@ export type CreateRouteSaleInput = z.input<typeof CreateRouteSaleInputSchema>;
 export const CreateCounterSaleInputSchema = z.object({
   branchId: z.string().uuid("Invalid branch UUID").optional(), // Inferred from active branch if omitted
   customerId: z.string().uuid("Invalid customer UUID"),
-  items: z.array(SaleItemInputSchema).min(1, "Sale must include at least one item"),
+  items: z
+    .array(SaleItemInputSchema)
+    .min(1, "Sale must include at least one item"),
   discountAmount: z
     .string()
     .trim()
@@ -119,7 +132,9 @@ export const CreateCounterSaleInputSchema = z.object({
   applyAdvance: z.boolean().optional().default(true),
 });
 
-export type CreateCounterSaleInput = z.input<typeof CreateCounterSaleInputSchema>;
+export type CreateCounterSaleInput = z.input<
+  typeof CreateCounterSaleInputSchema
+>;
 
 /**
  * ============================================================

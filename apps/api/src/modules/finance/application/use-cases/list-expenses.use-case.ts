@@ -6,7 +6,7 @@ export class ListExpensesUseCase {
 
   async execute(
     query: ListExpensesQuery,
-    client?: unknown
+    client?: unknown,
   ): Promise<{ expenses: ExpenseDto[]; total: number }> {
     return this.expenseRepo.list(query, client);
   }

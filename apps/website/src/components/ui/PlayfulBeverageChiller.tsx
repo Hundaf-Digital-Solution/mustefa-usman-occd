@@ -29,60 +29,118 @@ const BEVERAGES: BeverageProfile[] = [
     temperature: "3°C Optimal Chill",
     fizziness: "Maximum Crisp Carbonation",
     servingSuggestion: "Serve ice-cold in a classic returnable glass bottle.",
-    flavorNotes: ["Secret 1886 Spice Blend", "Caramelized Sweetness", "Deep Carbonation Bite"],
+    flavorNotes: [
+      "Secret 1886 Spice Blend",
+      "Caramelized Sweetness",
+      "Deep Carbonation Bite",
+    ],
     formats: [
-      { type: "300ml Glass (RGB)", pack: "24 Bottles / Crate", deposit: "Empty Crates Exchangeable" },
-      { type: "500ml PET", pack: "12 Bottles / Pack", deposit: "Non-Returnable Convenience" },
-      { type: "2.0L Family PET", pack: "6 Bottles / Pack", deposit: "Sharing & Celebrations" },
+      {
+        type: "300ml Glass (RGB)",
+        pack: "24 Bottles / Crate",
+        deposit: "Empty Crates Exchangeable",
+      },
+      {
+        type: "500ml PET",
+        pack: "12 Bottles / Pack",
+        deposit: "Non-Returnable Convenience",
+      },
+      {
+        type: "2.0L Family PET",
+        pack: "6 Bottles / Pack",
+        deposit: "Sharing & Celebrations",
+      },
     ],
   },
   {
     id: "sprite",
     name: "Sprite Lemon-Lime",
     brand: "Sprite",
-    tagline: "Clear, clean, 100% natural lemon-lime flavor that cuts through thirst.",
+    tagline:
+      "Clear, clean, 100% natural lemon-lime flavor that cuts through thirst.",
     color: "#10B981",
     bgGradient: "from-emerald-600 via-teal-700 to-slate-900",
     temperature: "2°C Frost Point",
     fizziness: "Crisp & Lively Bubbles",
-    servingSuggestion: "Best paired with spicy Ethiopian dishes like Doro Wat and Tibs.",
+    servingSuggestion:
+      "Best paired with spicy Ethiopian dishes like Doro Wat and Tibs.",
     flavorNotes: ["Natural Lemon Peel", "Key Lime Zest", "Zero Caffeine"],
     formats: [
-      { type: "300ml Glass (RGB)", pack: "24 Bottles / Crate", deposit: "Empty Crates Exchangeable" },
-      { type: "500ml PET", pack: "12 Bottles / Pack", deposit: "Pocket-Friendly Grab & Go" },
+      {
+        type: "300ml Glass (RGB)",
+        pack: "24 Bottles / Crate",
+        deposit: "Empty Crates Exchangeable",
+      },
+      {
+        type: "500ml PET",
+        pack: "12 Bottles / Pack",
+        deposit: "Pocket-Friendly Grab & Go",
+      },
     ],
   },
   {
     id: "fanta",
     name: "Fanta Orange & Citrus",
     brand: "Fanta",
-    tagline: "Vibrant, bright, sun-drenched orange burst that brings instant fun.",
+    tagline:
+      "Vibrant, bright, sun-drenched orange burst that brings instant fun.",
     color: "#F97316",
     bgGradient: "from-orange-500 via-amber-600 to-slate-900",
     temperature: "4°C Refreshing Cool",
     fizziness: "Playful Citrus Effervescence",
-    servingSuggestion: "The ultimate afternoon energy booster for social gatherings.",
-    flavorNotes: ["Juicy Orange Burst", "Citrus Sparkle", "Sun-Drenched Sweetness"],
+    servingSuggestion:
+      "The ultimate afternoon energy booster for social gatherings.",
+    flavorNotes: [
+      "Juicy Orange Burst",
+      "Citrus Sparkle",
+      "Sun-Drenched Sweetness",
+    ],
     formats: [
-      { type: "300ml Glass (RGB)", pack: "24 Bottles / Crate", deposit: "Empty Crates Exchangeable" },
-      { type: "500ml PET", pack: "12 Bottles / Pack", deposit: "Fast-Moving Retail Pack" },
+      {
+        type: "300ml Glass (RGB)",
+        pack: "24 Bottles / Crate",
+        deposit: "Empty Crates Exchangeable",
+      },
+      {
+        type: "500ml PET",
+        pack: "12 Bottles / Pack",
+        deposit: "Fast-Moving Retail Pack",
+      },
     ],
   },
   {
     id: "ambo",
     name: "Ambo Sparkling Mineral Water",
     brand: "Ambo",
-    tagline: "Ethiopia’s volcanic treasure with naturally occurring effervescence.",
+    tagline:
+      "Ethiopia’s volcanic treasure with naturally occurring effervescence.",
     color: "#06B6D4",
     bgGradient: "from-cyan-600 via-blue-700 to-slate-900",
     temperature: "2°C Highland Chill",
     fizziness: "Natural Volcanic Sparkle",
-    servingSuggestion: "The gold standard for fine dining, digestif, and daily natural hydration.",
-    flavorNotes: ["Natural Volcanic Minerals", "Balanced Alkalinity", "Crisp Clean Finish"],
+    servingSuggestion:
+      "The gold standard for fine dining, digestif, and daily natural hydration.",
+    flavorNotes: [
+      "Natural Volcanic Minerals",
+      "Balanced Alkalinity",
+      "Crisp Clean Finish",
+    ],
     formats: [
-      { type: "330ml Classic Glass", pack: "24 Bottles / Crate", deposit: "Full Crate Exchange" },
-      { type: "500ml PET", pack: "12 Bottles / Pack", deposit: "Travel Hydration Pack" },
-      { type: "1.0L Family Glass", pack: "12 Bottles / Crate", deposit: "Dining Table Centerpiece" },
+      {
+        type: "330ml Classic Glass",
+        pack: "24 Bottles / Crate",
+        deposit: "Full Crate Exchange",
+      },
+      {
+        type: "500ml PET",
+        pack: "12 Bottles / Pack",
+        deposit: "Travel Hydration Pack",
+      },
+      {
+        type: "1.0L Family Glass",
+        pack: "12 Bottles / Crate",
+        deposit: "Dining Table Centerpiece",
+      },
     ],
   },
 ];
@@ -91,7 +149,8 @@ export function PlayfulBeverageChiller() {
   const [activeDrinkId, setActiveDrinkId] = useState<string>("coke");
   const [isFizzing, setIsFizzing] = useState<boolean>(false);
 
-  const activeDrink = BEVERAGES.find((b) => b.id === activeDrinkId) || BEVERAGES[0];
+  const activeDrink =
+    BEVERAGES.find((b) => b.id === activeDrinkId) || BEVERAGES[0];
 
   const handlePopAndChill = () => {
     setIsFizzing(true);
@@ -118,16 +177,23 @@ export function PlayfulBeverageChiller() {
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 text-white text-xs font-bold uppercase tracking-wider backdrop-blur-md">
-            <Snowflake className="w-3.5 h-3.5 text-cyan-300 animate-spin" style={{ animationDuration: "12s" }} />
+            <Snowflake
+              className="w-3.5 h-3.5 text-cyan-300 animate-spin"
+              style={{ animationDuration: "12s" }}
+            />
             <span>Interactive Beverage Chiller</span>
           </div>
 
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white leading-tight">
-            Pick Your Flavor. <span className="text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.6)]">Feel the Fizz.</span>
+            Pick Your Flavor.{" "}
+            <span className="text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.6)]">
+              Feel the Fizz.
+            </span>
           </h2>
 
           <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto leading-relaxed">
-            Click across our signature brands to preview carbonation profiles, chill temperatures, and available commercial crate configurations.
+            Click across our signature brands to preview carbonation profiles,
+            chill temperatures, and available commercial crate configurations.
           </p>
         </div>
 
@@ -224,9 +290,15 @@ export function PlayfulBeverageChiller() {
                       key={idx}
                       className="p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 space-y-1"
                     >
-                      <div className="text-xs font-extrabold text-white">{fmt.type}</div>
-                      <div className="text-[11px] font-semibold text-white/80">{fmt.pack}</div>
-                      <div className="text-[10px] text-white/60">{fmt.deposit}</div>
+                      <div className="text-xs font-extrabold text-white">
+                        {fmt.type}
+                      </div>
+                      <div className="text-[11px] font-semibold text-white/80">
+                        {fmt.pack}
+                      </div>
+                      <div className="text-[10px] text-white/60">
+                        {fmt.deposit}
+                      </div>
                     </div>
                   ))}
                 </div>

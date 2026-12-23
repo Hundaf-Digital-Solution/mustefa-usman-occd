@@ -5,11 +5,7 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/lib/auth-context";
 import { SYSTEM_ROLES } from "@occd/config";
-import {
-  AlertCircle,
-  Building,
-  Wine,
-} from "lucide-react";
+import { AlertCircle, Building, Wine } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
 import { type CustomerDto } from "@occd/contracts";
 import { CustomerTable } from "@/components/sales/CustomerTable";
@@ -33,21 +29,28 @@ export default function BranchCustomersPage() {
     : user?.branchId || branch?.id || "";
 
   const activeBranch = branches.find((b) => b.id === effectiveBranchId);
-  const branchName = activeBranch?.name || branch?.name || "All Regional Depots";
+  const branchName =
+    activeBranch?.name || branch?.name || "All Regional Depots";
 
   const [customers, setCustomers] = useState<CustomerDto[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Detail Drawer state
-  const [detailCustomer, setDetailCustomer] = useState<CustomerDto | null>(null);
+  const [detailCustomer, setDetailCustomer] = useState<CustomerDto | null>(
+    null,
+  );
 
   // Modals / on-page forms state
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
-  const [editingCustomer, setEditingCustomer] = useState<CustomerDto | null>(null);
+  const [editingCustomer, setEditingCustomer] = useState<CustomerDto | null>(
+    null,
+  );
 
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-  const [paymentCustomer, setPaymentCustomer] = useState<CustomerDto | null>(null);
+  const [paymentCustomer, setPaymentCustomer] = useState<CustomerDto | null>(
+    null,
+  );
 
   const [bottleDebtVersion, setBottleDebtVersion] = useState(0);
 
@@ -60,18 +63,18 @@ export default function BranchCustomersPage() {
         ? `/customers?branchId=${effectiveBranchId}&limit=100`
         : "/customers?limit=100";
 
-      const res = await fetchApi<{ items: CustomerDto[]; total: number } | CustomerDto[] | { data: CustomerDto[] }>(
-        q,
-        {},
-        accessToken
-      );
+      const res = await fetchApi<
+        | { items: CustomerDto[]; total: number }
+        | CustomerDto[]
+        | { data: CustomerDto[] }
+      >(q, {}, accessToken);
       const list = Array.isArray(res)
         ? res
         : "items" in res && Array.isArray(res.items)
-        ? res.items
-        : "data" in res && Array.isArray(res.data)
-        ? res.data
-        : [];
+          ? res.items
+          : "data" in res && Array.isArray(res.data)
+            ? res.data
+            : [];
       setCustomers(list);
 
       // Keep detailCustomer in sync if open
@@ -80,7 +83,8 @@ export default function BranchCustomersPage() {
         if (found) setDetailCustomer(found);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to load customers.";
+      const msg =
+        err instanceof Error ? err.message : "Failed to load customers.";
       setError(msg);
     } finally {
       setLoading(false);
@@ -119,42 +123,47 @@ export default function BranchCustomersPage() {
 
   const totalOutstandingDebt = customers.reduce(
     (sum, c) => sum + parseFloat(c.currentCreditBalance || "0"),
-    0
+    0,
   );
   const totalDebtAllowed = customers.reduce(
     (sum, c) => sum + parseFloat(c.creditLimit || "0"),
-    0
+    0,
   );
 
   const bottleDebtsMap = getAllCustomerBottleDebts();
   const totalBottlesOwed = customers.reduce(
     (sum, c) => sum + (bottleDebtsMap[c.id] || 0),
-    0
+    0,
   );
 
   const isCashier = user?.role === SYSTEM_ROLES.CASHIER;
 
-  const topActions = isSuperAdmin && branches.length > 0 ? (
-    <div className="flex items-center gap-2.5">
-      <div className="flex items-center gap-2 bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-1.5">
-        <Building className="w-3.5 h-3.5 text-amber-400" />
-        <select
-          value={selectedBranchId}
-          onChange={(e) => setSelectedBranchId(e.target.value)}
-          className="bg-transparent text-xs text-white font-medium outline-none cursor-pointer"
-        >
-          <option value="ALL" className="bg-slate-900 text-white">
-            All Depots (Consolidated)
-          </option>
-          {branches.map((b) => (
-            <option key={b.id} value={b.id} className="bg-slate-900 text-white">
-              {b.name} ({b.code})
+  const topActions =
+    isSuperAdmin && branches.length > 0 ? (
+      <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-1.5">
+          <Building className="w-3.5 h-3.5 text-amber-400" />
+          <select
+            value={selectedBranchId}
+            onChange={(e) => setSelectedBranchId(e.target.value)}
+            className="bg-transparent text-xs text-white font-medium outline-none cursor-pointer"
+          >
+            <option value="ALL" className="bg-slate-900 text-white">
+              All Depots (Consolidated)
             </option>
-          ))}
-        </select>
+            {branches.map((b) => (
+              <option
+                key={b.id}
+                value={b.id}
+                className="bg-slate-900 text-white"
+              >
+                {b.name} ({b.code})
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
-    </div>
-  ) : undefined;
+    ) : undefined;
 
   return (
     <ProtectedRoute
@@ -233,21 +242,33 @@ export default function BranchCustomersPage() {
           {/* KPI Header with Simplified Frontline Terminology */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div className="bg-slate-800/40 border border-slate-700/60 rounded-3xl p-5 space-y-1">
-              <div className="text-xs text-slate-400 font-medium">Registered Retail Shops</div>
-              <div className="text-2xl font-black text-white">{customers.length} Accounts</div>
-              <div className="text-[11px] text-slate-500">Retailers, Bars, and Groceries</div>
+              <div className="text-xs text-slate-400 font-medium">
+                Registered Retail Shops
+              </div>
+              <div className="text-2xl font-black text-white">
+                {customers.length} Accounts
+              </div>
+              <div className="text-[11px] text-slate-500">
+                Retailers, Bars, and Groceries
+              </div>
             </div>
 
             <div className="bg-slate-800/40 border border-slate-700/60 rounded-3xl p-5 space-y-1">
-              <div className="text-xs text-slate-400 font-medium">Total Debt Allowed (Ceiling)</div>
+              <div className="text-xs text-slate-400 font-medium">
+                Total Debt Allowed (Ceiling)
+              </div>
               <div className="text-2xl font-black text-slate-200 font-mono">
                 ETB {totalDebtAllowed.toFixed(2)}
               </div>
-              <div className="text-[11px] text-emerald-400 font-medium">Authorized credit limit</div>
+              <div className="text-[11px] text-emerald-400 font-medium">
+                Authorized credit limit
+              </div>
             </div>
 
             <div className="bg-slate-800/40 border border-slate-700/60 rounded-3xl p-5 space-y-1">
-              <div className="text-xs text-slate-400 font-medium">Shop Debt Currently Owed</div>
+              <div className="text-xs text-slate-400 font-medium">
+                Shop Debt Currently Owed
+              </div>
               <div className="text-2xl font-black text-amber-400 font-mono">
                 ETB {totalOutstandingDebt.toFixed(2)}
               </div>
@@ -257,7 +278,9 @@ export default function BranchCustomersPage() {
             </div>
 
             <div className="bg-slate-800/40 border border-slate-700/60 rounded-3xl p-5 space-y-1">
-              <div className="text-xs text-slate-400 font-medium">Total Empty Bottles Owed</div>
+              <div className="text-xs text-slate-400 font-medium">
+                Total Empty Bottles Owed
+              </div>
               <div className="text-2xl font-black text-amber-300 font-mono flex items-center gap-1.5">
                 <Wine className="w-5 h-5 text-amber-400" />
                 <span>{totalBottlesOwed} Crates</span>

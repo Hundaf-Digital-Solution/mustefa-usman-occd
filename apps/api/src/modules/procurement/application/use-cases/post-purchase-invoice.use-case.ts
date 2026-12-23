@@ -21,7 +21,10 @@ import { PurchaseInvoice } from "../../domain/purchase-invoice.entity.js";
 import { InventoryValuation } from "../../domain/inventory-valuation.entity.js";
 import { type PurchaseInvoiceItemProps } from "../../domain/purchase-invoice.types.js";
 import { type DatabaseInstance } from "../../../../infrastructure/database/client.js";
-import { BusinessRuleError, NotFoundError } from "../../../../shared/errors/app-error.js";
+import {
+  BusinessRuleError,
+  NotFoundError,
+} from "../../../../shared/errors/app-error.js";
 
 export class PostPurchaseInvoiceUseCase {
   constructor(
@@ -33,16 +36,21 @@ export class PostPurchaseInvoiceUseCase {
     private readonly branchReadPort: BranchReadPort,
     private readonly productReadPort: ProductReadPort,
     private readonly postJournalEntryUseCase: PostJournalEntryUseCase,
-    private readonly accountRepo: AccountRepositoryPort
+    private readonly accountRepo: AccountRepositoryPort,
   ) {}
 
-  private async getOrCreateAccount(code: string, client?: unknown): Promise<Account> {
+  private async getOrCreateAccount(
+    code: string,
+    client?: unknown,
+  ): Promise<Account> {
     const existing = await this.accountRepo.findByCode(code, client);
     if (existing) return existing;
 
     const def = Object.values(STANDARD_ACCOUNTS).find((d) => d.code === code);
     if (!def) {
-      throw new BusinessRuleError(`Standard account definition for code '${code}' not found.`);
+      throw new BusinessRuleError(
+        `Standard account definition for code '${code}' not found.`,
+      );
     }
 
     const account = Account.create({
@@ -56,13 +64,18 @@ export class PostPurchaseInvoiceUseCase {
     return this.accountRepo.save(account, client);
   }
 
-  async execute(input: CreatePurchaseInvoiceInput, userId: string): Promise<PurchaseInvoiceDto> {
+  async execute(
+    input: CreatePurchaseInvoiceInput,
+    userId: string,
+  ): Promise<PurchaseInvoiceDto> {
     const validated = CreatePurchaseInvoiceInputSchema.parse(input);
 
     // 1. Verify Branch
     const branch = await this.branchReadPort.getBranchById(validated.branchId);
     if (!branch) {
-      throw new NotFoundError(`Branch with ID '${validated.branchId}' not found`);
+      throw new NotFoundError(
+        `Branch with ID '${validated.branchId}' not found`,
+      );
     }
     if (!branch.isActive) {
       throw new BusinessRuleError(`Branch '${branch.name}' is inactive`);
@@ -71,40 +84,56 @@ export class PostPurchaseInvoiceUseCase {
     // 2. Verify Supplier
     const supplier = await this.supplierRepo.findById(validated.supplierId);
     if (!supplier) {
-      throw new NotFoundError(`Supplier with ID '${validated.supplierId}' not found`);
+      throw new NotFoundError(
+        `Supplier with ID '${validated.supplierId}' not found`,
+      );
     }
     if (!supplier.isActive) {
       throw new BusinessRuleError(`Supplier '${supplier.name}' is inactive`);
     }
 
     // 3. Verify Supplier Invoice uniqueness
-    const existingInv = await this.purchaseInvoiceRepo.findBySupplierInvoiceNumber(
-      validated.supplierId,
-      validated.supplierInvoiceNumber
-    );
+    const existingInv =
+      await this.purchaseInvoiceRepo.findBySupplierInvoiceNumber(
+        validated.supplierId,
+        validated.supplierInvoiceNumber,
+      );
     if (existingInv) {
       throw new BusinessRuleError(
-        `Invoice '${validated.supplierInvoiceNumber}' from supplier '${supplier.name}' has already been processed`
+        `Invoice '${validated.supplierInvoiceNumber}' from supplier '${supplier.name}' has already been processed`,
       );
     }
 
     // 4. Verify GRN if provided
     let grnNumber: string | undefined;
     if (validated.goodsReceiptId) {
-      const grn = await this.goodsReceiptRepo.findById(validated.goodsReceiptId);
+      const grn = await this.goodsReceiptRepo.findById(
+        validated.goodsReceiptId,
+      );
       if (!grn) {
-        throw new NotFoundError(`Goods receipt with ID '${validated.goodsReceiptId}' not found`);
+        throw new NotFoundError(
+          `Goods receipt with ID '${validated.goodsReceiptId}' not found`,
+        );
       }
       if (grn.branchId !== validated.branchId) {
-        throw new BusinessRuleError("Goods receipt branch does not match invoice branch");
+        throw new BusinessRuleError(
+          "Goods receipt branch does not match invoice branch",
+        );
       }
       if (grn.supplierId !== validated.supplierId) {
-        throw new BusinessRuleError("Goods receipt supplier does not match invoice supplier");
+        throw new BusinessRuleError(
+          "Goods receipt supplier does not match invoice supplier",
+        );
       }
 
-      const existingGrnInv = await this.purchaseInvoiceRepo.findByGoodsReceiptId(validated.goodsReceiptId);
+      const existingGrnInv =
+        await this.purchaseInvoiceRepo.findByGoodsReceiptId(
+          validated.goodsReceiptId,
+        );
       if (existingGrnInv) {
-        throw new BusinessRuleError(`Goods receipt '${grn.grnNumber}' has already been billed`);
+        throw new BusinessRuleError(
+          `Goods receipt '${grn.grnNumber}' has already been billed`,
+        );
       }
       grnNumber = grn.grnNumber;
     }
@@ -115,7 +144,9 @@ export class PostPurchaseInvoiceUseCase {
     if (variants.length !== variantIds.length) {
       const found = new Set(variants.map((v) => v.variantId));
       const missing = variantIds.filter((id) => !found.has(id));
-      throw new NotFoundError(`Product variant(s) not found: ${missing.join(", ")}`);
+      throw new NotFoundError(
+        `Product variant(s) not found: ${missing.join(", ")}`,
+      );
     }
     const variantMap = new Map(variants.map((v) => [v.variantId, v]));
 
@@ -130,41 +161,47 @@ export class PostPurchaseInvoiceUseCase {
     const allocationResult = LandedCostAllocationService.allocate(
       landedCostInputs,
       freightMoney,
-      "VALUE"
+      "VALUE",
     );
 
-    const invoiceItems: PurchaseInvoiceItemProps[] = allocationResult.items.map((item) => {
-      const v = variantMap.get(item.variantId)!;
-      return {
-        id: crypto.randomUUID(),
-        purchaseInvoiceId: "",
-        variantId: item.variantId,
-        variantSku: v.sku,
-        variantName: v.variantName,
-        quantity: item.quantity,
-        unitCost: item.baseUnitCost,
-        allocatedFreight: item.allocatedFreight,
-        landedUnitCost: item.landedUnitCost,
-        lineTotal: item.lineTotal,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-    });
+    const invoiceItems: PurchaseInvoiceItemProps[] = allocationResult.items.map(
+      (item) => {
+        const v = variantMap.get(item.variantId)!;
+        return {
+          id: crypto.randomUUID(),
+          purchaseInvoiceId: "",
+          variantId: item.variantId,
+          variantSku: v.sku,
+          variantName: v.variantName,
+          quantity: item.quantity,
+          unitCost: item.baseUnitCost,
+          allocatedFreight: item.allocatedFreight,
+          landedUnitCost: item.landedUnitCost,
+          lineTotal: item.lineTotal,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+      },
+    );
 
-    const calculatedSubtotal = Money.fromDecimal(allocationResult.subtotalAmount);
+    const calculatedSubtotal = Money.fromDecimal(
+      allocationResult.subtotalAmount,
+    );
     const totalAmount = Money.fromDecimal(allocationResult.totalAmount);
-    const invoiceNumber = await this.purchaseInvoiceRepo.generateInvoiceNumber(branch.code);
+    const invoiceNumber = await this.purchaseInvoiceRepo.generateInvoiceNumber(
+      branch.code,
+    );
 
     // 7. Atomic Execution inside DB Transaction
     return this.db.transaction(async (tx) => {
       // A. Resolve GL Accounts
       const inventoryAccount = await this.getOrCreateAccount(
         STANDARD_ACCOUNTS.MERCHANDISE_INVENTORY.code,
-        tx
+        tx,
       );
       const apAccount = await this.getOrCreateAccount(
         STANDARD_ACCOUNTS.ACCOUNTS_PAYABLE.code,
-        tx
+        tx,
       );
 
       // B. Post GL Journal Entry
@@ -194,16 +231,17 @@ export class PostPurchaseInvoiceUseCase {
           ],
         },
         userId,
-        tx
+        tx,
       );
 
       // C. Capitalize Inventory Valuation (AVCO update per variant)
       for (const line of invoiceItems) {
-        let valuation = await this.valuationRepo.findByBranchAndVariantForUpdate(
-          validated.branchId,
-          line.variantId,
-          tx
-        );
+        let valuation =
+          await this.valuationRepo.findByBranchAndVariantForUpdate(
+            validated.branchId,
+            line.variantId,
+            tx,
+          );
 
         if (!valuation) {
           valuation = InventoryValuation.create({
@@ -225,7 +263,7 @@ export class PostPurchaseInvoiceUseCase {
         validated.supplierId,
         totalAmount.toMinorUnits(),
         0n,
-        tx
+        tx,
       );
 
       // E. Persist Purchase Invoice Record

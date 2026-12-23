@@ -3,8 +3,16 @@ import { type ExpenseRepositoryPort } from "../ports/expense.repository.port.js"
 import { type FinancialAccountRepositoryPort } from "../ports/financial-account.repository.port.js";
 import { FinancialAccountTransaction } from "../../domain/financial-account-transaction.entity.js";
 import { PostJournalEntryUseCase } from "./post-journal-entry.use-case.js";
-import { type ApproveExpenseInput, type ExpenseDto, Money } from "@occd/contracts";
-import { BusinessRuleError, NotFoundError, AuthorizationError } from "../../../../shared/errors/app-error.js";
+import {
+  type ApproveExpenseInput,
+  type ExpenseDto,
+  Money,
+} from "@occd/contracts";
+import {
+  BusinessRuleError,
+  NotFoundError,
+  AuthorizationError,
+} from "../../../../shared/errors/app-error.js";
 import { JOURNAL_SOURCE_MODULES, SYSTEM_ROLES } from "@occd/config";
 
 type DbClient = PostgresJsDatabase<Record<string, unknown>>;
@@ -19,7 +27,7 @@ export class ApproveExpenseUseCase {
     private readonly defaultDb: DbClient,
     private readonly expenseRepo: ExpenseRepositoryPort,
     private readonly financialAccountRepo: FinancialAccountRepositoryPort,
-    private readonly postJournalEntryUseCase: PostJournalEntryUseCase
+    private readonly postJournalEntryUseCase: PostJournalEntryUseCase,
   ) {}
 
   async execute(
@@ -27,7 +35,7 @@ export class ApproveExpenseUseCase {
     userId: string,
     _input?: ApproveExpenseInput,
     client?: unknown,
-    userContext?: UserContext
+    userContext?: UserContext,
   ): Promise<ExpenseDto> {
     const runInTx = async (tx: DbClient): Promise<ExpenseDto> => {
       // 1. Lock and validate Expense
@@ -39,26 +47,38 @@ export class ApproveExpenseUseCase {
       // Branch authorization check for BRANCH_ADMIN
       if (userContext?.role === SYSTEM_ROLES.BRANCH_ADMIN) {
         if (!userContext.branchId) {
-          throw new AuthorizationError("Branch admin must be assigned to a branch.");
+          throw new AuthorizationError(
+            "Branch admin must be assigned to a branch.",
+          );
         }
         if (expense.branchId !== userContext.branchId) {
-          throw new AuthorizationError("Branch admin cannot approve expenses belonging to another branch.");
+          throw new AuthorizationError(
+            "Branch admin cannot approve expenses belonging to another branch.",
+          );
         }
       }
 
       if (expense.status !== "PENDING") {
         throw new BusinessRuleError(
-          `Cannot approve expense in "${expense.status}" status. Only PENDING expenses can be approved.`
+          `Cannot approve expense in "${expense.status}" status. Only PENDING expenses can be approved.`,
         );
       }
 
       // 2. Lock and validate Financial Account
-      const financialAccount = await this.financialAccountRepo.findByIdForUpdate(expense.financialAccountId, tx);
+      const financialAccount =
+        await this.financialAccountRepo.findByIdForUpdate(
+          expense.financialAccountId,
+          tx,
+        );
       if (!financialAccount) {
-        throw new NotFoundError(`Financial account with ID ${expense.financialAccountId} not found.`);
+        throw new NotFoundError(
+          `Financial account with ID ${expense.financialAccountId} not found.`,
+        );
       }
       if (!financialAccount.isActive) {
-        throw new BusinessRuleError(`Financial account "${financialAccount.name}" is inactive.`);
+        throw new BusinessRuleError(
+          `Financial account "${financialAccount.name}" is inactive.`,
+        );
       }
 
       // 3. Verify sufficient balance for withdrawal
@@ -67,13 +87,17 @@ export class ApproveExpenseUseCase {
 
       if (currentBalance.lessThan(expenseAmount)) {
         throw new BusinessRuleError(
-          `Insufficient funds in financial account "${financialAccount.name}". Available: ${currentBalance.toFixed(2)}, Required: ${expenseAmount.toFixed(2)}.`
+          `Insufficient funds in financial account "${financialAccount.name}". Available: ${currentBalance.toFixed(2)}, Required: ${expenseAmount.toFixed(2)}.`,
         );
       }
 
       // 4. Deduct financial account balance
       const newBalance = currentBalance.subtract(expenseAmount);
-      await this.financialAccountRepo.updateBalance(financialAccount.id, newBalance, tx);
+      await this.financialAccountRepo.updateBalance(
+        financialAccount.id,
+        newBalance,
+        tx,
+      );
 
       // 5. Post Synchronous General Ledger Journal Entry
       const entryDate = new Date().toISOString().slice(0, 10);
@@ -102,7 +126,7 @@ export class ApproveExpenseUseCase {
           ],
         },
         userId,
-        tx
+        tx,
       );
 
       // 6. Record Financial Account Transaction Ledger

@@ -20,18 +20,21 @@ import {
   VehicleReturnLineEntity,
 } from "../../domain/vehicle-return.entity.js";
 import { InventoryMovementEntity } from "../../../inventory/domain/inventory-movement.entity.js";
-import { NotFoundError, BusinessRuleError } from "../../../../shared/errors/app-error.js";
+import {
+  NotFoundError,
+  BusinessRuleError,
+} from "../../../../shared/errors/app-error.js";
 
 export class RecordVehicleReturnUseCase {
   constructor(
     private readonly db: DatabaseInstance,
     private readonly branchReadPort: BranchReadPort,
-    private readonly productReadPort: ProductReadPort
+    private readonly productReadPort: ProductReadPort,
   ) {}
 
   async execute(
     input: RecordVehicleReturnInput,
-    receivedByUserId: string
+    receivedByUserId: string,
   ): Promise<VehicleReturnDocumentDto> {
     // 1. Verify branch exists
     const branch = await this.branchReadPort.getBranchById(input.branchId);
@@ -41,12 +44,15 @@ export class RecordVehicleReturnUseCase {
 
     // 2. Fetch catalog details for all requested variants
     const variantIds = [...new Set(input.items.map((i) => i.variantId))];
-    const catalogVariants = await this.productReadPort.getVariantsByIds(variantIds);
+    const catalogVariants =
+      await this.productReadPort.getVariantsByIds(variantIds);
     const variantMap = new Map(catalogVariants.map((v) => [v.variantId, v]));
 
     for (const vId of variantIds) {
       if (!variantMap.has(vId)) {
-        throw new NotFoundError(`Product variant '${vId}' not found in product catalog.`);
+        throw new NotFoundError(
+          `Product variant '${vId}' not found in product catalog.`,
+        );
       }
     }
 
@@ -68,7 +74,9 @@ export class RecordVehicleReturnUseCase {
       }
 
       if (totalUnits <= 0) {
-        throw new BusinessRuleError(`Item total units for variant '${variant.sku}' must be greater than zero.`);
+        throw new BusinessRuleError(
+          `Item total units for variant '${variant.sku}' must be greater than zero.`,
+        );
       }
 
       return {
@@ -91,8 +99,12 @@ export class RecordVehicleReturnUseCase {
       totalUnitsPerVariant.set(line.variantId, currentTotal + line.totalUnits);
 
       if (line.returnType === VEHICLE_RETURN_TYPE.SALEABLE) {
-        const currentSaleable = saleableUnitsPerVariant.get(line.variantId) || 0;
-        saleableUnitsPerVariant.set(line.variantId, currentSaleable + line.totalUnits);
+        const currentSaleable =
+          saleableUnitsPerVariant.get(line.variantId) || 0;
+        saleableUnitsPerVariant.set(
+          line.variantId,
+          currentSaleable + line.totalUnits,
+        );
       }
     }
 
@@ -111,30 +123,35 @@ export class RecordVehicleReturnUseCase {
       // Verify vehicle
       const vehicle = await vehicleRepo.findById(input.vehicleId);
       if (!vehicle) {
-        throw new NotFoundError(`Vehicle with ID '${input.vehicleId}' not found.`);
+        throw new NotFoundError(
+          `Vehicle with ID '${input.vehicleId}' not found.`,
+        );
       }
       if (vehicle.branchId !== input.branchId) {
         throw new BusinessRuleError(
-          `Vehicle (${vehicle.code}) belongs to branch '${vehicle.branchId}', not return branch '${input.branchId}'.`
+          `Vehicle (${vehicle.code}) belongs to branch '${vehicle.branchId}', not return branch '${input.branchId}'.`,
         );
       }
 
       // Verify driver
       const driver = await driverRepo.findById(input.driverId);
       if (!driver) {
-        throw new NotFoundError(`Driver with ID '${input.driverId}' not found.`);
+        throw new NotFoundError(
+          `Driver with ID '${input.driverId}' not found.`,
+        );
       }
       if (driver.branchId !== input.branchId) {
         throw new BusinessRuleError(
-          `Driver belongs to branch '${driver.branchId}', not return branch '${input.branchId}'.`
+          `Driver belongs to branch '${driver.branchId}', not return branch '${input.branchId}'.`,
         );
       }
 
       // --- PHASE 1: Lock Vehicle Balances (FOR UPDATE) & Debit Stock ---
-      const vehicleBalances = await vehicleBalanceRepo.findManyByVehicleAndVariantsForUpdate(
-        input.vehicleId,
-        sortedVariantIds
-      );
+      const vehicleBalances =
+        await vehicleBalanceRepo.findManyByVehicleAndVariantsForUpdate(
+          input.vehicleId,
+          sortedVariantIds,
+        );
 
       for (const variantId of sortedVariantIds) {
         const returnUnits = totalUnitsPerVariant.get(variantId)!;
@@ -144,7 +161,7 @@ export class RecordVehicleReturnUseCase {
         if (!vBalance || vBalance.quantityOnHand < returnUnits) {
           const onHand = vBalance ? vBalance.quantityOnHand : 0;
           throw new BusinessRuleError(
-            `Cannot return stock: vehicle does not hold sufficient mobile inventory for ${variantMeta.productName} (${variantMeta.sku}). On hand: ${onHand} base units, attempted return: ${returnUnits} base units.`
+            `Cannot return stock: vehicle does not hold sufficient mobile inventory for ${variantMeta.productName} (${variantMeta.sku}). On hand: ${onHand} base units, attempted return: ${returnUnits} base units.`,
           );
         }
 
@@ -155,10 +172,11 @@ export class RecordVehicleReturnUseCase {
       // --- PHASE 2: Lock Warehouse Balances (FOR UPDATE) & Credit Saleable Stock ---
       const saleableVariantIds = [...saleableUnitsPerVariant.keys()].sort();
       if (saleableVariantIds.length > 0) {
-        const warehouseBalances = await warehouseBalanceRepo.findManyByBranchAndVariantsForUpdate(
-          input.branchId,
-          saleableVariantIds
-        );
+        const warehouseBalances =
+          await warehouseBalanceRepo.findManyByBranchAndVariantsForUpdate(
+            input.branchId,
+            saleableVariantIds,
+          );
 
         for (const variantId of saleableVariantIds) {
           const saleableUnits = saleableUnitsPerVariant.get(variantId)!;
@@ -178,7 +196,9 @@ export class RecordVehicleReturnUseCase {
       }
 
       // --- PHASE 3: Create Document & Persist Manifest ---
-      const documentNumber = await returnRepo.generateNextDocumentNumber(branch.code);
+      const documentNumber = await returnRepo.generateNextDocumentNumber(
+        branch.code,
+      );
       const documentId = randomUUID();
 
       const lineEntities = computedLines.map((line) =>
@@ -191,7 +211,7 @@ export class RecordVehicleReturnUseCase {
           looseUnits: line.looseUnits,
           totalUnits: line.totalUnits,
           batchNumber: line.batchNumber,
-        })
+        }),
       );
 
       const document = VehicleReturnDocumentEntity.create({
@@ -223,7 +243,7 @@ export class RecordVehicleReturnUseCase {
               referenceId: document.id,
               batchNumber: line.batchNumber,
               notes: `Saleable vehicle return ${document.documentNumber}`,
-            })
+            }),
           );
         } else {
           // Damaged return: recorded as return damage write-off
@@ -238,7 +258,7 @@ export class RecordVehicleReturnUseCase {
               referenceId: document.id,
               batchNumber: line.batchNumber,
               notes: `Damaged bottle write-off from vehicle return ${document.documentNumber}`,
-            })
+            }),
           );
         }
       }

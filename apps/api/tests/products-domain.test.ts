@@ -22,7 +22,9 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
       expect(category.id).toBeDefined();
       expect(category.code).toBe("RGB");
       expect(category.name).toBe("Returnable Glass Bottles");
-      expect(category.description).toBe("Standard returnable glass bottle soft drinks");
+      expect(category.description).toBe(
+        "Standard returnable glass bottle soft drinks",
+      );
       expect(category.isActive).toBe(true);
       expect(category.createdAt).toBeInstanceOf(Date);
       expect(category.updatedAt).toBeInstanceOf(Date);
@@ -33,14 +35,14 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
         CategoryEntity.create({
           code: "",
           name: "Returnable Glass Bottles",
-        })
+        }),
       ).toThrow(ValidationError);
 
       expect(() =>
         CategoryEntity.create({
           code: "   ",
           name: "Returnable Glass Bottles",
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -49,21 +51,21 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
         CategoryEntity.create({
           code: "rgb-invalid",
           name: "Invalid Lowercase",
-        })
+        }),
       ).toThrow(ValidationError);
 
       expect(() =>
         CategoryEntity.create({
           code: "RGB 123",
           name: "Invalid Space",
-        })
+        }),
       ).toThrow(ValidationError);
 
       expect(() =>
         CategoryEntity.create({
           code: "RGB@#$",
           name: "Invalid Symbols",
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -72,14 +74,14 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
         CategoryEntity.create({
           code: "PET",
           name: "",
-        })
+        }),
       ).toThrow(ValidationError);
 
       expect(() =>
         CategoryEntity.create({
           code: "PET",
           name: "   ",
-        })
+        }),
       ).toThrow(ValidationError);
     });
   });
@@ -103,14 +105,14 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
         BrandEntity.create({
           code: "coca-cola",
           name: "Coca Cola",
-        })
+        }),
       ).toThrow(ValidationError);
 
       expect(() =>
         BrandEntity.create({
           code: "COCA COLA",
           name: "Coca Cola",
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -119,7 +121,7 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
         BrandEntity.create({
           code: "FANTA",
           name: "",
-        })
+        }),
       ).toThrow(ValidationError);
     });
   });
@@ -149,7 +151,7 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
           brandId: validBrandId,
           code: "cc reg",
           name: "Coca-Cola Regular",
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -160,7 +162,7 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
           brandId: validBrandId,
           code: "CC_REG",
           name: "   ",
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -171,7 +173,7 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
           brandId: validBrandId,
           code: "CC_REG",
           name: "Coca-Cola Regular",
-        })
+        }),
       ).toThrow(ValidationError);
 
       expect(() =>
@@ -180,7 +182,7 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
           brandId: validBrandId,
           code: "CC_REG",
           name: "Coca-Cola Regular",
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -191,7 +193,7 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
           brandId: "",
           code: "CC_REG",
           name: "Coca-Cola Regular",
-        })
+        }),
       ).toThrow(ValidationError);
 
       expect(() =>
@@ -200,7 +202,7 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
           brandId: "not-a-uuid",
           code: "CC_REG",
           name: "Coca-Cola Regular",
-        })
+        }),
       ).toThrow(ValidationError);
     });
   });
@@ -251,7 +253,7 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
           packagingType: PACKAGING_TYPES.RGB,
           unitsPerCrate: 0,
           unitPrice: "25.00",
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -265,7 +267,7 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
           packagingType: PACKAGING_TYPES.RGB,
           unitsPerCrate: -5,
           unitPrice: "25.00",
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -313,7 +315,7 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
           sizeVolume: "350ml",
           packagingType: PACKAGING_TYPES.RGB,
           unitPrice: -10.0,
-        })
+        }),
       ).toThrow(ValidationError);
 
       expect(() =>
@@ -324,7 +326,7 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
           sizeVolume: "350ml",
           packagingType: PACKAGING_TYPES.RGB,
           unitPrice: "-25.50",
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -337,7 +339,7 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
           sizeVolume: "350ml",
           packagingType: "PLASTIC_BAG",
           unitPrice: "25.00",
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -350,7 +352,7 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
           sizeVolume: "350ml",
           packagingType: PACKAGING_TYPES.RGB,
           unitPrice: "25.00",
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -363,7 +365,7 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
           sizeVolume: "350ml",
           packagingType: PACKAGING_TYPES.RGB,
           unitPrice: "25.00",
-        })
+        }),
       ).toThrow(ValidationError);
 
       expect(() =>
@@ -374,7 +376,7 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
           sizeVolume: "350ml",
           packagingType: PACKAGING_TYPES.RGB,
           unitPrice: "25.00",
-        })
+        }),
       ).toThrow(ValidationError);
     });
   });
@@ -521,7 +523,7 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
           packagingType: PACKAGING_TYPES.RGB,
           unitPrice: "45.00",
           containerVolumeMl: 0,
-        })
+        }),
       ).toThrow(ValidationError);
 
       expect(() =>
@@ -533,7 +535,7 @@ describe("Milestone 2B: Product Catalog Domain Invariants", () => {
           packagingType: PACKAGING_TYPES.RGB,
           unitPrice: "45.00",
           containerVolumeMl: -100,
-        })
+        }),
       ).toThrow(ValidationError);
     });
   });

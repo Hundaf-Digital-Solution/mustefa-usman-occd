@@ -8,6 +8,6 @@ export interface SystemSettingsRepositoryPort {
   getUniversalCreditLimit(): Promise<UniversalCreditLimitResult>;
   updateUniversalCreditLimit(
     amount: string,
-    updatedByUserId?: string
+    updatedByUserId?: string,
   ): Promise<UniversalCreditLimitResult>;
 }

@@ -1,14 +1,20 @@
-import { ListCustomersQueryInput, CustomerDto, PaginatedResponse } from "@occd/contracts";
+import {
+  ListCustomersQueryInput,
+  CustomerDto,
+  PaginatedResponse,
+} from "@occd/contracts";
 import { CustomerRepositoryPort } from "../ports/customer-repository.port.js";
 import { BranchReadPort } from "../../../inventory/application/ports/branch-read.port.js";
 
 export class ListCustomersUseCase {
   constructor(
     private readonly customerRepo: CustomerRepositoryPort,
-    private readonly branchReadPort: BranchReadPort
+    private readonly branchReadPort: BranchReadPort,
   ) {}
 
-  async execute(query: ListCustomersQueryInput): Promise<PaginatedResponse<CustomerDto>> {
+  async execute(
+    query: ListCustomersQueryInput,
+  ): Promise<PaginatedResponse<CustomerDto>> {
     const page = Math.max(1, Number(query.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
 
@@ -16,15 +22,15 @@ export class ListCustomersUseCase {
       query.isActive === "true" || query.isActive === true
         ? true
         : query.isActive === "false" || query.isActive === false
-        ? false
-        : undefined;
+          ? false
+          : undefined;
 
     const hasCreditBalance =
       query.hasCreditBalance === "true" || query.hasCreditBalance === true
         ? true
         : query.hasCreditBalance === "false" || query.hasCreditBalance === false
-        ? false
-        : undefined;
+          ? false
+          : undefined;
 
     const { customers, total } = await this.customerRepo.list({
       branchId: query.branchId,

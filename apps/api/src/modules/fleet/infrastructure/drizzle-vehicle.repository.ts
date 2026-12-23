@@ -5,7 +5,10 @@ import {
 } from "../../../infrastructure/database/schema/vehicles.schema.js";
 import { VehicleRepositoryPort } from "../application/ports/vehicle-repository.port.js";
 import { VehicleEntity } from "../domain/vehicle.entity.js";
-import { VehicleFilterOptions, PaginatedResult } from "../domain/fleet.types.js";
+import {
+  VehicleFilterOptions,
+  PaginatedResult,
+} from "../domain/fleet.types.js";
 import { type DbClient } from "./fleet-infrastructure.types.js";
 
 /**
@@ -47,7 +50,9 @@ export class DrizzleVehicleRepository implements VehicleRepositoryPort {
     return this.mapToEntity(rows[0]!);
   }
 
-  async list(filter?: VehicleFilterOptions): Promise<PaginatedResult<VehicleEntity>> {
+  async list(
+    filter?: VehicleFilterOptions,
+  ): Promise<PaginatedResult<VehicleEntity>> {
     const page = Math.max(1, filter?.page || 1);
     const limit = Math.min(100, Math.max(1, filter?.limit || 20));
     const offset = (page - 1) * limit;
@@ -69,8 +74,8 @@ export class DrizzleVehicleRepository implements VehicleRepositoryPort {
         or(
           ilike(vehiclesTable.code, searchTerm),
           ilike(vehiclesTable.plateNumber, searchTerm),
-          ilike(vehiclesTable.model, searchTerm)
-        )
+          ilike(vehiclesTable.model, searchTerm),
+        ),
       );
     }
 

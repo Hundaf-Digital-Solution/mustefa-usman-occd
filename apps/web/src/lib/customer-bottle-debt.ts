@@ -36,7 +36,10 @@ export function getCustomerBottleDebt(customerId: string): number {
   return map[customerId] ?? 0;
 }
 
-export function recordCustomerBottleChange(customerId: string, bottleDeltaCrates: number): number {
+export function recordCustomerBottleChange(
+  customerId: string,
+  bottleDeltaCrates: number,
+): number {
   if (typeof window === "undefined") return 0;
   try {
     const map = getAllCustomerBottleDebts();
@@ -51,7 +54,10 @@ export function recordCustomerBottleChange(customerId: string, bottleDeltaCrates
   }
 }
 
-export function setCustomerBottleDebt(customerId: string, crates: number): void {
+export function setCustomerBottleDebt(
+  customerId: string,
+  crates: number,
+): void {
   if (typeof window === "undefined") return;
   try {
     const map = getAllCustomerBottleDebts();

@@ -54,7 +54,9 @@ export function CreateTransferModal({
   const [sourceBranchId, setSourceBranchId] = useState("");
   const [destinationBranchId, setDestinationBranchId] = useState("");
   const [notes, setNotes] = useState("");
-  const [availableVariants, setAvailableVariants] = useState<VariantOption[]>([]);
+  const [availableVariants, setAvailableVariants] = useState<VariantOption[]>(
+    [],
+  );
 
   // Live Source Depot Balances
   const [sourceBalances, setSourceBalances] = useState<
@@ -94,7 +96,7 @@ export function CreateTransferModal({
         const response = await fetchApi<{ items: ProductDetailDto[] }>(
           "/products?limit=100",
           {},
-          accessToken
+          accessToken,
         );
         const options: VariantOption[] = [];
         for (const prod of response.items || []) {
@@ -114,7 +116,12 @@ export function CreateTransferModal({
           setLineItems((prev) => {
             if (prev.length === 1 && !prev[0].variantId) {
               return [
-                { variantId: options[0].variantId, crates: 50, looseUnits: 0, batchNumber: "" },
+                {
+                  variantId: options[0].variantId,
+                  crates: 50,
+                  looseUnits: 0,
+                  batchNumber: "",
+                },
               ];
             }
             return prev;
@@ -134,13 +141,21 @@ export function CreateTransferModal({
     const fetchSourceBalances = async () => {
       setLoadingBalances(true);
       try {
-        const res = await fetchApi<any>(
+        type BalanceItem = {
+          variantId: string;
+          quantityOnHand: number;
+          availableQuantity: number;
+          crates?: number;
+          looseUnits?: number;
+          unitsPerCrate?: number;
+        };
+        const res = await fetchApi<{ data?: BalanceItem[] } | BalanceItem[]>(
           `/inventory/balances?branchId=${sourceBranchId}&limit=100`,
           {},
-          accessToken
+          accessToken,
         );
         const list = Array.isArray(res) ? res : res?.data || [];
-        const map: Record<string, any> = {};
+        const map: Record<string, BalanceItem> = {};
         for (const b of list) {
           map[b.variantId] = b;
         }
@@ -170,7 +185,9 @@ export function CreateTransferModal({
     setLineItems((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const applyPresetAssortment = (presetType: "FULL_TRUCK" | "FAST_MOVERS" | "PET_MIX") => {
+  const applyPresetAssortment = (
+    presetType: "FULL_TRUCK" | "FAST_MOVERS" | "PET_MIX",
+  ) => {
     if (availableVariants.length === 0) return;
 
     const findVariantId = (query: string) => {
@@ -179,7 +196,7 @@ export function CreateTransferModal({
         (v) =>
           v.sku.toUpperCase().includes(q) ||
           v.productName.toUpperCase().includes(q) ||
-          v.variantName.toUpperCase().includes(q)
+          v.variantName.toUpperCase().includes(q),
       )?.variantId;
     };
 
@@ -191,22 +208,69 @@ export function CreateTransferModal({
       const sprite = findVariantId("SPRITE-RGB-300") || findVariantId("SPRITE");
       const ambo = findVariantId("AMBO-RGB-500") || findVariantId("AMBO");
 
-      if (cc) newRows.push({ variantId: cc, crates: 150, looseUnits: 0, batchNumber: "CONVOY-01" });
-      if (fanta) newRows.push({ variantId: fanta, crates: 100, looseUnits: 0, batchNumber: "CONVOY-01" });
-      if (sprite) newRows.push({ variantId: sprite, crates: 75, looseUnits: 0, batchNumber: "CONVOY-01" });
-      if (ambo) newRows.push({ variantId: ambo, crates: 75, looseUnits: 0, batchNumber: "CONVOY-01" });
+      if (cc)
+        newRows.push({
+          variantId: cc,
+          crates: 150,
+          looseUnits: 0,
+          batchNumber: "CONVOY-01",
+        });
+      if (fanta)
+        newRows.push({
+          variantId: fanta,
+          crates: 100,
+          looseUnits: 0,
+          batchNumber: "CONVOY-01",
+        });
+      if (sprite)
+        newRows.push({
+          variantId: sprite,
+          crates: 75,
+          looseUnits: 0,
+          batchNumber: "CONVOY-01",
+        });
+      if (ambo)
+        newRows.push({
+          variantId: ambo,
+          crates: 75,
+          looseUnits: 0,
+          batchNumber: "CONVOY-01",
+        });
     } else if (presetType === "FAST_MOVERS") {
       const cc = findVariantId("CC-RGB-300") || findVariantId("COCA");
       const fanta = findVariantId("FANTA-RGB-300") || findVariantId("FANTA");
       const ambo = findVariantId("AMBO-RGB-500") || findVariantId("AMBO");
 
-      if (cc) newRows.push({ variantId: cc, crates: 100, looseUnits: 0, batchNumber: "FAST-MOV" });
-      if (fanta) newRows.push({ variantId: fanta, crates: 50, looseUnits: 0, batchNumber: "FAST-MOV" });
-      if (ambo) newRows.push({ variantId: ambo, crates: 50, looseUnits: 0, batchNumber: "FAST-MOV" });
+      if (cc)
+        newRows.push({
+          variantId: cc,
+          crates: 100,
+          looseUnits: 0,
+          batchNumber: "FAST-MOV",
+        });
+      if (fanta)
+        newRows.push({
+          variantId: fanta,
+          crates: 50,
+          looseUnits: 0,
+          batchNumber: "FAST-MOV",
+        });
+      if (ambo)
+        newRows.push({
+          variantId: ambo,
+          crates: 50,
+          looseUnits: 0,
+          batchNumber: "FAST-MOV",
+        });
     } else if (presetType === "PET_MIX") {
       const pet = availableVariants.filter((v) => v.packagingType === "PET");
       for (const p of pet.slice(0, 3)) {
-        newRows.push({ variantId: p.variantId, crates: 35, looseUnits: 0, batchNumber: "PET-MIX" });
+        newRows.push({
+          variantId: p.variantId,
+          crates: 35,
+          looseUnits: 0,
+          batchNumber: "PET-MIX",
+        });
       }
     }
 
@@ -220,7 +284,9 @@ export function CreateTransferModal({
   let totalBaseUnits = 0;
 
   for (const item of lineItems) {
-    const variant = availableVariants.find((v) => v.variantId === item.variantId);
+    const variant = availableVariants.find(
+      (v) => v.variantId === item.variantId,
+    );
     const upc = variant?.unitsPerCrate || 24;
     const c = Number(item.crates) || 0;
     const l = Number(item.looseUnits) || 0;
@@ -284,12 +350,15 @@ export function CreateTransferModal({
           method: "POST",
           body: JSON.stringify(payload),
         },
-        accessToken
+        accessToken,
       );
 
       onSuccess(result);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to record inter-branch stock transfer";
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Failed to record inter-branch stock transfer";
       setError(msg);
     } finally {
       setSubmitting(false);
@@ -310,7 +379,8 @@ export function CreateTransferModal({
                 New Inter-Branch Stock Transfer
               </h2>
               <p className="text-xs text-zinc-400">
-                Replenish regional branches from Central Hub with full In-Transit isolation
+                Replenish regional branches from Central Hub with full
+                In-Transit isolation
               </p>
             </div>
           </div>
@@ -403,7 +473,8 @@ export function CreateTransferModal({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <label className="text-xs font-semibold text-zinc-300 flex items-center gap-2">
-                <Boxes className="w-4 h-4 text-amber-500" /> Transfer Line Manifest
+                <Boxes className="w-4 h-4 text-amber-500" /> Transfer Line
+                Manifest
               </label>
               <button
                 type="button"
@@ -416,7 +487,9 @@ export function CreateTransferModal({
 
             <div className="bg-zinc-950/60 border border-zinc-800/80 rounded-xl overflow-hidden divide-y divide-zinc-800/60">
               {lineItems.map((item, idx) => {
-                const variant = availableVariants.find((v) => v.variantId === item.variantId);
+                const variant = availableVariants.find(
+                  (v) => v.variantId === item.variantId,
+                );
                 const upc = variant?.unitsPerCrate || 24;
                 const c = Number(item.crates) || 0;
                 const l = Number(item.looseUnits) || 0;
@@ -446,14 +519,17 @@ export function CreateTransferModal({
                           const bal = sourceBalances[v.variantId];
                           const upc = v.unitsPerCrate || 24;
                           const availCrt = bal
-                            ? bal.crates ?? Math.floor((bal.availableQuantity || 0) / upc)
+                            ? (bal.crates ??
+                              Math.floor((bal.availableQuantity || 0) / upc))
                             : 0;
                           const availLoose = bal
-                            ? bal.looseUnits ?? ((bal.availableQuantity || 0) % upc)
+                            ? (bal.looseUnits ??
+                              (bal.availableQuantity || 0) % upc)
                             : 0;
                           return (
                             <option key={v.variantId} value={v.variantId}>
-                              {v.productName} — {v.variantName} ({v.sku}) • Stock: {availCrt} crt
+                              {v.productName} — {v.variantName} ({v.sku}) •
+                              Stock: {availCrt} crt
                               {availLoose > 0 ? ` + ${availLoose} btl` : ""}
                             </option>
                           );
@@ -461,42 +537,49 @@ export function CreateTransferModal({
                       </select>
 
                       {/* Live Source Depot Availability Badge */}
-                      {item.variantId && (() => {
-                        const bal = sourceBalances[item.variantId];
-                        const upc = variant?.unitsPerCrate || 24;
-                        const availCrt = bal
-                          ? bal.crates ?? Math.floor((bal.availableQuantity || 0) / upc)
-                          : 0;
-                        const availLoose = bal
-                          ? bal.looseUnits ?? ((bal.availableQuantity || 0) % upc)
-                          : 0;
-                        const availTotal = bal?.availableQuantity || 0;
-                        const enteredTotal =
-                          (Number(item.crates) || 0) * upc + (Number(item.looseUnits) || 0);
-                        const isExceeded = enteredTotal > availTotal;
+                      {item.variantId &&
+                        (() => {
+                          const bal = sourceBalances[item.variantId];
+                          const upc = variant?.unitsPerCrate || 24;
+                          const availCrt = bal
+                            ? (bal.crates ??
+                              Math.floor((bal.availableQuantity || 0) / upc))
+                            : 0;
+                          const availLoose = bal
+                            ? (bal.looseUnits ??
+                              (bal.availableQuantity || 0) % upc)
+                            : 0;
+                          const availTotal = bal?.availableQuantity || 0;
+                          const enteredTotal =
+                            (Number(item.crates) || 0) * upc +
+                            (Number(item.looseUnits) || 0);
+                          const isExceeded = enteredTotal > availTotal;
 
-                        return (
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
-                            <span className="text-zinc-400">Available at source:</span>
-                            <span
-                              className={`px-1.5 py-0.5 rounded font-mono font-bold ${
-                                availTotal > 0
-                                  ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                                  : "bg-rose-500/15 text-rose-400 border border-rose-500/30"
-                              }`}
-                            >
-                              {loadingBalances
-                                ? "Checking stock..."
-                                : `${availCrt} crates, ${availLoose} btl (${availTotal} units)`}
-                            </span>
-                            {isExceeded && (
-                              <span className="text-rose-400 font-bold flex items-center gap-1">
-                                <AlertCircle className="w-3 h-3" /> Exceeds source stock!
+                          return (
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+                              <span className="text-zinc-400">
+                                Available at source:
                               </span>
-                            )}
-                          </div>
-                        );
-                      })()}
+                              <span
+                                className={`px-1.5 py-0.5 rounded font-mono font-bold ${
+                                  availTotal > 0
+                                    ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                                    : "bg-rose-500/15 text-rose-400 border border-rose-500/30"
+                                }`}
+                              >
+                                {loadingBalances
+                                  ? "Checking stock..."
+                                  : `${availCrt} crates, ${availLoose} btl (${availTotal} units)`}
+                              </span>
+                              {isExceeded && (
+                                <span className="text-rose-400 font-bold flex items-center gap-1">
+                                  <AlertCircle className="w-3 h-3" /> Exceeds
+                                  source stock!
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()}
                     </div>
 
                     {/* Crates */}
@@ -508,7 +591,10 @@ export function CreateTransferModal({
                           placeholder="Crates"
                           value={item.crates}
                           onChange={(e) => {
-                            const val = e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value) || 0);
+                            const val =
+                              e.target.value === ""
+                                ? ""
+                                : Math.max(0, parseInt(e.target.value) || 0);
                             setLineItems((prev) => {
                               const next = [...prev];
                               next[idx].crates = val;
@@ -532,7 +618,10 @@ export function CreateTransferModal({
                           placeholder="Loose"
                           value={item.looseUnits}
                           onChange={(e) => {
-                            const val = e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value) || 0);
+                            const val =
+                              e.target.value === ""
+                                ? ""
+                                : Math.max(0, parseInt(e.target.value) || 0);
                             setLineItems((prev) => {
                               const next = [...prev];
                               next[idx].looseUnits = val;

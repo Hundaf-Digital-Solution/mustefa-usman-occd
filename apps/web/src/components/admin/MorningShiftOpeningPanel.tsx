@@ -52,20 +52,38 @@ export function MorningShiftOpeningPanel({
   const toast = useToast();
   const { user, accessToken } = useAuth();
 
-  const isSuperAdmin = user?.role === "SUPER_ADMIN" || pathname?.startsWith("/admin");
-  const assignBaseUrl = isSuperAdmin ? "/admin/dispatch/assign" : "/branch/dispatch/assign";
+  const isSuperAdmin =
+    user?.role === "SUPER_ADMIN" || pathname?.startsWith("/admin");
+  const assignBaseUrl = isSuperAdmin
+    ? "/admin/dispatch/assign"
+    : "/branch/dispatch/assign";
 
   const handleNavigateToAssign = (
     mode: "MORNING_STAGING" | "MIDDAY_TOPUP",
-    target: "BRANCH_COUNTER" | "VEHICLE" = "BRANCH_COUNTER"
+    target: "BRANCH_COUNTER" | "VEHICLE" = "BRANCH_COUNTER",
   ) => {
-    router.push(`${assignBaseUrl}?mode=${mode}&target=${target}&branchId=${branchId}`);
+    router.push(
+      `${assignBaseUrl}?mode=${mode}&target=${target}&branchId=${branchId}`,
+    );
   };
 
   // Branch staff & fleet state
-  const [branchSalesUsers, setBranchSalesUsers] = useState<any[]>([]);
-  const [branchDrivers, setBranchDrivers] = useState<any[]>([]);
-  const [branchVehicles, setBranchVehicles] = useState<any[]>([]);
+  const [branchSalesUsers, setBranchSalesUsers] = useState<
+    Array<{ id: string; fullName: string; username: string; role: string }>
+  >([]);
+  const [branchDrivers, setBranchDrivers] = useState<
+    Array<{ id: string; fullName: string; username: string; role: string }>
+  >([]);
+  const [branchVehicles, setBranchVehicles] = useState<
+    Array<{
+      id: string;
+      code: string;
+      plateNumber: string;
+      assignedDriverId?: string;
+      assignedDriverName?: string;
+      model?: string;
+    }>
+  >([]);
 
   // Shift session state
   const [counterSession, setCounterSession] = useState<ShiftStatus>({
@@ -85,8 +103,11 @@ export function MorningShiftOpeningPanel({
   });
 
   // Live stock handover states
-  const [counterHandover, setCounterHandover] = useState<StockHandoverItem | null>(null);
-  const [routeHandover, setRouteHandover] = useState<StockHandoverItem | null>(null);
+  const [counterHandover, setCounterHandover] =
+    useState<StockHandoverItem | null>(null);
+  const [routeHandover, setRouteHandover] = useState<StockHandoverItem | null>(
+    null,
+  );
 
   const syncHandovers = useCallback(() => {
     const all = getStockHandovers(branchId);
@@ -104,17 +125,38 @@ export function MorningShiftOpeningPanel({
 
     const loadStaffAndFleet = async () => {
       try {
+        type UserItem = { id: string; fullName: string; username: string; role: string };
+        type VehicleItem = {
+          id: string;
+          code: string;
+          plateNumber: string;
+          assignedDriverId?: string;
+          assignedDriverName?: string;
+          model?: string;
+        };
         const [usersRes, vehiclesRes] = await Promise.all([
-          fetchApi<any>(`/users?branchId=${branchId}&limit=100`, {}, accessToken),
-          fetchApi<any>(`/fleet/vehicles?branchId=${branchId}&limit=50`, {}, accessToken),
+          fetchApi<{ data?: UserItem[] } | UserItem[]>(
+            `/users?branchId=${branchId}&limit=100`,
+            {},
+            accessToken,
+          ),
+          fetchApi<{ data?: VehicleItem[] } | VehicleItem[]>(
+            `/fleet/vehicles?branchId=${branchId}&limit=50`,
+            {},
+            accessToken,
+          ),
         ]);
         if (!isMounted) return;
 
-        const usersList = Array.isArray(usersRes) ? usersRes : usersRes?.data || [];
-        setBranchSalesUsers(usersList.filter((u: any) => u.role === "SALES"));
-        setBranchDrivers(usersList.filter((u: any) => u.role === "DRIVER"));
+        const usersList = Array.isArray(usersRes)
+          ? usersRes
+          : usersRes?.data || [];
+        setBranchSalesUsers(usersList.filter((u) => u.role === "SALES"));
+        setBranchDrivers(usersList.filter((u) => u.role === "DRIVER"));
 
-        const vehList = Array.isArray(vehiclesRes) ? vehiclesRes : vehiclesRes?.data || [];
+        const vehList = Array.isArray(vehiclesRes)
+          ? vehiclesRes
+          : vehiclesRes?.data || [];
         setBranchVehicles(vehList);
       } catch (err) {
         console.error("Failed to load branch staff/vehicles:", err);
@@ -130,7 +172,9 @@ export function MorningShiftOpeningPanel({
   // Load from local storage if existing & sync handovers
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(`${STORAGE_KEY_SESSIONS}_${branchId || "default"}`);
+      const raw = localStorage.getItem(
+        `${STORAGE_KEY_SESSIONS}_${branchId || "default"}`,
+      );
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed.counter) setCounterSession(parsed.counter);
@@ -150,22 +194,31 @@ export function MorningShiftOpeningPanel({
       (v) =>
         defaultDriver &&
         (v.assignedDriverId === defaultDriver.id ||
-          v.assignedDriverName === (defaultDriver.fullName || defaultDriver.username))
+          v.assignedDriverName ===
+            (defaultDriver.fullName || defaultDriver.username)),
     ) || branchVehicles[0];
 
   const activeSellerName =
     counterHandover?.recipientName ||
-    (counterSession.isOpen && counterSession.staffName && counterSession.staffName !== "Abebe Kebede"
+    (counterSession.isOpen &&
+    counterSession.staffName &&
+    counterSession.staffName !== "Abebe Kebede"
       ? counterSession.staffName
       : null) ||
-    (defaultSeller ? defaultSeller.fullName || defaultSeller.username : "No Sales Staff Assigned");
+    (defaultSeller
+      ? defaultSeller.fullName || defaultSeller.username
+      : "No Sales Staff Assigned");
 
   const activeDriverName =
     routeHandover?.recipientName ||
-    (routeSession.isOpen && routeSession.staffName && routeSession.staffName !== "Bekele Tadesse"
+    (routeSession.isOpen &&
+    routeSession.staffName &&
+    routeSession.staffName !== "Bekele Tadesse"
       ? routeSession.staffName
       : null) ||
-    (defaultDriver ? defaultDriver.fullName || defaultDriver.username : "No Driver Assigned");
+    (defaultDriver
+      ? defaultDriver.fullName || defaultDriver.username
+      : "No Driver Assigned");
 
   const activeVehicleDisplay =
     routeHandover?.vehiclePlate ||
@@ -182,37 +235,45 @@ export function MorningShiftOpeningPanel({
   const counterAllocatedCrates = counterHandover
     ? counterHandover.totalCrates
     : counterSession.isOpen
-    ? counterSession.allocatedCrates
-    : 0;
+      ? counterSession.allocatedCrates
+      : 0;
 
   const routeAllocatedCrates = routeHandover
     ? routeHandover.totalCrates
     : routeSession.isOpen
-    ? routeSession.allocatedCrates
-    : 0;
+      ? routeSession.allocatedCrates
+      : 0;
 
   const saveSessions = (counter: ShiftStatus, route: ShiftStatus) => {
     try {
       localStorage.setItem(
         `${STORAGE_KEY_SESSIONS}_${branchId || "default"}`,
-        JSON.stringify({ counter, route })
+        JSON.stringify({ counter, route }),
       );
     } catch {
       // Ignore
     }
   };
 
-  const handleOpenRouteShift = (crates: number = routeAllocatedCrates || 120) => {
+  const handleOpenRouteShift = (
+    crates: number = routeAllocatedCrates || 120,
+  ) => {
     if (!defaultDriver) {
       toast.error(
-        "No driver assigned to this branch depot. Please add a driver under Depot Staff first."
+        "No driver assigned to this branch depot. Please add a driver under Depot Staff first.",
       );
       return;
     }
 
-    const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const timeStr = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
     const driverName = defaultDriver.fullName || defaultDriver.username;
-    const vPlate = defaultVehicle?.plateNumber || defaultVehicle?.code || "Branch Delivery Truck";
+    const vPlate =
+      defaultVehicle?.plateNumber ||
+      defaultVehicle?.code ||
+      "Branch Delivery Truck";
     const authorizer = user?.fullName || user?.username || "Branch Admin";
 
     const updated: ShiftStatus = {
@@ -260,16 +321,23 @@ export function MorningShiftOpeningPanel({
         {
           productName: "Sprite 300ml RGB",
           packagingType: "RGB",
-          crates: Math.max(0, crates - Math.round(crates * 0.5) - Math.round(crates * 0.3)),
+          crates: Math.max(
+            0,
+            crates - Math.round(crates * 0.5) - Math.round(crates * 0.3),
+          ),
           looseUnits: 0,
-          totalUnits: Math.max(0, crates - Math.round(crates * 0.5) - Math.round(crates * 0.3)) * 24,
+          totalUnits:
+            Math.max(
+              0,
+              crates - Math.round(crates * 0.5) - Math.round(crates * 0.3),
+            ) * 24,
         },
       ],
     });
 
     syncHandovers();
     toast.success(
-      `Dispatched ${crates} crates to ${vPlate} / ${driverName} (${handover.handoverNumber}). Waiting for driver acceptance.`
+      `Dispatched ${crates} crates to ${vPlate} / ${driverName} (${handover.handoverNumber}). Waiting for driver acceptance.`,
     );
     onShiftOpened?.();
   };
@@ -287,7 +355,9 @@ export function MorningShiftOpeningPanel({
                 Daily Operations & Dispatch Desk
               </span>
               <span className="text-xs text-slate-500">•</span>
-              <span className="text-xs text-slate-400 font-medium">{branchName}</span>
+              <span className="text-xs text-slate-400 font-medium">
+                {branchName}
+              </span>
             </div>
             <h2 className="text-lg font-black text-white mt-0.5">
               Staff Stock Allocation & Handover Management
@@ -316,7 +386,8 @@ export function MorningShiftOpeningPanel({
                 <div className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
                   <User className="w-3.5 h-3.5 text-slate-500" />
                   <span>
-                    Seller: <strong className="text-white">{activeSellerName}</strong>
+                    Seller:{" "}
+                    <strong className="text-white">{activeSellerName}</strong>
                   </span>
                 </div>
               </div>
@@ -346,7 +417,9 @@ export function MorningShiftOpeningPanel({
             <div className="flex justify-between text-slate-400">
               <span>Opened At:</span>
               <span className="text-white font-bold">
-                {counterHandover?.dispatchedAt || counterSession.openedAt || "08:00 AM"}
+                {counterHandover?.dispatchedAt ||
+                  counterSession.openedAt ||
+                  "08:00 AM"}
               </span>
             </div>
             <div className="flex justify-between text-slate-400">
@@ -355,7 +428,9 @@ export function MorningShiftOpeningPanel({
             </div>
             <div className="flex justify-between items-center text-slate-400">
               <span>Allocated Quota:</span>
-              <span className="text-amber-400 font-bold">{counterAllocatedCrates} Crates</span>
+              <span className="text-amber-400 font-bold">
+                {counterAllocatedCrates} Crates
+              </span>
             </div>
 
             {/* Acceptance Detail Line */}
@@ -366,7 +441,10 @@ export function MorningShiftOpeningPanel({
                   ✓ Accepted at {counterHandover.acceptedAt || "08:20 AM"}
                 </span>
               ) : counterHandover?.status === "DISPUTED" ? (
-                <span className="text-rose-400 font-bold" title={counterHandover.disputeReason}>
+                <span
+                  className="text-rose-400 font-bold"
+                  title={counterHandover.disputeReason}
+                >
                   ⚠ Discrepancy logged
                 </span>
               ) : counterHandover ? (
@@ -374,7 +452,9 @@ export function MorningShiftOpeningPanel({
                   ⏳ Dispatched, awaiting acceptance
                 </span>
               ) : (
-                <span className="text-slate-500">No active dispatch created</span>
+                <span className="text-slate-500">
+                  No active dispatch created
+                </span>
               )}
             </div>
 
@@ -382,7 +462,8 @@ export function MorningShiftOpeningPanel({
             {counterHandover?.items && counterHandover.items.length > 0 && (
               <div className="pt-2 border-t border-slate-800/80 space-y-1.5">
                 <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                  Assigned Product Variants ({counterHandover.items.length} SKUs):
+                  Assigned Product Variants ({counterHandover.items.length}{" "}
+                  SKUs):
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-32 overflow-y-auto custom-scrollbar">
                   {counterHandover.items.map((item, idx) => (
@@ -391,10 +472,16 @@ export function MorningShiftOpeningPanel({
                       className="bg-slate-950 px-2.5 py-1.5 rounded-xl border border-slate-800 text-[11px] flex items-center justify-between"
                     >
                       <div className="truncate pr-2">
-                        <div className="text-white font-medium truncate">{item.productName}</div>
-                        <div className="text-[9px] text-slate-500 font-mono">{item.packagingType}</div>
+                        <div className="text-white font-medium truncate">
+                          {item.productName}
+                        </div>
+                        <div className="text-[9px] text-slate-500 font-mono">
+                          {item.packagingType}
+                        </div>
                       </div>
-                      <span className="text-amber-400 font-bold font-mono shrink-0">{item.crates} crt</span>
+                      <span className="text-amber-400 font-bold font-mono shrink-0">
+                        {item.crates} crt
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -405,7 +492,9 @@ export function MorningShiftOpeningPanel({
             <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80">
               <button
                 type="button"
-                onClick={() => handleNavigateToAssign("MORNING_STAGING", "BRANCH_COUNTER")}
+                onClick={() =>
+                  handleNavigateToAssign("MORNING_STAGING", "BRANCH_COUNTER")
+                }
                 className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition shadow-md shadow-amber-950/30 cursor-pointer"
               >
                 <Sunrise className="w-3.5 h-3.5" />
@@ -413,7 +502,9 @@ export function MorningShiftOpeningPanel({
               </button>
               <button
                 type="button"
-                onClick={() => handleNavigateToAssign("MIDDAY_TOPUP", "BRANCH_COUNTER")}
+                onClick={() =>
+                  handleNavigateToAssign("MIDDAY_TOPUP", "BRANCH_COUNTER")
+                }
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/30 text-xs font-bold transition cursor-pointer"
               >
                 <PackagePlus className="w-3.5 h-3.5" />
@@ -428,7 +519,9 @@ export function MorningShiftOpeningPanel({
             </span>
             <button
               type="button"
-              onClick={() => handleNavigateToAssign("MORNING_STAGING", "BRANCH_COUNTER")}
+              onClick={() =>
+                handleNavigateToAssign("MORNING_STAGING", "BRANCH_COUNTER")
+              }
               className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition cursor-pointer"
             >
               Configure Assignment
@@ -450,7 +543,8 @@ export function MorningShiftOpeningPanel({
                 <div className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
                   <User className="w-3.5 h-3.5 text-slate-500" />
                   <span>
-                    Driver: <strong className="text-white">{activeDriverName}</strong>
+                    Driver:{" "}
+                    <strong className="text-white">{activeDriverName}</strong>
                   </span>
                 </div>
               </div>
@@ -480,16 +574,22 @@ export function MorningShiftOpeningPanel({
             <div className="flex justify-between text-slate-400">
               <span>Opened At:</span>
               <span className="text-white font-bold">
-                {routeHandover?.dispatchedAt || routeSession.openedAt || "08:15 AM"}
+                {routeHandover?.dispatchedAt ||
+                  routeSession.openedAt ||
+                  "08:15 AM"}
               </span>
             </div>
             <div className="flex justify-between text-slate-400">
               <span>Assigned Vehicle:</span>
-              <span className="text-white font-bold">{activeVehicleDisplay}</span>
+              <span className="text-white font-bold">
+                {activeVehicleDisplay}
+              </span>
             </div>
             <div className="flex justify-between items-center text-slate-400">
               <span>Loaded Payload:</span>
-              <span className="text-indigo-400 font-bold">{routeAllocatedCrates} Crates</span>
+              <span className="text-indigo-400 font-bold">
+                {routeAllocatedCrates} Crates
+              </span>
             </div>
 
             {/* Acceptance Detail Line */}
@@ -500,7 +600,10 @@ export function MorningShiftOpeningPanel({
                   ✓ Accepted at {routeHandover.acceptedAt || "08:25 AM"}
                 </span>
               ) : routeHandover?.status === "DISPUTED" ? (
-                <span className="text-rose-400 font-bold" title={routeHandover.disputeReason}>
+                <span
+                  className="text-rose-400 font-bold"
+                  title={routeHandover.disputeReason}
+                >
                   ⚠ Discrepancy logged
                 </span>
               ) : routeHandover ? (
@@ -508,7 +611,9 @@ export function MorningShiftOpeningPanel({
                   ⏳ Dispatched, awaiting acceptance
                 </span>
               ) : (
-                <span className="text-slate-500">No active dispatch created</span>
+                <span className="text-slate-500">
+                  No active dispatch created
+                </span>
               )}
             </div>
 
@@ -516,7 +621,8 @@ export function MorningShiftOpeningPanel({
             {routeHandover?.items && routeHandover.items.length > 0 && (
               <div className="pt-2 border-t border-slate-800/80 space-y-1.5">
                 <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                  Assigned Truck Payload Variants ({routeHandover.items.length} SKUs):
+                  Assigned Truck Payload Variants ({routeHandover.items.length}{" "}
+                  SKUs):
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-32 overflow-y-auto custom-scrollbar">
                   {routeHandover.items.map((item, idx) => (
@@ -525,10 +631,16 @@ export function MorningShiftOpeningPanel({
                       className="bg-slate-950 px-2.5 py-1.5 rounded-xl border border-slate-800 text-[11px] flex items-center justify-between"
                     >
                       <div className="truncate pr-2">
-                        <div className="text-white font-medium truncate">{item.productName}</div>
-                        <div className="text-[9px] text-slate-500 font-mono">{item.packagingType}</div>
+                        <div className="text-white font-medium truncate">
+                          {item.productName}
+                        </div>
+                        <div className="text-[9px] text-slate-500 font-mono">
+                          {item.packagingType}
+                        </div>
                       </div>
-                      <span className="text-indigo-400 font-bold font-mono shrink-0">{item.crates} crt</span>
+                      <span className="text-indigo-400 font-bold font-mono shrink-0">
+                        {item.crates} crt
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -539,7 +651,9 @@ export function MorningShiftOpeningPanel({
             <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80">
               <button
                 type="button"
-                onClick={() => handleNavigateToAssign("MORNING_STAGING", "VEHICLE")}
+                onClick={() =>
+                  handleNavigateToAssign("MORNING_STAGING", "VEHICLE")
+                }
                 className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold transition shadow-md shadow-indigo-950/30 cursor-pointer"
               >
                 <Sunrise className="w-3.5 h-3.5" />
@@ -547,7 +661,9 @@ export function MorningShiftOpeningPanel({
               </button>
               <button
                 type="button"
-                onClick={() => handleNavigateToAssign("MIDDAY_TOPUP", "VEHICLE")}
+                onClick={() =>
+                  handleNavigateToAssign("MIDDAY_TOPUP", "VEHICLE")
+                }
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-400 border border-indigo-500/30 text-xs font-bold transition cursor-pointer"
               >
                 <PackagePlus className="w-3.5 h-3.5" />
@@ -563,7 +679,9 @@ export function MorningShiftOpeningPanel({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => handleNavigateToAssign("MORNING_STAGING", "VEHICLE")}
+                onClick={() =>
+                  handleNavigateToAssign("MORNING_STAGING", "VEHICLE")
+                }
                 className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition cursor-pointer"
               >
                 Configure Assignment

@@ -1,4 +1,13 @@
-import { pgTable, uuid, varchar, text, numeric, integer, timestamp, index } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  uuid,
+  varchar,
+  text,
+  numeric,
+  integer,
+  timestamp,
+  index,
+} from "drizzle-orm/pg-core";
 import { branchesTable } from "./branches.schema.js";
 import { vehiclesTable } from "./vehicles.schema.js";
 import { driversTable } from "./drivers.schema.js";
@@ -19,10 +28,12 @@ export const salesTable = pgTable(
       .notNull()
       .references(() => branchesTable.id, { onDelete: "restrict" }),
     channel: varchar("channel", { length: 50 }).$type<SalesChannel>().notNull(),
-    vehicleId: uuid("vehicle_id")
-      .references(() => vehiclesTable.id, { onDelete: "restrict" }),
-    driverId: uuid("driver_id")
-      .references(() => driversTable.id, { onDelete: "restrict" }),
+    vehicleId: uuid("vehicle_id").references(() => vehiclesTable.id, {
+      onDelete: "restrict",
+    }),
+    driverId: uuid("driver_id").references(() => driversTable.id, {
+      onDelete: "restrict",
+    }),
     soldByUserId: uuid("sold_by_user_id")
       .notNull()
       .references(() => usersTable.id, { onDelete: "restrict" }),
@@ -30,14 +41,29 @@ export const salesTable = pgTable(
       .notNull()
       .references(() => customersTable.id, { onDelete: "restrict" }),
     totalAmount: numeric("total_amount", { precision: 12, scale: 2 }).notNull(),
-    discountAmount: numeric("discount_amount", { precision: 12, scale: 2 }).default("0.00").notNull(),
+    discountAmount: numeric("discount_amount", { precision: 12, scale: 2 })
+      .default("0.00")
+      .notNull(),
     netAmount: numeric("net_amount", { precision: 12, scale: 2 }).notNull(),
-    paidAmount: numeric("paid_amount", { precision: 12, scale: 2 }).default("0.00").notNull(),
-    outstandingAmount: numeric("outstanding_amount", { precision: 12, scale: 2 }).default("0.00").notNull(),
-    paymentStatus: varchar("payment_status", { length: 50 }).default("PENDING").notNull(),
+    paidAmount: numeric("paid_amount", { precision: 12, scale: 2 })
+      .default("0.00")
+      .notNull(),
+    outstandingAmount: numeric("outstanding_amount", {
+      precision: 12,
+      scale: 2,
+    })
+      .default("0.00")
+      .notNull(),
+    paymentStatus: varchar("payment_status", { length: 50 })
+      .default("PENDING")
+      .notNull(),
     notes: text("notes"),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     index("idx_sales_branch").on(table.branchId),
@@ -48,7 +74,7 @@ export const salesTable = pgTable(
     index("idx_sales_driver").on(table.driverId),
     index("idx_sales_sale_number").on(table.saleNumber),
     index("idx_sales_created_at").on(table.createdAt),
-  ]
+  ],
 );
 
 /**
@@ -67,12 +93,14 @@ export const saleItemsTable = pgTable(
     quantity: integer("quantity").notNull(),
     unitPrice: numeric("unit_price", { precision: 12, scale: 2 }).notNull(),
     subtotal: numeric("subtotal", { precision: 12, scale: 2 }).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     index("idx_sale_items_sale").on(table.saleId),
     index("idx_sale_items_variant").on(table.variantId),
-  ]
+  ],
 );
 
 export type SaleRow = typeof salesTable.$inferSelect;

@@ -5,7 +5,15 @@ import { Navbar } from "@/components/navigation/Navbar";
 import { Footer } from "@/components/footer/Footer";
 import { BrandMarquee } from "@/components/ui/BrandMarquee";
 import { Container } from "@/components/ui/Container";
-import { ShieldCheck, Truck, CheckCircle, ArrowRight, HeartHandshake, Award, Users } from "lucide-react";
+import {
+  ShieldCheck,
+  Truck,
+  CheckCircle,
+  ArrowRight,
+  HeartHandshake,
+  Award,
+  Users,
+} from "lucide-react";
 
 export const metadata = {
   title: "About Us | Mustefa Usman OCCD",
@@ -70,7 +78,10 @@ export default function AboutPage() {
             </h1>
 
             <p className="text-base sm:text-lg md:text-xl text-white/90 max-w-2xl mx-auto leading-relaxed font-medium">
-              Mustefa Usman OCCD connects authorized beverage bottling with local community access across Bale Robe, Ginir, and Southwest Oromia through disciplined logistics and modern digital management.
+              Mustefa Usman OCCD connects authorized beverage bottling with
+              local community access across Bale Robe, Ginir, and Southwest
+              Oromia through disciplined logistics and modern digital
+              management.
             </p>
           </Container>
         </section>
@@ -92,25 +103,41 @@ export default function AboutPage() {
                 </h2>
 
                 <p className="text-slate-600 leading-relaxed text-base">
-                  Mustefa Usman OCCD was established to solve one of the most pressing challenges for commercial businesses in the Bale Zone: unpredictable beverage supply. An empty refrigerator at a local restaurant or grocery kiosk directly hurts business owners and leaves customers dissatisfied.
+                  Mustefa Usman OCCD was established to solve one of the most
+                  pressing challenges for commercial businesses in the Bale
+                  Zone: unpredictable beverage supply. An empty refrigerator at
+                  a local restaurant or grocery kiosk directly hurts business
+                  owners and leaves customers dissatisfied.
                 </p>
 
                 <p className="text-slate-600 leading-relaxed text-base">
-                  Through our centralized warehouse distribution hubs in <strong>Bale Robe</strong> and <strong>Ginir</strong>, combined with our dedicated mobile sales fleet, we bring fresh, ice-cold Coca-Cola, Sprite, Fanta, and Ambo Mineral Water directly to store counters on fixed, dependable schedules.
+                  Through our centralized warehouse distribution hubs in{" "}
+                  <strong>Bale Robe</strong> and <strong>Ginir</strong>,
+                  combined with our dedicated mobile sales fleet, we bring
+                  fresh, ice-cold Coca-Cola, Sprite, Fanta, and Ambo Mineral
+                  Water directly to store counters on fixed, dependable
+                  schedules.
                 </p>
 
                 <div className="pt-2 space-y-3">
                   <div className="flex items-center gap-3 text-sm font-semibold text-slate-800">
                     <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                    <span>Authorized official Coca-Cola regional partner in Ethiopia</span>
+                    <span>
+                      Authorized official Coca-Cola regional partner in Ethiopia
+                    </span>
                   </div>
                   <div className="flex items-center gap-3 text-sm font-semibold text-slate-800">
                     <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                    <span>Dual warehouse depots with high-capacity pallet storage</span>
+                    <span>
+                      Dual warehouse depots with high-capacity pallet storage
+                    </span>
                   </div>
                   <div className="flex items-center gap-3 text-sm font-semibold text-slate-800">
                     <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                    <span>Independent vehicle stock tracking and daily reconciliation</span>
+                    <span>
+                      Independent vehicle stock tracking and daily
+                      reconciliation
+                    </span>
                   </div>
                 </div>
               </div>
@@ -132,7 +159,8 @@ export default function AboutPage() {
                     Direct-Store Delivery (DSD)
                   </span>
                   <p className="text-sm font-semibold text-white/95">
-                    Building lasting partnerships with over 450 neighborhood grocers and hospitality providers across Bale.
+                    Building lasting partnerships with over 450 neighborhood
+                    grocers and hospitality providers across Bale.
                   </p>
                 </div>
               </div>
@@ -151,7 +179,8 @@ export default function AboutPage() {
                 Built on Trust. Driven by Excellence.
               </h2>
               <p className="text-slate-600 text-base max-w-xl mx-auto">
-                Every operational decision we make reflects our responsibility to our commercial partners and communities.
+                Every operational decision we make reflects our responsibility
+                to our commercial partners and communities.
               </p>
             </div>
 
@@ -164,11 +193,17 @@ export default function AboutPage() {
                     className="p-8 rounded-3xl bg-white border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between space-y-6"
                   >
                     <div className="space-y-4">
-                      <div className={`w-14 h-14 rounded-2xl ${val.color} flex items-center justify-center shadow-xs`}>
+                      <div
+                        className={`w-14 h-14 rounded-2xl ${val.color} flex items-center justify-center shadow-xs`}
+                      >
                         <Icon className="w-7 h-7" />
                       </div>
-                      <h3 className="text-xl font-bold text-slate-900">{val.title}</h3>
-                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{val.desc}</p>
+                      <h3 className="text-xl font-bold text-slate-900">
+                        {val.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        {val.desc}
+                      </p>
                     </div>
                   </div>
                 );
@@ -184,7 +219,8 @@ export default function AboutPage() {
               Ready to Partner With Mustefa Usman OCCD?
             </h2>
             <p className="text-white/90 text-base sm:text-lg">
-              Contact our distribution dispatch desk to register your business and get scheduled on our next vehicle delivery route.
+              Contact our distribution dispatch desk to register your business
+              and get scheduled on our next vehicle delivery route.
             </p>
             <div className="pt-2">
               <Link

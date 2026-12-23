@@ -1,14 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import {
-  Search,
-  Filter,
-  Eye,
-  CheckSquare,
-  RefreshCw,
-  X,
-} from "lucide-react";
+import { Search, Filter, Eye, CheckSquare, RefreshCw, X } from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
 import { STOCK_SESSION_STATUS } from "@occd/config";
 import { type DailyStockSessionDto } from "@occd/contracts";
@@ -34,10 +27,13 @@ export function DailyStockSessionsTable({
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
 
   // Selected session for detail modal
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(
+    null,
+  );
 
   // Selected session for close modal
-  const [closingSession, setClosingSession] = useState<DailyStockSessionDto | null>(null);
+  const [closingSession, setClosingSession] =
+    useState<DailyStockSessionDto | null>(null);
 
   useEffect(() => {
     if (!token || !branchId) return;
@@ -71,7 +67,8 @@ export function DailyStockSessionsTable({
     const term = search.trim().toLowerCase();
     return (
       s.sessionNumber?.toLowerCase().includes(term) ||
-      (s.vehiclePlateNumber && s.vehiclePlateNumber.toLowerCase().includes(term)) ||
+      (s.vehiclePlateNumber &&
+        s.vehiclePlateNumber.toLowerCase().includes(term)) ||
       (s.vehicleCode && s.vehicleCode.toLowerCase().includes(term)) ||
       (s.driverName && s.driverName.toLowerCase().includes(term)) ||
       (s.sessionDate && s.sessionDate.toLowerCase().includes(term)) ||
@@ -104,7 +101,9 @@ export function DailyStockSessionsTable({
             >
               <option value="ALL">All Statuses</option>
               <option value={STOCK_SESSION_STATUS.OPEN}>Open Shifts</option>
-              <option value={STOCK_SESSION_STATUS.CLOSED}>Closed & Reconciled</option>
+              <option value={STOCK_SESSION_STATUS.CLOSED}>
+                Closed & Reconciled
+              </option>
               <option value={STOCK_SESSION_STATUS.CANCELLED}>Cancelled</option>
             </select>
           </div>
@@ -154,13 +153,19 @@ export function DailyStockSessionsTable({
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
               {loading && sessions.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-12 text-center text-slate-400">
+                  <td
+                    colSpan={10}
+                    className="px-4 py-12 text-center text-slate-400"
+                  >
                     Loading daily stock sessions...
                   </td>
                 </tr>
               ) : filteredSessions.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-12 text-center text-slate-400">
+                  <td
+                    colSpan={10}
+                    className="px-4 py-12 text-center text-slate-400"
+                  >
                     {search || statusFilter !== "ALL"
                       ? "No sessions match your search or filter criteria."
                       : "No daily stock sessions found for this branch depot."}
@@ -194,11 +199,15 @@ export function DailyStockSessionsTable({
                     </td>
 
                     <td className="px-3 py-3 text-right font-mono text-amber-600 dark:text-amber-400 font-semibold">
-                      {session.totalTopUpCrates > 0 ? `+${session.totalTopUpCrates} crt` : "—"}
+                      {session.totalTopUpCrates > 0
+                        ? `+${session.totalTopUpCrates} crt`
+                        : "—"}
                     </td>
 
                     <td className="px-3 py-3 text-right font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
-                      {session.totalSoldCrates > 0 ? `-${session.totalSoldCrates} crt` : "—"}
+                      {session.totalSoldCrates > 0
+                        ? `-${session.totalSoldCrates} crt`
+                        : "—"}
                     </td>
 
                     <td className="px-3 py-3 text-right font-mono text-slate-600 dark:text-slate-400">
@@ -219,10 +228,15 @@ export function DailyStockSessionsTable({
                     <td className="px-3 py-3 text-right font-mono font-bold">
                       {session.status === STOCK_SESSION_STATUS.CLOSED ? (
                         session.stockDiscrepancyUnits === 0 ? (
-                          <span className="text-emerald-600 dark:text-emerald-400">0</span>
+                          <span className="text-emerald-600 dark:text-emerald-400">
+                            0
+                          </span>
                         ) : (
                           <span className="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-400 text-[11px]">
-                            {session.stockDiscrepancyUnits > 0 ? `+${session.stockDiscrepancyUnits}` : session.stockDiscrepancyUnits} u
+                            {session.stockDiscrepancyUnits > 0
+                              ? `+${session.stockDiscrepancyUnits}`
+                              : session.stockDiscrepancyUnits}{" "}
+                            u
                           </span>
                         )
                       ) : (
@@ -236,8 +250,8 @@ export function DailyStockSessionsTable({
                           session.status === STOCK_SESSION_STATUS.OPEN
                             ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30"
                             : session.status === STOCK_SESSION_STATUS.CLOSED
-                            ? "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                            : "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400"
+                              ? "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                              : "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400"
                         }`}
                       >
                         {session.status}

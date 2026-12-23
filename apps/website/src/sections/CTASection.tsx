@@ -27,7 +27,9 @@ export function CTASection() {
           </h2>
 
           <p className="text-lg sm:text-xl text-white/90 leading-relaxed font-medium max-w-2xl mx-auto">
-            Whether you operate a neighborhood retail store, a bustling cafe, a restaurant, or need bulk fulfillment for an event — Mustefa Usman OCCD delivers genuine beverages right on schedule.
+            Whether you operate a neighborhood retail store, a bustling cafe, a
+            restaurant, or need bulk fulfillment for an event — Mustefa Usman
+            OCCD delivers genuine beverages right on schedule.
           </p>
 
           <div className="flex flex-col sm:flex-row justify-center gap-4 pt-4">
@@ -54,7 +56,9 @@ export function CTASection() {
 
           <div className="pt-6 flex items-center justify-center gap-2 text-xs sm:text-sm text-white/80 font-medium">
             <ShieldCheck className="w-4 h-4 text-white" />
-            <span>Authorized Coca-Cola OCCD Distribution • Bale Robe & Ginir Depots</span>
+            <span>
+              Authorized Coca-Cola OCCD Distribution • Bale Robe & Ginir Depots
+            </span>
           </div>
         </div>
       </Container>

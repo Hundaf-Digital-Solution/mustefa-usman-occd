@@ -24,7 +24,7 @@ export class SupplierPayment {
       id?: string;
       createdAt?: Date;
       updatedAt?: Date;
-    }
+    },
   ): SupplierPayment {
     const id = params.id ?? crypto.randomUUID();
     const now = new Date();
@@ -82,7 +82,7 @@ export class SupplierPayment {
 
     if (allocatedSum.greaterThan(amount)) {
       throw new Error(
-        `Total allocated amount (${allocatedSum.toFixed(2)}) cannot exceed total payment amount (${amount.toFixed(2)})`
+        `Total allocated amount (${allocatedSum.toFixed(2)}) cannot exceed total payment amount (${amount.toFixed(2)})`,
       );
     }
   }
@@ -96,22 +96,54 @@ export class SupplierPayment {
   }
 
   // Getters
-  public get id(): string { return this.props.id; }
-  public get paymentNumber(): string { return this.props.paymentNumber; }
-  public get supplierId(): string { return this.props.supplierId; }
-  public get supplierName(): string | undefined { return this.props.supplierName; }
-  public get branchId(): string { return this.props.branchId; }
-  public get branchName(): string | undefined { return this.props.branchName; }
-  public get financialAccountId(): string { return this.props.financialAccountId; }
-  public get financialAccountName(): string | undefined { return this.props.financialAccountName; }
-  public get amount(): string { return this.props.amount; }
-  public get paymentMethod(): string { return this.props.paymentMethod; }
-  public get transactionReference(): string | null | undefined { return this.props.transactionReference; }
-  public get paymentDate(): string { return this.props.paymentDate; }
-  public get journalEntryId(): string | null | undefined { return this.props.journalEntryId; }
-  public get allocations(): SupplierPaymentAllocationProps[] { return [...this.props.allocations]; }
-  public get createdAt(): Date { return this.props.createdAt; }
-  public get updatedAt(): Date { return this.props.updatedAt; }
+  public get id(): string {
+    return this.props.id;
+  }
+  public get paymentNumber(): string {
+    return this.props.paymentNumber;
+  }
+  public get supplierId(): string {
+    return this.props.supplierId;
+  }
+  public get supplierName(): string | undefined {
+    return this.props.supplierName;
+  }
+  public get branchId(): string {
+    return this.props.branchId;
+  }
+  public get branchName(): string | undefined {
+    return this.props.branchName;
+  }
+  public get financialAccountId(): string {
+    return this.props.financialAccountId;
+  }
+  public get financialAccountName(): string | undefined {
+    return this.props.financialAccountName;
+  }
+  public get amount(): string {
+    return this.props.amount;
+  }
+  public get paymentMethod(): string {
+    return this.props.paymentMethod;
+  }
+  public get transactionReference(): string | null | undefined {
+    return this.props.transactionReference;
+  }
+  public get paymentDate(): string {
+    return this.props.paymentDate;
+  }
+  public get journalEntryId(): string | null | undefined {
+    return this.props.journalEntryId;
+  }
+  public get allocations(): SupplierPaymentAllocationProps[] {
+    return [...this.props.allocations];
+  }
+  public get createdAt(): Date {
+    return this.props.createdAt;
+  }
+  public get updatedAt(): Date {
+    return this.props.updatedAt;
+  }
 
   public toJSON(): SupplierPaymentProps {
     return {

@@ -164,12 +164,19 @@ export interface PaginatedResult<T> {
 /**
  * Pure domain calculation rule: computes physical crate + loose units breakdown from base units
  */
-export function calculateCrateBreakdown(totalUnits: number, unitsPerCrate: number): CrateBreakdown {
+export function calculateCrateBreakdown(
+  totalUnits: number,
+  unitsPerCrate: number,
+): CrateBreakdown {
   if (!Number.isInteger(totalUnits) || totalUnits < 0) {
-    throw new ValidationError(`Total units must be a non-negative integer. Received: ${totalUnits}`);
+    throw new ValidationError(
+      `Total units must be a non-negative integer. Received: ${totalUnits}`,
+    );
   }
   if (!Number.isInteger(unitsPerCrate) || unitsPerCrate < 1) {
-    throw new ValidationError(`Units per crate must be a positive integer (>= 1). Received: ${unitsPerCrate}`);
+    throw new ValidationError(
+      `Units per crate must be a positive integer (>= 1). Received: ${unitsPerCrate}`,
+    );
   }
 
   const crates = Math.floor(totalUnits / unitsPerCrate);
@@ -189,15 +196,19 @@ export function calculateCrateBreakdown(totalUnits: number, unitsPerCrate: numbe
  */
 export function toBaseUnits(
   input: { units?: number; crates?: number; looseUnits?: number },
-  unitsPerCrate: number
+  unitsPerCrate: number,
 ): number {
   if (!Number.isInteger(unitsPerCrate) || unitsPerCrate < 1) {
-    throw new ValidationError(`Units per crate must be a positive integer (>= 1). Received: ${unitsPerCrate}`);
+    throw new ValidationError(
+      `Units per crate must be a positive integer (>= 1). Received: ${unitsPerCrate}`,
+    );
   }
 
   if (input.units !== undefined) {
     if (!Number.isInteger(input.units) || input.units < 0) {
-      throw new ValidationError(`Units must be a non-negative integer. Received: ${input.units}`);
+      throw new ValidationError(
+        `Units must be a non-negative integer. Received: ${input.units}`,
+      );
     }
     return input.units;
   }
@@ -206,10 +217,14 @@ export function toBaseUnits(
   const looseUnits = input.looseUnits ?? 0;
 
   if (!Number.isInteger(crates) || crates < 0) {
-    throw new ValidationError(`Crates must be a non-negative integer. Received: ${crates}`);
+    throw new ValidationError(
+      `Crates must be a non-negative integer. Received: ${crates}`,
+    );
   }
   if (!Number.isInteger(looseUnits) || looseUnits < 0) {
-    throw new ValidationError(`Loose units must be a non-negative integer. Received: ${looseUnits}`);
+    throw new ValidationError(
+      `Loose units must be a non-negative integer. Received: ${looseUnits}`,
+    );
   }
 
   return crates * unitsPerCrate + looseUnits;

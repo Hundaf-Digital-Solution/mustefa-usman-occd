@@ -14,7 +14,10 @@ export const VehicleBalanceDtoSchema = z.object({
   id: z.string().uuid("Invalid balance UUID"),
   vehicleId: z.string().uuid("Invalid vehicle UUID"),
   variantId: z.string().uuid("Invalid variant UUID"),
-  quantityOnHand: z.number().int().nonnegative("Quantity on hand must be non-negative integer"),
+  quantityOnHand: z
+    .number()
+    .int()
+    .nonnegative("Quantity on hand must be non-negative integer"),
   // Physical Crate Breakdown Projections
   crates: z.number().int().nonnegative().optional(),
   looseUnits: z.number().int().nonnegative().optional(),

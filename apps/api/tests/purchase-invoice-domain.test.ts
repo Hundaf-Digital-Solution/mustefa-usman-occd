@@ -91,7 +91,7 @@ describe("Milestone 7 - Slice 8: Purchase Invoice Domain Entity", () => {
     const invoice = buildSampleInvoice();
 
     expect(() => invoice.recordPayment(Money.fromDecimal("7500.01"))).toThrow(
-      "Payment amount (7500.01) exceeds outstanding invoice balance (7500.00)"
+      "Payment amount (7500.01) exceeds outstanding invoice balance (7500.00)",
     );
   });
 
@@ -133,7 +133,7 @@ describe("Milestone 7 - Slice 8: Purchase Invoice Domain Entity", () => {
             updatedAt: new Date(),
           },
         ],
-      })
+      }),
     ).toThrow("Subtotal mismatch");
   });
 
@@ -175,7 +175,7 @@ describe("Milestone 7 - Slice 8: Purchase Invoice Domain Entity", () => {
             updatedAt: new Date(),
           },
         ],
-      })
+      }),
     ).toThrow("Freight allocation mismatch");
   });
 

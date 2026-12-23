@@ -10,10 +10,17 @@ import {
   type BranchDto,
 } from "@occd/contracts";
 import { eq, count, desc, and, notIlike } from "drizzle-orm";
-import { ConflictError, NotFoundError } from "../../../shared/errors/app-error.js";
+import {
+  ConflictError,
+  NotFoundError,
+} from "../../../shared/errors/app-error.js";
 
 export class BranchesController {
-  listBranches = async (_req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  listBranches = async (
+    _req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const branches = await db
         .select()
@@ -26,8 +33,8 @@ export class BranchesController {
             notIlike(branchesTable.name, "%Bank Rec%"),
             notIlike(branchesTable.name, "%Expense%"),
             notIlike(branchesTable.name, "%Reversal%"),
-            notIlike(branchesTable.name, "%Advance%")
-          )
+            notIlike(branchesTable.name, "%Advance%"),
+          ),
         )
         .orderBy(desc(branchesTable.createdAt));
 
@@ -83,7 +90,11 @@ export class BranchesController {
     }
   };
 
-  getBranchById = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  getBranchById = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const branchId = req.params.id as string;
       const [branch] = await db
@@ -130,7 +141,11 @@ export class BranchesController {
     }
   };
 
-  createBranch = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  createBranch = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const input = CreateBranchSchema.parse(req.body);
       const normalizedCode = input.code.trim().toUpperCase();
@@ -140,7 +155,9 @@ export class BranchesController {
       });
 
       if (existing) {
-        throw new ConflictError(`Branch with code "${normalizedCode}" already exists`);
+        throw new ConflictError(
+          `Branch with code "${normalizedCode}" already exists`,
+        );
       }
 
       const [created] = await db
@@ -172,7 +189,11 @@ export class BranchesController {
     }
   };
 
-  updateBranch = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  updateBranch = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const branchId = req.params.id as string;
       const input = UpdateBranchSchema.parse(req.body);
@@ -185,12 +206,15 @@ export class BranchesController {
         throw new NotFoundError(`Branch with id ${branchId} not found`);
       }
 
-      const updateData: Record<string, any> = { updatedAt: new Date() };
+      const updateData: Record<string, unknown> = { updatedAt: new Date() };
       if (input.name !== undefined) updateData.name = input.name.trim();
       if (input.region !== undefined) updateData.region = input.region.trim();
-      if (input.zone !== undefined) updateData.zone = input.zone?.trim() || null;
-      if (input.address !== undefined) updateData.address = input.address?.trim() || null;
-      if (input.phone !== undefined) updateData.phone = input.phone?.trim() || null;
+      if (input.zone !== undefined)
+        updateData.zone = input.zone?.trim() || null;
+      if (input.address !== undefined)
+        updateData.address = input.address?.trim() || null;
+      if (input.phone !== undefined)
+        updateData.phone = input.phone?.trim() || null;
       if (input.isActive !== undefined) updateData.isActive = input.isActive;
 
       const [updated] = await db
@@ -211,5 +235,5 @@ export class BranchesController {
     } catch (error) {
       next(error);
     }
-  }
+  };
 }

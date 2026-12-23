@@ -6,12 +6,20 @@ import {
 } from "@occd/contracts";
 
 export class ListFinancialAccountsUseCase {
-  constructor(private readonly finAccountRepo: FinancialAccountRepositoryPort) {}
+  constructor(
+    private readonly finAccountRepo: FinancialAccountRepositoryPort,
+  ) {}
 
   async execute(
     query: ListFinancialAccountsQuery,
-    client?: unknown
-  ): Promise<{ data: FinancialAccountDto[]; total: number; page: number; limit: number; totalPages: number }> {
+    client?: unknown,
+  ): Promise<{
+    data: FinancialAccountDto[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }> {
     const parsed = ListFinancialAccountsQuerySchema.parse(query);
     const page = Math.max(1, parsed.page);
     const limit = Math.min(100, Math.max(1, parsed.limit));
@@ -25,7 +33,7 @@ export class ListFinancialAccountsUseCase {
         limit,
         offset,
       },
-      client
+      client,
     );
 
     const totalPages = Math.ceil(total / limit);

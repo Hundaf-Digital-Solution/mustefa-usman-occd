@@ -1,7 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import { Plus, ArrowRightLeft, Landmark, Wallet, Building2, History, X } from "lucide-react";
+import {
+  Plus,
+  ArrowRightLeft,
+  Landmark,
+  Wallet,
+  Building2,
+  History,
+  X,
+} from "lucide-react";
 import {
   type FinancialAccountDto,
   type AccountDto,
@@ -50,7 +58,8 @@ export function FinancialAccountsView({
 
   const [createForm, setCreateForm] = useState({
     name: "",
-    accountType: "BANK_ACCOUNT" as "CASH_DRAWER" | "BANK_ACCOUNT" | "DIGITAL_WALLET",
+    accountType: "BANK_ACCOUNT" as
+      "CASH_DRAWER" | "BANK_ACCOUNT" | "DIGITAL_WALLET",
     glAccountId: "",
     institutionName: "",
     accountIdentifier: "",
@@ -83,7 +92,11 @@ export function FinancialAccountsView({
         accountIdentifier: "",
       });
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to create financial account.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to create financial account.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -147,7 +160,9 @@ export function FinancialAccountsView({
           <h2 className="text-sm font-bold text-white uppercase tracking-wider">
             Cash, Banks & Digital Wallets
           </h2>
-          <p className="text-xs text-slate-400">Manage payment providers and inter-account funds transfers</p>
+          <p className="text-xs text-slate-400">
+            Manage payment providers and inter-account funds transfers
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -189,7 +204,9 @@ export function FinancialAccountsView({
                     {getAccountIcon(acc.accountType)}
                   </div>
                   <div>
-                    <div className="text-sm font-bold text-white">{acc.name}</div>
+                    <div className="text-sm font-bold text-white">
+                      {acc.name}
+                    </div>
                     <div className="text-[11px] text-slate-400">
                       {acc.institutionName || acc.accountType.replace("_", " ")}
                     </div>
@@ -214,8 +231,14 @@ export function FinancialAccountsView({
               </div>
 
               <div className="flex items-center justify-between text-[11px] text-slate-400">
-                <span>{acc.accountIdentifier ? `A/C: ${acc.accountIdentifier}` : "Internal Safe"}</span>
-                <span className="font-mono text-purple-400 text-[10px]">GL: {acc.glAccountName}</span>
+                <span>
+                  {acc.accountIdentifier
+                    ? `A/C: ${acc.accountIdentifier}`
+                    : "Internal Safe"}
+                </span>
+                <span className="font-mono text-purple-400 text-[10px]">
+                  GL: {acc.glAccountName}
+                </span>
               </div>
             </div>
           ))
@@ -224,7 +247,9 @@ export function FinancialAccountsView({
 
       {/* Recent Transfers List */}
       <div className="space-y-3 pt-4">
-        <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider">Recent Transfers</h3>
+        <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+          Recent Transfers
+        </h3>
         <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/60">
           <table className="w-full text-left text-xs text-slate-300">
             <thead className="bg-slate-950/70 text-slate-400 uppercase tracking-wider font-semibold border-b border-slate-800">
@@ -240,17 +265,28 @@ export function FinancialAccountsView({
             <tbody className="divide-y divide-slate-800/60">
               {transfers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-6 text-center text-slate-500">
+                  <td
+                    colSpan={6}
+                    className="px-5 py-6 text-center text-slate-500"
+                  >
                     No transfers executed yet.
                   </td>
                 </tr>
               ) : (
                 transfers.slice(0, 5).map((trf) => (
                   <tr key={trf.id} className="hover:bg-slate-800/30">
-                    <td className="px-5 py-3 font-mono font-bold text-purple-400">{trf.transferNumber}</td>
-                    <td className="px-5 py-3 text-slate-400">{trf.transferDate}</td>
-                    <td className="px-5 py-3 text-slate-200">{trf.sourceAccountName}</td>
-                    <td className="px-5 py-3 text-slate-200">{trf.destinationAccountName}</td>
+                    <td className="px-5 py-3 font-mono font-bold text-purple-400">
+                      {trf.transferNumber}
+                    </td>
+                    <td className="px-5 py-3 text-slate-400">
+                      {trf.transferDate}
+                    </td>
+                    <td className="px-5 py-3 text-slate-200">
+                      {trf.sourceAccountName}
+                    </td>
+                    <td className="px-5 py-3 text-slate-200">
+                      {trf.destinationAccountName}
+                    </td>
                     <td className="px-5 py-3 font-mono text-right font-semibold text-emerald-400">
                       {trf.amount}
                     </td>
@@ -273,9 +309,12 @@ export function FinancialAccountsView({
           <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
-                <div className="text-sm font-bold text-white">{selectedAccountTxs.account.name}</div>
+                <div className="text-sm font-bold text-white">
+                  {selectedAccountTxs.account.name}
+                </div>
                 <div className="text-xs text-slate-400">
-                  Current Balance: ETB {selectedAccountTxs.account.currentBalance}
+                  Current Balance: ETB{" "}
+                  {selectedAccountTxs.account.currentBalance}
                 </div>
               </div>
               <button
@@ -300,7 +339,10 @@ export function FinancialAccountsView({
                 <tbody className="divide-y divide-slate-800/60">
                   {selectedAccountTxs.txs.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
+                      <td
+                        colSpan={5}
+                        className="px-4 py-6 text-center text-slate-500"
+                      >
                         No transactions recorded.
                       </td>
                     </tr>
@@ -308,12 +350,15 @@ export function FinancialAccountsView({
                     selectedAccountTxs.txs.map((tx) => (
                       <tr key={tx.id}>
                         <td className="px-4 py-2 text-slate-400">
-                          {tx.createdAt ? new Date(tx.createdAt).toLocaleDateString() : "—"}
+                          {tx.createdAt
+                            ? new Date(tx.createdAt).toLocaleDateString()
+                            : "—"}
                         </td>
                         <td className="px-4 py-2">
                           <span
                             className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
-                              tx.transactionType.includes("IN") || tx.transactionType === "DEPOSIT"
+                              tx.transactionType.includes("IN") ||
+                              tx.transactionType === "DEPOSIT"
                                 ? "bg-emerald-500/10 text-emerald-400"
                                 : "bg-rose-500/10 text-rose-400"
                             }`}
@@ -321,7 +366,9 @@ export function FinancialAccountsView({
                             {tx.transactionType}
                           </span>
                         </td>
-                        <td className="px-4 py-2 font-mono text-slate-300">{tx.sourceReference}</td>
+                        <td className="px-4 py-2 font-mono text-slate-300">
+                          {tx.sourceReference}
+                        </td>
                         <td className="px-4 py-2 font-mono text-right font-semibold">
                           {tx.amount}
                         </td>
@@ -362,11 +409,18 @@ export function FinancialAccountsView({
             )}
             <form onSubmit={handleTransferSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Source Account</label>
+                <label className="block text-xs font-bold text-slate-400 mb-1">
+                  Source Account
+                </label>
                 <select
                   required
                   value={transferForm.sourceAccountId}
-                  onChange={(e) => setTransferForm({ ...transferForm, sourceAccountId: e.target.value })}
+                  onChange={(e) =>
+                    setTransferForm({
+                      ...transferForm,
+                      sourceAccountId: e.target.value,
+                    })
+                  }
                   className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white"
                 >
                   <option value="">Select source account</option>
@@ -379,12 +433,17 @@ export function FinancialAccountsView({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Destination Account</label>
+                <label className="block text-xs font-bold text-slate-400 mb-1">
+                  Destination Account
+                </label>
                 <select
                   required
                   value={transferForm.destinationAccountId}
                   onChange={(e) =>
-                    setTransferForm({ ...transferForm, destinationAccountId: e.target.value })
+                    setTransferForm({
+                      ...transferForm,
+                      destinationAccountId: e.target.value,
+                    })
                   }
                   className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white"
                 >
@@ -399,7 +458,9 @@ export function FinancialAccountsView({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 mb-1">Amount (ETB)</label>
+                  <label className="block text-xs font-bold text-slate-400 mb-1">
+                    Amount (ETB)
+                  </label>
                   <input
                     type="number"
                     step="0.01"
@@ -407,29 +468,48 @@ export function FinancialAccountsView({
                     required
                     placeholder="0.00"
                     value={transferForm.amount}
-                    onChange={(e) => setTransferForm({ ...transferForm, amount: e.target.value })}
+                    onChange={(e) =>
+                      setTransferForm({
+                        ...transferForm,
+                        amount: e.target.value,
+                      })
+                    }
                     className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 mb-1">Date</label>
+                  <label className="block text-xs font-bold text-slate-400 mb-1">
+                    Date
+                  </label>
                   <input
                     type="date"
                     required
                     value={transferForm.transferDate}
-                    onChange={(e) => setTransferForm({ ...transferForm, transferDate: e.target.value })}
+                    onChange={(e) =>
+                      setTransferForm({
+                        ...transferForm,
+                        transferDate: e.target.value,
+                      })
+                    }
                     className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Narration (Optional)</label>
+                <label className="block text-xs font-bold text-slate-400 mb-1">
+                  Narration (Optional)
+                </label>
                 <input
                   type="text"
                   placeholder="e.g. End-of-day bank deposit"
                   value={transferForm.narration}
-                  onChange={(e) => setTransferForm({ ...transferForm, narration: e.target.value })}
+                  onChange={(e) =>
+                    setTransferForm({
+                      ...transferForm,
+                      narration: e.target.value,
+                    })
+                  }
                   className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white"
                 />
               </div>
@@ -459,7 +539,9 @@ export function FinancialAccountsView({
       {isCreateOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
           <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
-            <h2 className="text-base font-bold text-white">Create Financial Account</h2>
+            <h2 className="text-base font-bold text-white">
+              Create Financial Account
+            </h2>
             {error && (
               <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs">
                 {error}
@@ -467,26 +549,33 @@ export function FinancialAccountsView({
             )}
             <form onSubmit={handleCreateSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Account Name</label>
+                <label className="block text-xs font-bold text-slate-400 mb-1">
+                  Account Name
+                </label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. CBE Operations Account"
                   value={createForm.name}
-                  onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
+                  onChange={(e) =>
+                    setCreateForm({ ...createForm, name: e.target.value })
+                  }
                   className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 mb-1">Account Type</label>
+                  <label className="block text-xs font-bold text-slate-400 mb-1">
+                    Account Type
+                  </label>
                   <select
                     value={createForm.accountType}
                     onChange={(e) =>
                       setCreateForm({
                         ...createForm,
-                        accountType: e.target.value as "CASH_DRAWER" | "BANK_ACCOUNT" | "DIGITAL_WALLET",
+                        accountType: e.target.value as
+                          "CASH_DRAWER" | "BANK_ACCOUNT" | "DIGITAL_WALLET",
                       })
                     }
                     className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white"
@@ -497,11 +586,18 @@ export function FinancialAccountsView({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 mb-1">Linked GL Asset</label>
+                  <label className="block text-xs font-bold text-slate-400 mb-1">
+                    Linked GL Asset
+                  </label>
                   <select
                     required
                     value={createForm.glAccountId}
-                    onChange={(e) => setCreateForm({ ...createForm, glAccountId: e.target.value })}
+                    onChange={(e) =>
+                      setCreateForm({
+                        ...createForm,
+                        glAccountId: e.target.value,
+                      })
+                    }
                     className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white"
                   >
                     <option value="">Select GL Account</option>
@@ -524,7 +620,12 @@ export function FinancialAccountsView({
                   type="text"
                   placeholder="e.g. Commercial Bank of Ethiopia"
                   value={createForm.institutionName}
-                  onChange={(e) => setCreateForm({ ...createForm, institutionName: e.target.value })}
+                  onChange={(e) =>
+                    setCreateForm({
+                      ...createForm,
+                      institutionName: e.target.value,
+                    })
+                  }
                   className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white"
                 />
               </div>
@@ -537,7 +638,12 @@ export function FinancialAccountsView({
                   type="text"
                   placeholder="e.g. 1000123456789"
                   value={createForm.accountIdentifier}
-                  onChange={(e) => setCreateForm({ ...createForm, accountIdentifier: e.target.value })}
+                  onChange={(e) =>
+                    setCreateForm({
+                      ...createForm,
+                      accountIdentifier: e.target.value,
+                    })
+                  }
                   className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-mono"
                 />
               </div>

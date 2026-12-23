@@ -1,7 +1,21 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
-import { AuthUserDto, LoginResponse, CurrentUserResponse, RefreshTokenResponse, ApiResponse, ApiErrorResponse } from "@occd/contracts";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  useRef,
+} from "react";
+import {
+  AuthUserDto,
+  LoginResponse,
+  CurrentUserResponse,
+  RefreshTokenResponse,
+  ApiResponse,
+  ApiErrorResponse,
+} from "@occd/contracts";
 import { SYSTEM_ROLES, type SystemRole } from "@occd/config";
 import { API_CONFIG } from "@/config/api";
 
@@ -58,7 +72,11 @@ async function parseJsonBody(res: Response): Promise<unknown | null> {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUserDto | null>(null);
-  const [branch, setBranch] = useState<{ id: string; code: string; name: string } | null>(null);
+  const [branch, setBranch] = useState<{
+    id: string;
+    code: string;
+    name: string;
+  } | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
@@ -75,7 +93,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (res.ok) {
-        const payload = (await parseJsonBody(res)) as ApiResponse<CurrentUserResponse> | null;
+        const payload = (await parseJsonBody(
+          res,
+        )) as ApiResponse<CurrentUserResponse> | null;
         if (!payload?.success || !payload.data?.user) {
           return false;
         }
@@ -108,7 +128,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return false;
       }
 
-      const json = (await parseJsonBody(res)) as ApiResponse<RefreshTokenResponse> | null;
+      const json = (await parseJsonBody(
+        res,
+      )) as ApiResponse<RefreshTokenResponse> | null;
       if (json?.success && json.data?.accessToken) {
         setAccessToken(json.data.accessToken);
         accessTokenRef.current = json.data.accessToken;
@@ -144,7 +166,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [fetchProfile, silentRefresh]);
 
-  const login = async (identifier: string, password: string): Promise<AuthUserDto> => {
+  const login = async (
+    identifier: string,
+    password: string,
+  ): Promise<AuthUserDto> => {
     setIsLoading(true);
     try {
       const res = await fetch(`${API_CONFIG.BASE_URL}/auth/login`, {
@@ -154,7 +179,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ identifier, password }),
       });
 
-      const json = (await parseJsonBody(res)) as ApiResponse<LoginResponse> | null;
+      const json = (await parseJsonBody(
+        res,
+      )) as ApiResponse<LoginResponse> | null;
 
       if (!res.ok || !json?.success || !json.data) {
         const message =
@@ -183,7 +210,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(accessTokenRef.current ? { Authorization: `Bearer ${accessTokenRef.current}` } : {}),
+          ...(accessTokenRef.current
+            ? { Authorization: `Bearer ${accessTokenRef.current}` }
+            : {}),
         },
         credentials: "include", // Sends cookie to be cleared and invalidated on server
         body: JSON.stringify({}),

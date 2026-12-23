@@ -55,43 +55,62 @@ export const reconciliationRepo = new DrizzleBankReconciliationRepository(db);
 export const createAccountUseCase = new CreateAccountUseCase(accountRepo);
 export const listAccountsUseCase = new ListAccountsUseCase(accountRepo);
 
-export const postJournalEntryUseCase = new PostJournalEntryUseCase(db, journalRepo, accountRepo);
+export const postJournalEntryUseCase = new PostJournalEntryUseCase(
+  db,
+  journalRepo,
+  accountRepo,
+);
 export const reverseJournalEntryUseCase = new ReverseJournalEntryUseCase(
   db,
   journalRepo,
   accountRepo,
-  postJournalEntryUseCase
+  postJournalEntryUseCase,
 );
 export const getTrialBalanceUseCase = new GetTrialBalanceUseCase(db);
 
-export const createFiscalYearUseCase = new CreateFiscalYearUseCase(fiscalCalendarRepo);
-export const listFiscalYearsUseCase = new ListFiscalYearsUseCase(fiscalCalendarRepo);
-export const getFiscalYearUseCase = new GetFiscalYearUseCase(fiscalCalendarRepo);
-export const closeAccountingPeriodUseCase = new CloseAccountingPeriodUseCase(fiscalCalendarRepo);
-export const lockAccountingPeriodUseCase = new LockAccountingPeriodUseCase(fiscalCalendarRepo);
-export const reopenAccountingPeriodUseCase = new ReopenAccountingPeriodUseCase(fiscalCalendarRepo);
+export const createFiscalYearUseCase = new CreateFiscalYearUseCase(
+  fiscalCalendarRepo,
+);
+export const listFiscalYearsUseCase = new ListFiscalYearsUseCase(
+  fiscalCalendarRepo,
+);
+export const getFiscalYearUseCase = new GetFiscalYearUseCase(
+  fiscalCalendarRepo,
+);
+export const closeAccountingPeriodUseCase = new CloseAccountingPeriodUseCase(
+  fiscalCalendarRepo,
+);
+export const lockAccountingPeriodUseCase = new LockAccountingPeriodUseCase(
+  fiscalCalendarRepo,
+);
+export const reopenAccountingPeriodUseCase = new ReopenAccountingPeriodUseCase(
+  fiscalCalendarRepo,
+);
 
 export const createFinancialAccountUseCase = new CreateFinancialAccountUseCase(
   financialAccountRepo,
-  accountRepo
+  accountRepo,
 );
-export const listFinancialAccountsUseCase = new ListFinancialAccountsUseCase(financialAccountRepo);
-export const getFinancialAccountUseCase = new GetFinancialAccountUseCase(financialAccountRepo);
-export const listFinancialAccountTransactionsUseCase = new ListFinancialAccountTransactionsUseCase(
-  financialAccountRepo
+export const listFinancialAccountsUseCase = new ListFinancialAccountsUseCase(
+  financialAccountRepo,
 );
+export const getFinancialAccountUseCase = new GetFinancialAccountUseCase(
+  financialAccountRepo,
+);
+export const listFinancialAccountTransactionsUseCase =
+  new ListFinancialAccountTransactionsUseCase(financialAccountRepo);
 
 export const createExpenseUseCase = new CreateExpenseUseCase(
   db,
   expenseRepo,
   accountRepo,
-  financialAccountRepo
+  financialAccountRepo,
 );
 export const approveExpenseUseCase = new ApproveExpenseUseCase(
   db,
   expenseRepo,
   financialAccountRepo,
-  postJournalEntryUseCase
+  postJournalEntryUseCase,
 );
 export const rejectExpenseUseCase = new RejectExpenseUseCase(db, expenseRepo);
 export const listExpensesUseCase = new ListExpensesUseCase(expenseRepo);
@@ -101,17 +120,21 @@ export const transferFundsUseCase = new TransferFundsUseCase(
   db,
   transferRepo,
   financialAccountRepo,
-  postJournalEntryUseCase
+  postJournalEntryUseCase,
 );
 export const listTransfersUseCase = new ListTransfersUseCase(transferRepo);
 
 export const submitReconciliationUseCase = new SubmitReconciliationUseCase(
   db,
   reconciliationRepo,
-  financialAccountRepo
+  financialAccountRepo,
 );
-export const listReconciliationsUseCase = new ListReconciliationsUseCase(reconciliationRepo);
-export const getReconciliationUseCase = new GetReconciliationUseCase(reconciliationRepo);
+export const listReconciliationsUseCase = new ListReconciliationsUseCase(
+  reconciliationRepo,
+);
+export const getReconciliationUseCase = new GetReconciliationUseCase(
+  reconciliationRepo,
+);
 
 export const financeController = new FinanceController(
   accountRepo,
@@ -140,7 +163,7 @@ export const financeController = new FinanceController(
   listTransfersUseCase,
   submitReconciliationUseCase,
   listReconciliationsUseCase,
-  getReconciliationUseCase
+  getReconciliationUseCase,
 );
 
 // ============================================================
@@ -153,19 +176,29 @@ router.post(
   "/accounts",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.FINANCE),
-  financeController.createAccount
+  financeController.createAccount,
 );
 router.get(
   "/accounts",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
-  financeController.listAccounts
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER,
+  ),
+  financeController.listAccounts,
 );
 router.get(
   "/accounts/:id",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
-  financeController.getAccountById
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER,
+  ),
+  financeController.getAccountById,
 );
 
 // 2. Journals & General Ledger
@@ -173,25 +206,35 @@ router.post(
   "/journals",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.FINANCE),
-  financeController.postJournal
+  financeController.postJournal,
 );
 router.get(
   "/journals",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
-  financeController.listJournals
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER,
+  ),
+  financeController.listJournals,
 );
 router.get(
   "/journals/:id",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
-  financeController.getJournalById
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER,
+  ),
+  financeController.getJournalById,
 );
 router.post(
   "/journals/:id/reverse",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.FINANCE),
-  financeController.reverseJournal
+  financeController.reverseJournal,
 );
 
 // 3. Fiscal Calendar & Periods
@@ -199,37 +242,47 @@ router.post(
   "/fiscal-years",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.FINANCE),
-  financeController.createFiscalYear
+  financeController.createFiscalYear,
 );
 router.get(
   "/fiscal-years",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
-  financeController.listFiscalYears
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER,
+  ),
+  financeController.listFiscalYears,
 );
 router.get(
   "/fiscal-years/:id",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
-  financeController.getFiscalYearById
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER,
+  ),
+  financeController.getFiscalYearById,
 );
 router.post(
   "/periods/:id/close",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.FINANCE),
-  financeController.closePeriod
+  financeController.closePeriod,
 );
 router.post(
   "/periods/:id/lock",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.FINANCE),
-  financeController.lockPeriod
+  financeController.lockPeriod,
 );
 router.post(
   "/periods/:id/reopen",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.FINANCE),
-  financeController.reopenPeriod
+  financeController.reopenPeriod,
 );
 
 // 4. Financial Accounts
@@ -237,71 +290,119 @@ router.post(
   "/financial-accounts",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.FINANCE),
-  financeController.createFinancialAccount
+  financeController.createFinancialAccount,
 );
 router.get(
   "/financial-accounts",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
-  financeController.listFinancialAccounts
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER,
+  ),
+  financeController.listFinancialAccounts,
 );
 router.get(
   "/financial-accounts/:id",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
-  financeController.getFinancialAccountById
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER,
+  ),
+  financeController.getFinancialAccountById,
 );
 router.get(
   "/financial-accounts/:id/transactions",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
-  financeController.listTransactions
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER,
+  ),
+  financeController.listTransactions,
 );
 
 // 5. Operating Expenses
 router.post(
   "/expenses",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
-  financeController.createExpense
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER,
+  ),
+  financeController.createExpense,
 );
 router.get(
   "/expenses",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
-  financeController.listExpenses
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER,
+  ),
+  financeController.listExpenses,
 );
 router.get(
   "/expenses/:id",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
-  financeController.getExpenseById
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER,
+  ),
+  financeController.getExpenseById,
 );
 router.post(
   "/expenses/:id/approve",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  financeController.approveExpense
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  financeController.approveExpense,
 );
 router.post(
   "/expenses/:id/reject",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  financeController.rejectExpense
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  financeController.rejectExpense,
 );
 
 // 6. Financial Transfers
 router.post(
   "/transfers",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
-  financeController.createTransfer
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER,
+  ),
+  financeController.createTransfer,
 );
 router.get(
   "/transfers",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
-  financeController.listTransfers
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER,
+  ),
+  financeController.listTransfers,
 );
 
 // 7. Bank Reconciliation
@@ -309,27 +410,42 @@ router.post(
   "/reconciliations",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.FINANCE),
-  financeController.submitReconciliation
+  financeController.submitReconciliation,
 );
 router.get(
   "/reconciliations",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
-  financeController.listReconciliations
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER,
+  ),
+  financeController.listReconciliations,
 );
 router.get(
   "/reconciliations/:id",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
-  financeController.getReconciliationById
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER,
+  ),
+  financeController.getReconciliationById,
 );
 
 // 8. Financial Reports
 router.get(
   "/reports/trial-balance",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE, SYSTEM_ROLES.CASHIER),
-  financeController.getTrialBalance
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+    SYSTEM_ROLES.CASHIER,
+  ),
+  financeController.getTrialBalance,
 );
 
 export const financeRoutes: Router = router;

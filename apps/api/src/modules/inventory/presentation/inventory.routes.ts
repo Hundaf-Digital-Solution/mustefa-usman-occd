@@ -29,83 +29,88 @@ import { InventoryController } from "./inventory.controller.js";
 // Composition Root for Inventory Module
 // ============================================================
 
-export const warehouseBalanceRepository = new DrizzleWarehouseBalanceRepository(db);
-export const inventoryMovementRepository = new DrizzleInventoryMovementRepository(db);
+export const warehouseBalanceRepository = new DrizzleWarehouseBalanceRepository(
+  db,
+);
+export const inventoryMovementRepository =
+  new DrizzleInventoryMovementRepository(db);
 export const stockTransferRepository = new DrizzleStockTransferRepository(db);
-export const inventoryTransactionAdapter = new DrizzleInventoryTransactionAdapter(db);
+export const inventoryTransactionAdapter =
+  new DrizzleInventoryTransactionAdapter(db);
 export const branchReadAdapter = new DrizzleBranchReadAdapter(db);
 export const productReadAdapter = new DrizzleProductReadAdapter(db);
 
 export const getWarehouseBalancesUseCase = new GetWarehouseBalancesUseCase(
   warehouseBalanceRepository,
   productReadAdapter,
-  branchReadAdapter
+  branchReadAdapter,
 );
 
 export const recordStockAdjustmentUseCase = new RecordStockAdjustmentUseCase(
   inventoryTransactionAdapter,
   productReadAdapter,
-  branchReadAdapter
+  branchReadAdapter,
 );
 
 export const receiveStockUseCase = new ReceiveStockUseCase(
   inventoryTransactionAdapter,
   productReadAdapter,
-  branchReadAdapter
+  branchReadAdapter,
 );
 
 export const transferStockUseCase = new TransferStockUseCase(
   inventoryTransactionAdapter,
   productReadAdapter,
-  branchReadAdapter
+  branchReadAdapter,
 );
 
 export const listMovementsUseCase = new ListMovementsUseCase(
   inventoryMovementRepository,
   productReadAdapter,
-  branchReadAdapter
+  branchReadAdapter,
 );
 
-export const initializeOpeningBalanceUseCase = new InitializeOpeningBalanceUseCase(
-  inventoryTransactionAdapter,
-  productReadAdapter,
-  branchReadAdapter
-);
+export const initializeOpeningBalanceUseCase =
+  new InitializeOpeningBalanceUseCase(
+    inventoryTransactionAdapter,
+    productReadAdapter,
+    branchReadAdapter,
+  );
 
 export const createStockTransferUseCase = new CreateStockTransferUseCase(
   stockTransferRepository,
   productReadAdapter,
-  branchReadAdapter
+  branchReadAdapter,
 );
 
 export const approveStockTransferUseCase = new ApproveStockTransferUseCase(
-  stockTransferRepository
+  stockTransferRepository,
 );
 
 export const dispatchStockTransferUseCase = new DispatchStockTransferUseCase(
   stockTransferRepository,
   inventoryTransactionAdapter,
   productReadAdapter,
-  branchReadAdapter
+  branchReadAdapter,
 );
 
 export const receiveStockTransferUseCase = new ReceiveStockTransferUseCase(
   stockTransferRepository,
   inventoryTransactionAdapter,
   productReadAdapter,
-  branchReadAdapter
+  branchReadAdapter,
 );
 
 export const cancelStockTransferUseCase = new CancelStockTransferUseCase(
-  stockTransferRepository
+  stockTransferRepository,
 );
 
 export const listStockTransfersUseCase = new ListStockTransfersUseCase(
-  stockTransferRepository
+  stockTransferRepository,
 );
 
 export const getStockTransferByIdUseCase = new GetStockTransferByIdUseCase(
-  stockTransferRepository
+  stockTransferRepository,
 );
 
 export const inventoryController = new InventoryController(
@@ -122,7 +127,7 @@ export const inventoryController = new InventoryController(
   receiveStockTransferUseCase,
   cancelStockTransferUseCase,
   listStockTransfersUseCase,
-  getStockTransferByIdUseCase
+  getStockTransferByIdUseCase,
 );
 
 // ============================================================
@@ -138,7 +143,7 @@ const inventoryRouter: Router = Router();
 inventoryRouter.get(
   "/branches",
   authMiddleware.requireAuth,
-  inventoryController.listBranches
+  inventoryController.listBranches,
 );
 
 /**
@@ -153,9 +158,9 @@ inventoryRouter.get(
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.FINANCE,
     SYSTEM_ROLES.SALES,
-    SYSTEM_ROLES.CASHIER
+    SYSTEM_ROLES.CASHIER,
   ),
-  inventoryController.listBalances
+  inventoryController.listBalances,
 );
 
 /**
@@ -169,9 +174,9 @@ inventoryRouter.get(
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.FINANCE,
     SYSTEM_ROLES.SALES,
-    SYSTEM_ROLES.CASHIER
+    SYSTEM_ROLES.CASHIER,
   ),
-  inventoryController.listBalances
+  inventoryController.listBalances,
 );
 
 /**
@@ -186,9 +191,9 @@ inventoryRouter.get(
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.FINANCE,
     SYSTEM_ROLES.SALES,
-    SYSTEM_ROLES.CASHIER
+    SYSTEM_ROLES.CASHIER,
   ),
-  inventoryController.getBalanceByVariant
+  inventoryController.getBalanceByVariant,
 );
 
 /**
@@ -198,9 +203,12 @@ inventoryRouter.get(
 inventoryRouter.post(
   "/adjustments",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
   authMiddleware.requireBranchAccess((req) => req.body?.branchId),
-  inventoryController.recordStockAdjustment
+  inventoryController.recordStockAdjustment,
 );
 
 /**
@@ -210,9 +218,12 @@ inventoryRouter.post(
 inventoryRouter.post(
   "/receipts",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
   authMiddleware.requireBranchAccess((req) => req.body?.branchId),
-  inventoryController.receiveStock
+  inventoryController.receiveStock,
 );
 
 /**
@@ -225,9 +236,9 @@ inventoryRouter.get(
   authMiddleware.requireRole(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
   ),
-  inventoryController.listStockTransfers
+  inventoryController.listStockTransfers,
 );
 
 /**
@@ -237,9 +248,12 @@ inventoryRouter.get(
 inventoryRouter.post(
   "/transfers",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
   authMiddleware.requireBranchAccess((req) => req.body?.sourceBranchId),
-  inventoryController.createStockTransfer
+  inventoryController.createStockTransfer,
 );
 
 /**
@@ -249,9 +263,12 @@ inventoryRouter.post(
 inventoryRouter.post(
   "/transfers/orders",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
   authMiddleware.requireBranchAccess((req) => req.body?.sourceBranchId),
-  inventoryController.createStockTransfer
+  inventoryController.createStockTransfer,
 );
 
 /**
@@ -261,9 +278,12 @@ inventoryRouter.post(
 inventoryRouter.post(
   "/transfers/direct",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
   authMiddleware.requireBranchAccess((req) => req.body?.sourceBranchId),
-  inventoryController.transferStock
+  inventoryController.transferStock,
 );
 
 /**
@@ -276,9 +296,9 @@ inventoryRouter.get(
   authMiddleware.requireRole(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
   ),
-  inventoryController.getStockTransferById
+  inventoryController.getStockTransferById,
 );
 
 /**
@@ -288,8 +308,11 @@ inventoryRouter.get(
 inventoryRouter.post(
   "/transfers/:id/approve",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
-  inventoryController.approveStockTransfer
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
+  inventoryController.approveStockTransfer,
 );
 
 /**
@@ -299,8 +322,11 @@ inventoryRouter.post(
 inventoryRouter.post(
   "/transfers/:id/dispatch",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
-  inventoryController.dispatchStockTransfer
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
+  inventoryController.dispatchStockTransfer,
 );
 
 /**
@@ -310,8 +336,11 @@ inventoryRouter.post(
 inventoryRouter.post(
   "/transfers/:id/receive",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
-  inventoryController.receiveStockTransfer
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
+  inventoryController.receiveStockTransfer,
 );
 
 /**
@@ -321,8 +350,11 @@ inventoryRouter.post(
 inventoryRouter.post(
   "/transfers/:id/cancel",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
-  inventoryController.cancelStockTransfer
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
+  inventoryController.cancelStockTransfer,
 );
 
 /**
@@ -335,10 +367,12 @@ inventoryRouter.get(
   authMiddleware.requireRole(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
   ),
-  authMiddleware.requireBranchAccess((req) => req.query?.branchId as string | undefined),
-  inventoryController.listMovements
+  authMiddleware.requireBranchAccess(
+    (req) => req.query?.branchId as string | undefined,
+  ),
+  inventoryController.listMovements,
 );
 
 /**
@@ -349,21 +383,21 @@ inventoryRouter.post(
   "/opening-balance",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN),
-  inventoryController.initializeOpeningBalance
+  inventoryController.initializeOpeningBalance,
 );
 
 inventoryRouter.post(
   "/opening-balances",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN),
-  inventoryController.initializeOpeningBalance
+  inventoryController.initializeOpeningBalance,
 );
 
 const branchRouter: Router = Router();
 branchRouter.get(
   "/",
   authMiddleware.requireAuth,
-  inventoryController.listBranches
+  inventoryController.listBranches,
 );
 
 export const branchesRoutes = branchRouter;

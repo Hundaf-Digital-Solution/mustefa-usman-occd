@@ -19,7 +19,10 @@ import {
 import { fetchApi } from "@/lib/api-client";
 import { isUuid } from "@/lib/utils";
 import { type WarehouseBalanceDto } from "@occd/contracts";
-import { createStockHandover, type StockHandoverItem } from "@/lib/stock-handover";
+import {
+  createStockHandover,
+  type StockHandoverItem,
+} from "@/lib/stock-handover";
 import { useToast } from "@/lib/toast-context";
 
 export interface StockLineItem {
@@ -53,13 +56,19 @@ export function CounterStockAssignmentForm({
   const router = useRouter();
   const toast = useToast();
 
-  const [mode, setMode] = useState<"MORNING_STAGING" | "MIDDAY_TOPUP">(initialMode);
-  const [targetChannel, setTargetChannel] = useState<"BRANCH_COUNTER" | "VEHICLE">(initialTarget);
+  const [mode, setMode] = useState<"MORNING_STAGING" | "MIDDAY_TOPUP">(
+    initialMode,
+  );
+  const [targetChannel, setTargetChannel] = useState<
+    "BRANCH_COUNTER" | "VEHICLE"
+  >(initialTarget);
 
   // Recipient details
   const [salespersonId, setSalespersonId] = useState("");
   const [salespersonName, setSalespersonName] = useState("");
-  const [stagingBay, setStagingBay] = useState("Counter Staging Bay #1 (Main Retail Counter)");
+  const [stagingBay, setStagingBay] = useState(
+    "Counter Staging Bay #1 (Main Retail Counter)",
+  );
 
   const [driverId, setDriverId] = useState("");
   const [driverName, setDriverName] = useState("");
@@ -73,7 +82,12 @@ export function CounterStockAssignmentForm({
     { id: string; fullName: string; username: string }[]
   >([]);
   const [branchVehicles, setBranchVehicles] = useState<
-    { id: string; code: string; plateNumber: string; assignedDriverId?: string }[]
+    {
+      id: string;
+      code: string;
+      plateNumber: string;
+      assignedDriverId?: string;
+    }[]
   >([]);
 
   // Load real branch staff and fleet
@@ -82,14 +96,26 @@ export function CounterStockAssignmentForm({
 
     const loadStaffAndFleet = async () => {
       try {
+        type UserItem = { id: string; fullName: string; username: string; role: string };
+        type VehicleItem = { id: string; code: string; plateNumber: string; assignedDriverId?: string; assignedDriverName?: string };
         const [usersRes, vehiclesRes] = await Promise.all([
-          fetchApi<any>(`/users?branchId=${branchId}&limit=100`, {}, token),
-          fetchApi<any>(`/fleet/vehicles?branchId=${branchId}&limit=50`, {}, token),
+          fetchApi<{ data?: UserItem[] } | UserItem[]>(
+            `/users?branchId=${branchId}&limit=100`,
+            {},
+            token,
+          ),
+          fetchApi<{ data?: VehicleItem[] } | VehicleItem[]>(
+            `/fleet/vehicles?branchId=${branchId}&limit=50`,
+            {},
+            token,
+          ),
         ]);
 
-        const usersList = Array.isArray(usersRes) ? usersRes : usersRes?.data || [];
-        const sales = usersList.filter((u: any) => u.role === "SALES");
-        const drivers = usersList.filter((u: any) => u.role === "DRIVER");
+        const usersList = Array.isArray(usersRes)
+          ? usersRes
+          : usersRes?.data || [];
+        const sales = usersList.filter((u) => u.role === "SALES");
+        const drivers = usersList.filter((u) => u.role === "DRIVER");
         setBranchSalesUsers(sales);
         setBranchDrivers(drivers);
 
@@ -101,7 +127,9 @@ export function CounterStockAssignmentForm({
           setSalespersonName("No sales staff registered");
         }
 
-        const vehList = Array.isArray(vehiclesRes) ? vehiclesRes : vehiclesRes?.data || [];
+        const vehList = Array.isArray(vehiclesRes)
+          ? vehiclesRes
+          : vehiclesRes?.data || [];
         setBranchVehicles(vehList);
 
         if (drivers.length > 0) {
@@ -109,9 +137,10 @@ export function CounterStockAssignmentForm({
           setDriverName(drivers[0].fullName || drivers[0].username);
           const matchedVeh =
             vehList.find(
-              (v: any) =>
+              (v) =>
                 v.assignedDriverId === drivers[0].id ||
-                v.assignedDriverName === (drivers[0].fullName || drivers[0].username)
+                v.assignedDriverName ===
+                  (drivers[0].fullName || drivers[0].username),
             ) || vehList[0];
           if (matchedVeh) {
             setVehiclePlate(`${matchedVeh.code} (${matchedVeh.plateNumber})`);
@@ -136,7 +165,9 @@ export function CounterStockAssignmentForm({
   }, [branchId, token]);
 
   // Warehouse balances
-  const [warehouseBalances, setWarehouseBalances] = useState<WarehouseBalanceDto[]>([]);
+  const [warehouseBalances, setWarehouseBalances] = useState<
+    WarehouseBalanceDto[]
+  >([]);
   const [loadingBalances, setLoadingBalances] = useState(false);
 
   // Line items
@@ -163,11 +194,9 @@ export function CounterStockAssignmentForm({
       setLoadingBalances(true);
       try {
         if (token) {
-          const res = await fetchApi<{ data: WarehouseBalanceDto[] } | WarehouseBalanceDto[]>(
-            `/inventory/balances?branchId=${branchId}`,
-            {},
-            token
-          );
+          const res = await fetchApi<
+            { data: WarehouseBalanceDto[] } | WarehouseBalanceDto[]
+          >(`/inventory/balances?branchId=${branchId}`, {}, token);
           const list = Array.isArray(res) ? res : res.data || [];
           if (list.length > 0) {
             setWarehouseBalances(list);
@@ -175,7 +204,10 @@ export function CounterStockAssignmentForm({
           }
         }
       } catch (err) {
-        console.error("Failed to load warehouse stock balances, using fallback:", err);
+        console.error(
+          "Failed to load warehouse stock balances, using fallback:",
+          err,
+        );
       } finally {
         setLoadingBalances(false);
       }
@@ -242,12 +274,18 @@ export function CounterStockAssignmentForm({
 
   // Set default initial items
   useEffect(() => {
-    if (items.length === 1 && !items[0].variantId && warehouseBalances.length > 0) {
+    if (
+      items.length === 1 &&
+      !items[0].variantId &&
+      warehouseBalances.length > 0
+    ) {
       if (mode === "MORNING_STAGING") {
         setItems([
           {
             variantId: warehouseBalances[0]?.variantId || "",
-            productName: warehouseBalances[0]?.productName || "Coca-Cola Regular 300ml RGB",
+            productName:
+              warehouseBalances[0]?.productName ||
+              "Coca-Cola Regular 300ml RGB",
             packagingType: warehouseBalances[0]?.packagingType || "RGB",
             crates: 75,
             looseUnits: 0,
@@ -255,7 +293,8 @@ export function CounterStockAssignmentForm({
           },
           {
             variantId: warehouseBalances[1]?.variantId || "",
-            productName: warehouseBalances[1]?.productName || "Fanta Orange 300ml RGB",
+            productName:
+              warehouseBalances[1]?.productName || "Fanta Orange 300ml RGB",
             packagingType: warehouseBalances[1]?.packagingType || "RGB",
             crates: 45,
             looseUnits: 0,
@@ -263,7 +302,8 @@ export function CounterStockAssignmentForm({
           },
           {
             variantId: warehouseBalances[2]?.variantId || "",
-            productName: warehouseBalances[2]?.productName || "Sprite 300ml RGB",
+            productName:
+              warehouseBalances[2]?.productName || "Sprite 300ml RGB",
             packagingType: warehouseBalances[2]?.packagingType || "RGB",
             crates: 30,
             looseUnits: 0,
@@ -274,7 +314,9 @@ export function CounterStockAssignmentForm({
         setItems([
           {
             variantId: warehouseBalances[0]?.variantId || "",
-            productName: warehouseBalances[0]?.productName || "Coca-Cola Regular 300ml RGB",
+            productName:
+              warehouseBalances[0]?.productName ||
+              "Coca-Cola Regular 300ml RGB",
             packagingType: warehouseBalances[0]?.packagingType || "RGB",
             crates: 25,
             looseUnits: 0,
@@ -282,7 +324,8 @@ export function CounterStockAssignmentForm({
           },
           {
             variantId: warehouseBalances[1]?.variantId || "",
-            productName: warehouseBalances[1]?.productName || "Fanta Orange 300ml RGB",
+            productName:
+              warehouseBalances[1]?.productName || "Fanta Orange 300ml RGB",
             packagingType: warehouseBalances[1]?.packagingType || "RGB",
             crates: 15,
             looseUnits: 0,
@@ -293,10 +336,16 @@ export function CounterStockAssignmentForm({
     }
   }, [warehouseBalances, mode, items]);
 
-  const totalCrates = items.reduce((sum, it) => sum + (Number(it.crates) || 0), 0);
+  const totalCrates = items.reduce(
+    (sum, it) => sum + (Number(it.crates) || 0),
+    0,
+  );
   const totalUnits = items.reduce(
-    (sum, it) => sum + ((Number(it.crates) || 0) * (it.unitsPerCrate || 24) + (Number(it.looseUnits) || 0)),
-    0
+    (sum, it) =>
+      sum +
+      ((Number(it.crates) || 0) * (it.unitsPerCrate || 24) +
+        (Number(it.looseUnits) || 0)),
+    0,
   );
 
   const handleAddItem = () => {
@@ -318,7 +367,11 @@ export function CounterStockAssignmentForm({
     setItems((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  const handleItemChange = (idx: number, field: keyof StockLineItem, val: string | number) => {
+  const handleItemChange = (
+    idx: number,
+    field: keyof StockLineItem,
+    val: string | number,
+  ) => {
     setItems((prev) => {
       const copy = [...prev];
       if (field === "variantId") {
@@ -389,9 +442,12 @@ export function CounterStockAssignmentForm({
       return;
     }
 
-    const validItems = items.filter((it) => it.variantId && (it.crates > 0 || it.looseUnits > 0));
+    const validItems = items.filter(
+      (it) => it.variantId && (it.crates > 0 || it.looseUnits > 0),
+    );
     if (validItems.length === 0) {
-      const msg = "Please add at least one product variant with valid crates or units.";
+      const msg =
+        "Please add at least one product variant with valid crates or units.";
       setError(msg);
       toast.error(msg);
       return;
@@ -399,7 +455,8 @@ export function CounterStockAssignmentForm({
 
     setSubmitting(true);
     try {
-      const handoverType = mode === "MORNING_STAGING" ? "MORNING_LOAD" : "MIDDAY_TOPUP";
+      const handoverType =
+        mode === "MORNING_STAGING" ? "MORNING_LOAD" : "MIDDAY_TOPUP";
       const isCounter = targetChannel === "BRANCH_COUNTER";
 
       const created = createStockHandover({
@@ -424,14 +481,16 @@ export function CounterStockAssignmentForm({
           packagingType: it.packagingType,
           crates: Number(it.crates) || 0,
           looseUnits: Number(it.looseUnits) || 0,
-          totalUnits: (Number(it.crates) || 0) * (it.unitsPerCrate || 24) + (Number(it.looseUnits) || 0),
+          totalUnits:
+            (Number(it.crates) || 0) * (it.unitsPerCrate || 24) +
+            (Number(it.looseUnits) || 0),
         })),
       });
 
       toast.success(
         `Dispatched ${totalCrates} crates across ${validItems.length} product varieties to ${
           isCounter ? salespersonName : driverName
-        } (${created.handoverNumber}). Waiting for acceptance.`
+        } (${created.handoverNumber}). Waiting for acceptance.`,
       );
 
       if (onSuccess) {
@@ -442,7 +501,10 @@ export function CounterStockAssignmentForm({
         router.back();
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to dispatch stock assignment";
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Failed to dispatch stock assignment";
       setError(msg);
       toast.error(msg);
     } finally {
@@ -479,14 +541,20 @@ export function CounterStockAssignmentForm({
               </span>
               <span className="text-slate-600">•</span>
               <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 uppercase tracking-wider">
-                {mode === "MORNING_STAGING" ? "Morning Staging" : "Mid-Day Top-Up"}
+                {mode === "MORNING_STAGING"
+                  ? "Morning Staging"
+                  : "Mid-Day Top-Up"}
               </span>
-              <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider border ${
-                targetChannel === "BRANCH_COUNTER"
-                  ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                  : "bg-indigo-500/10 text-indigo-400 border-indigo-500/20"
-              }`}>
-                {targetChannel === "BRANCH_COUNTER" ? "Counter Retail Staging" : "Route Delivery Truck"}
+              <span
+                className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider border ${
+                  targetChannel === "BRANCH_COUNTER"
+                    ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                    : "bg-indigo-500/10 text-indigo-400 border-indigo-500/20"
+                }`}
+              >
+                {targetChannel === "BRANCH_COUNTER"
+                  ? "Counter Retail Staging"
+                  : "Route Delivery Truck"}
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-black text-white mt-1 flex items-center gap-2.5">
@@ -563,7 +631,8 @@ export function CounterStockAssignmentForm({
                 1. Target Channel & Staff Assignment
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Designate whether stock is staged at the walk-in depot counter or loaded onto a route delivery truck
+                Designate whether stock is staged at the walk-in depot counter
+                or loaded onto a route delivery truck
               </p>
             </div>
 
@@ -607,7 +676,9 @@ export function CounterStockAssignmentForm({
                   <select
                     value={salespersonId}
                     onChange={(e) => {
-                      const sel = branchSalesUsers.find((u) => u.id === e.target.value);
+                      const sel = branchSalesUsers.find(
+                        (u) => u.id === e.target.value,
+                      );
                       setSalespersonId(e.target.value);
                       if (sel) {
                         setSalespersonName(sel.fullName || sel.username);
@@ -616,12 +687,20 @@ export function CounterStockAssignmentForm({
                     className="bg-transparent w-full focus:outline-none cursor-pointer"
                   >
                     {branchSalesUsers.length === 0 ? (
-                      <option value="" disabled className="bg-slate-900 text-amber-400">
+                      <option
+                        value=""
+                        disabled
+                        className="bg-slate-900 text-amber-400"
+                      >
                         No sales staff registered for this branch
                       </option>
                     ) : (
                       branchSalesUsers.map((u) => (
-                        <option key={u.id} value={u.id} className="bg-slate-900 text-white">
+                        <option
+                          key={u.id}
+                          value={u.id}
+                          className="bg-slate-900 text-white"
+                        >
                           {u.fullName || u.username} (@{u.username})
                         </option>
                       ))
@@ -654,29 +733,42 @@ export function CounterStockAssignmentForm({
                   <select
                     value={driverId}
                     onChange={(e) => {
-                      const sel = branchDrivers.find((d) => d.id === e.target.value);
+                      const sel = branchDrivers.find(
+                        (d) => d.id === e.target.value,
+                      );
                       setDriverId(e.target.value);
                       if (sel) {
                         setDriverName(sel.fullName || sel.username);
                         const matched = branchVehicles.find(
-                          (v: any) =>
+                          (v) =>
                             v.assignedDriverId === sel.id ||
-                            v.assignedDriverName === (sel.fullName || sel.username)
+                            (v as { assignedDriverName?: string }).assignedDriverName ===
+                              (sel.fullName || sel.username),
                         );
                         if (matched) {
-                          setVehiclePlate(`${matched.code} (${matched.plateNumber})`);
+                          setVehiclePlate(
+                            `${matched.code} (${matched.plateNumber})`,
+                          );
                         }
                       }
                     }}
                     className="bg-transparent w-full focus:outline-none cursor-pointer"
                   >
                     {branchDrivers.length === 0 ? (
-                      <option value="" disabled className="bg-slate-900 text-indigo-400">
+                      <option
+                        value=""
+                        disabled
+                        className="bg-slate-900 text-indigo-400"
+                      >
                         No drivers registered for this branch
                       </option>
                     ) : (
                       branchDrivers.map((d) => (
-                        <option key={d.id} value={d.id} className="bg-slate-900 text-white">
+                        <option
+                          key={d.id}
+                          value={d.id}
+                          className="bg-slate-900 text-white"
+                        >
                           {d.fullName || d.username} (@{d.username})
                         </option>
                       ))
@@ -730,11 +822,14 @@ export function CounterStockAssignmentForm({
                 <Boxes className="w-4 h-4 text-amber-400" />
                 2. Product Variants & Quantities
                 {loadingBalances && (
-                  <span className="text-xs text-amber-400 font-normal lowercase">(fetching warehouse stock...)</span>
+                  <span className="text-xs text-amber-400 font-normal lowercase">
+                    (fetching warehouse stock...)
+                  </span>
                 )}
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Specify itemized crates and loose units to be transferred from warehouse stock
+                Specify itemized crates and loose units to be transferred from
+                warehouse stock
               </p>
             </div>
 
@@ -743,7 +838,10 @@ export function CounterStockAssignmentForm({
               <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-amber-400" /> Presets:
               </span>
-              {(targetChannel === "VEHICLE" ? [60, 120, 180, 240] : [50, 100, 150, 200]).map((preset) => (
+              {(targetChannel === "VEHICLE"
+                ? [60, 120, 180, 240]
+                : [50, 100, 150, 200]
+              ).map((preset) => (
                 <button
                   key={preset}
                   type="button"
@@ -767,16 +865,26 @@ export function CounterStockAssignmentForm({
           {/* Table Header */}
           <div className="space-y-3">
             <div className="grid grid-cols-12 gap-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 px-4">
-              <div className="col-span-12 sm:col-span-6">Product Variant & Live Depot Availability</div>
-              <div className="col-span-5 sm:col-span-3 text-center">Allocated Crates</div>
-              <div className="col-span-5 sm:col-span-2 text-center">Loose Units (Bottles)</div>
+              <div className="col-span-12 sm:col-span-6">
+                Product Variant & Live Depot Availability
+              </div>
+              <div className="col-span-5 sm:col-span-3 text-center">
+                Allocated Crates
+              </div>
+              <div className="col-span-5 sm:col-span-2 text-center">
+                Loose Units (Bottles)
+              </div>
               <div className="col-span-2 sm:col-span-1 text-right">Action</div>
             </div>
 
             {items.map((line, idx) => {
-              const bal = warehouseBalances.find((b) => b.variantId === line.variantId);
+              const bal = warehouseBalances.find(
+                (b) => b.variantId === line.variantId,
+              );
               const availCrates = bal
-                ? Math.floor((bal.availableQuantity || 0) / (bal.unitsPerCrate || 24))
+                ? Math.floor(
+                    (bal.availableQuantity || 0) / (bal.unitsPerCrate || 24),
+                  )
                 : 0;
 
               return (
@@ -788,16 +896,26 @@ export function CounterStockAssignmentForm({
                   <div className="col-span-12 sm:col-span-6">
                     <select
                       value={line.variantId}
-                      onChange={(e) => handleItemChange(idx, "variantId", e.target.value)}
+                      onChange={(e) =>
+                        handleItemChange(idx, "variantId", e.target.value)
+                      }
                       className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-500 cursor-pointer"
                     >
                       <option value="" disabled>
                         Select product variant...
                       </option>
                       {warehouseBalances.map((b) => (
-                        <option key={b.variantId} value={b.variantId} className="bg-slate-900 text-white">
+                        <option
+                          key={b.variantId}
+                          value={b.variantId}
+                          className="bg-slate-900 text-white"
+                        >
                           {b.productName} ({b.packagingType || "RGB"}) • Stock:{" "}
-                          {Math.floor((b.availableQuantity || 0) / (b.unitsPerCrate || 24))} crt
+                          {Math.floor(
+                            (b.availableQuantity || 0) /
+                              (b.unitsPerCrate || 24),
+                          )}{" "}
+                          crt
                         </option>
                       ))}
                     </select>
@@ -806,7 +924,8 @@ export function CounterStockAssignmentForm({
                         {line.packagingType} ({line.unitsPerCrate || 24}/crt)
                       </span>
                       <span className="text-[11px] text-emerald-400 font-mono font-medium">
-                        Depot Stock: {availCrates} crates ({bal?.availableQuantity || 0} units)
+                        Depot Stock: {availCrates} crates (
+                        {bal?.availableQuantity || 0} units)
                       </span>
                     </div>
                   </div>
@@ -819,7 +938,11 @@ export function CounterStockAssignmentForm({
                         min="0"
                         value={line.crates || ""}
                         onChange={(e) =>
-                          handleItemChange(idx, "crates", Math.max(0, parseInt(e.target.value) || 0))
+                          handleItemChange(
+                            idx,
+                            "crates",
+                            Math.max(0, parseInt(e.target.value) || 0),
+                          )
                         }
                         className="w-full text-center bg-slate-900 border border-slate-800 rounded-xl py-2.5 px-3 text-sm font-bold text-white focus:outline-none focus:border-amber-500 font-mono"
                         placeholder="0"
@@ -838,7 +961,11 @@ export function CounterStockAssignmentForm({
                         min="0"
                         value={line.looseUnits || ""}
                         onChange={(e) =>
-                          handleItemChange(idx, "looseUnits", Math.max(0, parseInt(e.target.value) || 0))
+                          handleItemChange(
+                            idx,
+                            "looseUnits",
+                            Math.max(0, parseInt(e.target.value) || 0),
+                          )
                         }
                         className="w-full text-center bg-slate-900 border border-slate-800 rounded-xl py-2.5 px-3 text-sm font-bold text-white focus:outline-none focus:border-amber-500 font-mono"
                         placeholder="0"
@@ -872,24 +999,39 @@ export function CounterStockAssignmentForm({
               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                 Total Staging Crates
               </div>
-              <div className="text-2xl font-black text-amber-400 font-mono mt-1">{totalCrates} Crates</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">Physical wooden/plastic crate units</div>
+              <div className="text-2xl font-black text-amber-400 font-mono mt-1">
+                {totalCrates} Crates
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5">
+                Physical wooden/plastic crate units
+              </div>
             </div>
             <div>
               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                 Total Units (Bottles / Cans)
               </div>
-              <div className="text-2xl font-black text-white font-mono mt-1">{totalUnits} Units</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">Individual unit consumption count</div>
+              <div className="text-2xl font-black text-white font-mono mt-1">
+                {totalUnits} Units
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5">
+                Individual unit consumption count
+              </div>
             </div>
             <div>
               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                 Product Varieties
               </div>
               <div className="text-2xl font-black text-emerald-400 font-mono mt-1">
-                {items.filter((i) => i.variantId && (i.crates > 0 || i.looseUnits > 0)).length} Active SKUs
+                {
+                  items.filter(
+                    (i) => i.variantId && (i.crates > 0 || i.looseUnits > 0),
+                  ).length
+                }{" "}
+                Active SKUs
               </div>
-              <div className="text-[11px] text-slate-500 mt-0.5">Allocated variant lines</div>
+              <div className="text-[11px] text-slate-500 mt-0.5">
+                Allocated variant lines
+              </div>
             </div>
           </div>
 

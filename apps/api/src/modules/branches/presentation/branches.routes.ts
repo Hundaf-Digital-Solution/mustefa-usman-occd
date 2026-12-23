@@ -8,20 +8,24 @@ const router: Router = Router();
 
 router.get("/", authMiddleware.requireAuth, branchesController.listBranches);
 
-router.get("/:id", authMiddleware.requireAuth, branchesController.getBranchById);
+router.get(
+  "/:id",
+  authMiddleware.requireAuth,
+  branchesController.getBranchById,
+);
 
 router.post(
   "/",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN),
-  branchesController.createBranch
+  branchesController.createBranch,
 );
 
 router.put(
   "/:id",
   authMiddleware.requireAuth,
   authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN),
-  branchesController.updateBranch
+  branchesController.updateBranch,
 );
 
 export const branchesRoutes = router;

@@ -53,67 +53,67 @@ export const productReadAdapter = new DrizzleProductReadAdapter(db);
 
 export const registerVehicleUseCase = new RegisterVehicleUseCase(
   vehicleRepository,
-  branchReadAdapter
+  branchReadAdapter,
 );
 
 export const updateVehicleUseCase = new UpdateVehicleUseCase(
   vehicleRepository,
   vehicleBalanceRepository,
   driverRepository,
-  branchReadAdapter
+  branchReadAdapter,
 );
 
 export const getVehicleUseCase = new GetVehicleUseCase(
   vehicleRepository,
   driverRepository,
   branchReadAdapter,
-  userReadAdapter
+  userReadAdapter,
 );
 
 export const listVehiclesUseCase = new ListVehiclesUseCase(
   vehicleRepository,
   driverRepository,
   branchReadAdapter,
-  userReadAdapter
+  userReadAdapter,
 );
 
 export const assignDriverUseCase = new AssignDriverUseCase(
   driverRepository,
   vehicleRepository,
   branchReadAdapter,
-  userReadAdapter
+  userReadAdapter,
 );
 
 export const unassignDriverUseCase = new UnassignDriverUseCase(
   driverRepository,
   vehicleBalanceRepository,
   branchReadAdapter,
-  userReadAdapter
+  userReadAdapter,
 );
 
 export const listDriversUseCase = new ListDriversUseCase(
   driverRepository,
   vehicleRepository,
   branchReadAdapter,
-  userReadAdapter
+  userReadAdapter,
 );
 
 export const recordVehicleLoadingUseCase = new RecordVehicleLoadingUseCase(
   db,
   branchReadAdapter,
-  productReadAdapter
+  productReadAdapter,
 );
 
 export const recordVehicleReturnUseCase = new RecordVehicleReturnUseCase(
   db,
   branchReadAdapter,
-  productReadAdapter
+  productReadAdapter,
 );
 
 export const listVehicleBalancesUseCase = new ListVehicleBalancesUseCase(
   vehicleRepository,
   vehicleBalanceRepository,
-  productReadAdapter
+  productReadAdapter,
 );
 
 export const listVehicleLoadingsUseCase = new ListVehicleLoadingsUseCase(
@@ -122,7 +122,7 @@ export const listVehicleLoadingsUseCase = new ListVehicleLoadingsUseCase(
   driverRepository,
   branchReadAdapter,
   productReadAdapter,
-  userReadAdapter
+  userReadAdapter,
 );
 
 export const listVehicleReturnsUseCase = new ListVehicleReturnsUseCase(
@@ -131,37 +131,40 @@ export const listVehicleReturnsUseCase = new ListVehicleReturnsUseCase(
   driverRepository,
   branchReadAdapter,
   productReadAdapter,
-  userReadAdapter
+  userReadAdapter,
 );
 
 export const startDailyStockSessionUseCase = new StartDailyStockSessionUseCase(
   db,
   branchReadAdapter,
-  productReadAdapter
+  productReadAdapter,
 );
 
 export const closeDailyStockSessionUseCase = new CloseDailyStockSessionUseCase(
   db,
   branchReadAdapter,
-  productReadAdapter
+  productReadAdapter,
 );
 
-export const listDailyStockSessionsUseCase = new ListDailyStockSessionsUseCase(db);
+export const listDailyStockSessionsUseCase = new ListDailyStockSessionsUseCase(
+  db,
+);
 export const getDailyStockSessionUseCase = new GetDailyStockSessionUseCase(db);
 
 export const requestStockAllocationUseCase = new RequestStockAllocationUseCase(
   db,
   branchReadAdapter,
-  productReadAdapter
+  productReadAdapter,
 );
 
-export const approveStockAllocationUseCase = new ApproveStockAllocationUseCase(db);
-export const rejectStockAllocationUseCase = new RejectStockAllocationUseCase(db);
-export const dispatchStockAllocationUseCase = new DispatchStockAllocationUseCase(
+export const approveStockAllocationUseCase = new ApproveStockAllocationUseCase(
   db,
-  branchReadAdapter,
-  productReadAdapter
 );
+export const rejectStockAllocationUseCase = new RejectStockAllocationUseCase(
+  db,
+);
+export const dispatchStockAllocationUseCase =
+  new DispatchStockAllocationUseCase(db, branchReadAdapter, productReadAdapter);
 
 export const listStockAllocationsUseCase = new ListStockAllocationsUseCase(db);
 export const getStockAllocationUseCase = new GetStockAllocationUseCase(db);
@@ -189,7 +192,7 @@ export const fleetController = new FleetController(
   rejectStockAllocationUseCase,
   dispatchStockAllocationUseCase,
   listStockAllocationsUseCase,
-  getStockAllocationUseCase
+  getStockAllocationUseCase,
 );
 
 // ============================================================
@@ -205,7 +208,7 @@ const fleetRouter: Router = Router();
 fleetRouter.get(
   "/my-vehicle",
   authMiddleware.requireAuth,
-  fleetController.getMyVehicle
+  fleetController.getMyVehicle,
 );
 
 /**
@@ -214,9 +217,12 @@ fleetRouter.get(
 fleetRouter.post(
   "/vehicles",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
   authMiddleware.requireBranchAccess((req) => req.body?.branchId),
-  fleetController.registerVehicle
+  fleetController.registerVehicle,
 );
 
 fleetRouter.get(
@@ -226,9 +232,9 @@ fleetRouter.get(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.DRIVER,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
   ),
-  fleetController.listVehicles
+  fleetController.listVehicles,
 );
 
 fleetRouter.get(
@@ -238,16 +244,19 @@ fleetRouter.get(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.DRIVER,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
   ),
-  fleetController.getVehicle
+  fleetController.getVehicle,
 );
 
 fleetRouter.put(
   "/vehicles/:id",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
-  fleetController.updateVehicle
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
+  fleetController.updateVehicle,
 );
 
 fleetRouter.get(
@@ -257,9 +266,9 @@ fleetRouter.get(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.DRIVER,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
   ),
-  fleetController.getVehicleBalances
+  fleetController.getVehicleBalances,
 );
 
 /**
@@ -271,23 +280,29 @@ fleetRouter.get(
   authMiddleware.requireRole(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
   ),
-  fleetController.listDrivers
+  fleetController.listDrivers,
 );
 
 fleetRouter.post(
   "/drivers/assign",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
-  fleetController.assignDriver
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
+  fleetController.assignDriver,
 );
 
 fleetRouter.post(
   "/drivers/unassign",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
-  fleetController.unassignDriver
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
+  fleetController.unassignDriver,
 );
 
 /**
@@ -296,9 +311,12 @@ fleetRouter.post(
 fleetRouter.post(
   "/loadings",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
   authMiddleware.requireBranchAccess((req) => req.body?.branchId),
-  fleetController.recordLoading
+  fleetController.recordLoading,
 );
 
 fleetRouter.get(
@@ -308,9 +326,9 @@ fleetRouter.get(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.DRIVER,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
   ),
-  fleetController.listLoadings
+  fleetController.listLoadings,
 );
 
 /**
@@ -319,9 +337,12 @@ fleetRouter.get(
 fleetRouter.post(
   "/returns",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
   authMiddleware.requireBranchAccess((req) => req.body?.branchId),
-  fleetController.recordReturn
+  fleetController.recordReturn,
 );
 
 fleetRouter.get(
@@ -331,9 +352,9 @@ fleetRouter.get(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.DRIVER,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
   ),
-  fleetController.listReturns
+  fleetController.listReturns,
 );
 
 /**
@@ -346,10 +367,10 @@ fleetRouter.post(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.DRIVER,
-    SYSTEM_ROLES.SALES
+    SYSTEM_ROLES.SALES,
   ),
   authMiddleware.requireBranchAccess((req) => req.body?.branchId),
-  fleetController.startSession
+  fleetController.startSession,
 );
 
 fleetRouter.get(
@@ -361,9 +382,9 @@ fleetRouter.get(
     SYSTEM_ROLES.DRIVER,
     SYSTEM_ROLES.SALES,
     SYSTEM_ROLES.FINANCE,
-    SYSTEM_ROLES.CASHIER
+    SYSTEM_ROLES.CASHIER,
   ),
-  fleetController.listSessions
+  fleetController.listSessions,
 );
 
 fleetRouter.get(
@@ -375,9 +396,9 @@ fleetRouter.get(
     SYSTEM_ROLES.DRIVER,
     SYSTEM_ROLES.SALES,
     SYSTEM_ROLES.FINANCE,
-    SYSTEM_ROLES.CASHIER
+    SYSTEM_ROLES.CASHIER,
   ),
-  fleetController.getSession
+  fleetController.getSession,
 );
 
 fleetRouter.post(
@@ -388,9 +409,9 @@ fleetRouter.post(
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.DRIVER,
     SYSTEM_ROLES.SALES,
-    SYSTEM_ROLES.CASHIER
+    SYSTEM_ROLES.CASHIER,
   ),
-  fleetController.closeSession
+  fleetController.closeSession,
 );
 
 /**
@@ -403,10 +424,10 @@ fleetRouter.post(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.DRIVER,
-    SYSTEM_ROLES.SALES
+    SYSTEM_ROLES.SALES,
   ),
   authMiddleware.requireBranchAccess((req) => req.body?.branchId),
-  fleetController.requestAllocation
+  fleetController.requestAllocation,
 );
 
 fleetRouter.get(
@@ -417,9 +438,9 @@ fleetRouter.get(
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.DRIVER,
     SYSTEM_ROLES.SALES,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
   ),
-  fleetController.listAllocations
+  fleetController.listAllocations,
 );
 
 fleetRouter.get(
@@ -430,30 +451,39 @@ fleetRouter.get(
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.DRIVER,
     SYSTEM_ROLES.SALES,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
   ),
-  fleetController.getAllocation
+  fleetController.getAllocation,
 );
 
 fleetRouter.post(
   "/allocations/:id/approve",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
-  fleetController.approveAllocation
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
+  fleetController.approveAllocation,
 );
 
 fleetRouter.post(
   "/allocations/:id/reject",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
-  fleetController.rejectAllocation
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
+  fleetController.rejectAllocation,
 );
 
 fleetRouter.post(
   "/allocations/:id/dispatch",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
-  fleetController.dispatchAllocation
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
+  fleetController.dispatchAllocation,
 );
 
 export const fleetRoutes: Router = fleetRouter;

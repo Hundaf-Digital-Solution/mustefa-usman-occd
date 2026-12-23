@@ -1,4 +1,8 @@
-import { type SaleProps, type SaleItemProps, type PaymentStatus } from "./sales.types.js";
+import {
+  type SaleProps,
+  type SaleItemProps,
+  type PaymentStatus,
+} from "./sales.types.js";
 import { SaleItem } from "./sale-item.entity.js";
 
 export class Sale {
@@ -10,7 +14,9 @@ export class Sale {
     if (items) {
       this.items = [...items];
     } else if (props.items) {
-      this.items = props.items.map((i) => (i instanceof SaleItem ? i : new SaleItem(i)));
+      this.items = props.items.map((i) =>
+        i instanceof SaleItem ? i : new SaleItem(i),
+      );
     }
     this.validate();
   }
@@ -18,11 +24,18 @@ export class Sale {
   public static create(
     params: Omit<
       SaleProps,
-      "id" | "totalAmount" | "netAmount" | "outstandingAmount" | "paymentStatus" | "createdAt" | "updatedAt" | "items"
+      | "id"
+      | "totalAmount"
+      | "netAmount"
+      | "outstandingAmount"
+      | "paymentStatus"
+      | "createdAt"
+      | "updatedAt"
+      | "items"
     > & {
       id?: string;
       items: Array<Omit<SaleItemProps, "id" | "saleId" | "subtotal">>;
-    }
+    },
   ): Sale {
     const saleId = params.id ?? crypto.randomUUID();
     const now = new Date();
@@ -32,17 +45,22 @@ export class Sale {
       SaleItem.create({
         ...item,
         saleId,
-      })
+      }),
     );
 
     // Calculate total from line items
-    const total = saleItems.reduce((acc, item) => acc + parseFloat(item.subtotal), 0);
+    const total = saleItems.reduce(
+      (acc, item) => acc + parseFloat(item.subtotal),
+      0,
+    );
     const discount = parseFloat(params.discountAmount ?? "0.00");
     const net = Math.max(0, total - discount);
     const paid = parseFloat(params.paidAmount ?? "0.00");
 
     if (paid > net) {
-      throw new Error(`Paid amount (${paid.toFixed(2)} ETB) cannot exceed net amount (${net.toFixed(2)} ETB)`);
+      throw new Error(
+        `Paid amount (${paid.toFixed(2)} ETB) cannot exceed net amount (${net.toFixed(2)} ETB)`,
+      );
     }
 
     const outstanding = Math.max(0, net - paid);
@@ -74,7 +92,7 @@ export class Sale {
         createdAt: now,
         updatedAt: now,
       },
-      saleItems
+      saleItems,
     );
 
     return sale;
@@ -135,24 +153,60 @@ export class Sale {
   }
 
   // Getters
-  public get id(): string { return this.props.id; }
-  public get saleNumber(): string { return this.props.saleNumber; }
-  public get branchId(): string { return this.props.branchId; }
-  public get channel(): SaleProps["channel"] { return this.props.channel; }
-  public get vehicleId(): string | null { return this.props.vehicleId ?? null; }
-  public get driverId(): string | null { return this.props.driverId ?? null; }
-  public get soldByUserId(): string { return this.props.soldByUserId; }
-  public get customerId(): string { return this.props.customerId; }
-  public get totalAmount(): string { return this.props.totalAmount; }
-  public get discountAmount(): string { return this.props.discountAmount ?? "0.00"; }
-  public get netAmount(): string { return this.props.netAmount; }
-  public get paidAmount(): string { return this.props.paidAmount ?? "0.00"; }
-  public get outstandingAmount(): string { return this.props.outstandingAmount; }
-  public get paymentStatus(): PaymentStatus { return this.props.paymentStatus; }
-  public get notes(): string | null { return this.props.notes ?? null; }
-  public get createdAt(): Date | undefined { return this.props.createdAt; }
-  public get updatedAt(): Date | undefined { return this.props.updatedAt; }
-  public get lineItems(): SaleItem[] { return [...this.items]; }
+  public get id(): string {
+    return this.props.id;
+  }
+  public get saleNumber(): string {
+    return this.props.saleNumber;
+  }
+  public get branchId(): string {
+    return this.props.branchId;
+  }
+  public get channel(): SaleProps["channel"] {
+    return this.props.channel;
+  }
+  public get vehicleId(): string | null {
+    return this.props.vehicleId ?? null;
+  }
+  public get driverId(): string | null {
+    return this.props.driverId ?? null;
+  }
+  public get soldByUserId(): string {
+    return this.props.soldByUserId;
+  }
+  public get customerId(): string {
+    return this.props.customerId;
+  }
+  public get totalAmount(): string {
+    return this.props.totalAmount;
+  }
+  public get discountAmount(): string {
+    return this.props.discountAmount ?? "0.00";
+  }
+  public get netAmount(): string {
+    return this.props.netAmount;
+  }
+  public get paidAmount(): string {
+    return this.props.paidAmount ?? "0.00";
+  }
+  public get outstandingAmount(): string {
+    return this.props.outstandingAmount;
+  }
+  public get paymentStatus(): PaymentStatus {
+    return this.props.paymentStatus;
+  }
+  public get notes(): string | null {
+    return this.props.notes ?? null;
+  }
+  public get createdAt(): Date | undefined {
+    return this.props.createdAt;
+  }
+  public get updatedAt(): Date | undefined {
+    return this.props.updatedAt;
+  }
+  public get lineItems(): SaleItem[] {
+    return [...this.items];
+  }
 
   public recordPayment(amount: number): void {
     if (amount <= 0) {
@@ -163,7 +217,7 @@ export class Sale {
 
     if (amount > currentOutstanding + 0.001) {
       throw new Error(
-        `Payment amount (${amount.toFixed(2)} ETB) exceeds outstanding balance (${currentOutstanding.toFixed(2)} ETB)`
+        `Payment amount (${amount.toFixed(2)} ETB) exceeds outstanding balance (${currentOutstanding.toFixed(2)} ETB)`,
       );
     }
 

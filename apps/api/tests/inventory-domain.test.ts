@@ -7,7 +7,10 @@ import {
 } from "../src/modules/inventory/domain/inventory.types.js";
 import { WarehouseInventoryBalanceEntity } from "../src/modules/inventory/domain/warehouse-balance.entity.js";
 import { InventoryMovementEntity } from "../src/modules/inventory/domain/inventory-movement.entity.js";
-import { ValidationError, BusinessRuleError } from "../src/shared/errors/app-error.js";
+import {
+  ValidationError,
+  BusinessRuleError,
+} from "../src/shared/errors/app-error.js";
 
 describe("Milestone 3 — Inventory Domain Layer Test Suite", () => {
   const validBranchId = randomUUID();
@@ -128,14 +131,14 @@ describe("Milestone 3 — Inventory Domain Layer Test Suite", () => {
         WarehouseInventoryBalanceEntity.create({
           branchId: "invalid-branch",
           variantId: validVariantId,
-        })
+        }),
       ).toThrow(ValidationError);
 
       expect(() =>
         WarehouseInventoryBalanceEntity.create({
           branchId: validBranchId,
           variantId: "invalid-variant",
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -145,7 +148,7 @@ describe("Milestone 3 — Inventory Domain Layer Test Suite", () => {
           branchId: validBranchId,
           variantId: validVariantId,
           quantityOnHand: -10,
-        })
+        }),
       ).toThrow(ValidationError);
 
       expect(() =>
@@ -153,7 +156,7 @@ describe("Milestone 3 — Inventory Domain Layer Test Suite", () => {
           branchId: validBranchId,
           variantId: validVariantId,
           quantityReserved: -5,
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -164,7 +167,7 @@ describe("Milestone 3 — Inventory Domain Layer Test Suite", () => {
           variantId: validVariantId,
           quantityOnHand: 20,
           quantityReserved: 50,
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -389,7 +392,7 @@ describe("Milestone 3 — Inventory Domain Layer Test Suite", () => {
           movementType: "INVALID_TYPE" as any,
           variantId: validVariantId,
           quantityDelta: 50,
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -400,7 +403,7 @@ describe("Milestone 3 — Inventory Domain Layer Test Suite", () => {
           variantId: validVariantId,
           quantityDelta: 0,
           notes: "Testing zero",
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -411,7 +414,7 @@ describe("Milestone 3 — Inventory Domain Layer Test Suite", () => {
           variantId: validVariantId,
           quantityDelta: 10.5,
           notes: "Testing non-integer",
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -423,7 +426,7 @@ describe("Milestone 3 — Inventory Domain Layer Test Suite", () => {
           quantityDelta: -50,
           sourceBranchId: validBranchId,
           destinationBranchId: validBranchId, // same!
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -434,7 +437,7 @@ describe("Milestone 3 — Inventory Domain Layer Test Suite", () => {
           variantId: validVariantId,
           quantityDelta: -10,
           notes: "",
-        })
+        }),
       ).toThrow(ValidationError);
 
       expect(() =>
@@ -443,7 +446,7 @@ describe("Milestone 3 — Inventory Domain Layer Test Suite", () => {
           variantId: validVariantId,
           quantityDelta: 10,
           notes: " ",
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -468,7 +471,9 @@ describe("Milestone 3 — Inventory Domain Layer Test Suite", () => {
       });
 
       const primitives = movement.toPrimitives();
-      expect(primitives.movementType).toBe(STOCK_MOVEMENT_TYPES.PURCHASE_RECEIPT);
+      expect(primitives.movementType).toBe(
+        STOCK_MOVEMENT_TYPES.PURCHASE_RECEIPT,
+      );
       expect(primitives.quantityDelta).toBe(24);
       expect(primitives.variantId).toBe(validVariantId);
     });

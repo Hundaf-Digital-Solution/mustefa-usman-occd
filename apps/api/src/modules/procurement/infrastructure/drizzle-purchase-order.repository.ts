@@ -23,11 +23,11 @@ type DbClient = typeof db;
 export class DrizzlePurchaseOrderRepository implements PurchaseOrderRepositoryPort {
   constructor(private readonly defaultDb: DbClient) {}
 
-  private getClient(client?: any): DbClient {
+  private getClient(client?: unknown): DbClient {
     return (client as DbClient) ?? this.defaultDb;
   }
 
-  async generatePoNumber(branchCode: string, client?: any): Promise<string> {
+  async generatePoNumber(branchCode: string, client?: unknown): Promise<string> {
     const db = this.getClient(client);
 
     const [seq] = await db
@@ -38,7 +38,10 @@ export class DrizzlePurchaseOrderRepository implements PurchaseOrderRepositoryPo
         currentValue: 1,
       })
       .onConflictDoUpdate({
-        target: [documentSequencesTable.branchCode, documentSequencesTable.documentType],
+        target: [
+          documentSequencesTable.branchCode,
+          documentSequencesTable.documentType,
+        ],
         set: {
           currentValue: sql`${documentSequencesTable.currentValue} + 1`,
           updatedAt: new Date(),
@@ -50,7 +53,7 @@ export class DrizzlePurchaseOrderRepository implements PurchaseOrderRepositoryPo
     return `PO-${branchCode.toUpperCase()}-${padded}`;
   }
 
-  async findById(id: string, client?: any): Promise<PurchaseOrder | null> {
+  async findById(id: string, client?: unknown): Promise<PurchaseOrder | null> {
     const db = this.getClient(client);
 
     const [poRow] = await db
@@ -62,9 +65,18 @@ export class DrizzlePurchaseOrderRepository implements PurchaseOrderRepositoryPo
         createdByName: usersTable.fullName,
       })
       .from(purchaseOrdersTable)
-      .leftJoin(suppliersTable, eq(purchaseOrdersTable.supplierId, suppliersTable.id))
-      .leftJoin(branchesTable, eq(purchaseOrdersTable.branchId, branchesTable.id))
-      .leftJoin(usersTable, eq(purchaseOrdersTable.createdByUserId, usersTable.id))
+      .leftJoin(
+        suppliersTable,
+        eq(purchaseOrdersTable.supplierId, suppliersTable.id),
+      )
+      .leftJoin(
+        branchesTable,
+        eq(purchaseOrdersTable.branchId, branchesTable.id),
+      )
+      .leftJoin(
+        usersTable,
+        eq(purchaseOrdersTable.createdByUserId, usersTable.id),
+      )
       .where(eq(purchaseOrdersTable.id, id))
       .limit(1);
 
@@ -77,7 +89,10 @@ export class DrizzlePurchaseOrderRepository implements PurchaseOrderRepositoryPo
         variantName: productVariantsTable.name,
       })
       .from(purchaseOrderLinesTable)
-      .leftJoin(productVariantsTable, eq(purchaseOrderLinesTable.variantId, productVariantsTable.id))
+      .leftJoin(
+        productVariantsTable,
+        eq(purchaseOrderLinesTable.variantId, productVariantsTable.id),
+      )
       .where(eq(purchaseOrderLinesTable.purchaseOrderId, id));
 
     return this.mapToEntity(poRow.po, lineRows, {
@@ -88,7 +103,10 @@ export class DrizzlePurchaseOrderRepository implements PurchaseOrderRepositoryPo
     });
   }
 
-  async findByNumber(poNumber: string, client?: any): Promise<PurchaseOrder | null> {
+  async findByNumber(
+    poNumber: string,
+    client?: unknown,
+  ): Promise<PurchaseOrder | null> {
     const db = this.getClient(client);
 
     const [poRow] = await db
@@ -100,9 +118,18 @@ export class DrizzlePurchaseOrderRepository implements PurchaseOrderRepositoryPo
         createdByName: usersTable.fullName,
       })
       .from(purchaseOrdersTable)
-      .leftJoin(suppliersTable, eq(purchaseOrdersTable.supplierId, suppliersTable.id))
-      .leftJoin(branchesTable, eq(purchaseOrdersTable.branchId, branchesTable.id))
-      .leftJoin(usersTable, eq(purchaseOrdersTable.createdByUserId, usersTable.id))
+      .leftJoin(
+        suppliersTable,
+        eq(purchaseOrdersTable.supplierId, suppliersTable.id),
+      )
+      .leftJoin(
+        branchesTable,
+        eq(purchaseOrdersTable.branchId, branchesTable.id),
+      )
+      .leftJoin(
+        usersTable,
+        eq(purchaseOrdersTable.createdByUserId, usersTable.id),
+      )
       .where(eq(purchaseOrdersTable.poNumber, poNumber))
       .limit(1);
 
@@ -115,7 +142,10 @@ export class DrizzlePurchaseOrderRepository implements PurchaseOrderRepositoryPo
         variantName: productVariantsTable.name,
       })
       .from(purchaseOrderLinesTable)
-      .leftJoin(productVariantsTable, eq(purchaseOrderLinesTable.variantId, productVariantsTable.id))
+      .leftJoin(
+        productVariantsTable,
+        eq(purchaseOrderLinesTable.variantId, productVariantsTable.id),
+      )
       .where(eq(purchaseOrderLinesTable.purchaseOrderId, poRow.po.id));
 
     return this.mapToEntity(poRow.po, lineRows, {
@@ -126,7 +156,7 @@ export class DrizzlePurchaseOrderRepository implements PurchaseOrderRepositoryPo
     });
   }
 
-  async save(po: PurchaseOrder, client?: any): Promise<PurchaseOrder> {
+  async save(po: PurchaseOrder, client?: unknown): Promise<PurchaseOrder> {
     const db = this.getClient(client);
     const json = po.toJSON();
 
@@ -182,7 +212,7 @@ export class DrizzlePurchaseOrderRepository implements PurchaseOrderRepositoryPo
           subtotal: item.subtotal,
           createdAt: item.createdAt,
           updatedAt: item.updatedAt,
-        }))
+        })),
       );
     }
 
@@ -191,7 +221,7 @@ export class DrizzlePurchaseOrderRepository implements PurchaseOrderRepositoryPo
 
   async list(
     params: ListPurchaseOrdersParams,
-    client?: any
+    client?: unknown,
   ): Promise<{ purchaseOrders: PurchaseOrder[]; total: number }> {
     const db = this.getClient(client);
     const page = params.page ?? 1;
@@ -206,7 +236,12 @@ export class DrizzlePurchaseOrderRepository implements PurchaseOrderRepositoryPo
       conditions.push(eq(purchaseOrdersTable.supplierId, params.supplierId));
     }
     if (params.status) {
-      conditions.push(eq(purchaseOrdersTable.status, params.status as any));
+      conditions.push(
+        eq(
+          purchaseOrdersTable.status,
+          params.status as typeof purchaseOrdersTable.$inferSelect.status,
+        ),
+      );
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
@@ -225,9 +260,18 @@ export class DrizzlePurchaseOrderRepository implements PurchaseOrderRepositoryPo
         createdByName: usersTable.fullName,
       })
       .from(purchaseOrdersTable)
-      .leftJoin(suppliersTable, eq(purchaseOrdersTable.supplierId, suppliersTable.id))
-      .leftJoin(branchesTable, eq(purchaseOrdersTable.branchId, branchesTable.id))
-      .leftJoin(usersTable, eq(purchaseOrdersTable.createdByUserId, usersTable.id))
+      .leftJoin(
+        suppliersTable,
+        eq(purchaseOrdersTable.supplierId, suppliersTable.id),
+      )
+      .leftJoin(
+        branchesTable,
+        eq(purchaseOrdersTable.branchId, branchesTable.id),
+      )
+      .leftJoin(
+        usersTable,
+        eq(purchaseOrdersTable.createdByUserId, usersTable.id),
+      )
       .where(whereClause)
       .orderBy(desc(purchaseOrdersTable.createdAt))
       .limit(limit)
@@ -246,7 +290,10 @@ export class DrizzlePurchaseOrderRepository implements PurchaseOrderRepositoryPo
         variantName: productVariantsTable.name,
       })
       .from(purchaseOrderLinesTable)
-      .leftJoin(productVariantsTable, eq(purchaseOrderLinesTable.variantId, productVariantsTable.id))
+      .leftJoin(
+        productVariantsTable,
+        eq(purchaseOrderLinesTable.variantId, productVariantsTable.id),
+      )
       .where(inArray(purchaseOrderLinesTable.purchaseOrderId, poIds));
 
     const linesByPoId = new Map<string, typeof allLines>();
@@ -262,7 +309,7 @@ export class DrizzlePurchaseOrderRepository implements PurchaseOrderRepositoryPo
         branchName: r.branchName ?? undefined,
         branchCode: r.branchCode ?? undefined,
         createdByName: r.createdByName ?? undefined,
-      })
+      }),
     );
 
     return {
@@ -283,7 +330,7 @@ export class DrizzlePurchaseOrderRepository implements PurchaseOrderRepositoryPo
       branchName?: string;
       branchCode?: string;
       createdByName?: string;
-    }
+    },
   ): PurchaseOrder {
     const items: PurchaseOrderItemProps[] = lineRows.map((r) => ({
       id: r.line.id,

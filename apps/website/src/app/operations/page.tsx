@@ -83,7 +83,13 @@ export default function OperationsPage() {
             </h1>
 
             <p className="text-base sm:text-lg md:text-xl text-white/90 max-w-2xl mx-auto leading-relaxed font-medium">
-              Purpose-built around the <strong>Branch → Warehouse → Vehicle → Driver → Customer → Payment → Reconciliation</strong> flow. Engineered for real distribution accountability across Bale Robe and Ginir.
+              Purpose-built around the{" "}
+              <strong>
+                Branch → Warehouse → Vehicle → Driver → Customer → Payment →
+                Reconciliation
+              </strong>{" "}
+              flow. Engineered for real distribution accountability across Bale
+              Robe and Ginir.
             </p>
 
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -112,7 +118,9 @@ export default function OperationsPage() {
                 Two Integrated Sales Channels. One Unified Ledger.
               </h2>
               <p className="text-slate-600 text-base max-w-xl mx-auto">
-                Branch warehouse stock supplies mobile fleet vehicles for city-wide distribution, while simultaneously supporting direct counter walk-in purchases.
+                Branch warehouse stock supplies mobile fleet vehicles for
+                city-wide distribution, while simultaneously supporting direct
+                counter walk-in purchases.
               </p>
             </div>
 
@@ -126,9 +134,15 @@ export default function OperationsPage() {
                     <span className="text-[11px] font-extrabold uppercase tracking-widest px-3.5 py-1 rounded-full bg-white text-brand-red shadow-xs border border-red-100 inline-block">
                       {ch.badge}
                     </span>
-                    <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{ch.title}</h3>
-                    <p className="text-sm font-bold text-brand-red">{ch.subtitle}</p>
-                    <p className="text-sm text-slate-600 leading-relaxed">{ch.desc}</p>
+                    <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                      {ch.title}
+                    </h3>
+                    <p className="text-sm font-bold text-brand-red">
+                      {ch.subtitle}
+                    </p>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      {ch.desc}
+                    </p>
                   </div>
 
                   <div className="space-y-2 pt-2 border-t border-slate-200/80">
@@ -136,7 +150,10 @@ export default function OperationsPage() {
                       Operational Workflow Steps
                     </div>
                     {ch.steps.map((st, i) => (
-                      <div key={i} className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-slate-800">
+                      <div
+                        key={i}
+                        className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-slate-800"
+                      >
                         <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                         <span>{st}</span>
                       </div>
@@ -159,7 +176,9 @@ export default function OperationsPage() {
                 Daily Reconciliation & Driver Accountability
               </h2>
               <p className="text-slate-600 text-base max-w-xl mx-auto">
-                No unexplained stock loss. Every bottle loaded, sold, and returned is verified at day-end with automated discrepancy detection.
+                No unexplained stock loss. Every bottle loaded, sold, and
+                returned is verified at day-end with automated discrepancy
+                detection.
               </p>
             </div>
 
@@ -183,27 +202,49 @@ export default function OperationsPage() {
               <div className="p-6 sm:p-8 space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-center">
                   <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-                    <div className="text-xs text-slate-500 font-semibold">Warehouse Stock (Before)</div>
-                    <div className="text-2xl font-black text-slate-900">1,000</div>
-                    <div className="text-[10px] text-slate-400">Bottles Available</div>
+                    <div className="text-xs text-slate-500 font-semibold">
+                      Warehouse Stock (Before)
+                    </div>
+                    <div className="text-2xl font-black text-slate-900">
+                      1,000
+                    </div>
+                    <div className="text-[10px] text-slate-400">
+                      Bottles Available
+                    </div>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-red-50/70 border border-red-100 space-y-1">
-                    <div className="text-xs text-brand-red font-semibold">Loaded on Vehicle</div>
-                    <div className="text-2xl font-black text-brand-red">300</div>
-                    <div className="text-[10px] text-slate-400">Independent Fleet Stock</div>
+                    <div className="text-xs text-brand-red font-semibold">
+                      Loaded on Vehicle
+                    </div>
+                    <div className="text-2xl font-black text-brand-red">
+                      300
+                    </div>
+                    <div className="text-[10px] text-slate-400">
+                      Independent Fleet Stock
+                    </div>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-100 space-y-1">
-                    <div className="text-xs text-emerald-700 font-semibold">Sold by Driver</div>
-                    <div className="text-2xl font-black text-emerald-700">200</div>
-                    <div className="text-[10px] text-slate-400">Cash, Credit & Transfer</div>
+                    <div className="text-xs text-emerald-700 font-semibold">
+                      Sold by Driver
+                    </div>
+                    <div className="text-2xl font-black text-emerald-700">
+                      200
+                    </div>
+                    <div className="text-[10px] text-slate-400">
+                      Cash, Credit & Transfer
+                    </div>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-100 space-y-1">
-                    <div className="text-xs text-blue-700 font-semibold">Returned to Branch</div>
+                    <div className="text-xs text-blue-700 font-semibold">
+                      Returned to Branch
+                    </div>
                     <div className="text-2xl font-black text-blue-700">100</div>
-                    <div className="text-[10px] text-slate-400">Reconciled Verified</div>
+                    <div className="text-[10px] text-slate-400">
+                      Reconciled Verified
+                    </div>
                   </div>
                 </div>
 
@@ -213,24 +254,44 @@ export default function OperationsPage() {
                     <span className="text-xs font-extrabold uppercase tracking-widest text-amber-300">
                       Payment & Credit Capture Summary
                     </span>
-                    <span className="text-xs font-bold text-slate-400">Total Recorded: 2,540 ETB</span>
+                    <span className="text-xs font-bold text-slate-400">
+                      Total Recorded: 2,540 ETB
+                    </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                     <div className="space-y-1">
-                      <span className="text-slate-400">Cash Sales Collected</span>
-                      <div className="text-base font-bold text-emerald-400">600 ETB</div>
-                      <div className="text-[10px] text-slate-400">12 x Coca-Cola 350ml</div>
+                      <span className="text-slate-400">
+                        Cash Sales Collected
+                      </span>
+                      <div className="text-base font-bold text-emerald-400">
+                        600 ETB
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        12 x Coca-Cola 350ml
+                      </div>
                     </div>
                     <div className="space-y-1">
-                      <span className="text-slate-400">Credit Account Sales</span>
-                      <div className="text-base font-bold text-amber-400">1,440 ETB</div>
-                      <div className="text-[10px] text-slate-400">24 x Fanta 500ml (Retail Shop A)</div>
+                      <span className="text-slate-400">
+                        Credit Account Sales
+                      </span>
+                      <div className="text-base font-bold text-amber-400">
+                        1,440 ETB
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        24 x Fanta 500ml (Retail Shop A)
+                      </div>
                     </div>
                     <div className="space-y-1">
-                      <span className="text-slate-400">Bank / Telebirr Mobile Transfer</span>
-                      <div className="text-base font-bold text-cyan-400">500 ETB</div>
-                      <div className="text-[10px] text-slate-400">10 x Ambo Water 1L</div>
+                      <span className="text-slate-400">
+                        Bank / Telebirr Mobile Transfer
+                      </span>
+                      <div className="text-base font-bold text-cyan-400">
+                        500 ETB
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        10 x Ambo Water 1L
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -238,7 +299,12 @@ export default function OperationsPage() {
                 <div className="flex items-start gap-3 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
                   <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                   <p className="leading-relaxed">
-                    <strong>Discrepancy Detection:</strong> Any variance in returned stock or collected funds is automatically highlighted for the Branch Admin to investigate. Unexplained stock loss cannot be silently absorbed; all adjustments require management authorization and are recorded in the permanent audit trail.
+                    <strong>Discrepancy Detection:</strong> Any variance in
+                    returned stock or collected funds is automatically
+                    highlighted for the Branch Admin to investigate. Unexplained
+                    stock loss cannot be silently absorbed; all adjustments
+                    require management authorization and are recorded in the
+                    permanent audit trail.
                   </p>
                 </div>
               </div>
@@ -261,7 +327,11 @@ export default function OperationsPage() {
                   Mobile Delivery Fleet Navigating Bale Routes Daily
                 </h2>
                 <p className="text-slate-600 text-base leading-relaxed">
-                  Our fleet of dedicated Isuzu delivery trucks is custom-fitted for palletized glass crates and PET packs. With disciplined morning dispatch schedules, drivers cover primary commercial corridors, ensuring prompt retail shelf replenishment and empty crate returns.
+                  Our fleet of dedicated Isuzu delivery trucks is custom-fitted
+                  for palletized glass crates and PET packs. With disciplined
+                  morning dispatch schedules, drivers cover primary commercial
+                  corridors, ensuring prompt retail shelf replenishment and
+                  empty crate returns.
                 </p>
                 <div className="pt-2">
                   <Link
@@ -289,7 +359,8 @@ export default function OperationsPage() {
                     Bale Robe Corridor
                   </span>
                   <p className="text-sm font-semibold text-white/95">
-                    Operating across Bale Robe, Ginir, Goba, Agarfa, and surrounding Southwest Oromia routes.
+                    Operating across Bale Robe, Ginir, Goba, Agarfa, and
+                    surrounding Southwest Oromia routes.
                   </p>
                 </div>
               </div>

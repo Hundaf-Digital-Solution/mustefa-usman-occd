@@ -40,7 +40,8 @@ export function VehicleTable({
       !term ||
       v.code.toLowerCase().includes(term) ||
       v.plateNumber.toLowerCase().includes(term) ||
-      (v.assignedDriverName && v.assignedDriverName.toLowerCase().includes(term)) ||
+      (v.assignedDriverName &&
+        v.assignedDriverName.toLowerCase().includes(term)) ||
       (v.model && v.model.toLowerCase().includes(term)) ||
       (v.capacityCrates && v.capacityCrates.toString().includes(term));
 
@@ -97,15 +98,20 @@ export function VehicleTable({
       {/* Table Container */}
       <div className="bg-slate-900/80 border border-slate-800 rounded-3xl overflow-hidden shadow-xl">
         {loading ? (
-          <div className="p-12 text-center text-xs text-slate-400">Loading vehicles...</div>
+          <div className="p-12 text-center text-xs text-slate-400">
+            Loading vehicles...
+          </div>
         ) : filtered.length === 0 ? (
           <div className="p-12 text-center space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-slate-800 flex items-center justify-center text-slate-500 mx-auto">
               <Truck className="w-6 h-6" />
             </div>
-            <div className="text-sm font-bold text-slate-300">No Vehicles Found</div>
+            <div className="text-sm font-bold text-slate-300">
+              No Vehicles Found
+            </div>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              No fleet vehicles matched your search filters. Click &quot;Register Vehicle&quot; to add a new truck.
+              No fleet vehicles matched your search filters. Click
+              &quot;Register Vehicle&quot; to add a new truck.
             </p>
           </div>
         ) : (
@@ -123,7 +129,10 @@ export function VehicleTable({
               </thead>
               <tbody className="divide-y divide-slate-800/70">
                 {filtered.map((v) => (
-                  <tr key={v.id} className="hover:bg-slate-800/40 transition group">
+                  <tr
+                    key={v.id}
+                    className="hover:bg-slate-800/40 transition group"
+                  >
                     {/* Vehicle Code & Plate */}
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
@@ -131,7 +140,9 @@ export function VehicleTable({
                           <Truck className="w-4 h-4" />
                         </div>
                         <div>
-                          <div className="font-bold text-white text-sm">{v.code}</div>
+                          <div className="font-bold text-white text-sm">
+                            {v.code}
+                          </div>
                           <div className="text-[11px] text-slate-400 font-mono tracking-wide">
                             {v.plateNumber}
                           </div>
@@ -141,7 +152,11 @@ export function VehicleTable({
 
                     {/* Model */}
                     <td className="px-5 py-4 text-slate-300">
-                      {v.model || <span className="text-slate-500 italic">Unspecified</span>}
+                      {v.model || (
+                        <span className="text-slate-500 italic">
+                          Unspecified
+                        </span>
+                      )}
                     </td>
 
                     {/* Crate Capacity */}

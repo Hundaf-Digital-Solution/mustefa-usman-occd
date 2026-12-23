@@ -2,11 +2,16 @@
 
 const TEMP_PASSWORD_FLAG_KEY = "occd_temp_password_users";
 
-export function setTempPasswordFlag(userId: string, tempPassword?: string): void {
+export function setTempPasswordFlag(
+  userId: string,
+  tempPassword?: string,
+): void {
   if (typeof window === "undefined") return;
   try {
     const raw = localStorage.getItem(TEMP_PASSWORD_FLAG_KEY);
-    const set: Record<string, { tempAt: string; tempPass?: string }> = raw ? JSON.parse(raw) : {};
+    const set: Record<string, { tempAt: string; tempPass?: string }> = raw
+      ? JSON.parse(raw)
+      : {};
     set[userId] = {
       tempAt: new Date().toISOString(),
       tempPass: tempPassword || undefined,
@@ -22,7 +27,8 @@ export function isTempPasswordUser(userId?: string | null): boolean {
   try {
     const raw = localStorage.getItem(TEMP_PASSWORD_FLAG_KEY);
     if (!raw) return false;
-    const set: Record<string, { tempAt: string; tempPass?: string }> = JSON.parse(raw);
+    const set: Record<string, { tempAt: string; tempPass?: string }> =
+      JSON.parse(raw);
     return Boolean(set[userId]);
   } catch {
     return false;

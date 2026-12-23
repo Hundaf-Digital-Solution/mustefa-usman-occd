@@ -1,9 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { type CrateBreakdown } from "@occd/contracts";
-import { ValidationError, BusinessRuleError } from "../../../shared/errors/app-error.js";
-import { VehicleBalancePrimitive, calculateCrateBreakdown } from "./fleet.types.js";
+import {
+  ValidationError,
+  BusinessRuleError,
+} from "../../../shared/errors/app-error.js";
+import {
+  VehicleBalancePrimitive,
+  calculateCrateBreakdown,
+} from "./fleet.types.js";
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface CreateVehicleBalanceProps {
   id?: string;
@@ -15,7 +22,7 @@ export interface CreateVehicleBalanceProps {
 
 /**
  * Vehicle Inventory Balance Domain Entity
- * 
+ *
  * Encapsulates real-time mobile stock balance for a given (vehicleId, variantId) pair.
  * Enforces intrinsic business invariants: non-negative physical stock in integer Base Units,
  * overdraft prevention, and dynamic crate breakdown projections.
@@ -26,13 +33,15 @@ export class VehicleInventoryBalanceEntity {
     private readonly _vehicleId: string,
     private readonly _variantId: string,
     private _quantityOnHand: number,
-    private _updatedAt: Date
+    private _updatedAt: Date,
   ) {}
 
   /**
    * Factory method to construct a new Vehicle Inventory Balance with validation
    */
-  public static create(props: CreateVehicleBalanceProps): VehicleInventoryBalanceEntity {
+  public static create(
+    props: CreateVehicleBalanceProps,
+  ): VehicleInventoryBalanceEntity {
     const id = props.id || randomUUID();
     const vehicleId = props.vehicleId?.trim();
     const variantId = props.variantId?.trim();
@@ -49,25 +58,29 @@ export class VehicleInventoryBalanceEntity {
       vehicleId,
       variantId,
       quantityOnHand,
-      updatedAt
+      updatedAt,
     );
   }
 
   /**
    * Reconstitutes an existing entity from persistent storage
    */
-  public static reconstitute(primitive: VehicleBalancePrimitive): VehicleInventoryBalanceEntity {
+  public static reconstitute(
+    primitive: VehicleBalancePrimitive,
+  ): VehicleInventoryBalanceEntity {
     VehicleInventoryBalanceEntity.validateId(primitive.id, "Balance ID");
     VehicleInventoryBalanceEntity.validateId(primitive.vehicleId, "Vehicle ID");
     VehicleInventoryBalanceEntity.validateId(primitive.variantId, "Variant ID");
-    VehicleInventoryBalanceEntity.validateQuantityOnHand(primitive.quantityOnHand);
+    VehicleInventoryBalanceEntity.validateQuantityOnHand(
+      primitive.quantityOnHand,
+    );
 
     return new VehicleInventoryBalanceEntity(
       primitive.id,
       primitive.vehicleId,
       primitive.variantId,
       primitive.quantityOnHand,
-      primitive.updatedAt
+      primitive.updatedAt,
     );
   }
 
@@ -98,7 +111,9 @@ export class VehicleInventoryBalanceEntity {
    */
   public applyDelta(delta: number): void {
     if (!Number.isInteger(delta)) {
-      throw new ValidationError(`Quantity delta must be an integer. Received: ${delta}`);
+      throw new ValidationError(
+        `Quantity delta must be an integer. Received: ${delta}`,
+      );
     }
     if (delta === 0) {
       throw new ValidationError("Quantity delta cannot be zero");
@@ -108,7 +123,7 @@ export class VehicleInventoryBalanceEntity {
 
     if (nextQuantityOnHand < 0) {
       throw new BusinessRuleError(
-        `Insufficient mobile stock: vehicle balance cannot become negative. Current on hand: ${this._quantityOnHand} base units, requested delta: ${delta}`
+        `Insufficient mobile stock: vehicle balance cannot become negative. Current on hand: ${this._quantityOnHand} base units, requested delta: ${delta}`,
       );
     }
 
@@ -121,7 +136,9 @@ export class VehicleInventoryBalanceEntity {
    */
   public credit(amount: number): void {
     if (!Number.isInteger(amount) || amount <= 0) {
-      throw new ValidationError(`Credit amount must be a positive integer. Received: ${amount}`);
+      throw new ValidationError(
+        `Credit amount must be a positive integer. Received: ${amount}`,
+      );
     }
     this.applyDelta(amount);
   }
@@ -131,7 +148,9 @@ export class VehicleInventoryBalanceEntity {
    */
   public debit(amount: number): void {
     if (!Number.isInteger(amount) || amount <= 0) {
-      throw new ValidationError(`Debit amount must be a positive integer. Received: ${amount}`);
+      throw new ValidationError(
+        `Debit amount must be a positive integer. Received: ${amount}`,
+      );
     }
     this.applyDelta(-amount);
   }
@@ -157,15 +176,22 @@ export class VehicleInventoryBalanceEntity {
   }
 
   // Domain Invariant Validation Helpers
-  private static validateId(id: string | undefined | null, fieldName: string): void {
+  private static validateId(
+    id: string | undefined | null,
+    fieldName: string,
+  ): void {
     if (!id || !UUID_REGEX.test(id)) {
-      throw new ValidationError(`${fieldName} must be a valid RFC 4122 UUID. Received: ${id}`);
+      throw new ValidationError(
+        `${fieldName} must be a valid RFC 4122 UUID. Received: ${id}`,
+      );
     }
   }
 
   private static validateQuantityOnHand(quantityOnHand: number): void {
     if (!Number.isInteger(quantityOnHand) || quantityOnHand < 0) {
-      throw new ValidationError(`Vehicle quantity on hand must be a non-negative integer. Received: ${quantityOnHand}`);
+      throw new ValidationError(
+        `Vehicle quantity on hand must be a non-negative integer. Received: ${quantityOnHand}`,
+      );
     }
   }
 }

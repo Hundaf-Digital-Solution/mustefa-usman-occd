@@ -20,8 +20,12 @@ export class DrizzlePaymentAllocationRepository implements PaymentAllocationRepo
   }
 
   async saveAllocations(
-    allocations: Array<{ paymentId: string; saleId: string; allocatedAmount: string }>,
-    client?: unknown
+    allocations: Array<{
+      paymentId: string;
+      saleId: string;
+      allocatedAmount: string;
+    }>,
+    client?: unknown,
   ): Promise<void> {
     if (allocations.length === 0) return;
     const db = this.getClient(client);
@@ -31,11 +35,14 @@ export class DrizzlePaymentAllocationRepository implements PaymentAllocationRepo
         paymentId: a.paymentId,
         saleId: a.saleId,
         allocatedAmount: a.allocatedAmount,
-      }))
+      })),
     );
   }
 
-  async findByPaymentId(paymentId: string, client?: unknown): Promise<SavedPaymentAllocation[]> {
+  async findByPaymentId(
+    paymentId: string,
+    client?: unknown,
+  ): Promise<SavedPaymentAllocation[]> {
     const db = this.getClient(client);
 
     const rows = await db
@@ -61,7 +68,10 @@ export class DrizzlePaymentAllocationRepository implements PaymentAllocationRepo
     }));
   }
 
-  async findBySaleId(saleId: string, client?: unknown): Promise<SavedPaymentAllocation[]> {
+  async findBySaleId(
+    saleId: string,
+    client?: unknown,
+  ): Promise<SavedPaymentAllocation[]> {
     const db = this.getClient(client);
 
     const rows = await db
@@ -74,7 +84,10 @@ export class DrizzlePaymentAllocationRepository implements PaymentAllocationRepo
         allocatedAt: paymentAllocationsTable.allocatedAt,
       })
       .from(paymentAllocationsTable)
-      .innerJoin(paymentsTable, eq(paymentAllocationsTable.paymentId, paymentsTable.id))
+      .innerJoin(
+        paymentsTable,
+        eq(paymentAllocationsTable.paymentId, paymentsTable.id),
+      )
       .where(eq(paymentAllocationsTable.saleId, saleId));
 
     return rows.map((r) => ({

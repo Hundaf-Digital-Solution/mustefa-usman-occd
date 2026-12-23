@@ -12,4 +12,3 @@ export * from "./procurement/procurement.contract.js";
 export * from "./users/users.contract.js";
 export * from "./branches/branches.contract.js";
 export * from "./settings/system-settings.contract.js";
-

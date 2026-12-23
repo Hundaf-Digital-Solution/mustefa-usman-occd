@@ -1,5 +1,8 @@
 import { WarehouseInventoryBalanceEntity } from "../../domain/warehouse-balance.entity.js";
-import { WarehouseBalanceFilterOptions, PaginatedResult } from "../../domain/inventory.types.js";
+import {
+  WarehouseBalanceFilterOptions,
+  PaginatedResult,
+} from "../../domain/inventory.types.js";
 
 /**
  * Port for Warehouse Inventory Balance persistence operations
@@ -11,7 +14,7 @@ export interface WarehouseBalanceRepositoryPort {
    */
   findByBranchAndVariant(
     branchId: string,
-    variantId: string
+    variantId: string,
   ): Promise<WarehouseInventoryBalanceEntity | null>;
 
   /**
@@ -20,7 +23,7 @@ export interface WarehouseBalanceRepositoryPort {
    */
   findByBranchAndVariantForUpdate(
     branchId: string,
-    variantId: string
+    variantId: string,
   ): Promise<WarehouseInventoryBalanceEntity | null>;
 
   /**
@@ -28,7 +31,7 @@ export interface WarehouseBalanceRepositoryPort {
    */
   findManyByBranchAndVariantsForUpdate(
     branchId: string,
-    variantIds: string[]
+    variantIds: string[],
   ): Promise<Map<string, WarehouseInventoryBalanceEntity>>;
 
   /**
@@ -36,18 +39,20 @@ export interface WarehouseBalanceRepositoryPort {
    */
   listByBranch(
     branchId: string,
-    filter?: WarehouseBalanceFilterOptions
+    filter?: WarehouseBalanceFilterOptions,
   ): Promise<PaginatedResult<WarehouseInventoryBalanceEntity>>;
 
   /**
    * Persists or updates a warehouse inventory balance record
    */
-  save(balance: WarehouseInventoryBalanceEntity): Promise<WarehouseInventoryBalanceEntity>;
+  save(
+    balance: WarehouseInventoryBalanceEntity,
+  ): Promise<WarehouseInventoryBalanceEntity>;
 
   /**
    * Batch persists or updates multiple warehouse inventory balance records
    */
   saveBatch(
-    balances: WarehouseInventoryBalanceEntity[]
+    balances: WarehouseInventoryBalanceEntity[],
   ): Promise<WarehouseInventoryBalanceEntity[]>;
 }

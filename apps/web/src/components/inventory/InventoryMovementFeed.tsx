@@ -61,7 +61,7 @@ export function InventoryMovementFeed({
       const response = await fetchApiWithResponse<InventoryMovementDto[]>(
         `/inventory/movements?${params.toString()}`,
         {},
-        accessToken
+        accessToken,
       );
 
       setMovements(response.data || []);
@@ -73,7 +73,10 @@ export function InventoryMovementFeed({
         setTotalPages(1);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to load movement audit logs";
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Failed to load movement audit logs";
       setError(msg);
       setMovements([]);
     } finally {
@@ -182,7 +185,8 @@ export function InventoryMovementFeed({
               Immutable Stock Movement Ledger
             </h4>
             <p className="text-[11px] text-slate-400">
-              Audit log of all physical receipts, inter-branch transfers, and count adjustments
+              Audit log of all physical receipts, inter-branch transfers, and
+              count adjustments
             </p>
           </div>
         </div>
@@ -211,7 +215,9 @@ export function InventoryMovementFeed({
             className="p-2 bg-slate-950/60 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white rounded-xl transition disabled:opacity-50"
             title="Refresh Movement Logs"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-red-400" : ""}`} />
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${loading ? "animate-spin text-red-400" : ""}`}
+            />
           </button>
         </div>
       </div>
@@ -250,7 +256,9 @@ export function InventoryMovementFeed({
                   <td colSpan={7} className="py-12 text-center text-slate-400">
                     <div className="flex flex-col items-center justify-center gap-3">
                       <RefreshCw className="w-5 h-5 animate-spin text-red-500" />
-                      <span className="text-xs">Loading movement audit trail...</span>
+                      <span className="text-xs">
+                        Loading movement audit trail...
+                      </span>
                     </div>
                   </td>
                 </tr>
@@ -263,7 +271,8 @@ export function InventoryMovementFeed({
                         No stock movement logs found
                       </span>
                       <span className="text-[11px] text-slate-500">
-                        Stock receipts, transfers, or adjustments will be immutably recorded here.
+                        Stock receipts, transfers, or adjustments will be
+                        immutably recorded here.
                       </span>
                     </div>
                   </td>
@@ -273,13 +282,16 @@ export function InventoryMovementFeed({
                   const badge = getMovementBadge(m.movementType);
                   const Icon = badge.icon;
                   const isInbound = m.quantityDelta > 0;
-                  const formattedDate = new Date(m.createdAt).toLocaleString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    second: "2-digit",
-                  });
+                  const formattedDate = new Date(m.createdAt).toLocaleString(
+                    "en-US",
+                    {
+                      month: "short",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      second: "2-digit",
+                    },
+                  );
 
                   return (
                     <tr key={m.id} className="hover:bg-slate-800/30 transition">
@@ -324,7 +336,8 @@ export function InventoryMovementFeed({
                           <span>
                             {isInbound ? "+" : ""}
                             {m.deltaCrates || 0} cr
-                            {m.deltaLooseUnits !== undefined && m.deltaLooseUnits !== 0
+                            {m.deltaLooseUnits !== undefined &&
+                            m.deltaLooseUnits !== 0
                               ? ` + ${Math.abs(m.deltaLooseUnits)} loose`
                               : ""}
                           </span>
@@ -333,7 +346,11 @@ export function InventoryMovementFeed({
 
                       {/* Base Unit Delta */}
                       <td className="py-3 px-4 text-right font-mono font-bold whitespace-nowrap">
-                        <span className={isInbound ? "text-emerald-400" : "text-red-400"}>
+                        <span
+                          className={
+                            isInbound ? "text-emerald-400" : "text-red-400"
+                          }
+                        >
                           {isInbound ? "+" : ""}
                           {m.quantityDelta.toLocaleString()} btl
                         </span>
@@ -345,7 +362,9 @@ export function InventoryMovementFeed({
                           <div className="flex items-center gap-1.5">
                             <span>{m.sourceBranchName}</span>
                             <span className="text-slate-500">→</span>
-                            <span className="text-white font-semibold">{m.destinationBranchName}</span>
+                            <span className="text-white font-semibold">
+                              {m.destinationBranchName}
+                            </span>
                           </div>
                         ) : m.sourceBranchName ? (
                           <div className="flex items-center gap-1">
@@ -364,7 +383,11 @@ export function InventoryMovementFeed({
 
                       {/* Operator & Notes */}
                       <td className="py-3 px-4 text-[11px] text-slate-400 max-w-xs truncate">
-                        {m.notes && <div className="text-slate-300 truncate">{m.notes}</div>}
+                        {m.notes && (
+                          <div className="text-slate-300 truncate">
+                            {m.notes}
+                          </div>
+                        )}
                         <div className="flex items-center gap-2 text-[10px] text-slate-500 mt-0.5">
                           {m.performedByUserName && (
                             <span className="flex items-center gap-1">
@@ -390,8 +413,10 @@ export function InventoryMovementFeed({
         {/* Pagination Footer */}
         <div className="border-t border-slate-800 bg-slate-950/40 px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
           <div>
-            Showing <span className="font-semibold text-white">{movements.length}</span> of{" "}
-            <span className="font-semibold text-white">{total}</span> movements
+            Showing{" "}
+            <span className="font-semibold text-white">{movements.length}</span>{" "}
+            of <span className="font-semibold text-white">{total}</span>{" "}
+            movements
           </div>
 
           <div className="flex items-center gap-2">

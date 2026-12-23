@@ -284,7 +284,7 @@ describe("Milestone 3 — Inventory Contracts & Schemas Test Suite", () => {
       expect(result.success).toBe(false);
       if (!result.success) {
         expect(result.error.issues[0]?.message).toContain(
-          "Must provide either positive units or positive crates/loose units"
+          "Must provide either positive units or positive crates/loose units",
         );
       }
     });
@@ -365,7 +365,9 @@ describe("Milestone 3 — Inventory Contracts & Schemas Test Suite", () => {
       const result = RecordStockReceiptSchema.safeParse(invalidReceipt);
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0]?.message).toContain("Receipt must contain at least one item");
+        expect(result.error.issues[0]?.message).toContain(
+          "Receipt must contain at least one item",
+        );
       }
     });
 
@@ -440,7 +442,7 @@ describe("Milestone 3 — Inventory Contracts & Schemas Test Suite", () => {
       expect(result.success).toBe(false);
       if (!result.success) {
         expect(result.error.issues[0]?.message).toContain(
-          "Source and destination branches cannot be the same"
+          "Source and destination branches cannot be the same",
         );
       }
     });
@@ -494,7 +496,8 @@ describe("Milestone 3 — Inventory Contracts & Schemas Test Suite", () => {
         ],
       };
 
-      const result = InitializeOpeningBalanceSchema.safeParse(validOpeningBalance);
+      const result =
+        InitializeOpeningBalanceSchema.safeParse(validOpeningBalance);
       expect(result.success).toBe(true);
     });
 

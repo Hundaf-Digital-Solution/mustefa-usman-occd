@@ -6,7 +6,10 @@ import { PACKAGING_SIZES_INFO } from "@/data/products";
 
 export function PackagingSection() {
   return (
-    <section id="packaging" className="py-20 sm:py-28 bg-slate-50 relative overflow-hidden">
+    <section
+      id="packaging"
+      className="py-20 sm:py-28 bg-slate-50 relative overflow-hidden"
+    >
       <Container className="relative z-10 space-y-16">
         <SectionHeading
           badge="Sizes & Formats"
@@ -66,7 +69,10 @@ export function PackagingSection() {
               Returnable Glass Bottle (RGB) Crates
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Our 350ml and 500ml glass lines operate on an authorized deposit-and-exchange system. We dispatch fresh crates and collect empty bottles during each delivery run, maintaining hygiene and sustainable operations.
+              Our 350ml and 500ml glass lines operate on an authorized
+              deposit-and-exchange system. We dispatch fresh crates and collect
+              empty bottles during each delivery run, maintaining hygiene and
+              sustainable operations.
             </p>
           </div>
 
@@ -79,7 +85,10 @@ export function PackagingSection() {
               PET On-The-Go & Family Bottles
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Lightweight, resealable PET bottles in 500ml, 1L, 1.5L, and 2L formats provide convenience for commuters, travelers, households, and high-turnover direct retail sales with zero deposit requirements.
+              Lightweight, resealable PET bottles in 500ml, 1L, 1.5L, and 2L
+              formats provide convenience for commuters, travelers, households,
+              and high-turnover direct retail sales with zero deposit
+              requirements.
             </p>
           </div>
         </div>

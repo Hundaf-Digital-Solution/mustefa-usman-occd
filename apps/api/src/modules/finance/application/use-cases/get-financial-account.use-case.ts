@@ -3,7 +3,9 @@ import { type FinancialAccountDto } from "@occd/contracts";
 import { NotFoundError } from "../../../../shared/errors/app-error.js";
 
 export class GetFinancialAccountUseCase {
-  constructor(private readonly finAccountRepo: FinancialAccountRepositoryPort) {}
+  constructor(
+    private readonly finAccountRepo: FinancialAccountRepositoryPort,
+  ) {}
 
   async execute(id: string, client?: unknown): Promise<FinancialAccountDto> {
     const account = await this.finAccountRepo.findById(id, client);

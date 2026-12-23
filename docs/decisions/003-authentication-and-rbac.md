@@ -1,18 +1,22 @@
 # ADR 003: Authentication, Password Hashing, Session Management & Role-Based Access Control
 
 ## Status
+
 Accepted (Revised Architecture & Security Adjustments)
 
 ## Context
-Mustefa Usman OCCD operates a multi-branch soft drinks distribution, warehouse inventory, and mobile sales management platform across Ethiopian regional branches (e.g., Bale Robe, Ginir, and expanding). 
+
+Mustefa Usman OCCD operates a multi-branch soft drinks distribution, warehouse inventory, and mobile sales management platform across Ethiopian regional branches (e.g., Bale Robe, Ginir, and expanding).
 
 The platform supports four core operational user roles:
+
 - `SUPER_ADMIN` (Central executive management, cross-branch oversight, master settings)
 - `BRANCH_ADMIN` (Branch warehouse management, local counter sales, driver loading dispatch)
 - `DRIVER` (Mobile van sales, stock delivery, digital invoicing, daily cash collection)
 - `FINANCE` (Financial reconciliation, credit control, cash settlements, bank deposits)
 
 Key operational and security constraints:
+
 1. **Password Security**: Credential storage must withstand GPU/ASIC offline attacks and memory-hard cracking techniques without imposing prohibitive overhead on standard backend instances.
 2. **Session & Token Management**: Field drivers and branch clerks operate on variable cellular connections. Token storage must resist client-side script theft (XSS), token replay, and unauthorized session extension.
 3. **Multi-Tenant Branch Isolation**: Non-Super Admin personnel must be strictly isolated to their assigned operational branch. The server must never trust client-supplied branch or role declarations.
@@ -23,6 +27,7 @@ Key operational and security constraints:
 ## Decision
 
 ### 1. Password Hashing Architecture
+
 - **Algorithm**: **Argon2id** (`argon2` library) configured according to OWASP guidelines:
   - Memory cost: `65,536 KiB` (64 MiB)
   - Time cost: `3` iterations
@@ -38,6 +43,7 @@ Key operational and security constraints:
 ---
 
 ### 2. JWT Claim Minimization & Authority Chain
+
 - **Access JWT Claims**:
   The access token must **NOT** be treated as the authoritative authorization source for roles, permissions, or branch assignments. The access JWT contains only the minimal identity and session claims:
   ```json
@@ -72,7 +78,9 @@ Key operational and security constraints:
 ---
 
 ### 3. Browser Token Storage & Cookie Strategy
+
 To prevent long-lived credential theft via Cross-Site Scripting (XSS):
+
 - **Access Token**:
   - Short-lived (10–15 minutes).
   - Maintained in application **memory** (e.g., React state / module-scoped variable) where practical.
@@ -89,6 +97,7 @@ To prevent long-lived credential theft via Cross-Site Scripting (XSS):
 ---
 
 ### 4. Canonical Role Definition
+
 - Roles are strictly defined by the single source of truth in `packages/config/src/constants.ts` (`SYSTEM_ROLES`):
   ```typescript
   export const SYSTEM_ROLES = {
@@ -105,6 +114,7 @@ To prevent long-lived credential theft via Cross-Site Scripting (XSS):
 ---
 
 ### 5. Server-Side Session Model & Atomic Rotation
+
 - **Session Persistence (`auth_sessions` table)**:
   - `id`: `UUID PRIMARY KEY DEFAULT gen_random_uuid()`
   - `user_id`: `UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE`
@@ -125,6 +135,7 @@ To prevent long-lived credential theft via Cross-Site Scripting (XSS):
 ---
 
 ### 6. Access Token Revocation & Logout Semantics
+
 - **Explicit Logout**:
   - Primary mechanism: Marks the server-side refresh session `revoked_at = NOW()` and clears the `HttpOnly` refresh cookie.
   - The already-issued short-lived access JWT (10–15 minutes) expires naturally via its standard expiration timestamp (`exp`).
@@ -135,6 +146,7 @@ To prevent long-lived credential theft via Cross-Site Scripting (XSS):
 ---
 
 ### 7. User Status & Account Deactivation Policy
+
 - **`users.is_active` is authoritative**:
   - **Login Attempt**: Inactive users (`is_active = false`) are rejected with `401 Unauthorized`.
   - **Token Refresh**: When refreshing a token, `users.is_active` is verified. If inactive, the refresh is rejected and all active sessions for the user are immediately revoked.
@@ -143,6 +155,7 @@ To prevent long-lived credential theft via Cross-Site Scripting (XSS):
 ---
 
 ### 8. Multi-Tenant Branch Scoping & Authorization Architecture
+
 - **Branch Scope Enforcement Model**:
   - `SUPER_ADMIN`: Possesses global clearance (`branch_id = null`). Can query or perform operations across all branches.
   - `BRANCH_ADMIN` and `DRIVER`: Strictly bound to their verified server-side `users.branch_id`.
@@ -160,6 +173,7 @@ To prevent long-lived credential theft via Cross-Site Scripting (XSS):
 ## Consequences
 
 ### Positive
+
 - **High XSS Resistance**: Refresh tokens are isolated from JavaScript execution inside an `HttpOnly`, `Secure`, `SameSite=Lax` cookie.
 - **Minimal Token Surface**: Minimized access JWTs prevent reliance on stale client claims and eliminate token tampering risks.
 - **Strict Multi-Tenant Scoping**: All branch operations enforce the server-side `branch_id`, preventing cross-branch manipulation.
@@ -167,5 +181,6 @@ To prevent long-lived credential theft via Cross-Site Scripting (XSS):
 - **Instant Deactivation**: Inactive users cannot refresh tokens or prolong session activity.
 
 ### Trade-offs
+
 - Storing access tokens in memory requires SPA clients to trigger a silent refresh via the `HttpOnly` cookie upon page reload.
 - Server-side principal and session validation requires indexed database queries, balanced by short-lived stateless verification for non-critical reads.

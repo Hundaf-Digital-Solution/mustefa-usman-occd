@@ -50,7 +50,8 @@ export const CANONICAL_CATEGORIES: PresetCategory[] = [
   {
     code: "MINERAL_WATER",
     name: "Mineral Water & Sparkling",
-    description: "Natural sparkling mineral water from Ambo springs and still table water",
+    description:
+      "Natural sparkling mineral water from Ambo springs and still table water",
   },
   {
     code: "ENERGY_JUICE",
@@ -387,7 +388,8 @@ export const CANONICAL_PRODUCTS: PresetProduct[] = [
     categoryCode: "MINERAL_WATER",
     brandCode: "AMBO",
     baseUnit: "BOTTLE",
-    description: "Naturally carbonated mineral water sourced from Ethiopian volcanic springs in Ambo",
+    description:
+      "Naturally carbonated mineral water sourced from Ethiopian volcanic springs in Ambo",
     variants: [
       {
         skuSuffix: "RGB-500",
@@ -424,7 +426,8 @@ export const CANONICAL_PRODUCTS: PresetProduct[] = [
     categoryCode: "MINERAL_WATER",
     brandCode: "AMBO",
     baseUnit: "BOTTLE",
-    description: "Natural sparkling mineral water infused with natural lemon zest",
+    description:
+      "Natural sparkling mineral water infused with natural lemon zest",
     variants: [
       {
         skuSuffix: "RGB-500",
@@ -493,7 +496,9 @@ import { CategoryDto, BrandDto, ProductDetailDto } from "@occd/contracts";
 /**
  * Automatically seeds or reconciles the official Coca-Cola and Ambo master catalog in the DB
  */
-export async function seedOfficialBeverageCatalog(accessToken: string): Promise<{
+export async function seedOfficialBeverageCatalog(
+  accessToken: string,
+): Promise<{
   categoriesCreated: number;
   brandsCreated: number;
   productsCreated: number;
@@ -503,7 +508,11 @@ export async function seedOfficialBeverageCatalog(accessToken: string): Promise<
   const [existingCats, existingBrands, existingProdsRes] = await Promise.all([
     fetchApi<CategoryDto[]>("/categories", {}, accessToken).catch(() => []),
     fetchApi<BrandDto[]>("/brands", {}, accessToken).catch(() => []),
-    fetchApi<{ items: ProductDetailDto[] }>("/products?limit=100", {}, accessToken).catch(() => ({ items: [] })),
+    fetchApi<{ items: ProductDetailDto[] }>(
+      "/products?limit=100",
+      {},
+      accessToken,
+    ).catch(() => ({ items: [] })),
   ]);
 
   const catMap = new Map<string, string>();
@@ -535,7 +544,7 @@ export async function seedOfficialBeverageCatalog(accessToken: string): Promise<
               description: cat.description,
             }),
           },
-          accessToken
+          accessToken,
         );
         catMap.set(cat.code.toUpperCase(), created.id);
         categoriesCreated++;
@@ -559,7 +568,7 @@ export async function seedOfficialBeverageCatalog(accessToken: string): Promise<
               description: br.description,
             }),
           },
-          accessToken
+          accessToken,
         );
         brandMap.set(br.code.toUpperCase(), created.id);
         brandsCreated++;
@@ -600,8 +609,10 @@ export async function seedOfficialBeverageCatalog(accessToken: string): Promise<
             supplierProductCode: v.supplierProductCode,
             containerVolumeMl: v.containerVolumeMl,
             isReturnable: v.isReturnable ?? isRGB,
-            crateDepositPrice: v.crateDepositPrice ?? (isRGB ? "300.00" : "0.00"),
-            bottleDepositPrice: v.bottleDepositPrice ?? (isRGB ? "10.00" : "0.00"),
+            crateDepositPrice:
+              v.crateDepositPrice ?? (isRGB ? "300.00" : "0.00"),
+            bottleDepositPrice:
+              v.bottleDepositPrice ?? (isRGB ? "10.00" : "0.00"),
           };
         });
 
@@ -618,7 +629,7 @@ export async function seedOfficialBeverageCatalog(accessToken: string): Promise<
               variants: variantsPayload,
             }),
           },
-          accessToken
+          accessToken,
         );
         productsCreated++;
         variantsCreated += variantsPayload.length;
@@ -627,7 +638,9 @@ export async function seedOfficialBeverageCatalog(accessToken: string): Promise<
       }
     } else {
       // Check for missing variants on existing product
-      const existingSkus = new Set((existing.variants || []).map((v) => v.sku.toUpperCase()));
+      const existingSkus = new Set(
+        (existing.variants || []).map((v) => v.sku.toUpperCase()),
+      );
       for (const v of prod.variants) {
         const prefix = prod.code.split("_")[0];
         const sku = `${prefix}-${v.skuSuffix}`.toUpperCase();
@@ -648,11 +661,13 @@ export async function seedOfficialBeverageCatalog(accessToken: string): Promise<
                   supplierProductCode: v.supplierProductCode,
                   containerVolumeMl: v.containerVolumeMl,
                   isReturnable: v.isReturnable ?? isRGB,
-                  crateDepositPrice: v.crateDepositPrice ?? (isRGB ? "300.00" : "0.00"),
-                  bottleDepositPrice: v.bottleDepositPrice ?? (isRGB ? "10.00" : "0.00"),
+                  crateDepositPrice:
+                    v.crateDepositPrice ?? (isRGB ? "300.00" : "0.00"),
+                  bottleDepositPrice:
+                    v.bottleDepositPrice ?? (isRGB ? "10.00" : "0.00"),
                 }),
               },
-              accessToken
+              accessToken,
             );
             variantsCreated++;
           } catch (err) {

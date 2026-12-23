@@ -1,5 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { db, closeDatabaseConnections, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  closeDatabaseConnections,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   usersTable,
@@ -61,7 +65,8 @@ describe("Milestone 6: Finance Database Schema & Constraints Integration Tests",
       return;
     }
 
-    const uniqueSuffix = Date.now().toString().slice(-6) + Math.floor(Math.random() * 1000);
+    const uniqueSuffix =
+      Date.now().toString().slice(-6) + Math.floor(Math.random() * 1000);
 
     // Seed test branch
     const [branch] = await db
@@ -135,54 +140,84 @@ describe("Milestone 6: Finance Database Schema & Constraints Integration Tests",
     if (isDbOnline) {
       try {
         if (testReconciliationId) {
-          await db.delete(bankReconciliationsTable).where(eq(bankReconciliationsTable.id, testReconciliationId));
+          await db
+            .delete(bankReconciliationsTable)
+            .where(eq(bankReconciliationsTable.id, testReconciliationId));
         }
         if (testTransferId) {
-          await db.delete(financialTransfersTable).where(eq(financialTransfersTable.id, testTransferId));
+          await db
+            .delete(financialTransfersTable)
+            .where(eq(financialTransfersTable.id, testTransferId));
         }
         if (testExpenseId) {
-          await db.delete(expensesTable).where(eq(expensesTable.id, testExpenseId));
+          await db
+            .delete(expensesTable)
+            .where(eq(expensesTable.id, testExpenseId));
         }
         if (testPaymentId) {
-          await db.delete(paymentAllocationsTable).where(eq(paymentAllocationsTable.paymentId, testPaymentId));
+          await db
+            .delete(paymentAllocationsTable)
+            .where(eq(paymentAllocationsTable.paymentId, testPaymentId));
         }
         await db.delete(financialAccountTransactionsTable);
         if (testFinancialAccountId1) {
-          await db.delete(financialAccountsTable).where(eq(financialAccountsTable.id, testFinancialAccountId1));
+          await db
+            .delete(financialAccountsTable)
+            .where(eq(financialAccountsTable.id, testFinancialAccountId1));
         }
         if (testFinancialAccountId2) {
-          await db.delete(financialAccountsTable).where(eq(financialAccountsTable.id, testFinancialAccountId2));
+          await db
+            .delete(financialAccountsTable)
+            .where(eq(financialAccountsTable.id, testFinancialAccountId2));
         }
         if (testJournalEntryId) {
-          await db.delete(journalLinesTable).where(eq(journalLinesTable.journalEntryId, testJournalEntryId));
-          await db.delete(journalEntriesTable).where(eq(journalEntriesTable.id, testJournalEntryId));
+          await db
+            .delete(journalLinesTable)
+            .where(eq(journalLinesTable.journalEntryId, testJournalEntryId));
+          await db
+            .delete(journalEntriesTable)
+            .where(eq(journalEntriesTable.id, testJournalEntryId));
         }
         if (testAccountId1) {
-          await db.delete(chartOfAccountsTable).where(eq(chartOfAccountsTable.id, testAccountId1));
+          await db
+            .delete(chartOfAccountsTable)
+            .where(eq(chartOfAccountsTable.id, testAccountId1));
         }
         if (testAccountId2) {
-          await db.delete(chartOfAccountsTable).where(eq(chartOfAccountsTable.id, testAccountId2));
+          await db
+            .delete(chartOfAccountsTable)
+            .where(eq(chartOfAccountsTable.id, testAccountId2));
         }
         if (testPeriodId) {
-          await db.delete(accountingPeriodsTable).where(eq(accountingPeriodsTable.id, testPeriodId));
+          await db
+            .delete(accountingPeriodsTable)
+            .where(eq(accountingPeriodsTable.id, testPeriodId));
         }
         if (testFiscalYearId) {
-          await db.delete(fiscalYearsTable).where(eq(fiscalYearsTable.id, testFiscalYearId));
+          await db
+            .delete(fiscalYearsTable)
+            .where(eq(fiscalYearsTable.id, testFiscalYearId));
         }
         if (testPaymentId) {
-          await db.delete(paymentsTable).where(eq(paymentsTable.id, testPaymentId));
+          await db
+            .delete(paymentsTable)
+            .where(eq(paymentsTable.id, testPaymentId));
         }
         if (testSaleId) {
           await db.delete(salesTable).where(eq(salesTable.id, testSaleId));
         }
         if (testCustomerId) {
-          await db.delete(customersTable).where(eq(customersTable.id, testCustomerId));
+          await db
+            .delete(customersTable)
+            .where(eq(customersTable.id, testCustomerId));
         }
         if (testUserId) {
           await db.delete(usersTable).where(eq(usersTable.id, testUserId));
         }
         if (testBranchId) {
-          await db.delete(branchesTable).where(eq(branchesTable.id, testBranchId));
+          await db
+            .delete(branchesTable)
+            .where(eq(branchesTable.id, testBranchId));
         }
       } catch (err) {
         console.error("Cleanup error in finance-database-schema test:", err);
@@ -234,7 +269,7 @@ describe("Milestone 6: Finance Database Schema & Constraints Integration Tests",
           name: "Duplicate Period",
           startDate: "2026-01-01",
           endDate: "2026-01-31",
-        })
+        }),
       ).rejects.toThrow();
     });
   });
@@ -278,7 +313,7 @@ describe("Milestone 6: Finance Database Schema & Constraints Integration Tests",
           name: "Duplicate Code Account",
           category: ACCOUNT_CATEGORIES.ASSET,
           normalBalance: NORMAL_BALANCES.DEBIT,
-        })
+        }),
       ).rejects.toThrow();
     });
 
@@ -343,7 +378,7 @@ describe("Milestone 6: Finance Database Schema & Constraints Integration Tests",
           lineNumber: 3,
           debitAmount: "-100.00",
           creditAmount: "0.00",
-        })
+        }),
       ).rejects.toThrow();
 
       // Simultaneous positive debit AND credit rejected
@@ -354,7 +389,7 @@ describe("Milestone 6: Finance Database Schema & Constraints Integration Tests",
           lineNumber: 4,
           debitAmount: "100.00",
           creditAmount: "100.00",
-        })
+        }),
       ).rejects.toThrow();
     });
   });
@@ -428,7 +463,7 @@ describe("Milestone 6: Finance Database Schema & Constraints Integration Tests",
           paymentId: testPaymentId,
           saleId: testSaleId,
           allocatedAmount: "0.00",
-        })
+        }),
       ).rejects.toThrow();
     });
 

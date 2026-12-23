@@ -1,20 +1,12 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { randomUUID } from "node:crypto";
 import { STOCK_MOVEMENT_TYPES, STOCK_TRANSFER_STATUS } from "@occd/config";
-import {
-  StockTransferEntity,
-} from "../src/modules/inventory/domain/stock-transfer.entity.js";
+import { StockTransferEntity } from "../src/modules/inventory/domain/stock-transfer.entity.js";
 import { WarehouseInventoryBalanceEntity } from "../src/modules/inventory/domain/warehouse-balance.entity.js";
 import { InventoryMovementEntity } from "../src/modules/inventory/domain/inventory-movement.entity.js";
-import {
-  StockTransferRepositoryPort,
-} from "../src/modules/inventory/application/ports/stock-transfer-repository.port.js";
-import {
-  WarehouseBalanceRepositoryPort,
-} from "../src/modules/inventory/application/ports/warehouse-balance-repository.port.js";
-import {
-  InventoryMovementRepositoryPort,
-} from "../src/modules/inventory/application/ports/inventory-movement-repository.port.js";
+import { StockTransferRepositoryPort } from "../src/modules/inventory/application/ports/stock-transfer-repository.port.js";
+import { WarehouseBalanceRepositoryPort } from "../src/modules/inventory/application/ports/warehouse-balance-repository.port.js";
+import { InventoryMovementRepositoryPort } from "../src/modules/inventory/application/ports/inventory-movement-repository.port.js";
 import {
   InventoryTransactionPort,
   InventoryUnitOfWork,
@@ -59,7 +51,9 @@ class InMemoryStockTransferRepository implements StockTransferRepositoryPort {
     return t ? this.clone(t) : null;
   }
 
-  async findByTransferNumber(transferNumber: string): Promise<StockTransferEntity | null> {
+  async findByTransferNumber(
+    transferNumber: string,
+  ): Promise<StockTransferEntity | null> {
     for (const t of this.transfers.values()) {
       if (t.transferNumber === transferNumber.trim()) {
         return this.clone(t);
@@ -131,12 +125,19 @@ class InMemoryStockTransferRepository implements StockTransferRepositoryPort {
     };
   }
 
-  async list(filters: any): Promise<{ transfers: StockTransferDto[]; total: number }> {
+  async list(
+    filters: any,
+  ): Promise<{ transfers: StockTransferDto[]; total: number }> {
     const list: StockTransferDto[] = [];
     for (const t of this.transfers.values()) {
       if (filters.status && t.status !== filters.status) continue;
-      if (filters.sourceBranchId && t.sourceBranchId !== filters.sourceBranchId) continue;
-      if (filters.destinationBranchId && t.destinationBranchId !== filters.destinationBranchId) continue;
+      if (filters.sourceBranchId && t.sourceBranchId !== filters.sourceBranchId)
+        continue;
+      if (
+        filters.destinationBranchId &&
+        t.destinationBranchId !== filters.destinationBranchId
+      )
+        continue;
       const details = await this.findByIdWithDetails(t.id);
       if (details) list.push(details);
     }
@@ -187,17 +188,25 @@ class InMemoryWarehouseBalanceRepository implements WarehouseBalanceRepositoryPo
     return `${branchId}:${variantId}`;
   }
 
-  async findByBranchAndVariant(branchId: string, variantId: string): Promise<WarehouseInventoryBalanceEntity | null> {
+  async findByBranchAndVariant(
+    branchId: string,
+    variantId: string,
+  ): Promise<WarehouseInventoryBalanceEntity | null> {
     const b = this.balances.get(this.makeKey(branchId, variantId));
     return b ? this.clone(b) : null;
   }
 
-  async findByBranchAndVariantForUpdate(branchId: string, variantId: string): Promise<WarehouseInventoryBalanceEntity | null> {
+  async findByBranchAndVariantForUpdate(
+    branchId: string,
+    variantId: string,
+  ): Promise<WarehouseInventoryBalanceEntity | null> {
     return this.findByBranchAndVariant(branchId, variantId);
   }
 
   async listByBranch(branchId: string, filter?: any): Promise<any> {
-    const items = Array.from(this.balances.values()).filter((b) => b.branchId === branchId);
+    const items = Array.from(this.balances.values()).filter(
+      (b) => b.branchId === branchId,
+    );
     return {
       items,
       total: items.length,
@@ -209,7 +218,7 @@ class InMemoryWarehouseBalanceRepository implements WarehouseBalanceRepositoryPo
 
   async findManyByBranchAndVariantsForUpdate(
     branchId: string,
-    variantIds: string[]
+    variantIds: string[],
   ): Promise<Map<string, WarehouseInventoryBalanceEntity>> {
     const res = new Map<string, WarehouseInventoryBalanceEntity>();
     for (const vid of variantIds) {
@@ -219,13 +228,17 @@ class InMemoryWarehouseBalanceRepository implements WarehouseBalanceRepositoryPo
     return res;
   }
 
-  async save(balance: WarehouseInventoryBalanceEntity): Promise<WarehouseInventoryBalanceEntity> {
+  async save(
+    balance: WarehouseInventoryBalanceEntity,
+  ): Promise<WarehouseInventoryBalanceEntity> {
     const key = this.makeKey(balance.branchId, balance.variantId);
     this.balances.set(key, this.clone(balance));
     return this.clone(balance);
   }
 
-  async saveBatch(balances: WarehouseInventoryBalanceEntity[]): Promise<WarehouseInventoryBalanceEntity[]> {
+  async saveBatch(
+    balances: WarehouseInventoryBalanceEntity[],
+  ): Promise<WarehouseInventoryBalanceEntity[]> {
     const saved: WarehouseInventoryBalanceEntity[] = [];
     for (const b of balances) {
       saved.push(await this.save(b));
@@ -234,10 +247,15 @@ class InMemoryWarehouseBalanceRepository implements WarehouseBalanceRepositoryPo
   }
 
   async list(): Promise<any> {
-    return { items: Array.from(this.balances.values()), total: this.balances.size };
+    return {
+      items: Array.from(this.balances.values()),
+      total: this.balances.size,
+    };
   }
 
-  private clone(b: WarehouseInventoryBalanceEntity): WarehouseInventoryBalanceEntity {
+  private clone(
+    b: WarehouseInventoryBalanceEntity,
+  ): WarehouseInventoryBalanceEntity {
     return WarehouseInventoryBalanceEntity.reconstitute({
       id: b.id,
       branchId: b.branchId,
@@ -256,12 +274,16 @@ class InMemoryMovementRepository implements InventoryMovementRepositoryPort {
     return this.movements.find((m) => m.id === id) ?? null;
   }
 
-  async save(movement: InventoryMovementEntity): Promise<InventoryMovementEntity> {
+  async save(
+    movement: InventoryMovementEntity,
+  ): Promise<InventoryMovementEntity> {
     this.movements.push(movement);
     return movement;
   }
 
-  async saveBatch(movements: InventoryMovementEntity[]): Promise<InventoryMovementEntity[]> {
+  async saveBatch(
+    movements: InventoryMovementEntity[],
+  ): Promise<InventoryMovementEntity[]> {
     this.movements.push(...movements);
     return movements;
   }
@@ -275,10 +297,12 @@ class FakeTransactionAdapter implements InventoryTransactionPort {
   constructor(
     private readonly balanceRepo: InMemoryWarehouseBalanceRepository,
     private readonly movementRepo: InMemoryMovementRepository,
-    private readonly transferRepo: InMemoryStockTransferRepository
+    private readonly transferRepo: InMemoryStockTransferRepository,
   ) {}
 
-  async runInTransaction<T>(work: (uow: InventoryUnitOfWork) => Promise<T>): Promise<T> {
+  async runInTransaction<T>(
+    work: (uow: InventoryUnitOfWork) => Promise<T>,
+  ): Promise<T> {
     const uow: InventoryUnitOfWork = {
       warehouseBalances: this.balanceRepo,
       movements: this.movementRepo,
@@ -296,7 +320,9 @@ class FakeBranchReadAdapter implements BranchReadPort {
   }
 
   async getBranchesByIds(branchIds: string[]): Promise<BranchReadModel[]> {
-    return branchIds.map((id) => this.branches.get(id)).filter(Boolean) as BranchReadModel[];
+    return branchIds
+      .map((id) => this.branches.get(id))
+      .filter(Boolean) as BranchReadModel[];
   }
 
   async listBranches(): Promise<BranchReadModel[]> {
@@ -321,7 +347,9 @@ class FakeProductReadAdapter implements ProductReadPort {
   }
 
   async getVariantBySku(sku: string): Promise<ProductVariantReadModel | null> {
-    return Array.from(this.variants.values()).find((v) => v.sku === sku) ?? null;
+    return (
+      Array.from(this.variants.values()).find((v) => v.sku === sku) ?? null
+    );
   }
 
   async getActiveCatalogVariants(): Promise<ProductVariantReadModel[]> {
@@ -351,7 +379,11 @@ describe("Milestone 2: Multi-Branch Transfers & In-Transit Isolation", () => {
     transferRepo = new InMemoryStockTransferRepository();
     balanceRepo = new InMemoryWarehouseBalanceRepository();
     movementRepo = new InMemoryMovementRepository();
-    transactionAdapter = new FakeTransactionAdapter(balanceRepo, movementRepo, transferRepo);
+    transactionAdapter = new FakeTransactionAdapter(
+      balanceRepo,
+      movementRepo,
+      transferRepo,
+    );
     branchReadPort = new FakeBranchReadAdapter();
     productReadPort = new FakeProductReadAdapter();
 
@@ -436,7 +468,7 @@ describe("Milestone 2: Multi-Branch Transfers & In-Transit Isolation", () => {
           sourceBranchId: branchRobeId,
           destinationBranchId: branchRobeId,
           items: [{ variantId: variantCokeId, quantityRequested: 24 }],
-        })
+        }),
       ).toThrow(ValidationError);
     });
 
@@ -456,8 +488,14 @@ describe("Milestone 2: Multi-Branch Transfers & In-Transit Isolation", () => {
       expect(() =>
         transfer.receive({
           userId: testUserId,
-          receivedItems: [{ variantId: variantCokeId, quantityReceived: 90, quantityDamaged: 20 }],
-        })
+          receivedItems: [
+            {
+              variantId: variantCokeId,
+              quantityReceived: 90,
+              quantityDamaged: 20,
+            },
+          ],
+        }),
       ).toThrow(BusinessRuleError);
     });
 
@@ -473,7 +511,9 @@ describe("Milestone 2: Multi-Branch Transfers & In-Transit Isolation", () => {
       transfer.dispatch({ userId: testUserId });
       expect(transfer.status).toBe(STOCK_TRANSFER_STATUS.IN_TRANSIT);
 
-      expect(() => transfer.cancel(testUserId, "Wrong destination")).toThrow(BusinessRuleError);
+      expect(() => transfer.cancel(testUserId, "Wrong destination")).toThrow(
+        BusinessRuleError,
+      );
     });
   });
 
@@ -500,7 +540,7 @@ describe("Milestone 2: Multi-Branch Transfers & In-Transit Isolation", () => {
       const createUseCase = new CreateStockTransferUseCase(
         transferRepo,
         productReadPort,
-        branchReadPort
+        branchReadPort,
       );
 
       const created = await createUseCase.execute({
@@ -534,7 +574,7 @@ describe("Milestone 2: Multi-Branch Transfers & In-Transit Isolation", () => {
         transferRepo,
         transactionAdapter,
         productReadPort,
-        branchReadPort
+        branchReadPort,
       );
 
       const vehicleId = randomUUID();
@@ -553,24 +593,40 @@ describe("Milestone 2: Multi-Branch Transfers & In-Transit Isolation", () => {
 
       // VERIFY CRITICAL INVARIANT: In-Transit Isolation!
       // Source branch (Bale Robe) stock MUST be deducted:
-      const robeCokeAfterDispatch = await balanceRepo.findByBranchAndVariant(branchRobeId, variantCokeId);
-      const robeFantaAfterDispatch = await balanceRepo.findByBranchAndVariant(branchRobeId, variantFantaId);
+      const robeCokeAfterDispatch = await balanceRepo.findByBranchAndVariant(
+        branchRobeId,
+        variantCokeId,
+      );
+      const robeFantaAfterDispatch = await balanceRepo.findByBranchAndVariant(
+        branchRobeId,
+        variantFantaId,
+      );
       expect(robeCokeAfterDispatch!.quantityOnHand).toBe(5200); // 10000 - 4800
       expect(robeFantaAfterDispatch!.quantityOnHand).toBe(2600); // 5000 - 2400
 
       // Destination branch (Ginir) stock MUST STILL BE 0! Stock is isolated in transit!
-      const ginirCokeDuringTransit = await balanceRepo.findByBranchAndVariant(branchGinirId, variantCokeId);
-      const ginirFantaDuringTransit = await balanceRepo.findByBranchAndVariant(branchGinirId, variantFantaId);
+      const ginirCokeDuringTransit = await balanceRepo.findByBranchAndVariant(
+        branchGinirId,
+        variantCokeId,
+      );
+      const ginirFantaDuringTransit = await balanceRepo.findByBranchAndVariant(
+        branchGinirId,
+        variantFantaId,
+      );
       expect(ginirCokeDuringTransit).toBeNull();
       expect(ginirFantaDuringTransit).toBeNull();
 
       // Verify TRANSFER_OUT audit movement logged at source branch
       const outMovements = movementRepo.movements.filter(
-        (m) => m.movementType === STOCK_MOVEMENT_TYPES.TRANSFER_OUT
+        (m) => m.movementType === STOCK_MOVEMENT_TYPES.TRANSFER_OUT,
       );
       expect(outMovements).toHaveLength(2);
-      expect(outMovements.find((m) => m.variantId === variantCokeId)!.quantityDelta).toBe(-4800);
-      expect(outMovements.find((m) => m.variantId === variantFantaId)!.quantityDelta).toBe(-2400);
+      expect(
+        outMovements.find((m) => m.variantId === variantCokeId)!.quantityDelta,
+      ).toBe(-4800);
+      expect(
+        outMovements.find((m) => m.variantId === variantFantaId)!.quantityDelta,
+      ).toBe(-2400);
 
       // 5. Step 4: Truck Arrives at Ginir Branch & Receives Shipment with Transit Breakage
       // Out of 200 crates of Coke (4800 bottles):
@@ -582,19 +638,21 @@ describe("Milestone 2: Multi-Branch Transfers & In-Transit Isolation", () => {
         transferRepo,
         transactionAdapter,
         productReadPort,
-        branchReadPort
+        branchReadPort,
       );
 
       const received = await receiveUseCase.execute({
         transferId: created.id,
         performedByUserId: testUserId,
-        notes: "Delivered to Ginir central warehouse. 2 crates Coke RGB shattered in rough road section.",
+        notes:
+          "Delivered to Ginir central warehouse. 2 crates Coke RGB shattered in rough road section.",
         items: [
           {
             variantId: variantCokeId,
             receivedCrates: 198,
             damagedCrates: 2,
-            notes: "2 crates shattered in transit due to rough unpaved mountain pass",
+            notes:
+              "2 crates shattered in transit due to rough unpaved mountain pass",
           },
           {
             variantId: variantFantaId,
@@ -610,27 +668,39 @@ describe("Milestone 2: Multi-Branch Transfers & In-Transit Isolation", () => {
 
       // VERIFY DESTINATION STOCK POSTING:
       // Ginir warehouse now contains exactly the net good stock!
-      const ginirCokeFinal = await balanceRepo.findByBranchAndVariant(branchGinirId, variantCokeId);
-      const ginirFantaFinal = await balanceRepo.findByBranchAndVariant(branchGinirId, variantFantaId);
+      const ginirCokeFinal = await balanceRepo.findByBranchAndVariant(
+        branchGinirId,
+        variantCokeId,
+      );
+      const ginirFantaFinal = await balanceRepo.findByBranchAndVariant(
+        branchGinirId,
+        variantFantaId,
+      );
       expect(ginirCokeFinal!.quantityOnHand).toBe(4752);
       expect(ginirFantaFinal!.quantityOnHand).toBe(2400);
 
       // VERIFY TRANSFER_IN AND RETURN_DAMAGE AUDIT MOVEMENTS:
       const inMovements = movementRepo.movements.filter(
-        (m) => m.movementType === STOCK_MOVEMENT_TYPES.TRANSFER_IN
+        (m) => m.movementType === STOCK_MOVEMENT_TYPES.TRANSFER_IN,
       );
       expect(inMovements).toHaveLength(2);
-      expect(inMovements.find((m) => m.variantId === variantCokeId)!.quantityDelta).toBe(4752);
-      expect(inMovements.find((m) => m.variantId === variantFantaId)!.quantityDelta).toBe(2400);
+      expect(
+        inMovements.find((m) => m.variantId === variantCokeId)!.quantityDelta,
+      ).toBe(4752);
+      expect(
+        inMovements.find((m) => m.variantId === variantFantaId)!.quantityDelta,
+      ).toBe(2400);
 
       // Transit damage movement recorded for the 48 broken bottles:
       const damageMovements = movementRepo.movements.filter(
-        (m) => m.movementType === STOCK_MOVEMENT_TYPES.RETURN_DAMAGE
+        (m) => m.movementType === STOCK_MOVEMENT_TYPES.RETURN_DAMAGE,
       );
       expect(damageMovements).toHaveLength(1);
       expect(damageMovements[0]!.quantityDelta).toBe(-48);
       expect(damageMovements[0]!.variantId).toBe(variantCokeId);
-      expect(damageMovements[0]!.notes).toContain("Transit breakage for CC-RGB-300 logged on transfer");
+      expect(damageMovements[0]!.notes).toContain(
+        "Transit breakage for CC-RGB-300 logged on transfer",
+      );
     });
 
     it("fails to dispatch when source warehouse has insufficient available balance", async () => {
@@ -646,14 +716,14 @@ describe("Milestone 2: Multi-Branch Transfers & In-Transit Isolation", () => {
       const createUseCase = new CreateStockTransferUseCase(
         transferRepo,
         productReadPort,
-        branchReadPort
+        branchReadPort,
       );
       const approveUseCase = new ApproveStockTransferUseCase(transferRepo);
       const dispatchUseCase = new DispatchStockTransferUseCase(
         transferRepo,
         transactionAdapter,
         productReadPort,
-        branchReadPort
+        branchReadPort,
       );
 
       const transfer = await createUseCase.execute({
@@ -662,13 +732,16 @@ describe("Milestone 2: Multi-Branch Transfers & In-Transit Isolation", () => {
         items: [{ variantId: variantCokeId, units: 100 }], // Needs 100, only has 50
       });
 
-      await approveUseCase.execute({ transferId: transfer.id, performedByUserId: testUserId });
+      await approveUseCase.execute({
+        transferId: transfer.id,
+        performedByUserId: testUserId,
+      });
 
       await expect(
         dispatchUseCase.execute({
           transferId: transfer.id,
           performedByUserId: testUserId,
-        })
+        }),
       ).rejects.toThrow(BusinessRuleError);
     });
 
@@ -676,7 +749,7 @@ describe("Milestone 2: Multi-Branch Transfers & In-Transit Isolation", () => {
       const createUseCase = new CreateStockTransferUseCase(
         transferRepo,
         productReadPort,
-        branchReadPort
+        branchReadPort,
       );
       const cancelUseCase = new CancelStockTransferUseCase(transferRepo);
 
@@ -702,7 +775,7 @@ describe("Milestone 2: Multi-Branch Transfers & In-Transit Isolation", () => {
       const createUseCase = new CreateStockTransferUseCase(
         transferRepo,
         productReadPort,
-        branchReadPort
+        branchReadPort,
       );
       const listUseCase = new ListStockTransfersUseCase(transferRepo);
       const getByIdUseCase = new GetStockTransferByIdUseCase(transferRepo);
@@ -729,7 +802,9 @@ describe("Milestone 2: Multi-Branch Transfers & In-Transit Isolation", () => {
 
     it("throws NotFoundError when transfer ID does not exist", async () => {
       const getByIdUseCase = new GetStockTransferByIdUseCase(transferRepo);
-      await expect(getByIdUseCase.execute(randomUUID())).rejects.toThrow(NotFoundError);
+      await expect(getByIdUseCase.execute(randomUUID())).rejects.toThrow(
+        NotFoundError,
+      );
     });
   });
 });

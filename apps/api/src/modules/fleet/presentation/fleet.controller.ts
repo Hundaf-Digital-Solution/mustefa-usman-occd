@@ -84,32 +84,40 @@ export class FleetController {
     private readonly rejectStockAllocationUseCase?: RejectStockAllocationUseCase,
     private readonly dispatchStockAllocationUseCase?: DispatchStockAllocationUseCase,
     private readonly listStockAllocationsUseCase?: ListStockAllocationsUseCase,
-    private readonly getStockAllocationUseCase?: GetStockAllocationUseCase
+    private readonly getStockAllocationUseCase?: GetStockAllocationUseCase,
   ) {}
 
   /**
    * Helper: Resolves authoritative branch context for current user
    */
-  private resolveBranchId(req: AppRequest, requestedBranchId?: string | null): string {
+  private resolveBranchId(
+    req: AppRequest,
+    requestedBranchId?: string | null,
+  ): string {
     const user = req.user?.resolved;
     const isGlobal =
-      user?.role === SYSTEM_ROLES.SUPER_ADMIN || user?.role === SYSTEM_ROLES.FINANCE;
+      user?.role === SYSTEM_ROLES.SUPER_ADMIN ||
+      user?.role === SYSTEM_ROLES.FINANCE;
 
     if (isGlobal) {
       const branchId = requestedBranchId?.trim() || user?.branchId;
       if (!branchId) {
-        throw new ValidationError("Branch ID is required to query fleet or loading operations");
+        throw new ValidationError(
+          "Branch ID is required to query fleet or loading operations",
+        );
       }
       return branchId;
     }
 
     if (!user?.branchId) {
-      throw new AuthorizationError("User is not assigned to an operational branch");
+      throw new AuthorizationError(
+        "User is not assigned to an operational branch",
+      );
     }
 
     if (requestedBranchId && requestedBranchId.trim() !== user.branchId) {
       throw new AuthorizationError(
-        "Forbidden: You are not authorized to access fleet operations for another branch"
+        "Forbidden: You are not authorized to access fleet operations for another branch",
       );
     }
 
@@ -123,7 +131,7 @@ export class FleetController {
   registerVehicle = async (
     req: AppRequest,
     res: Response<ApiResponse<VehicleDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const parsed = CreateVehicleInputSchema.parse(req.body);
@@ -152,7 +160,7 @@ export class FleetController {
   updateVehicle = async (
     req: AppRequest,
     res: Response<ApiResponse<VehicleDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const vehicleId = String(req.params.id);
@@ -165,7 +173,10 @@ export class FleetController {
       this.resolveBranchId(req, existing.branchId);
 
       const parsed = UpdateVehicleInputSchema.parse(req.body);
-      const updated = await this.updateVehicleUseCase.execute(vehicleId, parsed);
+      const updated = await this.updateVehicleUseCase.execute(
+        vehicleId,
+        parsed,
+      );
 
       res.status(200).json({
         success: true,
@@ -184,7 +195,7 @@ export class FleetController {
   getVehicle = async (
     req: AppRequest,
     res: Response<ApiResponse<VehicleDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const vehicleId = String(req.params.id);
@@ -203,7 +214,9 @@ export class FleetController {
         user.branchId &&
         user.branchId !== vehicle.branchId
       ) {
-        throw new AuthorizationError("Forbidden: Cannot access vehicle from another branch");
+        throw new AuthorizationError(
+          "Forbidden: Cannot access vehicle from another branch",
+        );
       }
 
       res.status(200).json({
@@ -223,7 +236,7 @@ export class FleetController {
   listVehicles = async (
     req: AppRequest,
     res: Response<ApiResponse<VehicleDto[]>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const query = VehiclesQuerySchema.parse(req.query);
@@ -261,7 +274,7 @@ export class FleetController {
   getVehicleBalances = async (
     req: AppRequest,
     res: Response<ApiResponse<VehicleBalanceDto[]>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const vehicleId = String(req.params.id);
@@ -278,7 +291,9 @@ export class FleetController {
         user.branchId &&
         user.branchId !== vehicle.branchId
       ) {
-        throw new AuthorizationError("Forbidden: Cannot access vehicle stock from another branch");
+        throw new AuthorizationError(
+          "Forbidden: Cannot access vehicle stock from another branch",
+        );
       }
 
       const balances = await this.listVehicleBalancesUseCase.execute(vehicleId);
@@ -304,7 +319,7 @@ export class FleetController {
   listDrivers = async (
     req: AppRequest,
     res: Response<ApiResponse<DriverDto[]>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const query = DriversQuerySchema.parse(req.query);
@@ -342,7 +357,7 @@ export class FleetController {
   assignDriver = async (
     req: AppRequest,
     res: Response<ApiResponse<DriverDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const parsed = AssignDriverInputSchema.parse(req.body);
@@ -370,7 +385,7 @@ export class FleetController {
   unassignDriver = async (
     req: AppRequest,
     res: Response<ApiResponse<DriverDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const parsed = UnassignDriverInputSchema.parse(req.body);
@@ -402,14 +417,16 @@ export class FleetController {
   recordLoading = async (
     req: AppRequest,
     res: Response<ApiResponse<VehicleLoadingDocumentDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const parsed = RecordVehicleLoadingInputSchema.parse(req.body);
       const branchId = this.resolveBranchId(req, parsed.branchId);
       const loadedByUserId = req.user?.resolved?.id || req.user?.userId;
       if (!loadedByUserId) {
-        throw new AuthorizationError("Authenticated user ID required to record loading");
+        throw new AuthorizationError(
+          "Authenticated user ID required to record loading",
+        );
       }
 
       const document = await this.recordVehicleLoadingUseCase.execute(
@@ -417,7 +434,7 @@ export class FleetController {
           ...parsed,
           branchId,
         },
-        loadedByUserId
+        loadedByUserId,
       );
 
       res.status(201).json({
@@ -437,7 +454,7 @@ export class FleetController {
   listLoadings = async (
     req: AppRequest,
     res: Response<ApiResponse<VehicleLoadingDocumentDto[]>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const query = VehicleLoadingsQuerySchema.parse(req.query);
@@ -479,14 +496,16 @@ export class FleetController {
   recordReturn = async (
     req: AppRequest,
     res: Response<ApiResponse<VehicleReturnDocumentDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const parsed = RecordVehicleReturnInputSchema.parse(req.body);
       const branchId = this.resolveBranchId(req, parsed.branchId);
       const receivedByUserId = req.user?.resolved?.id || req.user?.userId;
       if (!receivedByUserId) {
-        throw new AuthorizationError("Authenticated user ID required to record vehicle return");
+        throw new AuthorizationError(
+          "Authenticated user ID required to record vehicle return",
+        );
       }
 
       const document = await this.recordVehicleReturnUseCase.execute(
@@ -494,7 +513,7 @@ export class FleetController {
           ...parsed,
           branchId,
         },
-        receivedByUserId
+        receivedByUserId,
       );
 
       res.status(201).json({
@@ -514,7 +533,7 @@ export class FleetController {
   listReturns = async (
     req: AppRequest,
     res: Response<ApiResponse<VehicleReturnDocumentDto[]>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const query = VehicleReturnsQuerySchema.parse(req.query);
@@ -562,7 +581,7 @@ export class FleetController {
         balances: VehicleBalanceDto[];
       }>
     >,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const userId = req.user?.resolved?.id || req.user?.userId;
@@ -576,15 +595,21 @@ export class FleetController {
 
       const driverEntity = await this.driverRepository.findByUserId(userId);
       if (!driverEntity) {
-        throw new NotFoundError("Driver profile not found for authenticated user");
+        throw new NotFoundError(
+          "Driver profile not found for authenticated user",
+        );
       }
 
       let vehicle: VehicleDto | null = null;
       let balances: VehicleBalanceDto[] = [];
 
       if (driverEntity.assignedVehicleId) {
-        vehicle = await this.getVehicleUseCase.execute(driverEntity.assignedVehicleId);
-        balances = await this.listVehicleBalancesUseCase.execute(driverEntity.assignedVehicleId);
+        vehicle = await this.getVehicleUseCase.execute(
+          driverEntity.assignedVehicleId,
+        );
+        balances = await this.listVehicleBalancesUseCase.execute(
+          driverEntity.assignedVehicleId,
+        );
       }
 
       const driverDto: DriverDto = {
@@ -629,7 +654,7 @@ export class FleetController {
   startSession = async (
     req: AppRequest,
     res: Response<ApiResponse<DailyStockSessionDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       if (!this.startDailyStockSessionUseCase) {
@@ -639,7 +664,9 @@ export class FleetController {
       const branchId = this.resolveBranchId(req, parsed.branchId);
       const openedByUserId = req.user?.resolved?.id || req.user?.userId;
       if (!openedByUserId) {
-        throw new AuthorizationError("Authenticated user ID required to start stock session");
+        throw new AuthorizationError(
+          "Authenticated user ID required to start stock session",
+        );
       }
 
       const session = await this.startDailyStockSessionUseCase.execute(
@@ -647,7 +674,7 @@ export class FleetController {
           ...parsed,
           branchId,
         },
-        openedByUserId
+        openedByUserId,
       );
 
       res.status(201).json({
@@ -667,7 +694,7 @@ export class FleetController {
   listSessions = async (
     req: AppRequest,
     res: Response<ApiResponse<DailyStockSessionDto[]>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       if (!this.listDailyStockSessionsUseCase) {
@@ -713,7 +740,7 @@ export class FleetController {
   getSession = async (
     req: AppRequest,
     res: Response<ApiResponse<DailyStockSessionDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       if (!this.getDailyStockSessionUseCase) {
@@ -739,7 +766,7 @@ export class FleetController {
   closeSession = async (
     req: AppRequest,
     res: Response<ApiResponse<DailyStockSessionDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       if (!this.closeDailyStockSessionUseCase) {
@@ -749,7 +776,9 @@ export class FleetController {
       const parsed = CloseDailyStockSessionInputSchema.parse(req.body);
       const closedByUserId = req.user?.resolved?.id || req.user?.userId;
       if (!closedByUserId) {
-        throw new AuthorizationError("Authenticated user ID required to close stock session");
+        throw new AuthorizationError(
+          "Authenticated user ID required to close stock session",
+        );
       }
 
       const session = await this.closeDailyStockSessionUseCase.execute(
@@ -757,7 +786,7 @@ export class FleetController {
           ...parsed,
           id,
         },
-        closedByUserId
+        closedByUserId,
       );
 
       res.status(200).json({
@@ -781,7 +810,7 @@ export class FleetController {
   requestAllocation = async (
     req: AppRequest,
     res: Response<ApiResponse<StockAllocationRequestDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       if (!this.requestStockAllocationUseCase) {
@@ -790,12 +819,14 @@ export class FleetController {
       const parsed = RequestStockAllocationInputSchema.parse(req.body);
       const requestedByUserId = req.user?.resolved?.id || req.user?.userId;
       if (!requestedByUserId) {
-        throw new AuthorizationError("Authenticated user ID required to request stock allocation");
+        throw new AuthorizationError(
+          "Authenticated user ID required to request stock allocation",
+        );
       }
 
       const allocation = await this.requestStockAllocationUseCase.execute(
         parsed,
-        requestedByUserId
+        requestedByUserId,
       );
 
       res.status(201).json({
@@ -815,7 +846,7 @@ export class FleetController {
   listAllocations = async (
     req: AppRequest,
     res: Response<ApiResponse<StockAllocationRequestDto[]>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       if (!this.listStockAllocationsUseCase) {
@@ -861,7 +892,7 @@ export class FleetController {
   getAllocation = async (
     req: AppRequest,
     res: Response<ApiResponse<StockAllocationRequestDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       if (!this.getStockAllocationUseCase) {
@@ -887,7 +918,7 @@ export class FleetController {
   approveAllocation = async (
     req: AppRequest,
     res: Response<ApiResponse<StockAllocationRequestDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       if (!this.approveStockAllocationUseCase) {
@@ -897,7 +928,9 @@ export class FleetController {
       const parsed = ApproveStockAllocationInputSchema.parse(req.body);
       const reviewedByUserId = req.user?.resolved?.id || req.user?.userId;
       if (!reviewedByUserId) {
-        throw new AuthorizationError("Authenticated user ID required to review allocation");
+        throw new AuthorizationError(
+          "Authenticated user ID required to review allocation",
+        );
       }
 
       const allocation = await this.approveStockAllocationUseCase.execute(
@@ -905,7 +938,7 @@ export class FleetController {
           ...parsed,
           id,
         },
-        reviewedByUserId
+        reviewedByUserId,
       );
 
       res.status(200).json({
@@ -925,7 +958,7 @@ export class FleetController {
   rejectAllocation = async (
     req: AppRequest,
     res: Response<ApiResponse<StockAllocationRequestDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       if (!this.rejectStockAllocationUseCase) {
@@ -935,7 +968,9 @@ export class FleetController {
       const parsed = RejectStockAllocationInputSchema.parse(req.body);
       const reviewedByUserId = req.user?.resolved?.id || req.user?.userId;
       if (!reviewedByUserId) {
-        throw new AuthorizationError("Authenticated user ID required to review allocation");
+        throw new AuthorizationError(
+          "Authenticated user ID required to review allocation",
+        );
       }
 
       const allocation = await this.rejectStockAllocationUseCase.execute(
@@ -943,7 +978,7 @@ export class FleetController {
           ...parsed,
           id,
         },
-        reviewedByUserId
+        reviewedByUserId,
       );
 
       res.status(200).json({
@@ -963,22 +998,26 @@ export class FleetController {
   dispatchAllocation = async (
     req: AppRequest,
     res: Response<ApiResponse<StockAllocationRequestDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       if (!this.dispatchStockAllocationUseCase) {
-        throw new NotFoundError("DispatchStockAllocationUseCase not configured");
+        throw new NotFoundError(
+          "DispatchStockAllocationUseCase not configured",
+        );
       }
       const id = req.params.id as string;
       const parsed = DispatchStockAllocationInputSchema.parse(req.body ?? {});
       const dispatchedByUserId = req.user?.resolved?.id || req.user?.userId;
       if (!dispatchedByUserId) {
-        throw new AuthorizationError("Authenticated user ID required to dispatch allocation");
+        throw new AuthorizationError(
+          "Authenticated user ID required to dispatch allocation",
+        );
       }
 
       const allocation = await this.dispatchStockAllocationUseCase.execute(
         { ...parsed, id },
-        dispatchedByUserId
+        dispatchedByUserId,
       );
 
       res.status(200).json({

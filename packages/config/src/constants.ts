@@ -4,7 +4,8 @@
 
 export const SYSTEM_INFO = {
   CLIENT_NAME: "Mustefa Usman OCCD",
-  SYSTEM_TITLE: "Soft Drinks Distribution, Inventory & Mobile Sales Management System",
+  SYSTEM_TITLE:
+    "Soft Drinks Distribution, Inventory & Mobile Sales Management System",
   VERSION: "1.0.0-mvp",
   DEFAULT_CURRENCY: "ETB",
 } as const;
@@ -39,7 +40,8 @@ export const PAYMENT_METHODS = {
   MOBILE_TRANSFER: "MOBILE_TRANSFER",
 } as const;
 
-export type PaymentMethod = (typeof PAYMENT_METHODS)[keyof typeof PAYMENT_METHODS];
+export type PaymentMethod =
+  (typeof PAYMENT_METHODS)[keyof typeof PAYMENT_METHODS];
 
 export const STOCK_MOVEMENT_TYPES = {
   OPENING_BALANCE: "OPENING_BALANCE",
@@ -56,7 +58,8 @@ export const STOCK_MOVEMENT_TYPES = {
   TRANSFER_OUT: "TRANSFER_OUT",
 } as const;
 
-export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[keyof typeof STOCK_MOVEMENT_TYPES];
+export type StockMovementType =
+  (typeof STOCK_MOVEMENT_TYPES)[keyof typeof STOCK_MOVEMENT_TYPES];
 
 export const STOCK_TRANSFER_STATUS = {
   DRAFT: "DRAFT",
@@ -88,7 +91,8 @@ export const VEHICLE_STATUS = {
   RETIRED: "RETIRED",
 } as const;
 
-export type VehicleStatus = (typeof VEHICLE_STATUS)[keyof typeof VEHICLE_STATUS];
+export type VehicleStatus =
+  (typeof VEHICLE_STATUS)[keyof typeof VEHICLE_STATUS];
 
 export const VEHICLE_LOADING_STATUS = {
   DRAFT: "DRAFT",
@@ -289,5 +293,3 @@ export const SUPPLIER_ADVANCE_STATUS = {
 
 export type SupplierAdvanceStatus =
   (typeof SUPPLIER_ADVANCE_STATUS)[keyof typeof SUPPLIER_ADVANCE_STATUS];
-
-

@@ -66,10 +66,13 @@ export function verifyShiftHandover(id: string, verifiedBy: string): void {
         ? {
             ...h,
             status: "VERIFIED" as const,
-            verifiedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            verifiedAt: new Date().toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
             verifiedBy,
           }
-        : h
+        : h,
     );
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
   } catch (err) {

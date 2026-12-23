@@ -1,7 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import { Truck, MapPin, CheckCircle, ArrowRight, Clock, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  Truck,
+  MapPin,
+  CheckCircle,
+  ArrowRight,
+  Clock,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { Container } from "@/components/ui/Container";
 
 interface TownRoute {
@@ -13,11 +21,41 @@ interface TownRoute {
 }
 
 const ROUTES: TownRoute[] = [
-  { id: "robe", name: "Bale Robe City", depot: "Bale Robe Central Mega Depot", schedule: "Twice Daily (Morning & Midday)", distance: "Local City Hub" },
-  { id: "ginir", name: "Ginir Commercial Hub", depot: "Ginir Central Distribution Hub", schedule: "Daily Scheduled Fleet Run", distance: "East Bale Corridor" },
-  { id: "goba", name: "Goba Town", depot: "Bale Robe Central Mega Depot", schedule: "Daily Morning Route", distance: "12 km from Robe" },
-  { id: "agarfa", name: "Agarfa Route", depot: "Bale Robe Central Mega Depot", schedule: "Mon / Wed / Fri Morning Dispatch", distance: "45 km Northwest Route" },
-  { id: "sinana", name: "Sinana Agricultural District", depot: "Bale Robe Central Mega Depot", schedule: "Tuesday & Saturday Scheduled Run", distance: "30 km Route" },
+  {
+    id: "robe",
+    name: "Bale Robe City",
+    depot: "Bale Robe Central Mega Depot",
+    schedule: "Twice Daily (Morning & Midday)",
+    distance: "Local City Hub",
+  },
+  {
+    id: "ginir",
+    name: "Ginir Commercial Hub",
+    depot: "Ginir Central Distribution Hub",
+    schedule: "Daily Scheduled Fleet Run",
+    distance: "East Bale Corridor",
+  },
+  {
+    id: "goba",
+    name: "Goba Town",
+    depot: "Bale Robe Central Mega Depot",
+    schedule: "Daily Morning Route",
+    distance: "12 km from Robe",
+  },
+  {
+    id: "agarfa",
+    name: "Agarfa Route",
+    depot: "Bale Robe Central Mega Depot",
+    schedule: "Mon / Wed / Fri Morning Dispatch",
+    distance: "45 km Northwest Route",
+  },
+  {
+    id: "sinana",
+    name: "Sinana Agricultural District",
+    depot: "Bale Robe Central Mega Depot",
+    schedule: "Tuesday & Saturday Scheduled Run",
+    distance: "30 km Route",
+  },
 ];
 
 export function PlayfulRouteCalculator() {
@@ -28,7 +66,10 @@ export function PlayfulRouteCalculator() {
 
   // Calculate bottles & estimated delivery
   const totalBottles = cratesCount * 24;
-  const estimatedTruck = cratesCount > 50 ? "Heavy Isuzu Forward Fleet" : "Rapid Isuzu NPR Route Truck";
+  const estimatedTruck =
+    cratesCount > 50
+      ? "Heavy Isuzu Forward Fleet"
+      : "Rapid Isuzu NPR Route Truck";
 
   return (
     <section className="py-20 sm:py-28 bg-slate-50 relative overflow-hidden">
@@ -43,11 +84,13 @@ export function PlayfulRouteCalculator() {
           </div>
 
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
-            Plan Your Route. <span className="text-brand-red">Never Run Out.</span>
+            Plan Your Route.{" "}
+            <span className="text-brand-red">Never Run Out.</span>
           </h2>
 
           <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto leading-relaxed">
-            Select your retail location and crate volume to preview schedule timing, vehicle dispatch, and empty bottle exchange balance.
+            Select your retail location and crate volume to preview schedule
+            timing, vehicle dispatch, and empty bottle exchange balance.
           </p>
         </div>
 
@@ -134,8 +177,12 @@ export function PlayfulRouteCalculator() {
                   <Clock className="w-3.5 h-3.5 text-brand-red" />
                   Dispatch Frequency
                 </div>
-                <div className="font-bold text-white">{activeRoute.schedule}</div>
-                <div className="text-[11px] text-slate-400">{activeRoute.distance}</div>
+                <div className="font-bold text-white">
+                  {activeRoute.schedule}
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  {activeRoute.distance}
+                </div>
               </div>
 
               <div className="space-y-1">
@@ -144,7 +191,9 @@ export function PlayfulRouteCalculator() {
                   Fulfillment Fleet
                 </div>
                 <div className="font-bold text-white">{estimatedTruck}</div>
-                <div className="text-[11px] text-slate-400">Fulfilled from {activeRoute.depot}</div>
+                <div className="text-[11px] text-slate-400">
+                  Fulfilled from {activeRoute.depot}
+                </div>
               </div>
 
               <div className="space-y-1">
@@ -152,15 +201,20 @@ export function PlayfulRouteCalculator() {
                   <ShieldCheck className="w-3.5 h-3.5 text-brand-red" />
                   Glass Bottle Exchange
                 </div>
-                <div className="font-bold text-white">1:1 RGB Empty Deposit</div>
-                <div className="text-[11px] text-slate-400">Zero bottle deposit fee on equal return</div>
+                <div className="font-bold text-white">
+                  1:1 RGB Empty Deposit
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  Zero bottle deposit fee on equal return
+                </div>
               </div>
             </div>
 
             {/* Action CTA */}
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
               <span className="text-xs text-slate-400 font-medium text-center sm:text-left">
-                Need urgent restock or a custom route delivery time? Contact our dispatch coordinator directly.
+                Need urgent restock or a custom route delivery time? Contact our
+                dispatch coordinator directly.
               </span>
 
               <a

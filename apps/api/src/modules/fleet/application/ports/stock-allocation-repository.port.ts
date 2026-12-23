@@ -21,8 +21,14 @@ export interface PaginatedStockAllocations {
 
 export interface StockAllocationRepositoryPort {
   findById(id: string): Promise<StockAllocationRequestEntity | null>;
-  findByRequestNumber(requestNumber: string): Promise<StockAllocationRequestEntity | null>;
-  list(filter?: StockAllocationFilterOptions): Promise<PaginatedStockAllocations>;
-  save(request: StockAllocationRequestEntity): Promise<StockAllocationRequestEntity>;
+  findByRequestNumber(
+    requestNumber: string,
+  ): Promise<StockAllocationRequestEntity | null>;
+  list(
+    filter?: StockAllocationFilterOptions,
+  ): Promise<PaginatedStockAllocations>;
+  save(
+    request: StockAllocationRequestEntity,
+  ): Promise<StockAllocationRequestEntity>;
   generateNextRequestNumber(branchCode: string): Promise<string>;
 }

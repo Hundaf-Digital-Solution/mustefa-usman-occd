@@ -19,7 +19,7 @@ export class UpdateUserUseCase {
   async execute(
     caller: UpdateUserCaller,
     targetUserId: string,
-    input: UpdateUserInput
+    input: UpdateUserInput,
   ): Promise<UserDto> {
     const existing = await this.userRepository.findById(targetUserId);
     if (!existing) {
@@ -31,7 +31,9 @@ export class UpdateUserUseCase {
       // Super admin has global modification power
     } else if (caller.role === SYSTEM_ROLES.BRANCH_ADMIN) {
       if (existing.branchId !== caller.branchId) {
-        throw new ForbiddenError("Cannot modify staff members from other branches");
+        throw new ForbiddenError(
+          "Cannot modify staff members from other branches",
+        );
       }
       if (
         existing.role === SYSTEM_ROLES.SUPER_ADMIN ||
@@ -50,21 +52,29 @@ export class UpdateUserUseCase {
         throw new ForbiddenError("Cannot reassign staff to other branches");
       }
     } else {
-      throw new ForbiddenError("You do not have permission to update staff accounts");
+      throw new ForbiddenError(
+        "You do not have permission to update staff accounts",
+      );
     }
 
     if (input.email && input.email.trim()) {
       const normalizedEmail = input.email.trim().toLowerCase();
-      const duplicateEmail = await this.userRepository.findByEmail(normalizedEmail);
+      const duplicateEmail =
+        await this.userRepository.findByEmail(normalizedEmail);
       if (duplicateEmail && duplicateEmail.id !== targetUserId) {
-        throw new ConflictError(`Email "${input.email}" is already in use by another user`);
+        throw new ConflictError(
+          `Email "${input.email}" is already in use by another user`,
+        );
       }
     }
 
-    const updatePayload: Record<string, any> = {};
-    if (input.fullName !== undefined) updatePayload.fullName = input.fullName.trim();
+    const updatePayload: Record<string, unknown> = {};
+    if (input.fullName !== undefined)
+      updatePayload.fullName = input.fullName.trim();
     if (input.email !== undefined) {
-      updatePayload.email = input.email ? input.email.trim().toLowerCase() : null;
+      updatePayload.email = input.email
+        ? input.email.trim().toLowerCase()
+        : null;
     }
     if (input.phone !== undefined) {
       updatePayload.phone = input.phone ? input.phone.trim() : null;

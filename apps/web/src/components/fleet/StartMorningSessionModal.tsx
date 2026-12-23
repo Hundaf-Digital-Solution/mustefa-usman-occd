@@ -1,7 +1,15 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Sunrise, Plus, Trash2, AlertCircle, Truck, User } from "lucide-react";
+import {
+  X,
+  Sunrise,
+  Plus,
+  Trash2,
+  AlertCircle,
+  Truck,
+  User,
+} from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
 import {
   type VehicleDto,
@@ -44,9 +52,11 @@ export function StartMorningSessionModal({
   const [drivers, setDrivers] = useState<DriverDto[]>([]);
   const [loadingDrivers, setLoadingDrivers] = useState(false);
   const [sessionDate, setSessionDate] = useState<string>(
-    new Date().toISOString().split("T")[0]
+    new Date().toISOString().split("T")[0],
   );
-  const [warehouseBalances, setWarehouseBalances] = useState<WarehouseBalanceDto[]>([]);
+  const [warehouseBalances, setWarehouseBalances] = useState<
+    WarehouseBalanceDto[]
+  >([]);
   const [loadingBalances, setLoadingBalances] = useState(false);
   const [items, setItems] = useState<LoadingLine[]>([]);
   const [notes, setNotes] = useState("");
@@ -72,7 +82,7 @@ export function StartMorningSessionModal({
         const res = await fetchApi<{ data: DriverDto[] } | DriverDto[]>(
           `/fleet/drivers?branchId=${branchId}`,
           {},
-          token
+          token,
         );
         const list = Array.isArray(res) ? res : res.data || [];
         setDrivers(list);
@@ -99,7 +109,9 @@ export function StartMorningSessionModal({
         const res = await fetchApi<
           { data?: WarehouseBalanceDto[] } | WarehouseBalanceDto[]
         >(`/inventory/balances?branchId=${branchId}&limit=100`, {}, token);
-        const list = Array.isArray(res) ? res : (res as { data?: WarehouseBalanceDto[] })?.data || [];
+        const list = Array.isArray(res)
+          ? res
+          : (res as { data?: WarehouseBalanceDto[] })?.data || [];
         setWarehouseBalances(list);
       } catch (err: unknown) {
         console.error("Failed to load warehouse balances:", err);
@@ -130,7 +142,7 @@ export function StartMorningSessionModal({
   const handleItemChange = (
     index: number,
     field: keyof LoadingLine,
-    value: string | number
+    value: string | number,
   ) => {
     setItems((prev) => {
       const next = [...prev];
@@ -152,7 +164,11 @@ export function StartMorningSessionModal({
     }
 
     // Validate loading items if specified
-    const validItems: { variantId: string; crates: number; looseUnits: number }[] = [];
+    const validItems: {
+      variantId: string;
+      crates: number;
+      looseUnits: number;
+    }[] = [];
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       if (!item.variantId) {
@@ -160,7 +176,9 @@ export function StartMorningSessionModal({
         return;
       }
       if (item.crates <= 0 && item.looseUnits <= 0) {
-        setError(`Row ${i + 1} must have either positive crates or loose units`);
+        setError(
+          `Row ${i + 1} must have either positive crates or loose units`,
+        );
         return;
       }
       validItems.push({
@@ -183,20 +201,25 @@ export function StartMorningSessionModal({
         items: validItems.length > 0 ? validItems : undefined,
       };
 
-      const res = await fetchApi<{ data: DailyStockSessionDto } | DailyStockSessionDto>(
+      const res = await fetchApi<
+        { data: DailyStockSessionDto } | DailyStockSessionDto
+      >(
         "/fleet/sessions",
         {
           method: "POST",
           body: JSON.stringify(payload),
         },
-        token
+        token,
       );
 
       const session = "data" in res ? res.data : res;
       onSuccess(session);
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to open daily stock session";
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Failed to open daily stock session";
       setError(msg);
     } finally {
       setSubmitting(false);
@@ -225,7 +248,8 @@ export function StartMorningSessionModal({
                 Start Morning Shift & Open Daily Session
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Dispatch vehicle route with morning loading and live stock reconciliation tracking
+                Dispatch vehicle route with morning loading and live stock
+                reconciliation tracking
               </p>
             </div>
           </div>
@@ -311,7 +335,12 @@ export function StartMorningSessionModal({
             <div className="flex items-center justify-between mb-3">
               <div>
                 <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                  Morning Truck Loading (Optional) {loadingBalances && <span className="text-[10px] font-normal lowercase text-slate-400 animate-pulse">(loading balances...)</span>}
+                  Morning Truck Loading (Optional){" "}
+                  {loadingBalances && (
+                    <span className="text-[10px] font-normal lowercase text-slate-400 animate-pulse">
+                      (loading balances...)
+                    </span>
+                  )}
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   Deducts warehouse inventory and credits truck mobile balance
@@ -330,7 +359,8 @@ export function StartMorningSessionModal({
             {items.length === 0 ? (
               <div className="py-6 text-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
                 <p className="text-xs text-slate-400">
-                  No initial morning loading items specified. Truck can be loaded or topped up later.
+                  No initial morning loading items specified. Truck can be
+                  loaded or topped up later.
                 </p>
               </div>
             ) : (
@@ -344,17 +374,22 @@ export function StartMorningSessionModal({
                       <div className="flex-1 min-w-0">
                         <select
                           value={line.variantId}
-                          onChange={(e) => handleItemChange(idx, "variantId", e.target.value)}
+                          onChange={(e) =>
+                            handleItemChange(idx, "variantId", e.target.value)
+                          }
                           className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white font-medium focus:ring-1 focus:ring-amber-500 outline-none cursor-pointer"
                         >
                           <option value="">Select beverage variant...</option>
                           {warehouseBalances.map((wb) => {
                             const unitsPerCrate = wb.unitsPerCrate || 24;
-                            const crates = Math.floor(wb.quantityOnHand / unitsPerCrate);
+                            const crates = Math.floor(
+                              wb.quantityOnHand / unitsPerCrate,
+                            );
                             const loose = wb.quantityOnHand % unitsPerCrate;
                             return (
                               <option key={wb.variantId} value={wb.variantId}>
-                                {wb.productName} ({wb.variantName}) — {crates} crates, {loose} loose in warehouse
+                                {wb.productName} ({wb.variantName}) — {crates}{" "}
+                                crates, {loose} loose in warehouse
                               </option>
                             );
                           })}
@@ -369,7 +404,11 @@ export function StartMorningSessionModal({
                             placeholder="Crates"
                             value={line.crates || ""}
                             onChange={(e) =>
-                              handleItemChange(idx, "crates", parseInt(e.target.value) || 0)
+                              handleItemChange(
+                                idx,
+                                "crates",
+                                parseInt(e.target.value) || 0,
+                              )
                             }
                             className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white font-mono focus:ring-1 focus:ring-amber-500 outline-none"
                           />
@@ -381,7 +420,11 @@ export function StartMorningSessionModal({
                             placeholder="Loose"
                             value={line.looseUnits || ""}
                             onChange={(e) =>
-                              handleItemChange(idx, "looseUnits", parseInt(e.target.value) || 0)
+                              handleItemChange(
+                                idx,
+                                "looseUnits",
+                                parseInt(e.target.value) || 0,
+                              )
                             }
                             className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white font-mono focus:ring-1 focus:ring-amber-500 outline-none"
                           />

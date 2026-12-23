@@ -3,7 +3,9 @@ import { type ReconciliationDto } from "@occd/contracts";
 import { NotFoundError } from "../../../../shared/errors/app-error.js";
 
 export class GetReconciliationUseCase {
-  constructor(private readonly reconciliationRepo: BankReconciliationRepositoryPort) {}
+  constructor(
+    private readonly reconciliationRepo: BankReconciliationRepositoryPort,
+  ) {}
 
   async execute(id: string, client?: unknown): Promise<ReconciliationDto> {
     const dto = await this.reconciliationRepo.getDtoById(id, client);

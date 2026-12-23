@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   usersTable,
@@ -114,15 +117,13 @@ describe("Remediation 1: Finance Multi-Branch Authorization & Isolation", () => 
       .returning();
     ginirAdminId = gAdmin!.id;
 
-    await db
-      .insert(usersTable)
-      .values({
-        branchId: null,
-        username: `super_admin_${suffix}`,
-        passwordHash: "hash123",
-        fullName: "Super Auditor",
-        role: SYSTEM_ROLES.SUPER_ADMIN,
-      });
+    await db.insert(usersTable).values({
+      branchId: null,
+      username: `super_admin_${suffix}`,
+      passwordHash: "hash123",
+      fullName: "Super Auditor",
+      role: SYSTEM_ROLES.SUPER_ADMIN,
+    });
 
     // 3. Fiscal Year & Period
     const curYear = new Date().getFullYear();
@@ -153,11 +154,30 @@ describe("Remediation 1: Finance Multi-Branch Authorization & Isolation", () => 
     expenseRepo = new DrizzleExpenseRepository(db);
     const transferRepo = new DrizzleFinancialTransferRepository(db);
 
-    const postJournalEntryUseCase = new PostJournalEntryUseCase(db, journalRepo, accountRepo);
-    createExpenseUseCase = new CreateExpenseUseCase(db, expenseRepo, accountRepo, financialAccountRepo);
-    approveExpenseUseCase = new ApproveExpenseUseCase(db, expenseRepo, financialAccountRepo, postJournalEntryUseCase);
+    const postJournalEntryUseCase = new PostJournalEntryUseCase(
+      db,
+      journalRepo,
+      accountRepo,
+    );
+    createExpenseUseCase = new CreateExpenseUseCase(
+      db,
+      expenseRepo,
+      accountRepo,
+      financialAccountRepo,
+    );
+    approveExpenseUseCase = new ApproveExpenseUseCase(
+      db,
+      expenseRepo,
+      financialAccountRepo,
+      postJournalEntryUseCase,
+    );
     rejectExpenseUseCase = new RejectExpenseUseCase(db, expenseRepo);
-    transferFundsUseCase = new TransferFundsUseCase(db, transferRepo, financialAccountRepo, postJournalEntryUseCase);
+    transferFundsUseCase = new TransferFundsUseCase(
+      db,
+      transferRepo,
+      financialAccountRepo,
+      postJournalEntryUseCase,
+    );
     getTrialBalanceUseCase = new GetTrialBalanceUseCase(db);
 
     // 5. Create GL Accounts
@@ -262,8 +282,8 @@ describe("Remediation 1: Finance Multi-Branch Authorization & Isolation", () => 
           },
           baleAdminId,
           undefined,
-          { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId }
-        )
+          { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId },
+        ),
       ).rejects.toThrow(AuthorizationError);
     });
 
@@ -280,8 +300,8 @@ describe("Remediation 1: Finance Multi-Branch Authorization & Isolation", () => 
           },
           baleAdminId,
           undefined,
-          { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId }
-        )
+          { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId },
+        ),
       ).rejects.toThrow(AuthorizationError);
     });
 
@@ -297,7 +317,7 @@ describe("Remediation 1: Finance Multi-Branch Authorization & Isolation", () => 
         },
         baleAdminId,
         undefined,
-        { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId }
+        { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId },
       );
 
       expect(expense).toBeDefined();
@@ -318,7 +338,7 @@ describe("Remediation 1: Finance Multi-Branch Authorization & Isolation", () => 
         },
         ginirAdminId,
         undefined,
-        { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: ginirBranchId }
+        { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: ginirBranchId },
       );
 
       // Bale admin attempts to approve Ginir expense -> MUST BE REJECTED
@@ -328,8 +348,8 @@ describe("Remediation 1: Finance Multi-Branch Authorization & Isolation", () => 
           baleAdminId,
           undefined,
           undefined,
-          { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId }
-        )
+          { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId },
+        ),
       ).rejects.toThrow(AuthorizationError);
     });
 
@@ -346,17 +366,15 @@ describe("Remediation 1: Finance Multi-Branch Authorization & Isolation", () => 
         },
         ginirAdminId,
         undefined,
-        { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: ginirBranchId }
+        { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: ginirBranchId },
       );
 
       // Bale admin attempts to reject Ginir expense -> MUST BE REJECTED
       await expect(
-        rejectExpenseUseCase.execute(
-          ginirExpense.id,
-          baleAdminId,
-          undefined,
-          { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId }
-        )
+        rejectExpenseUseCase.execute(ginirExpense.id, baleAdminId, undefined, {
+          role: SYSTEM_ROLES.BRANCH_ADMIN,
+          branchId: baleBranchId,
+        }),
       ).rejects.toThrow(AuthorizationError);
     });
   });
@@ -374,8 +392,8 @@ describe("Remediation 1: Finance Multi-Branch Authorization & Isolation", () => 
           },
           baleAdminId,
           undefined,
-          { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId }
-        )
+          { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId },
+        ),
       ).rejects.toThrow(AuthorizationError);
     });
 
@@ -391,8 +409,8 @@ describe("Remediation 1: Finance Multi-Branch Authorization & Isolation", () => 
           },
           baleAdminId,
           undefined,
-          { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId }
-        )
+          { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId },
+        ),
       ).rejects.toThrow(AuthorizationError);
     });
 
@@ -407,7 +425,7 @@ describe("Remediation 1: Finance Multi-Branch Authorization & Isolation", () => 
         },
         baleAdminId,
         undefined,
-        { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId }
+        { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId },
       );
 
       expect(transfer).toBeDefined();
@@ -425,8 +443,8 @@ describe("Remediation 1: Finance Multi-Branch Authorization & Isolation", () => 
             branchId: ginirBranchId, // Foreign branch!
           },
           undefined,
-          { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId }
-        )
+          { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId },
+        ),
       ).rejects.toThrow(AuthorizationError);
     });
 
@@ -437,7 +455,7 @@ describe("Remediation 1: Finance Multi-Branch Authorization & Isolation", () => 
           // branchId omitted: would normally be consolidated
         },
         undefined,
-        { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId }
+        { role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: baleBranchId },
       );
 
       expect(tb).toBeDefined();
@@ -451,7 +469,7 @@ describe("Remediation 1: Finance Multi-Branch Authorization & Isolation", () => 
           asOfDate: new Date().toISOString().slice(0, 10),
         },
         undefined,
-        { role: SYSTEM_ROLES.SUPER_ADMIN, branchId: undefined }
+        { role: SYSTEM_ROLES.SUPER_ADMIN, branchId: undefined },
       );
 
       expect(tb).toBeDefined();

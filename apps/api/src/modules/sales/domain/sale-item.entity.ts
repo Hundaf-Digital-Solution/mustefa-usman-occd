@@ -12,7 +12,7 @@ export class SaleItem {
     params: Omit<SaleItemProps, "id" | "subtotal" | "createdAt"> & {
       id?: string;
       subtotal?: string;
-    }
+    },
   ): SaleItem {
     const qty = params.quantity;
     const price = parseFloat(params.unitPrice);
@@ -37,7 +37,9 @@ export class SaleItem {
       throw new Error("SaleItem variantId is required");
     }
     if (!Number.isInteger(this.props.quantity) || this.props.quantity <= 0) {
-      throw new Error("SaleItem quantity must be a positive integer (Base Units)");
+      throw new Error(
+        "SaleItem quantity must be a positive integer (Base Units)",
+      );
     }
     const unitPrice = parseFloat(this.props.unitPrice);
     if (isNaN(unitPrice) || unitPrice < 0) {
@@ -50,13 +52,27 @@ export class SaleItem {
   }
 
   // Getters
-  public get id(): string { return this.props.id; }
-  public get saleId(): string { return this.props.saleId; }
-  public get variantId(): string { return this.props.variantId; }
-  public get quantity(): number { return this.props.quantity; }
-  public get unitPrice(): string { return this.props.unitPrice; }
-  public get subtotal(): string { return this.props.subtotal; }
-  public get createdAt(): Date | undefined { return this.props.createdAt; }
+  public get id(): string {
+    return this.props.id;
+  }
+  public get saleId(): string {
+    return this.props.saleId;
+  }
+  public get variantId(): string {
+    return this.props.variantId;
+  }
+  public get quantity(): number {
+    return this.props.quantity;
+  }
+  public get unitPrice(): string {
+    return this.props.unitPrice;
+  }
+  public get subtotal(): string {
+    return this.props.subtotal;
+  }
+  public get createdAt(): Date | undefined {
+    return this.props.createdAt;
+  }
 
   public toJSON(): SaleItemProps {
     return { ...this.props };

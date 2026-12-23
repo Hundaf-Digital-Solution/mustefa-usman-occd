@@ -24,14 +24,16 @@ import {
 
 /**
  * Drizzle ORM implementation of ProductReadPort
- * 
+ *
  * Provides safe, optimized read access for downstream bounded contexts
  * (Inventory, Sales, Driver Loading, Reconciliation).
  */
 export class DrizzleProductReadAdapter implements ProductReadPort {
   constructor(private readonly db: DatabaseInstance) {}
 
-  async getVariantById(variantId: string): Promise<ProductVariantReadModel | null> {
+  async getVariantById(
+    variantId: string,
+  ): Promise<ProductVariantReadModel | null> {
     const row = await this.db.query.productVariantsTable.findFirst({
       where: (v) => eq(v.id, variantId),
       with: {
@@ -66,7 +68,9 @@ export class DrizzleProductReadAdapter implements ProductReadPort {
     return this.mapToReadModel(row);
   }
 
-  async getVariantsByIds(variantIds: string[]): Promise<ProductVariantReadModel[]> {
+  async getVariantsByIds(
+    variantIds: string[],
+  ): Promise<ProductVariantReadModel[]> {
     if (variantIds.length === 0) return [];
 
     const rows = await this.db.query.productVariantsTable.findMany({
@@ -116,16 +120,22 @@ export class DrizzleProductReadAdapter implements ProductReadPort {
         brandActive: brandsTable.isActive,
       })
       .from(productVariantsTable)
-      .innerJoin(productsTable, eq(productVariantsTable.productId, productsTable.id))
-      .innerJoin(productCategoriesTable, eq(productsTable.categoryId, productCategoriesTable.id))
+      .innerJoin(
+        productsTable,
+        eq(productVariantsTable.productId, productsTable.id),
+      )
+      .innerJoin(
+        productCategoriesTable,
+        eq(productsTable.categoryId, productCategoriesTable.id),
+      )
       .innerJoin(brandsTable, eq(productsTable.brandId, brandsTable.id))
       .where(
         and(
           eq(productVariantsTable.isActive, true),
           eq(productsTable.isActive, true),
           eq(productCategoriesTable.isActive, true),
-          eq(brandsTable.isActive, true)
-        )
+          eq(brandsTable.isActive, true),
+        ),
       )
       .orderBy(asc(productsTable.name), asc(productVariantsTable.name));
 
@@ -155,7 +165,9 @@ export class DrizzleProductReadAdapter implements ProductReadPort {
     }));
   }
 
-  private mapToReadModel(row: VariantWithProductRelations): ProductVariantReadModel {
+  private mapToReadModel(
+    row: VariantWithProductRelations,
+  ): ProductVariantReadModel {
     const product = row.product;
     const category = product?.category;
     const brand = product?.brand;
@@ -186,4 +198,3 @@ export class DrizzleProductReadAdapter implements ProductReadPort {
     };
   }
 }
-

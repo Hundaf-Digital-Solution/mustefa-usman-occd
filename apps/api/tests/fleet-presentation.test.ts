@@ -5,9 +5,7 @@ import { createApp } from "../src/app/app.js";
 import { FleetController } from "../src/modules/fleet/presentation/fleet.controller.js";
 import { AppRequest } from "../src/shared/types/index.js";
 import { SYSTEM_ROLES } from "@occd/config";
-import {
-  AuthorizationError,
-} from "../src/shared/errors/app-error.js";
+import { AuthorizationError } from "../src/shared/errors/app-error.js";
 
 describe("Milestone 4 — Slice 6 & 7: Fleet Presentation Layer & HTTP Endpoints", () => {
   const app = createApp();
@@ -41,7 +39,9 @@ describe("Milestone 4 — Slice 6 & 7: Fleet Presentation Layer & HTTP Endpoints
     });
 
     it("GET /api/v1/fleet/vehicles/:id should return 401 when unauthenticated", async () => {
-      const res = await request(app).get(`/api/v1/fleet/vehicles/${testVehicleId}`);
+      const res = await request(app).get(
+        `/api/v1/fleet/vehicles/${testVehicleId}`,
+      );
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
@@ -55,7 +55,9 @@ describe("Milestone 4 — Slice 6 & 7: Fleet Presentation Layer & HTTP Endpoints
     });
 
     it("GET /api/v1/fleet/vehicles/:id/balances should return 401 when unauthenticated", async () => {
-      const res = await request(app).get(`/api/v1/fleet/vehicles/${testVehicleId}/balances`);
+      const res = await request(app).get(
+        `/api/v1/fleet/vehicles/${testVehicleId}/balances`,
+      );
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
@@ -76,20 +78,24 @@ describe("Milestone 4 — Slice 6 & 7: Fleet Presentation Layer & HTTP Endpoints
     });
 
     it("POST /api/v1/fleet/drivers/unassign should return 401 when unauthenticated", async () => {
-      const res = await request(app).post("/api/v1/fleet/drivers/unassign").send({
-        vehicleId: testVehicleId,
-      });
+      const res = await request(app)
+        .post("/api/v1/fleet/drivers/unassign")
+        .send({
+          vehicleId: testVehicleId,
+        });
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
 
     it("POST /api/v1/fleet/loadings should return 401 when unauthenticated", async () => {
-      const res = await request(app).post("/api/v1/fleet/loadings").send({
-        branchId: testBranchId,
-        vehicleId: testVehicleId,
-        driverId: testDriverId,
-        items: [{ variantId: randomUUID(), crates: 5, looseUnits: 0 }],
-      });
+      const res = await request(app)
+        .post("/api/v1/fleet/loadings")
+        .send({
+          branchId: testBranchId,
+          vehicleId: testVehicleId,
+          driverId: testDriverId,
+          items: [{ variantId: randomUUID(), crates: 5, looseUnits: 0 }],
+        });
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
@@ -101,12 +107,21 @@ describe("Milestone 4 — Slice 6 & 7: Fleet Presentation Layer & HTTP Endpoints
     });
 
     it("POST /api/v1/fleet/returns should return 401 when unauthenticated", async () => {
-      const res = await request(app).post("/api/v1/fleet/returns").send({
-        branchId: testBranchId,
-        vehicleId: testVehicleId,
-        driverId: testDriverId,
-        items: [{ variantId: randomUUID(), returnType: "SALEABLE", crates: 1, looseUnits: 0 }],
-      });
+      const res = await request(app)
+        .post("/api/v1/fleet/returns")
+        .send({
+          branchId: testBranchId,
+          vehicleId: testVehicleId,
+          driverId: testDriverId,
+          items: [
+            {
+              variantId: randomUUID(),
+              returnType: "SALEABLE",
+              crates: 1,
+              looseUnits: 0,
+            },
+          ],
+        });
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
@@ -155,7 +170,7 @@ describe("Milestone 4 — Slice 6 & 7: Fleet Presentation Layer & HTTP Endpoints
       mockListBalances as any,
       mockListLoadings as any,
       mockListReturns as any,
-      mockDriverRepo as any
+      mockDriverRepo as any,
     );
 
     const createMockRes = () => {
@@ -203,7 +218,7 @@ describe("Milestone 4 — Slice 6 & 7: Fleet Presentation Layer & HTTP Endpoints
         expect.objectContaining({
           success: true,
           data: mockCreated,
-        })
+        }),
       );
     });
 
@@ -272,10 +287,10 @@ describe("Milestone 4 — Slice 6 & 7: Fleet Presentation Layer & HTTP Endpoints
           meta: expect.objectContaining({
             pagination: mockResult.meta,
           }),
-        })
+        }),
       );
       expect(mockListVehicles.execute).toHaveBeenCalledWith(
-        expect.objectContaining({ branchId: testBranchId })
+        expect.objectContaining({ branchId: testBranchId }),
       );
     });
 
@@ -341,7 +356,7 @@ describe("Milestone 4 — Slice 6 & 7: Fleet Presentation Layer & HTTP Endpoints
         expect.objectContaining({
           success: true,
           data: mockBalances,
-        })
+        }),
       );
     });
 
@@ -382,7 +397,7 @@ describe("Milestone 4 — Slice 6 & 7: Fleet Presentation Layer & HTTP Endpoints
         expect.objectContaining({
           success: true,
           data: mockResult.data,
-        })
+        }),
       );
     });
 
@@ -420,7 +435,7 @@ describe("Milestone 4 — Slice 6 & 7: Fleet Presentation Layer & HTTP Endpoints
         expect.objectContaining({
           success: true,
           data: mockAssigned,
-        })
+        }),
       );
     });
 
@@ -463,11 +478,11 @@ describe("Milestone 4 — Slice 6 & 7: Fleet Presentation Layer & HTTP Endpoints
         expect.objectContaining({
           success: true,
           data: mockLoadingDoc,
-        })
+        }),
       );
       expect(mockRecordLoading.execute).toHaveBeenCalledWith(
         expect.objectContaining({ branchId: testBranchId }),
-        testUserId
+        testUserId,
       );
     });
 
@@ -490,7 +505,12 @@ describe("Milestone 4 — Slice 6 & 7: Fleet Presentation Layer & HTTP Endpoints
           vehicleId: testVehicleId,
           driverId: testDriverId,
           items: [
-            { variantId: randomUUID(), returnType: "SALEABLE", crates: 2, looseUnits: 0 },
+            {
+              variantId: randomUUID(),
+              returnType: "SALEABLE",
+              crates: 2,
+              looseUnits: 0,
+            },
             { variantId: randomUUID(), returnType: "DAMAGED", units: 2 },
           ],
         },
@@ -512,7 +532,7 @@ describe("Milestone 4 — Slice 6 & 7: Fleet Presentation Layer & HTTP Endpoints
         expect.objectContaining({
           success: true,
           data: mockReturnDoc,
-        })
+        }),
       );
     });
 
@@ -566,11 +586,19 @@ describe("Milestone 4 — Slice 6 & 7: Fleet Presentation Layer & HTTP Endpoints
         expect.objectContaining({
           success: true,
           data: expect.objectContaining({
-            driver: expect.objectContaining({ id: testDriverId, assignedVehicleId: testVehicleId }),
-            vehicle: expect.objectContaining({ id: testVehicleId, code: "TRK-01" }),
-            balances: expect.arrayContaining([expect.objectContaining({ crates: 2 })]),
+            driver: expect.objectContaining({
+              id: testDriverId,
+              assignedVehicleId: testVehicleId,
+            }),
+            vehicle: expect.objectContaining({
+              id: testVehicleId,
+              code: "TRK-01",
+            }),
+            balances: expect.arrayContaining([
+              expect.objectContaining({ crates: 2 }),
+            ]),
           }),
-        })
+        }),
       );
     });
   });

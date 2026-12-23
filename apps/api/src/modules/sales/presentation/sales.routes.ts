@@ -39,53 +39,53 @@ export const productReadAdapter = new DrizzleProductReadAdapter(db);
 export const createCustomerUseCase = new CreateCustomerUseCase(
   customerRepository,
   branchReadAdapter,
-  systemSettingsRepository
+  systemSettingsRepository,
 );
 export const updateCustomerUseCase = new UpdateCustomerUseCase(
   customerRepository,
-  branchReadAdapter
+  branchReadAdapter,
 );
 export const getCustomerUseCase = new GetCustomerUseCase(
   customerRepository,
-  branchReadAdapter
+  branchReadAdapter,
 );
 export const listCustomersUseCase = new ListCustomersUseCase(
   customerRepository,
-  branchReadAdapter
+  branchReadAdapter,
 );
 
 export const processRouteSaleUseCase = new ProcessRouteSaleUseCase(
   db,
   branchReadAdapter,
-  productReadAdapter
+  productReadAdapter,
 );
 export const processCounterSaleUseCase = new ProcessCounterSaleUseCase(
   db,
   branchReadAdapter,
-  productReadAdapter
+  productReadAdapter,
 );
 export const recordPaymentUseCase = new RecordPaymentUseCase(
   db,
-  branchReadAdapter
+  branchReadAdapter,
 );
 
 export const getSaleUseCase = new GetSaleUseCase(
   saleRepository,
   customerRepository,
   branchReadAdapter,
-  productReadAdapter
+  productReadAdapter,
 );
 export const listSalesUseCase = new ListSalesUseCase(
   saleRepository,
   customerRepository,
   branchReadAdapter,
-  productReadAdapter
+  productReadAdapter,
 );
 export const listPaymentsUseCase = new ListPaymentsUseCase(
   paymentRepository,
   customerRepository,
   saleRepository,
-  branchReadAdapter
+  branchReadAdapter,
 );
 
 export const salesController = new SalesController(
@@ -98,7 +98,7 @@ export const salesController = new SalesController(
   recordPaymentUseCase,
   getSaleUseCase,
   listSalesUseCase,
-  listPaymentsUseCase
+  listPaymentsUseCase,
 );
 
 // ============================================================
@@ -114,16 +114,19 @@ customerRouter.post(
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.SALES,
     SYSTEM_ROLES.DRIVER,
-    SYSTEM_ROLES.CASHIER
+    SYSTEM_ROLES.CASHIER,
   ),
-  salesController.createCustomer
+  salesController.createCustomer,
 );
 
 customerRouter.patch(
   "/:id",
   authMiddleware.requireAuth,
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
-  salesController.updateCustomer
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
+  salesController.updateCustomer,
 );
 
 customerRouter.get(
@@ -135,9 +138,9 @@ customerRouter.get(
     SYSTEM_ROLES.SALES,
     SYSTEM_ROLES.DRIVER,
     SYSTEM_ROLES.CASHIER,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
   ),
-  salesController.getCustomerById
+  salesController.getCustomerById,
 );
 
 customerRouter.get(
@@ -149,9 +152,9 @@ customerRouter.get(
     SYSTEM_ROLES.SALES,
     SYSTEM_ROLES.DRIVER,
     SYSTEM_ROLES.CASHIER,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
   ),
-  salesController.listCustomers
+  salesController.listCustomers,
 );
 
 // ============================================================
@@ -165,9 +168,9 @@ salesRouter.post(
   authMiddleware.requireRole(
     SYSTEM_ROLES.DRIVER,
     SYSTEM_ROLES.BRANCH_ADMIN,
-    SYSTEM_ROLES.SUPER_ADMIN
+    SYSTEM_ROLES.SUPER_ADMIN,
   ),
-  salesController.processRouteSale
+  salesController.processRouteSale,
 );
 
 salesRouter.post(
@@ -176,9 +179,22 @@ salesRouter.post(
   authMiddleware.requireRole(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
-    SYSTEM_ROLES.SALES
+    SYSTEM_ROLES.SALES,
   ),
-  salesController.processCounterSale
+  salesController.processCounterSale,
+);
+
+salesRouter.get(
+  "/export",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.SALES,
+    SYSTEM_ROLES.CASHIER,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  salesController.exportSales,
 );
 
 salesRouter.get(
@@ -190,9 +206,9 @@ salesRouter.get(
     SYSTEM_ROLES.SALES,
     SYSTEM_ROLES.DRIVER,
     SYSTEM_ROLES.CASHIER,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
   ),
-  salesController.getSaleById
+  salesController.getSaleById,
 );
 
 salesRouter.get(
@@ -204,9 +220,9 @@ salesRouter.get(
     SYSTEM_ROLES.SALES,
     SYSTEM_ROLES.DRIVER,
     SYSTEM_ROLES.CASHIER,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
   ),
-  salesController.listSales
+  salesController.listSales,
 );
 
 // ============================================================
@@ -222,9 +238,21 @@ paymentRouter.post(
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.DRIVER,
     SYSTEM_ROLES.CASHIER,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
   ),
-  salesController.recordPayment
+  salesController.recordPayment,
+);
+
+paymentRouter.get(
+  "/export",
+  authMiddleware.requireAuth,
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.CASHIER,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  salesController.exportPayments,
 );
 
 paymentRouter.get(
@@ -234,9 +262,9 @@ paymentRouter.get(
     SYSTEM_ROLES.SUPER_ADMIN,
     SYSTEM_ROLES.BRANCH_ADMIN,
     SYSTEM_ROLES.CASHIER,
-    SYSTEM_ROLES.FINANCE
+    SYSTEM_ROLES.FINANCE,
   ),
-  salesController.listPayments
+  salesController.listPayments,
 );
 
 export const customerRoutes: Router = customerRouter;

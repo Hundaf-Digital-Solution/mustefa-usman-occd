@@ -40,8 +40,12 @@ export const SupplierDtoSchema = z.object({
   address: z.string().nullable().optional(),
   paymentTermsDays: z.number().int().nonnegative().default(0),
   creditLimit: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid currency format"),
-  currentPayableBalance: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid currency format"),
-  advanceBalance: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid currency format"),
+  currentPayableBalance: z
+    .string()
+    .regex(/^\d+(\.\d{1,2})?$/, "Invalid currency format"),
+  advanceBalance: z
+    .string()
+    .regex(/^\d+(\.\d{1,2})?$/, "Invalid currency format"),
   isActive: z.boolean(),
   createdAt: z.union([z.date(), z.string()]),
   updatedAt: z.union([z.date(), z.string()]),
@@ -55,14 +59,21 @@ export const CreateSupplierInputSchema = z.object({
   tradeName: z.string().trim().max(150).optional().nullable(),
   tin: z.string().trim().max(50).optional().nullable(),
   contactPerson: z.string().trim().max(100).optional().nullable(),
-  phone: z.string().trim().min(6, "Phone must be at least 6 characters").max(50),
+  phone: z
+    .string()
+    .trim()
+    .min(6, "Phone must be at least 6 characters")
+    .max(50),
   email: z.string().trim().email("Invalid email").optional().nullable(),
   address: z.string().trim().max(500).optional().nullable(),
   paymentTermsDays: z.number().int().nonnegative().optional().default(0),
   creditLimit: z
     .string()
     .trim()
-    .regex(/^\d+(\.\d{1,2})?$/, "Credit limit must be a valid non-negative amount")
+    .regex(
+      /^\d+(\.\d{1,2})?$/,
+      "Credit limit must be a valid non-negative amount",
+    )
     .optional()
     .default("0.00"),
   isActive: z.boolean().optional().default(true),
@@ -82,7 +93,10 @@ export const UpdateSupplierInputSchema = z.object({
   creditLimit: z
     .string()
     .trim()
-    .regex(/^\d+(\.\d{1,2})?$/, "Credit limit must be a valid non-negative amount")
+    .regex(
+      /^\d+(\.\d{1,2})?$/,
+      "Credit limit must be a valid non-negative amount",
+    )
     .optional(),
   isActive: z.boolean().optional(),
 });
@@ -155,30 +169,50 @@ export type PurchaseOrderDto = z.infer<typeof PurchaseOrderDtoSchema>;
 
 export const CreatePurchaseOrderItemInputSchema = z.object({
   variantId: z.string().uuid("Invalid variant UUID"),
-  quantityOrdered: z.number().int().positive("Quantity ordered must be at least 1 unit"),
-  unitCost: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Unit cost must be valid currency amount"),
+  quantityOrdered: z
+    .number()
+    .int()
+    .positive("Quantity ordered must be at least 1 unit"),
+  unitCost: z
+    .string()
+    .trim()
+    .regex(/^\d+(\.\d{1,2})?$/, "Unit cost must be valid currency amount"),
   crates: z.number().int().nonnegative().optional(),
   looseUnits: z.number().int().nonnegative().optional(),
 });
 
-export type CreatePurchaseOrderItemInput = z.input<typeof CreatePurchaseOrderItemInputSchema>;
+export type CreatePurchaseOrderItemInput = z.input<
+  typeof CreatePurchaseOrderItemInputSchema
+>;
 
 export const CreatePurchaseOrderInputSchema = z.object({
   supplierId: z.string().uuid("Invalid supplier UUID"),
   branchId: z.string().uuid("Invalid branch UUID"),
-  orderDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Order date must be YYYY-MM-DD"),
-  expectedDeliveryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Expected delivery date must be YYYY-MM-DD").optional().nullable(),
+  orderDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Order date must be YYYY-MM-DD"),
+  expectedDeliveryDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected delivery date must be YYYY-MM-DD")
+    .optional()
+    .nullable(),
   notes: z.string().trim().max(1000).optional().nullable(),
-  items: z.array(CreatePurchaseOrderItemInputSchema).min(1, "Purchase order must contain at least one line item"),
+  items: z
+    .array(CreatePurchaseOrderItemInputSchema)
+    .min(1, "Purchase order must contain at least one line item"),
 });
 
-export type CreatePurchaseOrderInput = z.input<typeof CreatePurchaseOrderInputSchema>;
+export type CreatePurchaseOrderInput = z.input<
+  typeof CreatePurchaseOrderInputSchema
+>;
 
 export const ApprovePurchaseOrderInputSchema = z.object({
   notes: z.string().trim().max(500).optional().nullable(),
 });
 
-export type ApprovePurchaseOrderInput = z.infer<typeof ApprovePurchaseOrderInputSchema>;
+export type ApprovePurchaseOrderInput = z.infer<
+  typeof ApprovePurchaseOrderInputSchema
+>;
 
 /**
  * ============================================================
@@ -223,22 +257,36 @@ export type GoodsReceiptDto = z.infer<typeof GoodsReceiptDtoSchema>;
 
 export const CreateGoodsReceiptItemInputSchema = z.object({
   variantId: z.string().uuid("Invalid variant UUID"),
-  quantityAccepted: z.number().int().nonnegative("Accepted units must be non-negative"),
+  quantityAccepted: z
+    .number()
+    .int()
+    .nonnegative("Accepted units must be non-negative"),
   quantityRejected: z.number().int().nonnegative().default(0),
-  unitCost: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Unit cost must be valid currency amount"),
+  unitCost: z
+    .string()
+    .trim()
+    .regex(/^\d+(\.\d{1,2})?$/, "Unit cost must be valid currency amount"),
   batchNumber: z.string().trim().max(100).optional().nullable(),
 });
 
-export type CreateGoodsReceiptItemInput = z.input<typeof CreateGoodsReceiptItemInputSchema>;
+export type CreateGoodsReceiptItemInput = z.input<
+  typeof CreateGoodsReceiptItemInputSchema
+>;
 
 export const CreateGoodsReceiptInputSchema = z.object({
   purchaseOrderId: z.string().uuid("Invalid purchase order UUID"),
   supplierDeliveryNote: z.string().trim().max(100).optional().nullable(),
-  receivedDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Received date must be YYYY-MM-DD"),
-  items: z.array(CreateGoodsReceiptItemInputSchema).min(1, "Goods receipt must contain at least one line item"),
+  receivedDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Received date must be YYYY-MM-DD"),
+  items: z
+    .array(CreateGoodsReceiptItemInputSchema)
+    .min(1, "Goods receipt must contain at least one line item"),
 });
 
-export type CreateGoodsReceiptInput = z.input<typeof CreateGoodsReceiptInputSchema>;
+export type CreateGoodsReceiptInput = z.input<
+  typeof CreateGoodsReceiptInputSchema
+>;
 
 /**
  * ============================================================
@@ -259,7 +307,9 @@ export const PurchaseInvoiceItemDtoSchema = z.object({
   lineTotal: z.string().regex(/^\d+(\.\d{1,2})?$/),
 });
 
-export type PurchaseInvoiceItemDto = z.infer<typeof PurchaseInvoiceItemDtoSchema>;
+export type PurchaseInvoiceItemDto = z.infer<
+  typeof PurchaseInvoiceItemDtoSchema
+>;
 
 export const PurchaseInvoiceDtoSchema = z.object({
   id: z.string().uuid(),
@@ -290,29 +340,49 @@ export type PurchaseInvoiceDto = z.infer<typeof PurchaseInvoiceDtoSchema>;
 export const CreatePurchaseInvoiceItemInputSchema = z.object({
   variantId: z.string().uuid("Invalid variant UUID"),
   quantity: z.number().int().positive("Quantity must be greater than zero"),
-  unitCost: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Unit cost must be valid currency amount"),
+  unitCost: z
+    .string()
+    .trim()
+    .regex(/^\d+(\.\d{1,2})?$/, "Unit cost must be valid currency amount"),
 });
 
-export type CreatePurchaseInvoiceItemInput = z.input<typeof CreatePurchaseInvoiceItemInputSchema>;
+export type CreatePurchaseInvoiceItemInput = z.input<
+  typeof CreatePurchaseInvoiceItemInputSchema
+>;
 
 export const CreatePurchaseInvoiceInputSchema = z.object({
   supplierId: z.string().uuid("Invalid supplier UUID"),
   branchId: z.string().uuid("Invalid branch UUID"),
-  goodsReceiptId: z.string().uuid("Invalid goods receipt UUID").optional().nullable(),
+  goodsReceiptId: z
+    .string()
+    .uuid("Invalid goods receipt UUID")
+    .optional()
+    .nullable(),
   supplierInvoiceNumber: z.string().trim().min(2).max(100),
-  invoiceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invoice date must be YYYY-MM-DD"),
-  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Due date must be YYYY-MM-DD"),
+  invoiceDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Invoice date must be YYYY-MM-DD"),
+  dueDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Due date must be YYYY-MM-DD"),
   freightAmount: z
     .string()
     .trim()
-    .regex(/^\d+(\.\d{1,2})?$/, "Freight amount must be a valid non-negative amount")
+    .regex(
+      /^\d+(\.\d{1,2})?$/,
+      "Freight amount must be a valid non-negative amount",
+    )
     .optional()
     .default("0.00"),
-  items: z.array(CreatePurchaseInvoiceItemInputSchema).min(1, "Invoice must contain at least one line item"),
+  items: z
+    .array(CreatePurchaseInvoiceItemInputSchema)
+    .min(1, "Invoice must contain at least one line item"),
   applyAdvance: z.boolean().optional().default(true),
 });
 
-export type CreatePurchaseInvoiceInput = z.input<typeof CreatePurchaseInvoiceInputSchema>;
+export type CreatePurchaseInvoiceInput = z.input<
+  typeof CreatePurchaseInvoiceInputSchema
+>;
 
 /**
  * ============================================================
@@ -328,7 +398,9 @@ export const SupplierPaymentAllocationDtoSchema = z.object({
   allocatedAmount: z.string().regex(/^\d+(\.\d{1,2})?$/),
 });
 
-export type SupplierPaymentAllocationDto = z.infer<typeof SupplierPaymentAllocationDtoSchema>;
+export type SupplierPaymentAllocationDto = z.infer<
+  typeof SupplierPaymentAllocationDtoSchema
+>;
 
 export const SupplierPaymentDtoSchema = z.object({
   id: z.string().uuid(),
@@ -352,23 +424,38 @@ export type SupplierPaymentDto = z.infer<typeof SupplierPaymentDtoSchema>;
 
 export const CreateSupplierPaymentAllocationInputSchema = z.object({
   invoiceId: z.string().uuid("Invalid invoice UUID"),
-  amount: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Allocation amount must be valid currency amount"),
+  amount: z
+    .string()
+    .trim()
+    .regex(
+      /^\d+(\.\d{1,2})?$/,
+      "Allocation amount must be valid currency amount",
+    ),
 });
 
-export type CreateSupplierPaymentAllocationInput = z.infer<typeof CreateSupplierPaymentAllocationInputSchema>;
+export type CreateSupplierPaymentAllocationInput = z.infer<
+  typeof CreateSupplierPaymentAllocationInputSchema
+>;
 
 export const CreateSupplierPaymentInputSchema = z.object({
   supplierId: z.string().uuid("Invalid supplier UUID"),
   branchId: z.string().uuid("Invalid branch UUID"),
   financialAccountId: z.string().uuid("Invalid financial account UUID"),
-  amount: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Payment amount must be valid currency amount"),
+  amount: z
+    .string()
+    .trim()
+    .regex(/^\d+(\.\d{1,2})?$/, "Payment amount must be valid currency amount"),
   paymentMethod: z.enum(["CASH", "BANK_TRANSFER"]).default("BANK_TRANSFER"),
   transactionReference: z.string().trim().max(100).optional().nullable(),
-  paymentDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Payment date must be YYYY-MM-DD"),
+  paymentDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Payment date must be YYYY-MM-DD"),
   allocations: z.array(CreateSupplierPaymentAllocationInputSchema).optional(),
 });
 
-export type CreateSupplierPaymentInput = z.infer<typeof CreateSupplierPaymentInputSchema>;
+export type CreateSupplierPaymentInput = z.infer<
+  typeof CreateSupplierPaymentInputSchema
+>;
 
 export const SupplierAdvanceDtoSchema = z.object({
   id: z.string().uuid(),
@@ -391,22 +478,34 @@ export const CreateSupplierAdvanceInputSchema = z.object({
   supplierId: z.string().uuid("Invalid supplier UUID"),
   branchId: z.string().uuid("Invalid branch UUID"),
   financialAccountId: z.string().uuid("Invalid financial account UUID"),
-  amount: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Advance amount must be valid currency amount"),
+  amount: z
+    .string()
+    .trim()
+    .regex(/^\d+(\.\d{1,2})?$/, "Advance amount must be valid currency amount"),
   paymentMethod: z.enum(["CASH", "BANK_TRANSFER"]).default("BANK_TRANSFER"),
   transactionReference: z.string().trim().max(100).optional().nullable(),
-  paymentDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Payment date must be YYYY-MM-DD"),
+  paymentDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Payment date must be YYYY-MM-DD"),
 });
 
-export type CreateSupplierAdvanceInput = z.infer<typeof CreateSupplierAdvanceInputSchema>;
+export type CreateSupplierAdvanceInput = z.infer<
+  typeof CreateSupplierAdvanceInputSchema
+>;
 
 export const ApplySupplierAdvanceInputSchema = z.object({
   supplierId: z.string().uuid("Invalid supplier UUID"),
   invoiceId: z.string().uuid("Invalid invoice UUID"),
   advanceId: z.string().uuid("Invalid advance UUID"),
-  amount: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Applied amount must be valid currency amount"),
+  amount: z
+    .string()
+    .trim()
+    .regex(/^\d+(\.\d{1,2})?$/, "Applied amount must be valid currency amount"),
 });
 
-export type ApplySupplierAdvanceInput = z.infer<typeof ApplySupplierAdvanceInputSchema>;
+export type ApplySupplierAdvanceInput = z.infer<
+  typeof ApplySupplierAdvanceInputSchema
+>;
 
 /**
  * ============================================================
@@ -432,14 +531,26 @@ export type InventoryValuationDto = z.infer<typeof InventoryValuationDtoSchema>;
 export const InitializeOpeningValuationItemInputSchema = z.object({
   variantId: z.string().uuid("Invalid variant UUID"),
   quantityOnHand: z.number().int().nonnegative("Quantity must be non-negative"),
-  averageUnitCost: z.string().trim().regex(/^\d+(\.\d{1,4})?$/, "Average unit cost must be valid currency amount"),
+  averageUnitCost: z
+    .string()
+    .trim()
+    .regex(
+      /^\d+(\.\d{1,4})?$/,
+      "Average unit cost must be valid currency amount",
+    ),
 });
 
-export type InitializeOpeningValuationItemInput = z.input<typeof InitializeOpeningValuationItemInputSchema>;
+export type InitializeOpeningValuationItemInput = z.input<
+  typeof InitializeOpeningValuationItemInputSchema
+>;
 
 export const InitializeOpeningValuationInputSchema = z.object({
   branchId: z.string().uuid("Invalid branch UUID"),
-  items: z.array(InitializeOpeningValuationItemInputSchema).min(1, "Manifest must contain at least one item"),
+  items: z
+    .array(InitializeOpeningValuationItemInputSchema)
+    .min(1, "Manifest must contain at least one item"),
 });
 
-export type InitializeOpeningValuationInput = z.input<typeof InitializeOpeningValuationInputSchema>;
+export type InitializeOpeningValuationInput = z.input<
+  typeof InitializeOpeningValuationInputSchema
+>;

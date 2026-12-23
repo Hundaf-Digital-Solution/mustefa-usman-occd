@@ -3,7 +3,10 @@ import request from "supertest";
 import { randomUUID } from "node:crypto";
 import { inArray } from "drizzle-orm";
 import { createApp } from "../src/app/app.js";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   productCategoriesTable,
   brandsTable,
@@ -61,7 +64,10 @@ describe("Milestone 2B: Slice 6 — End-to-End Product Catalog & Master Data Tes
       .returning();
     expect(superUser).toBeDefined();
     cleanup.userIds.push(superUser!.id);
-    superAdminToken = tokenService.signAccessToken({ sub: superUser!.id, sid: randomUUID() });
+    superAdminToken = tokenService.signAccessToken({
+      sub: superUser!.id,
+      sid: randomUUID(),
+    });
 
     // 2. Create test user for BRANCH_ADMIN
     const [branchUser] = await db
@@ -77,7 +83,10 @@ describe("Milestone 2B: Slice 6 — End-to-End Product Catalog & Master Data Tes
       .returning();
     expect(branchUser).toBeDefined();
     cleanup.userIds.push(branchUser!.id);
-    branchAdminToken = tokenService.signAccessToken({ sub: branchUser!.id, sid: randomUUID() });
+    branchAdminToken = tokenService.signAccessToken({
+      sub: branchUser!.id,
+      sid: randomUUID(),
+    });
 
     // 3. Create test user for DRIVER
     const [driverUser] = await db
@@ -93,7 +102,10 @@ describe("Milestone 2B: Slice 6 — End-to-End Product Catalog & Master Data Tes
       .returning();
     expect(driverUser).toBeDefined();
     cleanup.userIds.push(driverUser!.id);
-    driverToken = tokenService.signAccessToken({ sub: driverUser!.id, sid: randomUUID() });
+    driverToken = tokenService.signAccessToken({
+      sub: driverUser!.id,
+      sid: randomUUID(),
+    });
 
     // 4. Create test user for FINANCE
     const [financeUser] = await db
@@ -109,7 +121,10 @@ describe("Milestone 2B: Slice 6 — End-to-End Product Catalog & Master Data Tes
       .returning();
     expect(financeUser).toBeDefined();
     cleanup.userIds.push(financeUser!.id);
-    financeToken = tokenService.signAccessToken({ sub: financeUser!.id, sid: randomUUID() });
+    financeToken = tokenService.signAccessToken({
+      sub: financeUser!.id,
+      sid: randomUUID(),
+    });
   });
 
   afterAll(async () => {
@@ -117,19 +132,29 @@ describe("Milestone 2B: Slice 6 — End-to-End Product Catalog & Master Data Tes
 
     // Delete in reverse foreign-key dependency order
     if (cleanup.variantIds.length > 0) {
-      await db.delete(productVariantsTable).where(inArray(productVariantsTable.id, cleanup.variantIds));
+      await db
+        .delete(productVariantsTable)
+        .where(inArray(productVariantsTable.id, cleanup.variantIds));
     }
     if (cleanup.productIds.length > 0) {
-      await db.delete(productsTable).where(inArray(productsTable.id, cleanup.productIds));
+      await db
+        .delete(productsTable)
+        .where(inArray(productsTable.id, cleanup.productIds));
     }
     if (cleanup.brandIds.length > 0) {
-      await db.delete(brandsTable).where(inArray(brandsTable.id, cleanup.brandIds));
+      await db
+        .delete(brandsTable)
+        .where(inArray(brandsTable.id, cleanup.brandIds));
     }
     if (cleanup.categoryIds.length > 0) {
-      await db.delete(productCategoriesTable).where(inArray(productCategoriesTable.id, cleanup.categoryIds));
+      await db
+        .delete(productCategoriesTable)
+        .where(inArray(productCategoriesTable.id, cleanup.categoryIds));
     }
     if (cleanup.userIds.length > 0) {
-      await db.delete(usersTable).where(inArray(usersTable.id, cleanup.userIds));
+      await db
+        .delete(usersTable)
+        .where(inArray(usersTable.id, cleanup.userIds));
     }
   });
 
@@ -140,15 +165,27 @@ describe("Milestone 2B: Slice 6 — End-to-End Product Catalog & Master Data Tes
     it("should reject unauthenticated requests on all endpoints with 401", async () => {
       const endpoints = [
         request(app).get("/api/v1/categories"),
-        request(app).post("/api/v1/categories").send({ code: "NO_AUTH", name: "No Auth" }),
+        request(app)
+          .post("/api/v1/categories")
+          .send({ code: "NO_AUTH", name: "No Auth" }),
         request(app).get("/api/v1/brands"),
-        request(app).post("/api/v1/brands").send({ code: "NO_AUTH", name: "No Auth" }),
+        request(app)
+          .post("/api/v1/brands")
+          .send({ code: "NO_AUTH", name: "No Auth" }),
         request(app).get("/api/v1/products"),
         request(app).get(`/api/v1/products/${randomUUID()}`),
-        request(app).post("/api/v1/products").send({ code: "NO_AUTH", name: "No Auth" }),
-        request(app).put(`/api/v1/products/${randomUUID()}`).send({ name: "No Auth" }),
-        request(app).post(`/api/v1/products/${randomUUID()}/variants`).send({ sku: "NO_AUTH" }),
-        request(app).put(`/api/v1/products/${randomUUID()}/variants/${randomUUID()}`).send({ name: "No Auth" }),
+        request(app)
+          .post("/api/v1/products")
+          .send({ code: "NO_AUTH", name: "No Auth" }),
+        request(app)
+          .put(`/api/v1/products/${randomUUID()}`)
+          .send({ name: "No Auth" }),
+        request(app)
+          .post(`/api/v1/products/${randomUUID()}/variants`)
+          .send({ sku: "NO_AUTH" }),
+        request(app)
+          .put(`/api/v1/products/${randomUUID()}/variants/${randomUUID()}`)
+          .send({ name: "No Auth" }),
       ];
 
       const responses = await Promise.all(endpoints);
@@ -160,7 +197,12 @@ describe("Milestone 2B: Slice 6 — End-to-End Product Catalog & Master Data Tes
     });
 
     it("should allow all operational roles (SUPER_ADMIN, BRANCH_ADMIN, DRIVER, FINANCE) to read catalog", async () => {
-      const tokens = [superAdminToken, branchAdminToken, driverToken, financeToken];
+      const tokens = [
+        superAdminToken,
+        branchAdminToken,
+        driverToken,
+        financeToken,
+      ];
 
       for (const token of tokens) {
         const catRes = await request(app)
@@ -760,7 +802,9 @@ describe("Milestone 2B: Slice 6 — End-to-End Product Catalog & Master Data Tes
         .get(`/api/v1/products/${parentProductId}`)
         .set("Authorization", `Bearer ${superAdminToken}`);
       expect(productRes.status).toBe(200);
-      const variant = productRes.body.data.variants.find((v: VariantDto) => v.id === createdVariantId);
+      const variant = productRes.body.data.variants.find(
+        (v: VariantDto) => v.id === createdVariantId,
+      );
       expect(variant).toBeDefined();
       expect(variant.isActive).toBe(false);
     });

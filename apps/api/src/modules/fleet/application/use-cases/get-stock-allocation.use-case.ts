@@ -12,7 +12,9 @@ export class GetStockAllocationUseCase {
     const request = await allocationRepo.findById(id);
 
     if (!request) {
-      throw new NotFoundError(`Stock allocation request with ID '${id}' not found.`);
+      throw new NotFoundError(
+        `Stock allocation request with ID '${id}' not found.`,
+      );
     }
 
     return toStockAllocationRequestDto(request);

@@ -23,11 +23,14 @@ type DbClient = typeof db;
 export class DrizzleSupplierPaymentRepository implements SupplierPaymentRepositoryPort {
   constructor(private readonly defaultDb: DbClient) {}
 
-  private getClient(client?: any): DbClient {
+  private getClient(client?: unknown): DbClient {
     return (client as DbClient) ?? this.defaultDb;
   }
 
-  async generatePaymentNumber(branchCode: string, client?: any): Promise<string> {
+  async generatePaymentNumber(
+    branchCode: string,
+    client?: unknown,
+  ): Promise<string> {
     const db = this.getClient(client);
 
     const [seq] = await db
@@ -39,7 +42,10 @@ export class DrizzleSupplierPaymentRepository implements SupplierPaymentReposito
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({
-        target: [documentSequencesTable.branchCode, documentSequencesTable.documentType],
+        target: [
+          documentSequencesTable.branchCode,
+          documentSequencesTable.documentType,
+        ],
         set: {
           currentValue: sql`${documentSequencesTable.currentValue} + 1`,
           updatedAt: new Date(),
@@ -51,7 +57,7 @@ export class DrizzleSupplierPaymentRepository implements SupplierPaymentReposito
     return `SPAY-${branchCode.toUpperCase()}-${padded}`;
   }
 
-  async findById(id: string, client?: any): Promise<SupplierPayment | null> {
+  async findById(id: string, client?: unknown): Promise<SupplierPayment | null> {
     const db = this.getClient(client);
 
     const [row] = await db
@@ -62,9 +68,18 @@ export class DrizzleSupplierPaymentRepository implements SupplierPaymentReposito
         financialAccountName: financialAccountsTable.name,
       })
       .from(supplierPaymentsTable)
-      .innerJoin(suppliersTable, eq(supplierPaymentsTable.supplierId, suppliersTable.id))
-      .innerJoin(branchesTable, eq(supplierPaymentsTable.branchId, branchesTable.id))
-      .innerJoin(financialAccountsTable, eq(supplierPaymentsTable.financialAccountId, financialAccountsTable.id))
+      .innerJoin(
+        suppliersTable,
+        eq(supplierPaymentsTable.supplierId, suppliersTable.id),
+      )
+      .innerJoin(
+        branchesTable,
+        eq(supplierPaymentsTable.branchId, branchesTable.id),
+      )
+      .innerJoin(
+        financialAccountsTable,
+        eq(supplierPaymentsTable.financialAccountId, financialAccountsTable.id),
+      )
       .where(eq(supplierPaymentsTable.id, id))
       .limit(1);
 
@@ -76,13 +91,19 @@ export class DrizzleSupplierPaymentRepository implements SupplierPaymentReposito
         invoiceNumber: purchaseInvoicesTable.invoiceNumber,
       })
       .from(supplierPaymentAllocationsTable)
-      .innerJoin(purchaseInvoicesTable, eq(supplierPaymentAllocationsTable.invoiceId, purchaseInvoicesTable.id))
+      .innerJoin(
+        purchaseInvoicesTable,
+        eq(supplierPaymentAllocationsTable.invoiceId, purchaseInvoicesTable.id),
+      )
       .where(eq(supplierPaymentAllocationsTable.paymentId, id));
 
     return this.mapToEntity(row, allocRows);
   }
 
-  async findByNumber(paymentNumber: string, client?: any): Promise<SupplierPayment | null> {
+  async findByNumber(
+    paymentNumber: string,
+    client?: unknown,
+  ): Promise<SupplierPayment | null> {
     const db = this.getClient(client);
 
     const [row] = await db
@@ -93,9 +114,18 @@ export class DrizzleSupplierPaymentRepository implements SupplierPaymentReposito
         financialAccountName: financialAccountsTable.name,
       })
       .from(supplierPaymentsTable)
-      .innerJoin(suppliersTable, eq(supplierPaymentsTable.supplierId, suppliersTable.id))
-      .innerJoin(branchesTable, eq(supplierPaymentsTable.branchId, branchesTable.id))
-      .innerJoin(financialAccountsTable, eq(supplierPaymentsTable.financialAccountId, financialAccountsTable.id))
+      .innerJoin(
+        suppliersTable,
+        eq(supplierPaymentsTable.supplierId, suppliersTable.id),
+      )
+      .innerJoin(
+        branchesTable,
+        eq(supplierPaymentsTable.branchId, branchesTable.id),
+      )
+      .innerJoin(
+        financialAccountsTable,
+        eq(supplierPaymentsTable.financialAccountId, financialAccountsTable.id),
+      )
       .where(eq(supplierPaymentsTable.paymentNumber, paymentNumber))
       .limit(1);
 
@@ -107,13 +137,16 @@ export class DrizzleSupplierPaymentRepository implements SupplierPaymentReposito
         invoiceNumber: purchaseInvoicesTable.invoiceNumber,
       })
       .from(supplierPaymentAllocationsTable)
-      .innerJoin(purchaseInvoicesTable, eq(supplierPaymentAllocationsTable.invoiceId, purchaseInvoicesTable.id))
+      .innerJoin(
+        purchaseInvoicesTable,
+        eq(supplierPaymentAllocationsTable.invoiceId, purchaseInvoicesTable.id),
+      )
       .where(eq(supplierPaymentAllocationsTable.paymentId, row.payment.id));
 
     return this.mapToEntity(row, allocRows);
   }
 
-  async save(payment: SupplierPayment, client?: any): Promise<SupplierPayment> {
+  async save(payment: SupplierPayment, client?: unknown): Promise<SupplierPayment> {
     const db = this.getClient(client);
     const json = payment.toJSON();
 
@@ -155,7 +188,7 @@ export class DrizzleSupplierPaymentRepository implements SupplierPaymentReposito
           invoiceId: a.invoiceId,
           allocatedAmount: a.allocatedAmount,
           createdAt: a.createdAt,
-        }))
+        })),
       );
     }
 
@@ -164,7 +197,7 @@ export class DrizzleSupplierPaymentRepository implements SupplierPaymentReposito
 
   async list(
     params: ListSupplierPaymentsParams,
-    client?: any
+    client?: unknown,
   ): Promise<{ payments: SupplierPayment[]; total: number }> {
     const db = this.getClient(client);
     const page = params.page ?? 1;
@@ -203,9 +236,18 @@ export class DrizzleSupplierPaymentRepository implements SupplierPaymentReposito
         financialAccountName: financialAccountsTable.name,
       })
       .from(supplierPaymentsTable)
-      .innerJoin(suppliersTable, eq(supplierPaymentsTable.supplierId, suppliersTable.id))
-      .innerJoin(branchesTable, eq(supplierPaymentsTable.branchId, branchesTable.id))
-      .innerJoin(financialAccountsTable, eq(supplierPaymentsTable.financialAccountId, financialAccountsTable.id))
+      .innerJoin(
+        suppliersTable,
+        eq(supplierPaymentsTable.supplierId, suppliersTable.id),
+      )
+      .innerJoin(
+        branchesTable,
+        eq(supplierPaymentsTable.branchId, branchesTable.id),
+      )
+      .innerJoin(
+        financialAccountsTable,
+        eq(supplierPaymentsTable.financialAccountId, financialAccountsTable.id),
+      )
       .where(whereClause)
       .orderBy(desc(supplierPaymentsTable.createdAt))
       .limit(limit)
@@ -222,10 +264,18 @@ export class DrizzleSupplierPaymentRepository implements SupplierPaymentReposito
         invoiceNumber: purchaseInvoicesTable.invoiceNumber,
       })
       .from(supplierPaymentAllocationsTable)
-      .innerJoin(purchaseInvoicesTable, eq(supplierPaymentAllocationsTable.invoiceId, purchaseInvoicesTable.id))
-      .where(sql`${supplierPaymentAllocationsTable.paymentId} IN ${paymentIds}`);
+      .innerJoin(
+        purchaseInvoicesTable,
+        eq(supplierPaymentAllocationsTable.invoiceId, purchaseInvoicesTable.id),
+      )
+      .where(
+        sql`${supplierPaymentAllocationsTable.paymentId} IN ${paymentIds}`,
+      );
 
-    const allocsByPaymentId = new Map<string, Array<{ alloc: SupplierPaymentAllocationRow; invoiceNumber: string }>>();
+    const allocsByPaymentId = new Map<
+      string,
+      Array<{ alloc: SupplierPaymentAllocationRow; invoiceNumber: string }>
+    >();
     for (const allocRow of allAllocs) {
       const arr = allocsByPaymentId.get(allocRow.alloc.paymentId) ?? [];
       arr.push(allocRow);
@@ -233,7 +283,7 @@ export class DrizzleSupplierPaymentRepository implements SupplierPaymentReposito
     }
 
     const payments = rows.map((r) =>
-      this.mapToEntity(r, allocsByPaymentId.get(r.payment.id) ?? [])
+      this.mapToEntity(r, allocsByPaymentId.get(r.payment.id) ?? []),
     );
 
     return { payments, total };
@@ -249,16 +299,18 @@ export class DrizzleSupplierPaymentRepository implements SupplierPaymentReposito
     allocRows: Array<{
       alloc: SupplierPaymentAllocationRow;
       invoiceNumber: string;
-    }>
+    }>,
   ): SupplierPayment {
-    const allocations: SupplierPaymentAllocationProps[] = allocRows.map((r) => ({
-      id: r.alloc.id,
-      paymentId: r.alloc.paymentId,
-      invoiceId: r.alloc.invoiceId,
-      invoiceNumber: r.invoiceNumber,
-      allocatedAmount: r.alloc.allocatedAmount,
-      createdAt: r.alloc.createdAt,
-    }));
+    const allocations: SupplierPaymentAllocationProps[] = allocRows.map(
+      (r) => ({
+        id: r.alloc.id,
+        paymentId: r.alloc.paymentId,
+        invoiceId: r.alloc.invoiceId,
+        invoiceNumber: r.invoiceNumber,
+        allocatedAmount: r.alloc.allocatedAmount,
+        createdAt: r.alloc.createdAt,
+      }),
+    );
 
     return new SupplierPayment({
       id: row.payment.id,

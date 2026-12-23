@@ -1,9 +1,15 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { type GoodsReceiptRepositoryPort, type ListGoodsReceiptsParams } from "../src/modules/procurement/application/ports/goods-receipt-repository.port.js";
+import {
+  type GoodsReceiptRepositoryPort,
+  type ListGoodsReceiptsParams,
+} from "../src/modules/procurement/application/ports/goods-receipt-repository.port.js";
 import { type PurchaseOrderRepositoryPort } from "../src/modules/procurement/application/ports/purchase-order-repository.port.js";
 import { type WarehouseBalanceRepositoryPort } from "../src/modules/inventory/application/ports/warehouse-balance-repository.port.js";
 import { type InventoryMovementRepositoryPort } from "../src/modules/inventory/application/ports/inventory-movement-repository.port.js";
-import { type BranchReadPort, type BranchReadModel } from "../src/modules/inventory/application/ports/branch-read.port.js";
+import {
+  type BranchReadPort,
+  type BranchReadModel,
+} from "../src/modules/inventory/application/ports/branch-read.port.js";
 import { GoodsReceipt } from "../src/modules/procurement/domain/goods-receipt.entity.js";
 import { PurchaseOrder } from "../src/modules/procurement/domain/purchase-order.entity.js";
 import { WarehouseInventoryBalanceEntity } from "../src/modules/inventory/domain/warehouse-balance.entity.js";
@@ -40,13 +46,17 @@ class InMemoryGoodsReceiptRepo implements GoodsReceiptRepositoryPort {
     return grn;
   }
 
-  async list(params: ListGoodsReceiptsParams): Promise<{ goodsReceipts: GoodsReceipt[]; total: number }> {
+  async list(
+    params: ListGoodsReceiptsParams,
+  ): Promise<{ goodsReceipts: GoodsReceipt[]; total: number }> {
     let result = Array.from(this.receipts.values());
     if (params.branchId) {
       result = result.filter((r) => r.branchId === params.branchId);
     }
     if (params.purchaseOrderId) {
-      result = result.filter((r) => r.purchaseOrderId === params.purchaseOrderId);
+      result = result.filter(
+        (r) => r.purchaseOrderId === params.purchaseOrderId,
+      );
     }
     if (params.supplierId) {
       result = result.filter((r) => r.supplierId === params.supplierId);
@@ -61,7 +71,9 @@ class InMemoryGoodsReceiptRepo implements GoodsReceiptRepositoryPort {
     const offset = (page - 1) * limit;
 
     return {
-      goodsReceipts: result.slice(offset, offset + limit).map((r) => new GoodsReceipt(r.toJSON())),
+      goodsReceipts: result
+        .slice(offset, offset + limit)
+        .map((r) => new GoodsReceipt(r.toJSON())),
       total,
     };
   }
@@ -92,11 +104,16 @@ class InMemoryWarehouseBalanceRepo implements Partial<WarehouseBalanceRepository
     return `${branchId}:${variantId}`;
   }
 
-  async findByBranchAndVariant(branchId: string, variantId: string): Promise<WarehouseInventoryBalanceEntity | null> {
+  async findByBranchAndVariant(
+    branchId: string,
+    variantId: string,
+  ): Promise<WarehouseInventoryBalanceEntity | null> {
     return this.balances.get(this.key(branchId, variantId)) ?? null;
   }
 
-  async save(balance: WarehouseInventoryBalanceEntity): Promise<WarehouseInventoryBalanceEntity> {
+  async save(
+    balance: WarehouseInventoryBalanceEntity,
+  ): Promise<WarehouseInventoryBalanceEntity> {
     this.balances.set(this.key(balance.branchId, balance.variantId), balance);
     return balance;
   }
@@ -105,7 +122,9 @@ class InMemoryWarehouseBalanceRepo implements Partial<WarehouseBalanceRepository
 class InMemoryInventoryMovementRepo implements Partial<InventoryMovementRepositoryPort> {
   public movements: InventoryMovementEntity[] = [];
 
-  async save(movement: InventoryMovementEntity): Promise<InventoryMovementEntity> {
+  async save(
+    movement: InventoryMovementEntity,
+  ): Promise<InventoryMovementEntity> {
     this.movements.push(movement);
     return movement;
   }
@@ -186,7 +205,7 @@ describe("Milestone 7: Goods Receipt Use Cases & Physical Inventory Intake", () 
       poRepo as unknown as PurchaseOrderRepositoryPort,
       balanceRepo as unknown as WarehouseBalanceRepositoryPort,
       movementRepo as unknown as InventoryMovementRepositoryPort,
-      branchReader
+      branchReader,
     );
     getGrnUseCase = new GetGoodsReceiptUseCase(grnRepo);
     listGrnUseCase = new ListGoodsReceiptsUseCase(grnRepo);
@@ -209,7 +228,7 @@ describe("Milestone 7: Goods Receipt Use Cases & Physical Inventory Intake", () 
             },
           ],
         },
-        userId
+        userId,
       );
 
       expect(result.id).toBeDefined();
@@ -223,7 +242,10 @@ describe("Milestone 7: Goods Receipt Use Cases & Physical Inventory Intake", () 
       expect(updatedPo?.status).toBe(PURCHASE_ORDER_STATUS.PARTIALLY_RECEIVED);
 
       // Verify physical stock on hand in warehouse balance increased
-      const balance = await balanceRepo.findByBranchAndVariant(branchId, variantId);
+      const balance = await balanceRepo.findByBranchAndVariant(
+        branchId,
+        variantId,
+      );
       expect(balance).toBeDefined();
       expect(balance?.quantityOnHand).toBe(238);
 
@@ -254,7 +276,7 @@ describe("Milestone 7: Goods Receipt Use Cases & Physical Inventory Intake", () 
             },
           ],
         },
-        userId
+        userId,
       );
 
       // Second receipt of remaining 40
@@ -271,14 +293,17 @@ describe("Milestone 7: Goods Receipt Use Cases & Physical Inventory Intake", () 
             },
           ],
         },
-        userId
+        userId,
       );
 
       const finalPo = await poRepo.findById(poId);
       expect(finalPo?.status).toBe(PURCHASE_ORDER_STATUS.FULLY_RECEIVED);
       expect(finalPo?.items[0]!.quantityReceived).toBe(240);
 
-      const balance = await balanceRepo.findByBranchAndVariant(branchId, variantId);
+      const balance = await balanceRepo.findByBranchAndVariant(
+        branchId,
+        variantId,
+      );
       expect(balance?.quantityOnHand).toBe(240);
       expect(movementRepo.movements).toHaveLength(2);
     });
@@ -320,9 +345,11 @@ describe("Milestone 7: Goods Receipt Use Cases & Physical Inventory Intake", () 
               },
             ],
           },
-          userId
-        )
-      ).rejects.toThrow("Cannot receive goods for purchase order in 'DRAFT' status");
+          userId,
+        ),
+      ).rejects.toThrow(
+        "Cannot receive goods for purchase order in 'DRAFT' status",
+      );
     });
   });
 
@@ -334,7 +361,7 @@ describe("Milestone 7: Goods Receipt Use Cases & Physical Inventory Intake", () 
           receivedDate: "2026-09-14",
           items: [{ variantId, quantityAccepted: 100, unitCost: "40.00" }],
         },
-        userId
+        userId,
       );
 
       const retrieved = await getGrnUseCase.execute(created.id);

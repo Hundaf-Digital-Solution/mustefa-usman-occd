@@ -1,6 +1,6 @@
 /**
  * Centralized Schema Registry for Drizzle ORM
- * 
+ *
  * Aggregates all business domain tables, constraints, and relationships
  * for the Mustefa Usman OCCD Modular Monolith persistence layer.
  */
@@ -10,7 +10,9 @@ import { pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
 
 export const systemMigrationsTable = pgTable("_system_migrations_meta", {
   id: varchar("id", { length: 64 }).primaryKey(),
-  appliedAt: timestamp("applied_at", { withTimezone: true }).defaultNow().notNull(),
+  appliedAt: timestamp("applied_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
 });
 
 // Domain Schemas
@@ -48,6 +50,8 @@ export * from "./inventory-valuations.schema.js";
 // System Configuration & Policies
 export * from "./system-settings.schema.js";
 
+// Immutable Audit Trail
+export * from "./audit-logs.schema.js";
+
 // Relational Mappings
 export * from "./relations.js";
-

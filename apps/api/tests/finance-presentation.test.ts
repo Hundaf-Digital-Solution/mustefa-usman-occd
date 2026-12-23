@@ -46,7 +46,9 @@ describe("Milestone 6 Slice 11: Finance Presentation Layer & REST Endpoints", ()
     });
 
     it("POST /api/v1/finance/journals/:id/reverse should return 401 when unauthenticated", async () => {
-      const res = await request(app).post(`/api/v1/finance/journals/${testJournalId}/reverse`).send({});
+      const res = await request(app)
+        .post(`/api/v1/finance/journals/${testJournalId}/reverse`)
+        .send({});
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
@@ -58,13 +60,17 @@ describe("Milestone 6 Slice 11: Finance Presentation Layer & REST Endpoints", ()
     });
 
     it("POST /api/v1/finance/fiscal-years should return 401 when unauthenticated", async () => {
-      const res = await request(app).post("/api/v1/finance/fiscal-years").send({});
+      const res = await request(app)
+        .post("/api/v1/finance/fiscal-years")
+        .send({});
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
 
     it("POST /api/v1/finance/periods/:id/close should return 401 when unauthenticated", async () => {
-      const res = await request(app).post(`/api/v1/finance/periods/${randomUUID()}/close`).send({});
+      const res = await request(app)
+        .post(`/api/v1/finance/periods/${randomUUID()}/close`)
+        .send({});
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
@@ -76,7 +82,9 @@ describe("Milestone 6 Slice 11: Finance Presentation Layer & REST Endpoints", ()
     });
 
     it("POST /api/v1/finance/financial-accounts should return 401 when unauthenticated", async () => {
-      const res = await request(app).post("/api/v1/finance/financial-accounts").send({});
+      const res = await request(app)
+        .post("/api/v1/finance/financial-accounts")
+        .send({});
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
@@ -94,7 +102,9 @@ describe("Milestone 6 Slice 11: Finance Presentation Layer & REST Endpoints", ()
     });
 
     it("POST /api/v1/finance/expenses/:id/approve should return 401 when unauthenticated", async () => {
-      const res = await request(app).post(`/api/v1/finance/expenses/${testExpenseId}/approve`).send({});
+      const res = await request(app)
+        .post(`/api/v1/finance/expenses/${testExpenseId}/approve`)
+        .send({});
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
@@ -112,20 +122,30 @@ describe("Milestone 6 Slice 11: Finance Presentation Layer & REST Endpoints", ()
     });
 
     it("POST /api/v1/finance/reconciliations should return 401 when unauthenticated", async () => {
-      const res = await request(app).post("/api/v1/finance/reconciliations").send({});
+      const res = await request(app)
+        .post("/api/v1/finance/reconciliations")
+        .send({});
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
 
     it("GET /api/v1/finance/reports/trial-balance should return 401 when unauthenticated", async () => {
-      const res = await request(app).get("/api/v1/finance/reports/trial-balance");
+      const res = await request(app).get(
+        "/api/v1/finance/reports/trial-balance",
+      );
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
   });
 
   describe("2. FinanceController Unit & Isolation Logic", () => {
-    const mockAccountRepo = { findById: vi.fn(), findByCode: vi.fn(), list: vi.fn(), save: vi.fn(), updateBalance: vi.fn() };
+    const mockAccountRepo = {
+      findById: vi.fn(),
+      findByCode: vi.fn(),
+      list: vi.fn(),
+      save: vi.fn(),
+      updateBalance: vi.fn(),
+    };
     const mockCreateAccountUseCase = { execute: vi.fn() };
     const mockListAccountsUseCase = { execute: vi.fn() };
     const mockJournalRepo = { findById: vi.fn(), list: vi.fn(), save: vi.fn() };
@@ -180,7 +200,7 @@ describe("Milestone 6 Slice 11: Finance Presentation Layer & REST Endpoints", ()
       mockListTransfersUseCase as any,
       mockSubmitReconciliationUseCase as any,
       mockListReconciliationsUseCase as any,
-      mockGetReconciliationUseCase as any
+      mockGetReconciliationUseCase as any,
     );
 
     beforeEach(() => {
@@ -188,7 +208,12 @@ describe("Milestone 6 Slice 11: Finance Presentation Layer & REST Endpoints", ()
     });
 
     it("should successfully handle createAccount request", async () => {
-      const mockResult = { id: randomUUID(), code: "1010", name: "Cash", category: ACCOUNT_CATEGORIES.ASSET };
+      const mockResult = {
+        id: randomUUID(),
+        code: "1010",
+        name: "Cash",
+        category: ACCOUNT_CATEGORIES.ASSET,
+      };
       mockCreateAccountUseCase.execute.mockResolvedValueOnce(mockResult);
 
       const req = {
@@ -214,11 +239,19 @@ describe("Milestone 6 Slice 11: Finance Presentation Layer & REST Endpoints", ()
         isActive: true,
       });
       expect(res.status).toHaveBeenCalledWith(201);
-      expect(res.json).toHaveBeenCalledWith({ success: true, data: mockResult });
+      expect(res.json).toHaveBeenCalledWith({
+        success: true,
+        data: mockResult,
+      });
     });
 
     it("should successfully handle postJournal request", async () => {
-      const mockResult = { id: randomUUID(), entryNumber: "JRN-001", totalDebit: "500.00", totalCredit: "500.00" };
+      const mockResult = {
+        id: randomUUID(),
+        entryNumber: "JRN-001",
+        totalDebit: "500.00",
+        totalCredit: "500.00",
+      };
       mockPostJournalEntryUseCase.execute.mockResolvedValueOnce(mockResult);
 
       const req = {
@@ -228,8 +261,16 @@ describe("Milestone 6 Slice 11: Finance Presentation Layer & REST Endpoints", ()
           sourceReference: "VOUCHER-99",
           narration: "Adjustment entry",
           lines: [
-            { accountId: randomUUID(), debitAmount: "500.00", creditAmount: "0.00" },
-            { accountId: randomUUID(), debitAmount: "0.00", creditAmount: "500.00" },
+            {
+              accountId: randomUUID(),
+              debitAmount: "500.00",
+              creditAmount: "0.00",
+            },
+            {
+              accountId: randomUUID(),
+              debitAmount: "0.00",
+              creditAmount: "500.00",
+            },
           ],
         },
         user: { id: testUserId, role: SYSTEM_ROLES.FINANCE },
@@ -243,13 +284,23 @@ describe("Milestone 6 Slice 11: Finance Presentation Layer & REST Endpoints", ()
 
       await controller.postJournal(req, res, next);
 
-      expect(mockPostJournalEntryUseCase.execute).toHaveBeenCalledWith(req.body, testUserId);
+      expect(mockPostJournalEntryUseCase.execute).toHaveBeenCalledWith(
+        req.body,
+        testUserId,
+      );
       expect(res.status).toHaveBeenCalledWith(201);
-      expect(res.json).toHaveBeenCalledWith({ success: true, data: mockResult });
+      expect(res.json).toHaveBeenCalledWith({
+        success: true,
+        data: mockResult,
+      });
     });
 
     it("should successfully handle reverseJournal request", async () => {
-      const mockResult = { id: randomUUID(), status: "POSTED", narration: "Reversal entry" };
+      const mockResult = {
+        id: randomUUID(),
+        status: "POSTED",
+        narration: "Reversal entry",
+      };
       mockReverseJournalEntryUseCase.execute.mockResolvedValueOnce(mockResult);
 
       const req = {
@@ -269,13 +320,18 @@ describe("Milestone 6 Slice 11: Finance Presentation Layer & REST Endpoints", ()
       expect(mockReverseJournalEntryUseCase.execute).toHaveBeenCalledWith(
         testJournalId,
         { reason: "Correction of erroneous journal entry" },
-        testUserId
+        testUserId,
       );
       expect(res.status).toHaveBeenCalledWith(200);
     });
 
     it("should successfully handle createExpense request", async () => {
-      const mockResult = { id: randomUUID(), expenseNumber: "EXP-001", amount: "1200.00", status: "PENDING" };
+      const mockResult = {
+        id: randomUUID(),
+        expenseNumber: "EXP-001",
+        amount: "1200.00",
+        status: "PENDING",
+      };
       mockCreateExpenseUseCase.execute.mockResolvedValueOnce(mockResult);
 
       const req = {
@@ -287,7 +343,11 @@ describe("Milestone 6 Slice 11: Finance Presentation Layer & REST Endpoints", ()
           payee: "Total Energies",
           description: "Fuel refill",
         },
-        user: { id: testUserId, role: SYSTEM_ROLES.BRANCH_ADMIN, branchId: testBranchId },
+        user: {
+          id: testUserId,
+          role: SYSTEM_ROLES.BRANCH_ADMIN,
+          branchId: testBranchId,
+        },
       } as unknown as AppRequest;
 
       const res = {
@@ -302,13 +362,18 @@ describe("Milestone 6 Slice 11: Finance Presentation Layer & REST Endpoints", ()
         req.body,
         testUserId,
         undefined,
-        { branchId: testBranchId, role: SYSTEM_ROLES.BRANCH_ADMIN }
+        { branchId: testBranchId, role: SYSTEM_ROLES.BRANCH_ADMIN },
       );
       expect(res.status).toHaveBeenCalledWith(201);
     });
 
     it("should successfully handle transferFunds request", async () => {
-      const mockResult = { id: randomUUID(), transferNumber: "TRF-0001", amount: "5000.00", status: "COMPLETED" };
+      const mockResult = {
+        id: randomUUID(),
+        transferNumber: "TRF-0001",
+        amount: "5000.00",
+        status: "COMPLETED",
+      };
       mockTransferFundsUseCase.execute.mockResolvedValueOnce(mockResult);
 
       const req = {
@@ -318,7 +383,11 @@ describe("Milestone 6 Slice 11: Finance Presentation Layer & REST Endpoints", ()
           amount: "5000.00",
           transferDate: "2026-03-20",
         },
-        user: { id: testUserId, role: SYSTEM_ROLES.FINANCE, branchId: testBranchId },
+        user: {
+          id: testUserId,
+          role: SYSTEM_ROLES.FINANCE,
+          branchId: testBranchId,
+        },
       } as unknown as AppRequest;
 
       const res = {
@@ -333,18 +402,28 @@ describe("Milestone 6 Slice 11: Finance Presentation Layer & REST Endpoints", ()
         req.body,
         testUserId,
         undefined,
-        { branchId: testBranchId, role: SYSTEM_ROLES.FINANCE }
+        { branchId: testBranchId, role: SYSTEM_ROLES.FINANCE },
       );
       expect(res.status).toHaveBeenCalledWith(201);
     });
 
     it("should successfully handle getTrialBalance request", async () => {
-      const mockResult = { asOfDate: "2026-03-31", isBalanced: true, rows: [], totalDebit: "0.00", totalCredit: "0.00" };
+      const mockResult = {
+        asOfDate: "2026-03-31",
+        isBalanced: true,
+        rows: [],
+        totalDebit: "0.00",
+        totalCredit: "0.00",
+      };
       mockGetTrialBalanceUseCase.execute.mockResolvedValueOnce(mockResult);
 
       const req = {
         query: { asOfDate: "2026-03-31", branchId: testBranchId },
-        user: { id: testUserId, role: SYSTEM_ROLES.FINANCE, branchId: testBranchId },
+        user: {
+          id: testUserId,
+          role: SYSTEM_ROLES.FINANCE,
+          branchId: testBranchId,
+        },
       } as unknown as AppRequest;
 
       const res = {
@@ -361,10 +440,13 @@ describe("Milestone 6 Slice 11: Finance Presentation Layer & REST Endpoints", ()
           branchId: testBranchId,
         },
         undefined,
-        { branchId: testBranchId, role: SYSTEM_ROLES.FINANCE }
+        { branchId: testBranchId, role: SYSTEM_ROLES.FINANCE },
       );
       expect(res.status).toHaveBeenCalledWith(200);
-      expect(res.json).toHaveBeenCalledWith({ success: true, data: mockResult });
+      expect(res.json).toHaveBeenCalledWith({
+        success: true,
+        data: mockResult,
+      });
     });
   });
 });

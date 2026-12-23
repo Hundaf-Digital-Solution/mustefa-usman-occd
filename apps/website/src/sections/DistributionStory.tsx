@@ -1,4 +1,10 @@
-import { Warehouse, Truck, ShoppingBag, ReceiptText, RefreshCw } from "lucide-react";
+import {
+  Warehouse,
+  Truck,
+  ShoppingBag,
+  ReceiptText,
+  RefreshCw,
+} from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
@@ -42,7 +48,10 @@ export function DistributionStory() {
   ];
 
   return (
-    <section id="distribution" className="py-20 sm:py-28 bg-white relative overflow-hidden">
+    <section
+      id="distribution"
+      className="py-20 sm:py-28 bg-white relative overflow-hidden"
+    >
       <Container className="relative z-10 space-y-16">
         <SectionHeading
           badge="Operational Journey"

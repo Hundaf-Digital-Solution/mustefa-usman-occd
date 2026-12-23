@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   usersTable,
@@ -133,16 +136,19 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
         memo: journalLinesTable.memo,
       })
       .from(journalLinesTable)
-      .innerJoin(chartOfAccountsTable, eq(journalLinesTable.accountId, chartOfAccountsTable.id))
+      .innerJoin(
+        chartOfAccountsTable,
+        eq(journalLinesTable.accountId, chartOfAccountsTable.id),
+      )
       .where(eq(journalLinesTable.journalEntryId, entry.id));
 
     const totalDebit = lines.reduce(
       (acc, l) => acc.add(Money.fromDecimal(l.debitAmount)),
-      Money.zero()
+      Money.zero(),
     );
     const totalCredit = lines.reduce(
       (acc, l) => acc.add(Money.fromDecimal(l.creditAmount)),
-      Money.zero()
+      Money.zero(),
     );
 
     return {
@@ -157,7 +163,9 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
   beforeAll(async () => {
     isDbOnline = await checkDatabaseConnection();
     if (!isDbOnline) {
-      console.warn("Database offline. Skipping Milestone 7 E2E integration test.");
+      console.warn(
+        "Database offline. Skipping Milestone 7 E2E integration test.",
+      );
       return;
     }
 
@@ -295,16 +303,18 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
       })
       .returning();
 
-    await db
-      .insert(accountingPeriodsTable)
-      .values({
-        fiscalYearId: fiscalYear!.id,
-        periodNumber: now.getMonth() + 1,
-        name: `M-M7-${suffix}`,
-        startDate: new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10),
-        endDate: new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10),
-        status: "OPEN",
-      });
+    await db.insert(accountingPeriodsTable).values({
+      fiscalYearId: fiscalYear!.id,
+      periodNumber: now.getMonth() + 1,
+      name: `M-M7-${suffix}`,
+      startDate: new Date(now.getFullYear(), now.getMonth(), 1)
+        .toISOString()
+        .slice(0, 10),
+      endDate: new Date(now.getFullYear(), now.getMonth() + 1, 0)
+        .toISOString()
+        .slice(0, 10),
+      status: "OPEN",
+    });
 
     // 6. Setup Finance Services & Financial Accounts for Bank Settlements
     const accountRepo = new DrizzleAccountRepository(db);
@@ -320,16 +330,22 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
     paymentRepo = new DrizzleSupplierPaymentRepository(db);
     advanceRepo = new DrizzleSupplierAdvanceRepository(db);
 
-    postJournalUseCase = new PostJournalEntryUseCase(db, journalRepo, accountRepo);
+    postJournalUseCase = new PostJournalEntryUseCase(
+      db,
+      journalRepo,
+      accountRepo,
+    );
     financeService = new FinanceAccountingService(
       postJournalUseCase,
       accountRepo,
       financialAccountRepo,
-      valuationRepo
+      valuationRepo,
     );
     await financeService.ensureStandardAccountsExist();
 
-    const bankGl = await accountRepo.findByCode(STANDARD_ACCOUNTS.BANK_CBE.code);
+    const bankGl = await accountRepo.findByCode(
+      STANDARD_ACCOUNTS.BANK_CBE.code,
+    );
 
     const [bankA] = await db
       .insert(financialAccountsTable)
@@ -361,7 +377,9 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
       .returning();
     bankAccountBId = bankB!.id;
 
-    const cashGl = await accountRepo.findByCode(STANDARD_ACCOUNTS.CASH_ON_HAND.code);
+    const cashGl = await accountRepo.findByCode(
+      STANDARD_ACCOUNTS.CASH_ON_HAND.code,
+    );
     await db.insert(financialAccountsTable).values([
       {
         branchId: branchAId,
@@ -384,14 +402,38 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
     // 7. Read Ports
     branchReadPort = {
       getBranchById: async (id) => {
-        if (id === branchAId) return { id: branchAId, code: branchACode, name: "Bale Robe", isActive: true };
-        if (id === branchBId) return { id: branchBId, code: branchBCode, name: "Ginir", isActive: true };
+        if (id === branchAId)
+          return {
+            id: branchAId,
+            code: branchACode,
+            name: "Bale Robe",
+            isActive: true,
+          };
+        if (id === branchBId)
+          return {
+            id: branchBId,
+            code: branchBCode,
+            name: "Ginir",
+            isActive: true,
+          };
         return null;
       },
       getBranchesByIds: async (ids) => {
         const res = [];
-        if (ids.includes(branchAId)) res.push({ id: branchAId, code: branchACode, name: "Bale Robe", isActive: true });
-        if (ids.includes(branchBId)) res.push({ id: branchBId, code: branchBCode, name: "Ginir", isActive: true });
+        if (ids.includes(branchAId))
+          res.push({
+            id: branchAId,
+            code: branchACode,
+            name: "Bale Robe",
+            isActive: true,
+          });
+        if (ids.includes(branchBId))
+          res.push({
+            id: branchBId,
+            code: branchBCode,
+            name: "Ginir",
+            isActive: true,
+          });
         return res;
       },
       listBranches: async () => [
@@ -422,16 +464,29 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
 
     productReadPort = {
       getVariantById: async (id) => (id === variantId ? variantModel : null),
-      getVariantBySku: async (sku) => (sku === variantModel.sku ? variantModel : null),
-      getVariantsByIds: async (ids) => (ids.includes(variantId) ? [variantModel] : []),
+      getVariantBySku: async (sku) =>
+        sku === variantModel.sku ? variantModel : null,
+      getVariantsByIds: async (ids) =>
+        ids.includes(variantId) ? [variantModel] : [],
       getActiveCatalogVariants: async () => [variantModel],
     };
 
     // 8. Instantiate Domain Use Cases
     createSupplierUseCase = new CreateSupplierUseCase(supplierRepo);
-    createPoUseCase = new CreatePurchaseOrderUseCase(poRepo, supplierRepo, branchReadPort, productReadPort);
+    createPoUseCase = new CreatePurchaseOrderUseCase(
+      poRepo,
+      supplierRepo,
+      branchReadPort,
+      productReadPort,
+    );
     approvePoUseCase = new ApprovePurchaseOrderUseCase(poRepo);
-    receiveGoodsUseCase = new ReceiveGoodsUseCase(grnRepo, poRepo, warehouseRepo, movementRepo, branchReadPort);
+    receiveGoodsUseCase = new ReceiveGoodsUseCase(
+      grnRepo,
+      poRepo,
+      warehouseRepo,
+      movementRepo,
+      branchReadPort,
+    );
     postPurchaseInvoiceUseCase = new PostPurchaseInvoiceUseCase(
       db,
       invoiceRepo,
@@ -441,7 +496,7 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
       branchReadPort,
       productReadPort,
       postJournalUseCase,
-      accountRepo
+      accountRepo,
     );
     recordSupplierPaymentUseCase = new RecordSupplierPaymentUseCase(
       db,
@@ -451,7 +506,7 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
       financialAccountRepo,
       branchReadPort,
       postJournalUseCase,
-      accountRepo
+      accountRepo,
     );
     recordSupplierAdvanceUseCase = new RecordSupplierAdvanceUseCase(
       db,
@@ -461,7 +516,7 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
       financialAccountRepo,
       branchReadPort,
       postJournalUseCase,
-      accountRepo
+      accountRepo,
     );
     applySupplierAdvanceUseCase = new ApplySupplierAdvanceUseCase(
       db,
@@ -469,13 +524,13 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
       invoiceRepo,
       supplierRepo,
       postJournalUseCase,
-      accountRepo
+      accountRepo,
     );
     counterSaleUseCase = new ProcessCounterSaleUseCase(
       db,
       branchReadPort,
       productReadPort,
-      financeService
+      financeService,
     );
   });
 
@@ -484,7 +539,11 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
 
     // Cleanup sales records & financial logs
     for (const saleId of createdSaleIds) {
-      const [sale] = await db.select().from(salesTable).where(eq(salesTable.id, saleId)).limit(1);
+      const [sale] = await db
+        .select()
+        .from(salesTable)
+        .where(eq(salesTable.id, saleId))
+        .limit(1);
       if (sale) {
         const [journal] = await db
           .select()
@@ -492,9 +551,17 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
           .where(eq(journalEntriesTable.sourceReference, sale.saleNumber))
           .limit(1);
         if (journal) {
-          await db.delete(financialAccountTransactionsTable).where(eq(financialAccountTransactionsTable.journalEntryId, journal.id));
-          await db.delete(journalLinesTable).where(eq(journalLinesTable.journalEntryId, journal.id));
-          await db.delete(journalEntriesTable).where(eq(journalEntriesTable.id, journal.id));
+          await db
+            .delete(financialAccountTransactionsTable)
+            .where(
+              eq(financialAccountTransactionsTable.journalEntryId, journal.id),
+            );
+          await db
+            .delete(journalLinesTable)
+            .where(eq(journalLinesTable.journalEntryId, journal.id));
+          await db
+            .delete(journalEntriesTable)
+            .where(eq(journalEntriesTable.id, journal.id));
         }
       }
     }
@@ -530,7 +597,7 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
         expectedDeliveryDate: "2026-09-16",
         items: [{ variantId, quantityOrdered: 200, unitCost: "40.00" }],
       },
-      userAId
+      userAId,
     );
     expect(poA.status).toBe(PURCHASE_ORDER_STATUS.DRAFT);
     expect(poA.totalAmount).toBe("8000.00");
@@ -547,7 +614,7 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
         expectedDeliveryDate: "2026-09-17",
         items: [{ variantId, quantityOrdered: 300, unitCost: "42.00" }],
       },
-      userBId
+      userBId,
     );
     expect(poB.status).toBe(PURCHASE_ORDER_STATUS.DRAFT);
     expect(poB.totalAmount).toBe("12600.00");
@@ -572,8 +639,16 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
   it("2. Receives dock intake at both branches with 0 GL entries posted and updates physical warehouse balances", async () => {
     if (!isDbOnline) return;
 
-    const [poA] = await db.select().from(purchaseOrdersTable).where(eq(purchaseOrdersTable.branchId, branchAId)).limit(1);
-    const [poB] = await db.select().from(purchaseOrdersTable).where(eq(purchaseOrdersTable.branchId, branchBId)).limit(1);
+    const [poA] = await db
+      .select()
+      .from(purchaseOrdersTable)
+      .where(eq(purchaseOrdersTable.branchId, branchAId))
+      .limit(1);
+    const [poB] = await db
+      .select()
+      .from(purchaseOrdersTable)
+      .where(eq(purchaseOrdersTable.branchId, branchBId))
+      .limit(1);
 
     // Intake Branch A: 200 units
     const grnA = await receiveGoodsUseCase.execute(
@@ -583,7 +658,7 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
         supplierDeliveryNote: "EABSC-DN-9901",
         items: [{ variantId, quantityAccepted: 200, unitCost: "40.00" }],
       },
-      userAId
+      userAId,
     );
     expect(grnA.status).toBe(GOODS_RECEIPT_STATUS.RECEIVED);
 
@@ -595,15 +670,21 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
         supplierDeliveryNote: "EABSC-DN-9902",
         items: [{ variantId, quantityAccepted: 300, unitCost: "42.00" }],
       },
-      userBId
+      userBId,
     );
     expect(grnB.status).toBe(GOODS_RECEIPT_STATUS.RECEIVED);
 
     // Verify physical warehouse stock increased
-    const balA = await warehouseRepo.findByBranchAndVariant(branchAId, variantId);
+    const balA = await warehouseRepo.findByBranchAndVariant(
+      branchAId,
+      variantId,
+    );
     expect(balA?.quantityOnHand).toBe(200);
 
-    const balB = await warehouseRepo.findByBranchAndVariant(branchBId, variantId);
+    const balB = await warehouseRepo.findByBranchAndVariant(
+      branchBId,
+      variantId,
+    );
     expect(balB?.quantityOnHand).toBe(300);
 
     // Verify inventory movement records created
@@ -612,7 +693,9 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
       .from(inventoryMovementsTable)
       .where(eq(inventoryMovementsTable.referenceId, grnA.id));
     expect(movementsA).toHaveLength(1);
-    expect(movementsA[0]!.movementType).toBe(STOCK_MOVEMENT_TYPES.PURCHASE_RECEIPT);
+    expect(movementsA[0]!.movementType).toBe(
+      STOCK_MOVEMENT_TYPES.PURCHASE_RECEIPT,
+    );
     expect(movementsA[0]!.quantityDelta).toBe(200);
 
     // Critical Invariant: Exactly 0 GL entries posted upon dock intake
@@ -632,8 +715,16 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
   it("3. Posts purchase invoices, capitalizes inventory, and computes isolated AVCO per branch", async () => {
     if (!isDbOnline) return;
 
-    const [grnA] = await db.select().from(goodsReceiptsTable).where(eq(goodsReceiptsTable.branchId, branchAId)).limit(1);
-    const [grnB] = await db.select().from(goodsReceiptsTable).where(eq(goodsReceiptsTable.branchId, branchBId)).limit(1);
+    const [grnA] = await db
+      .select()
+      .from(goodsReceiptsTable)
+      .where(eq(goodsReceiptsTable.branchId, branchAId))
+      .limit(1);
+    const [grnB] = await db
+      .select()
+      .from(goodsReceiptsTable)
+      .where(eq(goodsReceiptsTable.branchId, branchBId))
+      .limit(1);
 
     // 1. Post Purchase Invoice for Branch A
     // 200 units @ 40.00 base + 1,000.00 freight = 9,000.00 total. Landed cost = (8000 + 1000) / 200 = 45.0000
@@ -649,7 +740,7 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
         items: [{ variantId, quantity: 200, unitCost: "40.00" }],
         applyAdvance: false,
       },
-      userAId
+      userAId,
     );
 
     expect(invA.subtotalAmount).toBe("8000.00");
@@ -664,8 +755,12 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
     expect(journalA?.totalDebit.toFixed(2)).toBe("9000.00");
     expect(journalA?.totalCredit.toFixed(2)).toBe("9000.00");
 
-    const invLineA = journalA?.lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.MERCHANDISE_INVENTORY.code);
-    const apLineA = journalA?.lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.ACCOUNTS_PAYABLE.code);
+    const invLineA = journalA?.lines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.MERCHANDISE_INVENTORY.code,
+    );
+    const apLineA = journalA?.lines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.ACCOUNTS_PAYABLE.code,
+    );
     expect(invLineA?.debitAmount).toBe("9000.00");
     expect(apLineA?.creditAmount).toBe("9000.00");
 
@@ -683,7 +778,7 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
         items: [{ variantId, quantity: 300, unitCost: "42.00" }],
         applyAdvance: false,
       },
-      userBId
+      userBId,
     );
 
     expect(invB.subtotalAmount).toBe("12600.00");
@@ -699,13 +794,19 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
     expect(journalB?.totalCredit.toFixed(2)).toBe("14100.00");
 
     // 3. Strict Multi-Branch Isolation Verification in Valuation Ledger
-    const valA = await valuationRepo.findByBranchAndVariant(branchAId, variantId);
+    const valA = await valuationRepo.findByBranchAndVariant(
+      branchAId,
+      variantId,
+    );
     expect(valA).not.toBeNull();
     expect(valA?.quantityOnHand).toBe(200);
     expect(valA?.totalCostValue).toBe("9000.00");
     expect(valA?.averageUnitCost).toBe("45.0000");
 
-    const valB = await valuationRepo.findByBranchAndVariant(branchBId, variantId);
+    const valB = await valuationRepo.findByBranchAndVariant(
+      branchBId,
+      variantId,
+    );
     expect(valB).not.toBeNull();
     expect(valB?.quantityOnHand).toBe(300);
     expect(valB?.totalCostValue).toBe("14100.00");
@@ -736,7 +837,7 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
         transactionReference: "FT-CBE-ADV-001",
         paymentDate: "2026-09-16",
       },
-      userAId
+      userAId,
     );
     expect(advance.initialAmount).toBe("5000.00");
     expect(advance.remainingAmount).toBe("5000.00");
@@ -747,7 +848,9 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
     expect(advJournal).not.toBeNull();
     expect(advJournal?.isBalanced).toBe(true);
     expect(advJournal?.totalDebit.toFixed(2)).toBe("5000.00");
-    const advLine = advJournal?.lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.SUPPLIER_ADVANCE.code);
+    const advLine = advJournal?.lines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.SUPPLIER_ADVANCE.code,
+    );
     expect(advLine?.debitAmount).toBe("5000.00");
 
     // 2. Apply 5,000.00 ETB Advance against Branch A's 9,000.00 ETB Invoice
@@ -758,7 +861,7 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
         advanceId: advance.id,
         amount: "5000.00",
       },
-      userAId
+      userAId,
     );
     expect(applied.paidAmount).toBe("5000.00");
     expect(applied.outstandingAmount).toBe("4000.00");
@@ -784,11 +887,18 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
         creditAmount: journalLinesTable.creditAmount,
       })
       .from(journalLinesTable)
-      .innerJoin(chartOfAccountsTable, eq(journalLinesTable.accountId, chartOfAccountsTable.id))
+      .innerJoin(
+        chartOfAccountsTable,
+        eq(journalLinesTable.accountId, chartOfAccountsTable.id),
+      )
       .where(eq(journalLinesTable.journalEntryId, appRecord!.journalEntryId!));
 
-    const apLine = applyJournalLines.find((l) => l.accountCode === STANDARD_ACCOUNTS.ACCOUNTS_PAYABLE.code);
-    const advCreditLine = applyJournalLines.find((l) => l.accountCode === STANDARD_ACCOUNTS.SUPPLIER_ADVANCE.code);
+    const apLine = applyJournalLines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.ACCOUNTS_PAYABLE.code,
+    );
+    const advCreditLine = applyJournalLines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.SUPPLIER_ADVANCE.code,
+    );
     expect(apLine?.debitAmount).toBe("5000.00");
     expect(advCreditLine?.creditAmount).toBe("5000.00");
 
@@ -804,7 +914,7 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
         paymentDate: "2026-09-17",
         allocations: [{ invoiceId: invA!.id, amount: "4000.00" }],
       },
-      userAId
+      userAId,
     );
     expect(payment.amount).toBe("4000.00");
 
@@ -842,18 +952,24 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
         items: [{ variantId, quantity: 100, unitCost: "50.00" }],
         applyAdvance: false,
       },
-      userAId
+      userAId,
     );
     expect(secondInv.totalAmount).toBe("5400.00");
 
     // Verify Branch A AVCO updated to 48.0000 ETB
-    const valA = await valuationRepo.findByBranchAndVariant(branchAId, variantId);
+    const valA = await valuationRepo.findByBranchAndVariant(
+      branchAId,
+      variantId,
+    );
     expect(valA?.quantityOnHand).toBe(300);
     expect(valA?.totalCostValue).toBe("14400.00");
     expect(valA?.averageUnitCost).toBe("48.0000");
 
     // Verify Branch B AVCO remains completely untouched at 47.0000 ETB!
-    const valB = await valuationRepo.findByBranchAndVariant(branchBId, variantId);
+    const valB = await valuationRepo.findByBranchAndVariant(
+      branchBId,
+      variantId,
+    );
     expect(valB?.quantityOnHand).toBe(300);
     expect(valB?.totalCostValue).toBe("14100.00");
     expect(valB?.averageUnitCost).toBe("47.0000");
@@ -865,7 +981,10 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
     // Seed physical warehouse balance to match the acquired stock so sales check passes
     // Branch A currently has 300 units physically
     // Branch B currently has 300 units physically
-    const balA = await warehouseRepo.findByBranchAndVariant(branchAId, variantId);
+    const balA = await warehouseRepo.findByBranchAndVariant(
+      branchAId,
+      variantId,
+    );
     if (balA && balA.quantityOnHand < 300) {
       balA.applyDelta(300 - balA.quantityOnHand);
       await warehouseRepo.save(balA);
@@ -881,7 +1000,7 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
         paidAmount: "2500.00",
         items: [{ variantId, quantity: 50, unitPrice: "50.00" }],
       },
-      userAId
+      userAId,
     );
     createdSaleIds.push(saleA.id);
 
@@ -889,8 +1008,12 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
     expect(journalSaleA).not.toBeNull();
     expect(journalSaleA?.isBalanced).toBe(true);
 
-    const cogsLineA = journalSaleA?.lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.COGS.code);
-    const invCreditLineA = journalSaleA?.lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.MERCHANDISE_INVENTORY.code);
+    const cogsLineA = journalSaleA?.lines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.COGS.code,
+    );
+    const invCreditLineA = journalSaleA?.lines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.MERCHANDISE_INVENTORY.code,
+    );
     expect(cogsLineA?.debitAmount).toBe("2400.00");
     expect(invCreditLineA?.creditAmount).toBe("2400.00");
 
@@ -898,7 +1021,10 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
     // Remaining qty = 300 - 50 = 250 units
     // Remaining totalCostValue = 14,400.00 - 2,400.00 = 12,000.00 ETB
     // Unit AVCO remains 48.0000 ETB
-    const freshValA = await valuationRepo.findByBranchAndVariant(branchAId, variantId);
+    const freshValA = await valuationRepo.findByBranchAndVariant(
+      branchAId,
+      variantId,
+    );
     expect(freshValA?.quantityOnHand).toBe(250);
     expect(freshValA?.totalCostValue).toBe("12000.00");
     expect(freshValA?.averageUnitCost).toBe("48.0000");
@@ -913,7 +1039,7 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
         paidAmount: "5000.00",
         items: [{ variantId, quantity: 100, unitPrice: "50.00" }],
       },
-      userBId
+      userBId,
     );
     createdSaleIds.push(saleB.id);
 
@@ -921,8 +1047,12 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
     expect(journalSaleB).not.toBeNull();
     expect(journalSaleB?.isBalanced).toBe(true);
 
-    const cogsLineB = journalSaleB?.lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.COGS.code);
-    const invCreditLineB = journalSaleB?.lines.find((l) => l.accountCode === STANDARD_ACCOUNTS.MERCHANDISE_INVENTORY.code);
+    const cogsLineB = journalSaleB?.lines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.COGS.code,
+    );
+    const invCreditLineB = journalSaleB?.lines.find(
+      (l) => l.accountCode === STANDARD_ACCOUNTS.MERCHANDISE_INVENTORY.code,
+    );
     expect(cogsLineB?.debitAmount).toBe("4700.00");
     expect(invCreditLineB?.creditAmount).toBe("4700.00");
 
@@ -930,7 +1060,10 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
     // Remaining qty = 300 - 100 = 200 units
     // Remaining totalCostValue = 14,100.00 - 4,700.00 = 9,400.00 ETB
     // Unit AVCO remains 47.0000 ETB
-    const freshValB = await valuationRepo.findByBranchAndVariant(branchBId, variantId);
+    const freshValB = await valuationRepo.findByBranchAndVariant(
+      branchBId,
+      variantId,
+    );
     expect(freshValB?.quantityOnHand).toBe(200);
     expect(freshValB?.totalCostValue).toBe("9400.00");
     expect(freshValB?.averageUnitCost).toBe("47.0000");
@@ -953,8 +1086,14 @@ describe("Milestone 7 Slice 12: Multi-Branch End-to-End Procurement, Valuation &
         .from(journalLinesTable)
         .where(eq(journalLinesTable.journalEntryId, j.id));
 
-      const sumDebits = lines.reduce((acc, l) => acc.add(Money.fromDecimal(l.debitAmount)), Money.zero());
-      const sumCredits = lines.reduce((acc, l) => acc.add(Money.fromDecimal(l.creditAmount)), Money.zero());
+      const sumDebits = lines.reduce(
+        (acc, l) => acc.add(Money.fromDecimal(l.debitAmount)),
+        Money.zero(),
+      );
+      const sumCredits = lines.reduce(
+        (acc, l) => acc.add(Money.fromDecimal(l.creditAmount)),
+        Money.zero(),
+      );
 
       expect(sumDebits.equals(sumCredits)).toBe(true);
       expect(lines.length).toBeGreaterThanOrEqual(2);

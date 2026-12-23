@@ -6,7 +6,8 @@ import {
   VehicleReturnLinePrimitive,
 } from "./fleet.types.js";
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const VALID_RETURN_TYPES = Object.values(VEHICLE_RETURN_TYPE);
 
 export interface CreateVehicleReturnLineProps {
@@ -35,10 +36,12 @@ export class VehicleReturnLineEntity {
     private readonly _looseUnits: number,
     private readonly _totalUnits: number,
     private readonly _batchNumber: string | null,
-    private readonly _createdAt: Date
+    private readonly _createdAt: Date,
   ) {}
 
-  public static create(props: CreateVehicleReturnLineProps): VehicleReturnLineEntity {
+  public static create(
+    props: CreateVehicleReturnLineProps,
+  ): VehicleReturnLineEntity {
     const id = props.id || randomUUID();
     const returnDocumentId = props.returnDocumentId?.trim();
     const variantId = props.variantId?.trim();
@@ -57,13 +60,17 @@ export class VehicleReturnLineEntity {
     let totalUnits = props.totalUnits;
     if (totalUnits === undefined) {
       if (props.unitsPerCrate === undefined) {
-        throw new ValidationError("Either totalUnits or unitsPerCrate must be provided to calculate line total units.");
+        throw new ValidationError(
+          "Either totalUnits or unitsPerCrate must be provided to calculate line total units.",
+        );
       }
       totalUnits = crates * props.unitsPerCrate + looseUnits;
     }
 
     if (!Number.isInteger(totalUnits) || totalUnits <= 0) {
-      throw new ValidationError(`Line total units must be a positive integer. Received: ${totalUnits}`);
+      throw new ValidationError(
+        `Line total units must be a positive integer. Received: ${totalUnits}`,
+      );
     }
 
     return new VehicleReturnLineEntity(
@@ -75,19 +82,29 @@ export class VehicleReturnLineEntity {
       looseUnits,
       totalUnits,
       batchNumber,
-      createdAt
+      createdAt,
     );
   }
 
-  public static reconstitute(primitive: VehicleReturnLinePrimitive): VehicleReturnLineEntity {
+  public static reconstitute(
+    primitive: VehicleReturnLinePrimitive,
+  ): VehicleReturnLineEntity {
     VehicleReturnLineEntity.validateId(primitive.id, "Return Line ID");
-    VehicleReturnLineEntity.validateId(primitive.returnDocumentId, "Return Document ID");
+    VehicleReturnLineEntity.validateId(
+      primitive.returnDocumentId,
+      "Return Document ID",
+    );
     VehicleReturnLineEntity.validateId(primitive.variantId, "Variant ID");
     VehicleReturnLineEntity.validateReturnType(primitive.returnType);
-    VehicleReturnLineEntity.validateQuantities(primitive.crates, primitive.looseUnits);
+    VehicleReturnLineEntity.validateQuantities(
+      primitive.crates,
+      primitive.looseUnits,
+    );
 
     if (!Number.isInteger(primitive.totalUnits) || primitive.totalUnits <= 0) {
-      throw new ValidationError(`Line total units must be a positive integer. Received: ${primitive.totalUnits}`);
+      throw new ValidationError(
+        `Line total units must be a positive integer. Received: ${primitive.totalUnits}`,
+      );
     }
 
     return new VehicleReturnLineEntity(
@@ -99,7 +116,7 @@ export class VehicleReturnLineEntity {
       primitive.looseUnits,
       primitive.totalUnits,
       primitive.batchNumber,
-      primitive.createdAt
+      primitive.createdAt,
     );
   }
 
@@ -154,29 +171,42 @@ export class VehicleReturnLineEntity {
     };
   }
 
-  private static validateId(id: string | undefined | null, fieldName: string): void {
+  private static validateId(
+    id: string | undefined | null,
+    fieldName: string,
+  ): void {
     if (!id || !UUID_REGEX.test(id)) {
-      throw new ValidationError(`${fieldName} must be a valid RFC 4122 UUID. Received: ${id}`);
+      throw new ValidationError(
+        `${fieldName} must be a valid RFC 4122 UUID. Received: ${id}`,
+      );
     }
   }
 
-  private static validateReturnType(returnType: VehicleReturnType | undefined | null): void {
+  private static validateReturnType(
+    returnType: VehicleReturnType | undefined | null,
+  ): void {
     if (!returnType || !VALID_RETURN_TYPES.includes(returnType)) {
       throw new ValidationError(
-        `Invalid return type: ${returnType}. Expected one of: ${VALID_RETURN_TYPES.join(", ")}`
+        `Invalid return type: ${returnType}. Expected one of: ${VALID_RETURN_TYPES.join(", ")}`,
       );
     }
   }
 
   private static validateQuantities(crates: number, looseUnits: number): void {
     if (!Number.isInteger(crates) || crates < 0) {
-      throw new ValidationError(`Crates must be a non-negative integer. Received: ${crates}`);
+      throw new ValidationError(
+        `Crates must be a non-negative integer. Received: ${crates}`,
+      );
     }
     if (!Number.isInteger(looseUnits) || looseUnits < 0) {
-      throw new ValidationError(`Loose units must be a non-negative integer. Received: ${looseUnits}`);
+      throw new ValidationError(
+        `Loose units must be a non-negative integer. Received: ${looseUnits}`,
+      );
     }
     if (crates === 0 && looseUnits === 0) {
-      throw new ValidationError("Return line cannot have zero crates and zero loose units.");
+      throw new ValidationError(
+        "Return line cannot have zero crates and zero loose units.",
+      );
     }
   }
 }
@@ -198,7 +228,7 @@ export interface CreateVehicleReturnDocumentProps {
 
 /**
  * Vehicle Return Document Aggregate Root
- * 
+ *
  * Manages inventory returns from vehicle back to warehouse and logs breakage.
  * Enforces business invariants: separate tracking of saleable vs damaged stock,
  * mandatory lines, and valid foreign key references.
@@ -216,10 +246,12 @@ export class VehicleReturnDocumentEntity {
     private readonly _receivedByUserId: string,
     private readonly _notes: string | null,
     private readonly _lines: VehicleReturnLineEntity[],
-    private readonly _createdAt: Date
+    private readonly _createdAt: Date,
   ) {}
 
-  public static create(props: CreateVehicleReturnDocumentProps): VehicleReturnDocumentEntity {
+  public static create(
+    props: CreateVehicleReturnDocumentProps,
+  ): VehicleReturnDocumentEntity {
     const id = props.id || randomUUID();
     const documentNumber = props.documentNumber?.trim();
     const branchId = props.branchId?.trim();
@@ -236,10 +268,15 @@ export class VehicleReturnDocumentEntity {
     VehicleReturnDocumentEntity.validateId(branchId, "Branch ID");
     VehicleReturnDocumentEntity.validateId(vehicleId, "Vehicle ID");
     VehicleReturnDocumentEntity.validateId(driverId, "Driver ID");
-    VehicleReturnDocumentEntity.validateId(receivedByUserId, "Received By User ID");
+    VehicleReturnDocumentEntity.validateId(
+      receivedByUserId,
+      "Received By User ID",
+    );
 
     if (lines.length === 0) {
-      throw new ValidationError("Vehicle return document must contain at least one line.");
+      throw new ValidationError(
+        "Vehicle return document must contain at least one line.",
+      );
     }
 
     const calculatedSaleable = lines
@@ -262,19 +299,28 @@ export class VehicleReturnDocumentEntity {
       receivedByUserId,
       notes,
       lines,
-      createdAt
+      createdAt,
     );
   }
 
-  public static reconstitute(primitive: VehicleReturnDocumentPrimitive): VehicleReturnDocumentEntity {
+  public static reconstitute(
+    primitive: VehicleReturnDocumentPrimitive,
+  ): VehicleReturnDocumentEntity {
     VehicleReturnDocumentEntity.validateId(primitive.id, "Return Document ID");
-    VehicleReturnDocumentEntity.validateDocumentNumber(primitive.documentNumber);
+    VehicleReturnDocumentEntity.validateDocumentNumber(
+      primitive.documentNumber,
+    );
     VehicleReturnDocumentEntity.validateId(primitive.branchId, "Branch ID");
     VehicleReturnDocumentEntity.validateId(primitive.vehicleId, "Vehicle ID");
     VehicleReturnDocumentEntity.validateId(primitive.driverId, "Driver ID");
-    VehicleReturnDocumentEntity.validateId(primitive.receivedByUserId, "Received By User ID");
+    VehicleReturnDocumentEntity.validateId(
+      primitive.receivedByUserId,
+      "Received By User ID",
+    );
 
-    const lines = (primitive.lines ?? []).map((l) => VehicleReturnLineEntity.reconstitute(l));
+    const lines = (primitive.lines ?? []).map((l) =>
+      VehicleReturnLineEntity.reconstitute(l),
+    );
 
     return new VehicleReturnDocumentEntity(
       primitive.id,
@@ -288,7 +334,7 @@ export class VehicleReturnDocumentEntity {
       primitive.receivedByUserId,
       primitive.notes,
       lines,
-      primitive.createdAt
+      primitive.createdAt,
     );
   }
 
@@ -363,18 +409,29 @@ export class VehicleReturnDocumentEntity {
   }
 
   // Domain Invariant Validation Helpers
-  private static validateId(id: string | undefined | null, fieldName: string): void {
+  private static validateId(
+    id: string | undefined | null,
+    fieldName: string,
+  ): void {
     if (!id || !UUID_REGEX.test(id)) {
-      throw new ValidationError(`${fieldName} must be a valid RFC 4122 UUID. Received: ${id}`);
+      throw new ValidationError(
+        `${fieldName} must be a valid RFC 4122 UUID. Received: ${id}`,
+      );
     }
   }
 
-  private static validateDocumentNumber(documentNumber: string | undefined | null): void {
+  private static validateDocumentNumber(
+    documentNumber: string | undefined | null,
+  ): void {
     if (!documentNumber || documentNumber.trim().length === 0) {
-      throw new ValidationError("Document number is required and cannot be empty.");
+      throw new ValidationError(
+        "Document number is required and cannot be empty.",
+      );
     }
     if (documentNumber.length > 50) {
-      throw new ValidationError(`Document number cannot exceed 50 characters. Received: ${documentNumber}`);
+      throw new ValidationError(
+        `Document number cannot exceed 50 characters. Received: ${documentNumber}`,
+      );
     }
   }
 }

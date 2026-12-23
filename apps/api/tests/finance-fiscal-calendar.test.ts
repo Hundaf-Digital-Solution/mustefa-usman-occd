@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   usersTable,
@@ -32,7 +35,10 @@ import { ReopenAccountingPeriodUseCase } from "../src/modules/finance/applicatio
 import { ListFiscalYearsUseCase } from "../src/modules/finance/application/use-cases/list-fiscal-years.use-case.js";
 import { GetFiscalYearUseCase } from "../src/modules/finance/application/use-cases/get-fiscal-year.use-case.js";
 import { PostJournalEntryUseCase } from "../src/modules/finance/application/use-cases/post-journal-entry.use-case.js";
-import { BusinessRuleError, ConflictError } from "../src/shared/errors/app-error.js";
+import {
+  BusinessRuleError,
+  ConflictError,
+} from "../src/shared/errors/app-error.js";
 
 describe("Milestone 6 Slice 4: Fiscal Calendar & Period Management", () => {
   describe("Calendar Strategies (Unit Tests)", () => {
@@ -140,7 +146,7 @@ describe("Milestone 6 Slice 4: Fiscal Calendar & Period Management", () => {
           calendarType: FISCAL_CALENDAR_TYPES.GREGORIAN,
           startDate: "2026-01-01",
           endDate: "2026-12-31",
-        })
+        }),
       ).toThrow(BusinessRuleError);
 
       expect(() =>
@@ -149,7 +155,7 @@ describe("Milestone 6 Slice 4: Fiscal Calendar & Period Management", () => {
           calendarType: FISCAL_CALENDAR_TYPES.GREGORIAN,
           startDate: "2026-12-31",
           endDate: "2026-01-01",
-        })
+        }),
       ).toThrow(BusinessRuleError);
     });
   });
@@ -193,7 +199,11 @@ describe("Milestone 6 Slice 4: Fiscal Calendar & Period Management", () => {
       reopenPeriodUseCase = new ReopenAccountingPeriodUseCase(calendarRepo);
       listFiscalYearsUseCase = new ListFiscalYearsUseCase(calendarRepo);
       getFiscalYearUseCase = new GetFiscalYearUseCase(calendarRepo);
-      postJournalEntryUseCase = new PostJournalEntryUseCase(db, journalRepo, accountRepo);
+      postJournalEntryUseCase = new PostJournalEntryUseCase(
+        db,
+        journalRepo,
+        accountRepo,
+      );
 
       const suffix = Date.now().toString().slice(-6);
       testBranchCode = `FC${suffix.slice(-2)}`;
@@ -228,20 +238,35 @@ describe("Milestone 6 Slice 4: Fiscal Calendar & Period Management", () => {
 
       try {
         if (createdJournalIds.length > 0) {
-          await db.delete(journalLinesTable).where(inArray(journalLinesTable.journalEntryId, createdJournalIds));
-          await db.delete(journalEntriesTable).where(inArray(journalEntriesTable.id, createdJournalIds));
+          await db
+            .delete(journalLinesTable)
+            .where(
+              inArray(journalLinesTable.journalEntryId, createdJournalIds),
+            );
+          await db
+            .delete(journalEntriesTable)
+            .where(inArray(journalEntriesTable.id, createdJournalIds));
         }
 
         if (createdAccountIds.length > 0) {
-          await db.delete(chartOfAccountsTable).where(inArray(chartOfAccountsTable.id, createdAccountIds));
+          await db
+            .delete(chartOfAccountsTable)
+            .where(inArray(chartOfAccountsTable.id, createdAccountIds));
         }
 
-        await db.delete(documentSequencesTable).where(eq(documentSequencesTable.branchCode, testBranchCode));
+        await db
+          .delete(documentSequencesTable)
+          .where(eq(documentSequencesTable.branchCode, testBranchCode));
 
         if (createdFiscalYearIds.length > 0) {
           await db
             .delete(accountingPeriodsTable)
-            .where(inArray(accountingPeriodsTable.fiscalYearId, createdFiscalYearIds));
+            .where(
+              inArray(
+                accountingPeriodsTable.fiscalYearId,
+                createdFiscalYearIds,
+              ),
+            );
           await db
             .delete(fiscalYearsTable)
             .where(inArray(fiscalYearsTable.id, createdFiscalYearIds));
@@ -251,7 +276,9 @@ describe("Milestone 6 Slice 4: Fiscal Calendar & Period Management", () => {
           await db.delete(usersTable).where(eq(usersTable.id, testUserId));
         }
         if (testBranchId) {
-          await db.delete(branchesTable).where(eq(branchesTable.id, testBranchId));
+          await db
+            .delete(branchesTable)
+            .where(eq(branchesTable.id, testBranchId));
         }
       } catch (err) {
         console.error("Cleanup error in Fiscal Calendar tests:", err);
@@ -303,7 +330,7 @@ describe("Milestone 6 Slice 4: Fiscal Calendar & Period Management", () => {
           calendarType: FISCAL_CALENDAR_TYPES.GREGORIAN,
           startDate: "2032-01-01",
           endDate: "2032-12-31",
-        })
+        }),
       ).rejects.toThrow(ConflictError);
     });
 
@@ -325,7 +352,7 @@ describe("Milestone 6 Slice 4: Fiscal Calendar & Period Management", () => {
           calendarType: FISCAL_CALENDAR_TYPES.GREGORIAN,
           startDate: "2033-06-01",
           endDate: "2034-05-31",
-        })
+        }),
       ).rejects.toThrow(ConflictError);
     });
 
@@ -362,7 +389,9 @@ describe("Milestone 6 Slice 4: Fiscal Calendar & Period Management", () => {
       expect(locked.status).toBe("LOCKED");
 
       // Attempting to reopen a LOCKED period must fail
-      await expect(reopenPeriodUseCase.execute(period1.id)).rejects.toThrow(BusinessRuleError);
+      await expect(reopenPeriodUseCase.execute(period1.id)).rejects.toThrow(
+        BusinessRuleError,
+      );
     });
 
     it("should enforce accounting period guards on journal postings", async () => {
@@ -421,7 +450,7 @@ describe("Milestone 6 Slice 4: Fiscal Calendar & Period Management", () => {
             },
           ],
         },
-        testUserId
+        testUserId,
       );
       createdJournalIds.push(jrn1.id);
       expect(jrn1.id).toBeDefined();
@@ -452,9 +481,11 @@ describe("Milestone 6 Slice 4: Fiscal Calendar & Period Management", () => {
               },
             ],
           },
-          testUserId
-        )
-      ).rejects.toThrow(/Cannot post financial transactions to closed or locked periods/);
+          testUserId,
+        ),
+      ).rejects.toThrow(
+        /Cannot post financial transactions to closed or locked periods/,
+      );
     });
 
     it("should list all fiscal years and get fiscal year details by ID", async () => {

@@ -47,14 +47,26 @@ export const PRODUCTS: Product[] = [
     sizes: ["350ml", "500ml", "1L", "1.5L", "2L"],
     packagingTypes: ["RGB Glass", "PET Plastic"],
     variants: [
-      { size: "350ml", packaging: "RGB Glass", volume: "350 ml", crateBottles: 24, popular: true },
-      { size: "500ml", packaging: "PET Plastic", volume: "500 ml", popular: true },
+      {
+        size: "350ml",
+        packaging: "RGB Glass",
+        volume: "350 ml",
+        crateBottles: 24,
+        popular: true,
+      },
+      {
+        size: "500ml",
+        packaging: "PET Plastic",
+        volume: "500 ml",
+        popular: true,
+      },
       { size: "1L", packaging: "PET Plastic", volume: "1000 ml" },
       { size: "1.5L", packaging: "PET Plastic", volume: "1500 ml" },
       { size: "2L", packaging: "PET Plastic", volume: "2000 ml" },
     ],
     featured: true,
-    servingSuggestion: "Best enjoyed ice cold at 3°C with ice or fresh lemon slice.",
+    servingSuggestion:
+      "Best enjoyed ice cold at 3°C with ice or fresh lemon slice.",
   },
   {
     id: "sprite-lemon-lime",
@@ -73,14 +85,26 @@ export const PRODUCTS: Product[] = [
     sizes: ["350ml", "500ml", "1L", "1.5L", "2L"],
     packagingTypes: ["RGB Glass", "PET Plastic"],
     variants: [
-      { size: "350ml", packaging: "RGB Glass", volume: "350 ml", crateBottles: 24, popular: true },
-      { size: "500ml", packaging: "PET Plastic", volume: "500 ml", popular: true },
+      {
+        size: "350ml",
+        packaging: "RGB Glass",
+        volume: "350 ml",
+        crateBottles: 24,
+        popular: true,
+      },
+      {
+        size: "500ml",
+        packaging: "PET Plastic",
+        volume: "500 ml",
+        popular: true,
+      },
       { size: "1L", packaging: "PET Plastic", volume: "1000 ml" },
       { size: "1.5L", packaging: "PET Plastic", volume: "1500 ml" },
       { size: "2L", packaging: "PET Plastic", volume: "2000 ml" },
     ],
     featured: true,
-    servingSuggestion: "Serve ice-cold with fresh mint or crushed ice for peak thirst-quenching.",
+    servingSuggestion:
+      "Serve ice-cold with fresh mint or crushed ice for peak thirst-quenching.",
   },
   {
     id: "fanta-orange",
@@ -99,8 +123,19 @@ export const PRODUCTS: Product[] = [
     sizes: ["350ml", "500ml", "1L", "1.5L", "2L"],
     packagingTypes: ["RGB Glass", "PET Plastic"],
     variants: [
-      { size: "350ml", packaging: "RGB Glass", volume: "350 ml", crateBottles: 24, popular: true },
-      { size: "500ml", packaging: "PET Plastic", volume: "500 ml", popular: true },
+      {
+        size: "350ml",
+        packaging: "RGB Glass",
+        volume: "350 ml",
+        crateBottles: 24,
+        popular: true,
+      },
+      {
+        size: "500ml",
+        packaging: "PET Plastic",
+        volume: "500 ml",
+        popular: true,
+      },
       { size: "1L", packaging: "PET Plastic", volume: "1000 ml" },
       { size: "1.5L", packaging: "PET Plastic", volume: "1500 ml" },
       { size: "2L", packaging: "PET Plastic", volume: "2000 ml" },
@@ -125,12 +160,24 @@ export const PRODUCTS: Product[] = [
     sizes: ["500ml", "1L", "1.5L"],
     packagingTypes: ["RGB Glass", "PET Plastic"],
     variants: [
-      { size: "500ml", packaging: "RGB Glass", volume: "500 ml", crateBottles: 24, popular: true },
+      {
+        size: "500ml",
+        packaging: "RGB Glass",
+        volume: "500 ml",
+        crateBottles: 24,
+        popular: true,
+      },
       { size: "1L", packaging: "RGB Glass", volume: "1000 ml" },
-      { size: "1.5L", packaging: "PET Plastic", volume: "1500 ml", popular: true },
+      {
+        size: "1.5L",
+        packaging: "PET Plastic",
+        volume: "1500 ml",
+        popular: true,
+      },
     ],
     featured: true,
-    servingSuggestion: "Chilled pure hydration with or after traditional Ethiopian meals.",
+    servingSuggestion:
+      "Chilled pure hydration with or after traditional Ethiopian meals.",
   },
   {
     id: "coca-cola-zero",
@@ -149,48 +196,64 @@ export const PRODUCTS: Product[] = [
     sizes: ["350ml", "500ml"],
     packagingTypes: ["RGB Glass", "PET Plastic"],
     variants: [
-      { size: "350ml", packaging: "RGB Glass", volume: "350 ml", crateBottles: 24 },
-      { size: "500ml", packaging: "PET Plastic", volume: "500 ml", popular: true },
+      {
+        size: "350ml",
+        packaging: "RGB Glass",
+        volume: "350 ml",
+        crateBottles: 24,
+      },
+      {
+        size: "500ml",
+        packaging: "PET Plastic",
+        volume: "500 ml",
+        popular: true,
+      },
     ],
-    servingSuggestion: "Serve thoroughly chilled directly from bottle or highball glass.",
+    servingSuggestion:
+      "Serve thoroughly chilled directly from bottle or highball glass.",
   },
 ];
 
-export const BRAND_FILTERS: { label: string; value: BeverageBrand | "ALL" }[] = [
-  { label: "All Beverages", value: "ALL" },
-  { label: "Coca-Cola", value: "Coca-Cola" },
-  { label: "Sprite", value: "Sprite" },
-  { label: "Fanta", value: "Fanta" },
-  { label: "Ambo Wuha", value: "Ambo Wuha" },
-];
+export const BRAND_FILTERS: { label: string; value: BeverageBrand | "ALL" }[] =
+  [
+    { label: "All Beverages", value: "ALL" },
+    { label: "Coca-Cola", value: "Coca-Cola" },
+    { label: "Sprite", value: "Sprite" },
+    { label: "Fanta", value: "Fanta" },
+    { label: "Ambo Wuha", value: "Ambo Wuha" },
+  ];
 
 export const PACKAGING_SIZES_INFO = [
   {
     size: "350ml",
     format: "RGB Glass Bottle",
     category: "Individual & Dine-In",
-    description: "The classic returnable glass bottle format, ideal for cafes, restaurants, hotels, and retail grab-and-go.",
+    description:
+      "The classic returnable glass bottle format, ideal for cafes, restaurants, hotels, and retail grab-and-go.",
     badge: "Eco Glass Return",
   },
   {
     size: "500ml",
     format: "PET On-The-Go",
     category: "Mobile & Everyday",
-    description: "Portable, lightweight pop bottle format preferred for commuters, outdoor events, and direct retail sales.",
+    description:
+      "Portable, lightweight pop bottle format preferred for commuters, outdoor events, and direct retail sales.",
     badge: "Highest Velocity",
   },
   {
     size: "700ml / 1L",
     format: "PET & Glass Shared",
     category: "Dining & Sharing",
-    description: "Substantial volume for lunch sharing, family dining, and hospitality table service.",
+    description:
+      "Substantial volume for lunch sharing, family dining, and hospitality table service.",
     badge: "Food Service",
   },
   {
     size: "1.5L / 2L",
     format: "PET Family Format",
     category: "Home & Large Gatherings",
-    description: "Maximum value family containers engineered for household restocking, holiday celebrations, and large banquets.",
+    description:
+      "Maximum value family containers engineered for household restocking, holiday celebrations, and large banquets.",
     badge: "Family Size",
   },
 ];

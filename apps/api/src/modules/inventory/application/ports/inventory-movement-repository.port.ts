@@ -1,5 +1,8 @@
 import { InventoryMovementEntity } from "../../domain/inventory-movement.entity.js";
-import { InventoryMovementFilterOptions, PaginatedResult } from "../../domain/inventory.types.js";
+import {
+  InventoryMovementFilterOptions,
+  PaginatedResult,
+} from "../../domain/inventory.types.js";
 
 /**
  * Port for Inventory Movement persistence operations (append-only ledger)
@@ -14,12 +17,16 @@ export interface InventoryMovementRepositoryPort {
   /**
    * Persists a batch of inventory movement entries atomically
    */
-  saveBatch(movements: InventoryMovementEntity[]): Promise<InventoryMovementEntity[]>;
+  saveBatch(
+    movements: InventoryMovementEntity[],
+  ): Promise<InventoryMovementEntity[]>;
 
   /**
    * Queries and returns a paginated list of inventory movements matching filter criteria
    */
-  list(filter: InventoryMovementFilterOptions): Promise<PaginatedResult<InventoryMovementEntity>>;
+  list(
+    filter: InventoryMovementFilterOptions,
+  ): Promise<PaginatedResult<InventoryMovementEntity>>;
 
   /**
    * Retrieves a movement record by its unique UUID

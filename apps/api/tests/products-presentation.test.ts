@@ -234,7 +234,7 @@ describe("Milestone 2B — Slice 5: Products Presentation Layer", () => {
       mockListCategoriesUseCase as any,
       mockCreateCategoryUseCase as any,
       mockListBrandsUseCase as any,
-      mockCreateBrandUseCase as any
+      mockCreateBrandUseCase as any,
     );
 
     it("createCategory should validate schema and return 201", async () => {

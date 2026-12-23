@@ -43,7 +43,8 @@ export function CloseSessionModal({
   const [balances, setBalances] = useState<VehicleBalanceDto[]>([]);
   const [items, setItems] = useState<ReturnItemLine[]>([]);
   const [returnedEmptiesCrates, setReturnedEmptiesCrates] = useState<number>(0);
-  const [returnedEmptiesLooseBottles, setReturnedEmptiesLooseBottles] = useState<number>(0);
+  const [returnedEmptiesLooseBottles, setReturnedEmptiesLooseBottles] =
+    useState<number>(0);
   const [cashHandedIn, setCashHandedIn] = useState<string>("");
   const [notes, setNotes] = useState("");
   const [loadingBalances, setLoadingBalances] = useState(false);
@@ -100,7 +101,7 @@ export function CloseSessionModal({
   const handleItemChange = (
     index: number,
     field: keyof ReturnItemLine,
-    value: string | number
+    value: string | number,
   ) => {
     setItems((prev) => {
       const next = [...prev];
@@ -116,7 +117,9 @@ export function CloseSessionModal({
     // Filter valid return items
     const validItems: {
       variantId: string;
-      returnType: typeof VEHICLE_RETURN_TYPE.SALEABLE | typeof VEHICLE_RETURN_TYPE.DAMAGED;
+      returnType:
+        | typeof VEHICLE_RETURN_TYPE.SALEABLE
+        | typeof VEHICLE_RETURN_TYPE.DAMAGED;
       crates: number;
       looseUnits: number;
     }[] = [];
@@ -126,7 +129,9 @@ export function CloseSessionModal({
       if (item.variantId && (item.crates > 0 || item.looseUnits > 0)) {
         validItems.push({
           variantId: item.variantId,
-          returnType: item.returnType as typeof VEHICLE_RETURN_TYPE.SALEABLE | typeof VEHICLE_RETURN_TYPE.DAMAGED,
+          returnType: item.returnType as
+            | typeof VEHICLE_RETURN_TYPE.SALEABLE
+            | typeof VEHICLE_RETURN_TYPE.DAMAGED,
           crates: item.crates || 0,
           looseUnits: item.looseUnits || 0,
         });
@@ -141,22 +146,29 @@ export function CloseSessionModal({
         returnedItems: validItems.length > 0 ? validItems : undefined,
         returnedEmptiesCrates: returnedEmptiesCrates || 0,
         returnedEmptiesLooseBottles: returnedEmptiesLooseBottles || 0,
-        cashHandedIn: cashHandedIn ? Math.round(parseFloat(cashHandedIn) * 100) : undefined,
+        cashHandedIn: cashHandedIn
+          ? Math.round(parseFloat(cashHandedIn) * 100)
+          : undefined,
         notes: notes.trim() || undefined,
       };
 
       const res = await fetchApi<
         { data: DailyStockSessionDto } | DailyStockSessionDto
-      >(`/fleet/sessions/${session.id}/close`, {
-        method: "POST",
-        body: JSON.stringify(payload),
-      }, token);
+      >(
+        `/fleet/sessions/${session.id}/close`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+        token,
+      );
 
       const closed = "data" in res ? res.data : res;
       onSuccess(closed);
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to close daily session";
+      const msg =
+        err instanceof Error ? err.message : "Failed to close daily session";
       setError(msg);
     } finally {
       setSubmitting(false);
@@ -179,7 +191,10 @@ export function CloseSessionModal({
                 Close Daily Shift & Return Truck
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Session: <span className="font-mono font-bold text-slate-700 dark:text-slate-200">{session.sessionNumber}</span>
+                Session:{" "}
+                <span className="font-mono font-bold text-slate-700 dark:text-slate-200">
+                  {session.sessionNumber}
+                </span>
               </p>
             </div>
           </div>
@@ -206,10 +221,16 @@ export function CloseSessionModal({
               <div>
                 <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
                   <Boxes className="w-3.5 h-3.5 text-emerald-500" />
-                  1. Unsold Stock Returns (Depot Offload) {loadingBalances && <span className="text-[10px] font-normal lowercase text-slate-400 animate-pulse">(loading truck balances...)</span>}
+                  1. Unsold Stock Returns (Depot Offload){" "}
+                  {loadingBalances && (
+                    <span className="text-[10px] font-normal lowercase text-slate-400 animate-pulse">
+                      (loading truck balances...)
+                    </span>
+                  )}
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Saleable bottles return to depot stock; broken/damaged bottles are written off
+                  Saleable bottles return to depot stock; broken/damaged bottles
+                  are written off
                 </p>
               </div>
               <button
@@ -225,7 +246,8 @@ export function CloseSessionModal({
             {items.length === 0 ? (
               <div className="py-5 text-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
                 <p className="text-xs text-slate-400">
-                  Zero unsold stock returned. Entire morning load & top-ups were sold on the route.
+                  Zero unsold stock returned. Entire morning load & top-ups were
+                  sold on the route.
                 </p>
               </div>
             ) : (
@@ -238,13 +260,16 @@ export function CloseSessionModal({
                     <div className="flex-1 min-w-0">
                       <select
                         value={line.variantId}
-                        onChange={(e) => handleItemChange(idx, "variantId", e.target.value)}
+                        onChange={(e) =>
+                          handleItemChange(idx, "variantId", e.target.value)
+                        }
                         className="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white font-medium focus:ring-1 focus:ring-emerald-500 outline-none cursor-pointer"
                       >
                         <option value="">Select beverage...</option>
                         {balances.map((b) => (
                           <option key={b.variantId} value={b.variantId}>
-                            {b.productName} ({b.variantName}) — Truck on-hand: {b.crates} crates ({b.quantityOnHand} units)
+                            {b.productName} ({b.variantName}) — Truck on-hand:{" "}
+                            {b.crates} crates ({b.quantityOnHand} units)
                           </option>
                         ))}
                       </select>
@@ -253,11 +278,17 @@ export function CloseSessionModal({
                     <div className="flex items-center gap-2 w-full sm:w-auto">
                       <select
                         value={line.returnType}
-                        onChange={(e) => handleItemChange(idx, "returnType", e.target.value)}
+                        onChange={(e) =>
+                          handleItemChange(idx, "returnType", e.target.value)
+                        }
                         className="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 outline-none cursor-pointer"
                       >
-                        <option value={VEHICLE_RETURN_TYPE.SALEABLE}>Saleable (Good)</option>
-                        <option value={VEHICLE_RETURN_TYPE.DAMAGED}>Damaged (Breakage)</option>
+                        <option value={VEHICLE_RETURN_TYPE.SALEABLE}>
+                          Saleable (Good)
+                        </option>
+                        <option value={VEHICLE_RETURN_TYPE.DAMAGED}>
+                          Damaged (Breakage)
+                        </option>
                       </select>
 
                       <input
@@ -266,7 +297,11 @@ export function CloseSessionModal({
                         placeholder="Crates"
                         value={line.crates || ""}
                         onChange={(e) =>
-                          handleItemChange(idx, "crates", parseInt(e.target.value) || 0)
+                          handleItemChange(
+                            idx,
+                            "crates",
+                            parseInt(e.target.value) || 0,
+                          )
                         }
                         className="w-20 px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white font-mono focus:ring-1 focus:ring-emerald-500 outline-none"
                       />
@@ -277,7 +312,11 @@ export function CloseSessionModal({
                         placeholder="Loose"
                         value={line.looseUnits || ""}
                         onChange={(e) =>
-                          handleItemChange(idx, "looseUnits", parseInt(e.target.value) || 0)
+                          handleItemChange(
+                            idx,
+                            "looseUnits",
+                            parseInt(e.target.value) || 0,
+                          )
                         }
                         className="w-20 px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white font-mono focus:ring-1 focus:ring-emerald-500 outline-none"
                       />
@@ -303,7 +342,8 @@ export function CloseSessionModal({
               2. Customer Empties Collected (Returnable RGB Crates & Bottles)
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-3">
-              Standard 24-bottle crate equivalents and loose glass bottles brought back from customers
+              Standard 24-bottle crate equivalents and loose glass bottles
+              brought back from customers
             </p>
 
             <div className="grid grid-cols-2 gap-4">
@@ -315,7 +355,9 @@ export function CloseSessionModal({
                   type="number"
                   min="0"
                   value={returnedEmptiesCrates || ""}
-                  onChange={(e) => setReturnedEmptiesCrates(parseInt(e.target.value) || 0)}
+                  onChange={(e) =>
+                    setReturnedEmptiesCrates(parseInt(e.target.value) || 0)
+                  }
                   placeholder="e.g. 15"
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-emerald-500 outline-none"
                 />
@@ -329,7 +371,11 @@ export function CloseSessionModal({
                   type="number"
                   min="0"
                   value={returnedEmptiesLooseBottles || ""}
-                  onChange={(e) => setReturnedEmptiesLooseBottles(parseInt(e.target.value) || 0)}
+                  onChange={(e) =>
+                    setReturnedEmptiesLooseBottles(
+                      parseInt(e.target.value) || 0,
+                    )
+                  }
                   placeholder="e.g. 8"
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-emerald-500 outline-none"
                 />
@@ -339,7 +385,9 @@ export function CloseSessionModal({
             <div className="mt-2 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
               Total physical empties returned:{" "}
               <span className="font-bold text-slate-900 dark:text-white">
-                {(returnedEmptiesCrates || 0) * 24 + (returnedEmptiesLooseBottles || 0)} bottles
+                {(returnedEmptiesCrates || 0) * 24 +
+                  (returnedEmptiesLooseBottles || 0)}{" "}
+                bottles
               </span>
             </div>
           </div>

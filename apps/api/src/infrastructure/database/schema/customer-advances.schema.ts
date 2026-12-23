@@ -1,4 +1,12 @@
-import { pgTable, uuid, varchar, numeric, timestamp, index, check } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  uuid,
+  varchar,
+  numeric,
+  timestamp,
+  index,
+  check,
+} from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { customersTable } from "./customers.schema.js";
 import { paymentsTable } from "./payments.schema.js";
@@ -20,12 +28,27 @@ export const customerAdvancesTable = pgTable(
     paymentId: uuid("payment_id")
       .notNull()
       .references(() => paymentsTable.id, { onDelete: "restrict" }),
-    initialAmount: numeric("initial_amount", { precision: 12, scale: 2 }).notNull(),
-    consumedAmount: numeric("consumed_amount", { precision: 12, scale: 2 }).default("0.00").notNull(),
-    remainingAmount: numeric("remaining_amount", { precision: 12, scale: 2 }).notNull(),
-    status: varchar("status", { length: 20 }).$type<CustomerAdvanceStatus>().default("ACTIVE").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    initialAmount: numeric("initial_amount", {
+      precision: 12,
+      scale: 2,
+    }).notNull(),
+    consumedAmount: numeric("consumed_amount", { precision: 12, scale: 2 })
+      .default("0.00")
+      .notNull(),
+    remainingAmount: numeric("remaining_amount", {
+      precision: 12,
+      scale: 2,
+    }).notNull(),
+    status: varchar("status", { length: 20 })
+      .$type<CustomerAdvanceStatus>()
+      .default("ACTIVE")
+      .notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     index("idx_customer_advances_customer").on(table.customerId),
@@ -34,7 +57,7 @@ export const customerAdvancesTable = pgTable(
     check("chk_advance_initial_positive", sql`initial_amount > 0`),
     check("chk_advance_remaining_non_negative", sql`remaining_amount >= 0`),
     check("chk_advance_consumed_non_negative", sql`consumed_amount >= 0`),
-  ]
+  ],
 );
 
 export type CustomerAdvanceRow = typeof customerAdvancesTable.$inferSelect;
@@ -53,19 +76,26 @@ export const customerAdvanceApplicationsTable = pgTable(
     saleId: uuid("sale_id")
       .notNull()
       .references(() => salesTable.id, { onDelete: "restrict" }),
-    appliedAmount: numeric("applied_amount", { precision: 12, scale: 2 }).notNull(),
+    appliedAmount: numeric("applied_amount", {
+      precision: 12,
+      scale: 2,
+    }).notNull(),
     appliedByUserId: uuid("applied_by_user_id")
       .notNull()
       .references(() => usersTable.id, { onDelete: "restrict" }),
-    appliedAt: timestamp("applied_at", { withTimezone: true }).defaultNow().notNull(),
+    appliedAt: timestamp("applied_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     index("idx_advance_apps_advance").on(table.advanceId),
     index("idx_advance_apps_sale").on(table.saleId),
     index("idx_advance_apps_applied_at").on(table.appliedAt),
     check("chk_advance_app_amount_positive", sql`applied_amount > 0`),
-  ]
+  ],
 );
 
-export type CustomerAdvanceApplicationRow = typeof customerAdvanceApplicationsTable.$inferSelect;
-export type NewCustomerAdvanceApplicationRow = typeof customerAdvanceApplicationsTable.$inferInsert;
+export type CustomerAdvanceApplicationRow =
+  typeof customerAdvanceApplicationsTable.$inferSelect;
+export type NewCustomerAdvanceApplicationRow =
+  typeof customerAdvanceApplicationsTable.$inferInsert;

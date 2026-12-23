@@ -6,7 +6,7 @@ export class ListTransfersUseCase {
 
   async execute(
     params: { limit?: number; offset?: number },
-    client?: unknown
+    client?: unknown,
   ): Promise<{ transfers: FinancialTransferDto[]; total: number }> {
     return this.transferRepo.list(params, client);
   }

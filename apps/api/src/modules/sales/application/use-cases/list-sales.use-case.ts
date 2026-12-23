@@ -1,4 +1,9 @@
-import { ListSalesQueryInput, SaleDto, SaleItemDto, PaginatedResponse } from "@occd/contracts";
+import {
+  ListSalesQueryInput,
+  SaleDto,
+  SaleItemDto,
+  PaginatedResponse,
+} from "@occd/contracts";
 import { SaleRepositoryPort } from "../ports/sale-repository.port.js";
 import { CustomerRepositoryPort } from "../ports/customer-repository.port.js";
 import { BranchReadPort } from "../../../inventory/application/ports/branch-read.port.js";
@@ -9,10 +14,12 @@ export class ListSalesUseCase {
     private readonly saleRepo: SaleRepositoryPort,
     private readonly customerRepo: CustomerRepositoryPort,
     private readonly branchReadPort: BranchReadPort,
-    private readonly productReadPort?: ProductReadPort
+    private readonly productReadPort?: ProductReadPort,
   ) {}
 
-  async execute(query: ListSalesQueryInput): Promise<PaginatedResponse<SaleDto>> {
+  async execute(
+    query: ListSalesQueryInput,
+  ): Promise<PaginatedResponse<SaleDto>> {
     const page = Math.max(1, Number(query.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
 
@@ -35,13 +42,20 @@ export class ListSalesUseCase {
     const customerIds = [...new Set(sales.map((s) => s.customerId))];
     const branchIds = [...new Set(sales.map((s) => s.branchId))];
 
-    const customerMap = new Map<string, { name: string; phone: string; businessName: string | null }>();
+    const customerMap = new Map<
+      string,
+      { name: string; phone: string; businessName: string | null }
+    >();
     const branchMap = new Map<string, { name: string; code: string }>();
 
     for (const cId of customerIds) {
       const c = await this.customerRepo.findById(cId);
       if (c) {
-        customerMap.set(cId, { name: c.name, phone: c.phone, businessName: c.businessName });
+        customerMap.set(cId, {
+          name: c.name,
+          phone: c.phone,
+          businessName: c.businessName,
+        });
       }
     }
 
@@ -53,14 +67,17 @@ export class ListSalesUseCase {
     }
 
     // Populate product catalog variants for line items
-    const variantMap = new Map<string, {
-      sku?: string;
-      variantName?: string;
-      productName?: string;
-      sizeVolume?: string;
-      packagingType?: string;
-      unitsPerCrate?: number;
-    }>();
+    const variantMap = new Map<
+      string,
+      {
+        sku?: string;
+        variantName?: string;
+        productName?: string;
+        sizeVolume?: string;
+        packagingType?: string;
+        unitsPerCrate?: number;
+      }
+    >();
 
     if (this.productReadPort) {
       const allVariantIds = [
@@ -68,7 +85,8 @@ export class ListSalesUseCase {
       ];
       if (allVariantIds.length > 0) {
         try {
-          const variants = await this.productReadPort.getVariantsByIds(allVariantIds);
+          const variants =
+            await this.productReadPort.getVariantsByIds(allVariantIds);
           for (const v of variants) {
             variantMap.set(v.variantId, v);
           }
@@ -87,7 +105,8 @@ export class ListSalesUseCase {
         const unitsPerCrate = v?.unitsPerCrate || 1;
         const crates = Math.floor(item.quantity / unitsPerCrate);
         const loose = item.quantity % unitsPerCrate;
-        const formatted = loose === 0 ? `${crates} crt` : `${crates} crt + ${loose} btl`;
+        const formatted =
+          loose === 0 ? `${crates} crt` : `${crates} crt + ${loose} btl`;
 
         return {
           id: item.id,

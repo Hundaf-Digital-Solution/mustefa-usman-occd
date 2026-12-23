@@ -44,7 +44,9 @@ export function CreateBranchModal({
     setError(null);
 
     if (!code.trim() || !name.trim() || !region.trim()) {
-      setError("Please fill in all required fields (Branch Code, Name, and Region).");
+      setError(
+        "Please fill in all required fields (Branch Code, Name, and Region).",
+      );
       return;
     }
 
@@ -64,7 +66,8 @@ export function CreateBranchModal({
       onSuccess();
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to create branch depot.";
+      const msg =
+        err instanceof Error ? err.message : "Failed to create branch depot.";
       setError(msg);
     } finally {
       setIsLoading(false);
@@ -81,7 +84,9 @@ export function CreateBranchModal({
               <Building className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-slate-100">Register Regional Branch Depot</h2>
+              <h2 className="text-base font-semibold text-slate-100">
+                Register Regional Branch Depot
+              </h2>
               <p className="text-xs text-slate-400">
                 Add an operational distribution hub or regional outpost
               </p>
@@ -156,7 +161,9 @@ export function CreateBranchModal({
 
             {/* Zone */}
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Zone</label>
+              <label className="block text-xs font-medium text-slate-300 mb-1">
+                Zone
+              </label>
               <input
                 type="text"
                 value={zone}
@@ -207,7 +214,9 @@ export function CreateBranchModal({
           <div className="p-3 bg-blue-950/30 rounded-xl border border-blue-900/50 text-[11px] text-blue-300 flex items-start gap-2">
             <CheckCircle2 className="w-4 h-4 text-blue-400 mt-0.5 flex-shrink-0" />
             <p>
-              Once created, this branch can be assigned depot administrators, sales staff, vehicles, and direct inter-branch inventory transfers.
+              Once created, this branch can be assigned depot administrators,
+              sales staff, vehicles, and direct inter-branch inventory
+              transfers.
             </p>
           </div>
 

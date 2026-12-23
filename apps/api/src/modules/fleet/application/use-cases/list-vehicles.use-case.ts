@@ -1,4 +1,8 @@
-import { VehiclesQuery, VehicleDto, PaginatedApiResponse } from "@occd/contracts";
+import {
+  VehiclesQuery,
+  VehicleDto,
+  PaginatedApiResponse,
+} from "@occd/contracts";
 import { VehicleRepositoryPort } from "../ports/vehicle-repository.port.js";
 import { DriverRepositoryPort } from "../ports/driver-repository.port.js";
 import { BranchReadPort } from "../../../inventory/application/ports/branch-read.port.js";
@@ -9,10 +13,12 @@ export class ListVehiclesUseCase {
     private readonly vehicleRepo: VehicleRepositoryPort,
     private readonly driverRepo: DriverRepositoryPort,
     private readonly branchReadPort: BranchReadPort,
-    private readonly userReadPort?: UserReadPort
+    private readonly userReadPort?: UserReadPort,
   ) {}
 
-  async execute(query: VehiclesQuery): Promise<PaginatedApiResponse<VehicleDto>> {
+  async execute(
+    query: VehiclesQuery,
+  ): Promise<PaginatedApiResponse<VehicleDto>> {
     const paginated = await this.vehicleRepo.list({
       branchId: query.branchId,
       status: query.status,
@@ -67,7 +73,7 @@ export class ListVehiclesUseCase {
           createdAt: v.createdAt,
           updatedAt: v.updatedAt,
         };
-      })
+      }),
     );
 
     return {

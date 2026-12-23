@@ -17,10 +17,12 @@ export class ListVehicleLoadingsUseCase {
     private readonly driverRepo: DriverRepositoryPort,
     private readonly branchReadPort: BranchReadPort,
     private readonly productReadPort: ProductReadPort,
-    private readonly userReadPort: UserReadPort
+    private readonly userReadPort: UserReadPort,
   ) {}
 
-  async execute(query: VehicleLoadingsQuery): Promise<PaginatedApiResponse<VehicleLoadingDocumentDto>> {
+  async execute(
+    query: VehicleLoadingsQuery,
+  ): Promise<PaginatedApiResponse<VehicleLoadingDocumentDto>> {
     const paginated = await this.loadingRepo.list({
       branchId: query.branchId,
       vehicleId: query.vehicleId,
@@ -51,7 +53,9 @@ export class ListVehicleLoadingsUseCase {
     const userIds = [...new Set(paginated.items.map((d) => d.loadedByUserId))];
 
     const allVariantIds = [
-      ...new Set(paginated.items.flatMap((d) => d.lines.map((l) => l.variantId))),
+      ...new Set(
+        paginated.items.flatMap((d) => d.lines.map((l) => l.variantId)),
+      ),
     ];
 
     const [branches, users, catalogVariants] = await Promise.all([
@@ -70,7 +74,9 @@ export class ListVehicleLoadingsUseCase {
       Promise.all(driverIds.map((id) => this.driverRepo.findById(id))),
     ]);
 
-    const vehicleMap = new Map(vehicles.filter(Boolean).map((v) => [v!.id, v!]));
+    const vehicleMap = new Map(
+      vehicles.filter(Boolean).map((v) => [v!.id, v!]),
+    );
     const driverMap = new Map(drivers.filter(Boolean).map((d) => [d!.id, d!]));
 
     const items: VehicleLoadingDocumentDto[] = paginated.items.map((doc) => {

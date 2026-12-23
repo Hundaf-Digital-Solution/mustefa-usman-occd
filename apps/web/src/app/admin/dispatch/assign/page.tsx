@@ -16,22 +16,32 @@ function AssignStockContent() {
   const { accessToken } = useAuth();
 
   const queryBranchId = searchParams.get("branchId");
-  const queryMode = searchParams.get("mode") === "MIDDAY_TOPUP" ? "MIDDAY_TOPUP" : "MORNING_STAGING";
-  const queryTarget = searchParams.get("target") === "VEHICLE" ? "VEHICLE" : "BRANCH_COUNTER";
+  const queryMode =
+    searchParams.get("mode") === "MIDDAY_TOPUP"
+      ? "MIDDAY_TOPUP"
+      : "MORNING_STAGING";
+  const queryTarget =
+    searchParams.get("target") === "VEHICLE" ? "VEHICLE" : "BRANCH_COUNTER";
 
-  const [selectedBranchId, setSelectedBranchId] = useState<string>(queryBranchId || "");
+  const [selectedBranchId, setSelectedBranchId] = useState<string>(
+    queryBranchId || "",
+  );
 
   useEffect(() => {
     if (branches.length > 0) {
       if (queryBranchId && branches.some((b) => b.id === queryBranchId)) {
         setSelectedBranchId(queryBranchId);
-      } else if (!selectedBranchId || !branches.some((b) => b.id === selectedBranchId)) {
+      } else if (
+        !selectedBranchId ||
+        !branches.some((b) => b.id === selectedBranchId)
+      ) {
         setSelectedBranchId(branches[0].id);
       }
     }
   }, [branches, queryBranchId, selectedBranchId]);
 
-  const selectedBranch = branches.find((b) => b.id === selectedBranchId) || branches[0];
+  const selectedBranch =
+    branches.find((b) => b.id === selectedBranchId) || branches[0];
   const branchName = selectedBranch?.name || "Bale Robe Regional Depot";
   const branchId = selectedBranch?.id || "";
 
@@ -48,7 +58,11 @@ function AssignStockContent() {
             className="bg-transparent text-xs font-semibold text-white focus:outline-none cursor-pointer"
           >
             {branches.map((b) => (
-              <option key={b.id} value={b.id} className="bg-slate-900 text-white">
+              <option
+                key={b.id}
+                value={b.id}
+                className="bg-slate-900 text-white"
+              >
                 {b.name}
               </option>
             ))}
@@ -69,7 +83,8 @@ function AssignStockContent() {
         <div className="p-8 text-center text-slate-400">
           {loading
             ? "Loading branches..."
-            : error || "No operational branches found. Create a branch before dispatching stock."}
+            : error ||
+              "No operational branches found. Create a branch before dispatching stock."}
         </div>
       )}
     </AppShell>
@@ -79,7 +94,13 @@ function AssignStockContent() {
 export default function AdminStockAssignPage() {
   return (
     <ProtectedRoute allowedRoles={[SYSTEM_ROLES.SUPER_ADMIN]}>
-      <Suspense fallback={<div className="p-8 text-center text-slate-400">Loading stock assignment desk...</div>}>
+      <Suspense
+        fallback={
+          <div className="p-8 text-center text-slate-400">
+            Loading stock assignment desk...
+          </div>
+        }
+      >
         <AssignStockContent />
       </Suspense>
     </ProtectedRoute>

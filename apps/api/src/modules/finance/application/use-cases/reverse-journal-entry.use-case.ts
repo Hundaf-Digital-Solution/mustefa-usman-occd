@@ -2,8 +2,14 @@ import { type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { type JournalRepositoryPort } from "../ports/journal.repository.port.js";
 import { type AccountRepositoryPort } from "../ports/account.repository.port.js";
 import { PostJournalEntryUseCase } from "./post-journal-entry.use-case.js";
-import { type ReverseJournalInput, type JournalEntryDto } from "@occd/contracts";
-import { BusinessRuleError, NotFoundError } from "../../../../shared/errors/app-error.js";
+import {
+  type ReverseJournalInput,
+  type JournalEntryDto,
+} from "@occd/contracts";
+import {
+  BusinessRuleError,
+  NotFoundError,
+} from "../../../../shared/errors/app-error.js";
 
 type DbClient = PostgresJsDatabase<Record<string, unknown>>;
 
@@ -12,32 +18,34 @@ export class ReverseJournalEntryUseCase {
     private readonly defaultDb: DbClient,
     private readonly journalRepo: JournalRepositoryPort,
     _accountRepo: AccountRepositoryPort,
-    private readonly postJournalEntryUseCase: PostJournalEntryUseCase
+    private readonly postJournalEntryUseCase: PostJournalEntryUseCase,
   ) {}
 
   async execute(
     journalEntryId: string,
     input: ReverseJournalInput,
     userId: string,
-    client?: unknown
+    client?: unknown,
   ): Promise<JournalEntryDto> {
     const runInTx = async (tx: DbClient): Promise<JournalEntryDto> => {
       // 1. Fetch original entry
       const originalEntry = await this.journalRepo.findById(journalEntryId, tx);
       if (!originalEntry) {
-        throw new NotFoundError(`Journal entry with ID ${journalEntryId} not found.`);
+        throw new NotFoundError(
+          `Journal entry with ID ${journalEntryId} not found.`,
+        );
       }
 
       // 2. Invariant validation
       if (originalEntry.status !== "POSTED") {
         throw new BusinessRuleError(
-          `Cannot reverse journal entry in status "${originalEntry.status}". Only POSTED entries can be reversed.`
+          `Cannot reverse journal entry in status "${originalEntry.status}". Only POSTED entries can be reversed.`,
         );
       }
 
       if (originalEntry.reversedByEntryId) {
         throw new BusinessRuleError(
-          `Journal entry ${originalEntry.entryNumber} has already been reversed by entry ${originalEntry.reversedByEntryId}.`
+          `Journal entry ${originalEntry.entryNumber} has already been reversed by entry ${originalEntry.reversedByEntryId}.`,
         );
       }
 
@@ -64,7 +72,7 @@ export class ReverseJournalEntryUseCase {
           lines: compensatingLines,
         },
         userId,
-        tx
+        tx,
       );
 
       // 5. Update original journal entry: status = REVERSED, reversedByEntryId

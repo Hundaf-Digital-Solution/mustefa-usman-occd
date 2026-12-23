@@ -41,9 +41,14 @@ export function TransactionDetailView({
 
   useEffect(() => {
     if (!sale.customerId || !accessToken) return;
-    fetchApi<CustomerDto | { data: CustomerDto }>(`/customers/${sale.customerId}`, {}, accessToken)
+    fetchApi<CustomerDto | { data: CustomerDto }>(
+      `/customers/${sale.customerId}`,
+      {},
+      accessToken,
+    )
       .then((res) => {
-        const data = "data" in res && res.data ? res.data : (res as CustomerDto);
+        const data =
+          "data" in res && res.data ? res.data : (res as CustomerDto);
         setCustomer(data);
       })
       .catch(() => {});
@@ -74,7 +79,10 @@ export function TransactionDetailView({
     : "Today";
 
   const formattedTime = sale.createdAt
-    ? new Date(sale.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    ? new Date(sale.createdAt).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
     : "";
 
   return (
@@ -111,7 +119,9 @@ export function TransactionDetailView({
             </h2>
             <div className="flex items-center gap-2 text-xs text-slate-400 font-mono mt-1">
               <Calendar className="w-3.5 h-3.5" />
-              <span>{formattedDate} {formattedTime && `at ${formattedTime}`}</span>
+              <span>
+                {formattedDate} {formattedTime && `at ${formattedTime}`}
+              </span>
             </div>
           </div>
         </div>
@@ -169,7 +179,11 @@ export function TransactionDetailView({
 
           <div className="flex items-center gap-3 pt-1">
             <div className="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center text-slate-300 font-bold">
-              {isDriver ? <Truck className="w-4 h-4" /> : <Store className="w-4 h-4" />}
+              {isDriver ? (
+                <Truck className="w-4 h-4" />
+              ) : (
+                <Store className="w-4 h-4" />
+              )}
             </div>
             <div>
               <div className="text-sm font-bold text-white">
@@ -188,7 +202,9 @@ export function TransactionDetailView({
         <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2">
           <div className="text-[10px] uppercase font-bold text-slate-400 flex items-center justify-between">
             <span>Customer / Retail Store Details</span>
-            <span className="text-emerald-400 text-[10px] font-mono font-bold">Registered Account</span>
+            <span className="text-emerald-400 text-[10px] font-mono font-bold">
+              Registered Account
+            </span>
           </div>
 
           <div className="flex items-start gap-3 pt-1">
@@ -207,12 +223,14 @@ export function TransactionDetailView({
               <div className="text-slate-400 flex flex-wrap items-center gap-3 text-[11px] font-mono">
                 {customer?.phone && (
                   <span className="flex items-center gap-1 text-slate-300">
-                    <Phone className="w-3 h-3 text-emerald-400" /> {customer.phone}
+                    <Phone className="w-3 h-3 text-emerald-400" />{" "}
+                    {customer.phone}
                   </span>
                 )}
                 {customer?.address && (
                   <span className="flex items-center gap-1 text-slate-300 font-sans">
-                    <MapPin className="w-3 h-3 text-amber-400" /> {customer.address}
+                    <MapPin className="w-3 h-3 text-amber-400" />{" "}
+                    {customer.address}
                   </span>
                 )}
               </div>
@@ -293,7 +311,8 @@ export function TransactionDetailView({
               <span>Financial Settlement</span>
             </span>
             <span className="text-[10px] uppercase font-bold text-slate-400">
-              Method: {(sale as any).paymentMethod || "CASH"}
+              Method:{" "}
+              {(sale as { paymentMethod?: string }).paymentMethod || "CASH"}
             </span>
           </div>
 
@@ -310,7 +329,9 @@ export function TransactionDetailView({
             )}
             <div className="flex justify-between font-bold border-t border-slate-800/60 pt-1.5 text-white">
               <span>Net Invoiced Payable:</span>
-              <span className="text-base text-emerald-400">ETB {netAmount.toFixed(2)}</span>
+              <span className="text-base text-emerald-400">
+                ETB {netAmount.toFixed(2)}
+              </span>
             </div>
             <div className="flex justify-between text-emerald-400 pt-1">
               <span>Cash / Payment Received:</span>
@@ -332,17 +353,26 @@ export function TransactionDetailView({
               <Wine className="w-4 h-4 text-amber-400" />
               <span>Glass Bottle (RGB) Audit</span>
             </span>
-            <span className="text-[10px] font-mono text-slate-400">Crates Circulation</span>
+            <span className="text-[10px] font-mono text-slate-400">
+              Crates Circulation
+            </span>
           </div>
 
           <div className="space-y-2 text-xs font-mono">
             <div className="flex justify-between text-slate-400">
               <span>Total Crates Delivered:</span>
-              <span className="text-white font-bold">{totalCrates} Crates ({totalUnits} Units)</span>
+              <span className="text-white font-bold">
+                {totalCrates} Crates ({totalUnits} Units)
+              </span>
             </div>
             <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-800 text-[11px] font-sans text-slate-300">
-              <div className="font-bold text-amber-400 mb-1">Exchange Audit Notes:</div>
-              <div>{sale.notes || "1-to-1 standard bottle exchange performed on site."}</div>
+              <div className="font-bold text-amber-400 mb-1">
+                Exchange Audit Notes:
+              </div>
+              <div>
+                {sale.notes ||
+                  "1-to-1 standard bottle exchange performed on site."}
+              </div>
             </div>
           </div>
         </div>

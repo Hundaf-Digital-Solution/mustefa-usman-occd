@@ -4,21 +4,12 @@ import React, { useState, useEffect, useCallback } from "react";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AppShell } from "@/components/layout/AppShell";
 import { SYSTEM_ROLES } from "@occd/config";
-import {
-  Truck,
-  Clock,
-  CheckCircle2,
-  AlertTriangle,
-  Plus,
-} from "lucide-react";
+import { Truck, Clock, CheckCircle2, AlertTriangle, Plus } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useBranches } from "@/lib/use-branches";
 import { useToast } from "@/lib/toast-context";
 import { fetchApi, fetchApiWithResponse } from "@/lib/api-client";
-import {
-  type StockTransferDto,
-  STOCK_TRANSFER_STATUS,
-} from "@occd/contracts";
+import { type StockTransferDto, STOCK_TRANSFER_STATUS } from "@occd/contracts";
 import { StockTransferListTable } from "@/components/inventory/StockTransferListTable";
 import { CreateTransferModal } from "@/components/inventory/CreateTransferModal";
 import { DispatchTransferModal } from "@/components/inventory/DispatchTransferModal";
@@ -34,7 +25,8 @@ export default function AdminTransfersPage() {
   const triggerRefresh = () => setRefreshTrigger((k) => k + 1);
 
   // Selected Transfer for Actions
-  const [selectedTransfer, setSelectedTransfer] = useState<StockTransferDto | null>(null);
+  const [selectedTransfer, setSelectedTransfer] =
+    useState<StockTransferDto | null>(null);
 
   // Modal States
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -54,13 +46,24 @@ export default function AdminTransfersPage() {
       const res = await fetchApiWithResponse<StockTransferDto[]>(
         "/inventory/transfers?limit=100",
         {},
-        accessToken
+        accessToken,
       );
       const items = res.data || [];
-      setInTransitCount(items.filter((t) => t.status === STOCK_TRANSFER_STATUS.IN_TRANSIT).length);
-      setRequestedCount(items.filter((t) => t.status === STOCK_TRANSFER_STATUS.REQUESTED).length);
-      setReceivedCount(items.filter((t) => t.status === STOCK_TRANSFER_STATUS.RECEIVED).length);
-      const breakage = items.reduce((sum, t) => sum + (t.totalDamagedUnits || 0), 0);
+      setInTransitCount(
+        items.filter((t) => t.status === STOCK_TRANSFER_STATUS.IN_TRANSIT)
+          .length,
+      );
+      setRequestedCount(
+        items.filter((t) => t.status === STOCK_TRANSFER_STATUS.REQUESTED)
+          .length,
+      );
+      setReceivedCount(
+        items.filter((t) => t.status === STOCK_TRANSFER_STATUS.RECEIVED).length,
+      );
+      const breakage = items.reduce(
+        (sum, t) => sum + (t.totalDamagedUnits || 0),
+        0,
+      );
       setTotalBreakage(breakage);
     } catch (err: unknown) {
       console.error("Failed to load transfer KPIs:", err);
@@ -79,12 +82,13 @@ export default function AdminTransfersPage() {
           method: "POST",
           body: JSON.stringify({ notes: "Approved from transfers dashboard" }),
         },
-        accessToken
+        accessToken,
       );
       showToast("Transfer order approved successfully", "success");
       triggerRefresh();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to approve transfer";
+      const msg =
+        err instanceof Error ? err.message : "Failed to approve transfer";
       showToast(msg, "error");
     }
   };
@@ -115,12 +119,13 @@ export default function AdminTransfersPage() {
           method: "POST",
           body: JSON.stringify({ reason: reason.trim() }),
         },
-        accessToken
+        accessToken,
       );
       showToast("Transfer order cancelled", "info");
       triggerRefresh();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to cancel transfer";
+      const msg =
+        err instanceof Error ? err.message : "Failed to cancel transfer";
       showToast(msg, "error");
     }
   };
@@ -139,11 +144,7 @@ export default function AdminTransfersPage() {
   );
 
   return (
-    <ProtectedRoute
-      allowedRoles={[
-        SYSTEM_ROLES.SUPER_ADMIN,
-      ]}
-    >
+    <ProtectedRoute allowedRoles={[SYSTEM_ROLES.SUPER_ADMIN]}>
       <AppShell
         title="Inter-Branch Transfers & In-Transit Custody"
         subtitle="Bale Robe Central Hub ↔ Ginir Branch replenishment with in-transit isolation & breakage logging"
@@ -216,7 +217,8 @@ export default function AdminTransfersPage() {
                   Transit Breakage
                 </span>
                 <span className="text-2xl font-bold font-mono text-rose-400">
-                  {totalBreakage.toLocaleString()} <span className="text-xs font-normal">btls</span>
+                  {totalBreakage.toLocaleString()}{" "}
+                  <span className="text-xs font-normal">btls</span>
                 </span>
                 <span className="text-[11px] text-zinc-500 block">
                   Audited route loss
@@ -243,7 +245,10 @@ export default function AdminTransfersPage() {
             onClose={() => setIsCreateOpen(false)}
             onSuccess={(result) => {
               setIsCreateOpen(false);
-              showToast(`Transfer ${result.transferNumber} created successfully`, "success");
+              showToast(
+                `Transfer ${result.transferNumber} created successfully`,
+                "success",
+              );
               triggerRefresh();
             }}
           />
@@ -258,7 +263,10 @@ export default function AdminTransfersPage() {
             onSuccess={(result) => {
               setIsDispatchOpen(false);
               setSelectedTransfer(null);
-              showToast(`Transfer ${result.transferNumber} dispatched! Stock isolated in-transit.`, "success");
+              showToast(
+                `Transfer ${result.transferNumber} dispatched! Stock isolated in-transit.`,
+                "success",
+              );
               triggerRefresh();
             }}
           />
@@ -273,7 +281,10 @@ export default function AdminTransfersPage() {
             onSuccess={(result) => {
               setIsReceiveOpen(false);
               setSelectedTransfer(null);
-              showToast(`Transfer ${result.transferNumber} received! Destination stock updated.`, "success");
+              showToast(
+                `Transfer ${result.transferNumber} received! Destination stock updated.`,
+                "success",
+              );
               triggerRefresh();
             }}
           />

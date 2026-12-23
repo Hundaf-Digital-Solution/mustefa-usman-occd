@@ -1,5 +1,8 @@
 import { VehicleEntity } from "../../domain/vehicle.entity.js";
-import { VehicleFilterOptions, PaginatedResult } from "../../domain/fleet.types.js";
+import {
+  VehicleFilterOptions,
+  PaginatedResult,
+} from "../../domain/fleet.types.js";
 
 /**
  * Port for Vehicle persistence operations

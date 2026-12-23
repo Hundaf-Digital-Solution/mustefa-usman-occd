@@ -15,12 +15,20 @@ export const NAV_LINKS: NavLink[] = [
 
 export const COMPANY_CONTACT_INFO = {
   name: "Mustefa Usman OCCD",
-  tagline: "Soft Drinks Distribution, Inventory & Mobile Sales Management System",
+  tagline:
+    "Soft Drinks Distribution, Inventory & Mobile Sales Management System",
   locations: [
-    { name: "Bale Robe Mega Depot", region: "Commercial Corridor, Bale Robe, Oromia, Ethiopia" },
-    { name: "Ginir Central Depot", region: "Depot Complex, Ginir, East Bale Zone, Ethiopia" },
+    {
+      name: "Bale Robe Mega Depot",
+      region: "Commercial Corridor, Bale Robe, Oromia, Ethiopia",
+    },
+    {
+      name: "Ginir Central Depot",
+      region: "Depot Complex, Ginir, East Bale Zone, Ethiopia",
+    },
   ],
   workingHours: "Monday – Saturday: 7:30 AM – 6:00 PM",
-  distributionModel: "Vehicle Mobile Delivery (DSD) & Branch Warehouse Counter Sales",
+  distributionModel:
+    "Vehicle Mobile Delivery (DSD) & Branch Warehouse Counter Sales",
   systemPlatform: "Hundaf Digital Solution Multi-Branch Platform",
 };

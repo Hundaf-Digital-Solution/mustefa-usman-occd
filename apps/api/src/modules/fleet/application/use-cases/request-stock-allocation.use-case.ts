@@ -12,44 +12,54 @@ import {
   StockAllocationLineEntity,
 } from "../../domain/stock-allocation.entity.js";
 import { toStockAllocationRequestDto } from "../daily-stock-session.mapper.js";
-import { NotFoundError, BusinessRuleError } from "../../../../shared/errors/app-error.js";
+import {
+  NotFoundError,
+  BusinessRuleError,
+} from "../../../../shared/errors/app-error.js";
 import { STOCK_SESSION_STATUS } from "@occd/config";
 
 export class RequestStockAllocationUseCase {
   constructor(
     private readonly db: DatabaseInstance,
     private readonly branchReadPort: BranchReadPort,
-    private readonly productReadPort: ProductReadPort
+    private readonly productReadPort: ProductReadPort,
   ) {}
 
   async execute(
     input: RequestStockAllocationInput,
-    requestedByUserId: string
+    requestedByUserId: string,
   ): Promise<StockAllocationRequestDto> {
     const sessionRepo = new DrizzleDailyStockSessionRepository(this.db);
     const session = await sessionRepo.findById(input.sessionId);
     if (!session) {
-      throw new NotFoundError(`Stock session with ID '${input.sessionId}' not found.`);
+      throw new NotFoundError(
+        `Stock session with ID '${input.sessionId}' not found.`,
+      );
     }
     if (session.status !== STOCK_SESSION_STATUS.OPEN) {
       throw new BusinessRuleError(
-        `Cannot request stock allocation for session '${session.sessionNumber}' with status '${session.status}'. Must be OPEN.`
+        `Cannot request stock allocation for session '${session.sessionNumber}' with status '${session.status}'. Must be OPEN.`,
       );
     }
 
     const branch = await this.branchReadPort.getBranchById(session.branchId);
     if (!branch) {
-      throw new NotFoundError(`Branch with ID '${session.branchId}' not found.`);
+      throw new NotFoundError(
+        `Branch with ID '${session.branchId}' not found.`,
+      );
     }
 
     // Resolve variant details
     const variantIds = [...new Set(input.items.map((i) => i.variantId))];
-    const catalogVariants = await this.productReadPort.getVariantsByIds(variantIds);
+    const catalogVariants =
+      await this.productReadPort.getVariantsByIds(variantIds);
     const variantMap = new Map(catalogVariants.map((v) => [v.variantId, v]));
 
     for (const vId of variantIds) {
       if (!variantMap.has(vId)) {
-        throw new NotFoundError(`Product variant '${vId}' not found in product catalog.`);
+        throw new NotFoundError(
+          `Product variant '${vId}' not found in product catalog.`,
+        );
       }
     }
 
@@ -77,12 +87,14 @@ export class RequestStockAllocationUseCase {
           requestedCrates: crates,
           requestedLooseUnits: looseUnits,
           requestedTotalUnits: totalUnits,
-        })
+        }),
       );
     }
 
     const allocationRepo = new DrizzleStockAllocationRepository(this.db);
-    const requestNumber = await allocationRepo.generateNextRequestNumber(branch.code);
+    const requestNumber = await allocationRepo.generateNextRequestNumber(
+      branch.code,
+    );
 
     const allocationEntity = StockAllocationRequestEntity.create({
       requestNumber,

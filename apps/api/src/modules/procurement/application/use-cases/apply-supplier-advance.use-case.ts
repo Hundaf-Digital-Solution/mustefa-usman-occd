@@ -14,7 +14,10 @@ import { type AccountRepositoryPort } from "../../../finance/application/ports/a
 import { STANDARD_ACCOUNTS } from "../../../finance/domain/standard-accounts.js";
 import { Account } from "../../../finance/domain/account.entity.js";
 import { type DatabaseInstance } from "../../../../infrastructure/database/client.js";
-import { BusinessRuleError, NotFoundError } from "../../../../shared/errors/app-error.js";
+import {
+  BusinessRuleError,
+  NotFoundError,
+} from "../../../../shared/errors/app-error.js";
 
 export class ApplySupplierAdvanceUseCase {
   constructor(
@@ -23,16 +26,21 @@ export class ApplySupplierAdvanceUseCase {
     private readonly purchaseInvoiceRepo: PurchaseInvoiceRepositoryPort,
     private readonly supplierRepo: SupplierRepositoryPort,
     private readonly postJournalEntryUseCase: PostJournalEntryUseCase,
-    private readonly accountRepo: AccountRepositoryPort
+    private readonly accountRepo: AccountRepositoryPort,
   ) {}
 
-  private async getOrCreateAccount(code: string, client?: unknown): Promise<Account> {
+  private async getOrCreateAccount(
+    code: string,
+    client?: unknown,
+  ): Promise<Account> {
     const existing = await this.accountRepo.findByCode(code, client);
     if (existing) return existing;
 
     const def = Object.values(STANDARD_ACCOUNTS).find((d) => d.code === code);
     if (!def) {
-      throw new BusinessRuleError(`Standard account definition for code '${code}' not found.`);
+      throw new BusinessRuleError(
+        `Standard account definition for code '${code}' not found.`,
+      );
     }
 
     const account = Account.create({
@@ -46,13 +54,18 @@ export class ApplySupplierAdvanceUseCase {
     return this.accountRepo.save(account, client);
   }
 
-  async execute(input: ApplySupplierAdvanceInput, userId: string): Promise<PurchaseInvoiceDto> {
+  async execute(
+    input: ApplySupplierAdvanceInput,
+    userId: string,
+  ): Promise<PurchaseInvoiceDto> {
     const validated = ApplySupplierAdvanceInputSchema.parse(input);
 
     // 1. Verify Supplier
     const supplier = await this.supplierRepo.findById(validated.supplierId);
     if (!supplier) {
-      throw new NotFoundError(`Supplier with ID '${validated.supplierId}' not found`);
+      throw new NotFoundError(
+        `Supplier with ID '${validated.supplierId}' not found`,
+      );
     }
 
     const appliedAmount = Money.fromDecimal(validated.amount);
@@ -63,34 +76,48 @@ export class ApplySupplierAdvanceUseCase {
     // 2. Atomic Execution inside DB Transaction
     return this.db.transaction(async (tx) => {
       // A. Load and validate Invoice
-      const invoice = await this.purchaseInvoiceRepo.findById(validated.invoiceId, tx);
+      const invoice = await this.purchaseInvoiceRepo.findById(
+        validated.invoiceId,
+        tx,
+      );
       if (!invoice) {
-        throw new NotFoundError(`Purchase invoice with ID '${validated.invoiceId}' not found`);
+        throw new NotFoundError(
+          `Purchase invoice with ID '${validated.invoiceId}' not found`,
+        );
       }
       if (invoice.supplierId !== validated.supplierId) {
-        throw new BusinessRuleError("Invoice does not belong to the specified supplier");
+        throw new BusinessRuleError(
+          "Invoice does not belong to the specified supplier",
+        );
       }
 
       const invoiceOutstanding = Money.fromDecimal(invoice.outstandingAmount);
       if (appliedAmount.greaterThan(invoiceOutstanding)) {
         throw new BusinessRuleError(
-          `Applied amount (${appliedAmount.toFixed(2)}) exceeds invoice outstanding balance (${invoiceOutstanding.toFixed(2)})`
+          `Applied amount (${appliedAmount.toFixed(2)}) exceeds invoice outstanding balance (${invoiceOutstanding.toFixed(2)})`,
         );
       }
 
       // B. Load and validate Supplier Advance
-      const advance = await this.supplierAdvanceRepo.findById(validated.advanceId, tx);
+      const advance = await this.supplierAdvanceRepo.findById(
+        validated.advanceId,
+        tx,
+      );
       if (!advance) {
-        throw new NotFoundError(`Supplier advance with ID '${validated.advanceId}' not found`);
+        throw new NotFoundError(
+          `Supplier advance with ID '${validated.advanceId}' not found`,
+        );
       }
       if (advance.supplierId !== validated.supplierId) {
-        throw new BusinessRuleError("Advance does not belong to the specified supplier");
+        throw new BusinessRuleError(
+          "Advance does not belong to the specified supplier",
+        );
       }
 
       const advanceRemaining = Money.fromDecimal(advance.remainingAmount);
       if (appliedAmount.greaterThan(advanceRemaining)) {
         throw new BusinessRuleError(
-          `Applied amount (${appliedAmount.toFixed(2)}) exceeds remaining advance balance (${advanceRemaining.toFixed(2)})`
+          `Applied amount (${appliedAmount.toFixed(2)}) exceeds remaining advance balance (${advanceRemaining.toFixed(2)})`,
         );
       }
 
@@ -98,8 +125,14 @@ export class ApplySupplierAdvanceUseCase {
       // Authoritative Double-Entry:
       // Debit 2010 (Accounts Payable) - Clears AP liability
       // Credit 1035 (Supplier Advance Payments) - Consumes advance asset
-      const apAccount = await this.getOrCreateAccount(STANDARD_ACCOUNTS.ACCOUNTS_PAYABLE.code, tx);
-      const advanceAccount = await this.getOrCreateAccount(STANDARD_ACCOUNTS.SUPPLIER_ADVANCE.code, tx);
+      const apAccount = await this.getOrCreateAccount(
+        STANDARD_ACCOUNTS.ACCOUNTS_PAYABLE.code,
+        tx,
+      );
+      const advanceAccount = await this.getOrCreateAccount(
+        STANDARD_ACCOUNTS.SUPPLIER_ADVANCE.code,
+        tx,
+      );
 
       const entryDate = new Date().toISOString().slice(0, 10);
       const journalEntry = await this.postJournalEntryUseCase.execute(
@@ -125,7 +158,7 @@ export class ApplySupplierAdvanceUseCase {
           ],
         },
         userId,
-        tx
+        tx,
       );
 
       // D. Consume Supplier Advance
@@ -140,7 +173,7 @@ export class ApplySupplierAdvanceUseCase {
           appliedAmount: appliedAmount.toFixed(2),
           journalEntryId: journalEntry.id,
         },
-        tx
+        tx,
       );
 
       // F. Apply Payment to Invoice
@@ -153,7 +186,7 @@ export class ApplySupplierAdvanceUseCase {
         validated.supplierId,
         -minor,
         -minor,
-        tx
+        tx,
       );
 
       return PurchaseInvoiceDtoSchema.parse(invoice.toJSON());

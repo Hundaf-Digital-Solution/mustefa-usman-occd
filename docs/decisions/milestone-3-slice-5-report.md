@@ -1,17 +1,19 @@
 # Milestone 3: Slice 5 Implementation Report
+
 ## Warehouse Inventory Management — Application Use Cases
 
 **Project:** Mustefa Usman OCCD Soft Drinks Distribution System  
 **Milestone:** Milestone 3 — Warehouse Inventory Management  
 **Slice:** Slice 5 — Application Use Cases (`apps/api`)  
 **Status:** Completed & Verified — **SYSTEM STOPPED**  
-**Date:** September 9, 2026  
+**Date:** September 9, 2026
 
 ---
 
 ## 1. Files Created & Modified
 
 ### Files Created:
+
 1. `apps/api/src/modules/inventory/application/ports/branch-read.port.ts`: Application port defining read-only branch lookup and validation (`getBranchById`, `getBranchesByIds`).
 2. `apps/api/src/modules/inventory/infrastructure/drizzle-branch-read.adapter.ts`: Drizzle ORM implementation of `BranchReadPort` querying `branchesTable`.
 3. `apps/api/src/modules/inventory/application/use-cases/inventory-dto.mapper.ts`: Pure application mapper projecting `WarehouseInventoryBalanceEntity` and `InventoryMovementEntity` into shared contract DTOs with crate breakdown projection and catalog/branch hydration.
@@ -26,6 +28,7 @@
 12. `docs/decisions/milestone-3-slice-5-report.md`: This implementation report.
 
 ### Files Modified:
+
 None. All implementations build cleanly on existing domain models, repository ports, and shared contracts without altering previously delivered code.
 
 ---
@@ -33,6 +36,7 @@ None. All implementations build cleanly on existing domain models, repository po
 ## 2. Application Architecture & Use Cases Implementation Details
 
 ### 1. `GetWarehouseBalancesUseCase`
+
 - **Responsibilities**:
   - Queries branch warehouse balances through `WarehouseBalanceRepositoryPort.listByBranch`.
   - Enriches raw balances with product variant metadata (`name`, `sku`, `unitsPerCrate`, `packagingType`, `sizeVolume`) via `ProductReadPort.getVariantsByIds`.
@@ -44,6 +48,7 @@ None. All implementations build cleanly on existing domain models, repository po
   - Handles empty balance states gracefully without unnecessary downstream lookups.
 
 ### 2. `RecordStockAdjustmentUseCase`
+
 - **Responsibilities**:
   - Validates adjustment reason (minimum 2 characters), active branch status, and product variant existence.
   - Converts user inputs (`units` or `crates` + `looseUnits`) into canonical base units via `toBaseUnits`.
@@ -58,6 +63,7 @@ None. All implementations build cleanly on existing domain models, repository po
   - Rejects adjustments for inactive branches (`BusinessRuleError`).
 
 ### 3. `ReceiveStockUseCase`
+
 - **Responsibilities**:
   - Processes supplier/brewery shipments into a branch warehouse.
   - Batch-validates all variant items against `ProductReadPort` before acquiring locks.
@@ -73,6 +79,7 @@ None. All implementations build cleanly on existing domain models, repository po
   - Rejects missing variants (`NotFoundError`) and inactive branches (`BusinessRuleError`).
 
 ### 4. `TransferStockUseCase`
+
 - **Responsibilities**:
   - Executes inter-branch depot transfers (e.g. Bale Robe -> Ginir).
   - Generates shared `transferId` UUID linking source and destination movement entries.
@@ -89,6 +96,7 @@ None. All implementations build cleanly on existing domain models, repository po
   - Validates that both branches exist and are active (`NotFoundError` / `BusinessRuleError`).
 
 ### 5. `ListMovementsUseCase`
+
 - **Responsibilities**:
   - Queries the append-only stock movement audit ledger via `InventoryMovementRepositoryPort.list`.
   - Filters by branch, variant, movement type, reference type/ID, user, and date range.
@@ -96,6 +104,7 @@ None. All implementations build cleanly on existing domain models, repository po
   - Projects `deltaCrates` and `deltaLooseUnits` correctly for signed deltas.
 
 ### 6. `InitializeOpeningBalanceUseCase`
+
 - **Responsibilities**:
   - Establishes baseline physical inventory during warehouse branch onboarding.
   - In an atomic transaction, validates that NO existing non-zero balance is overwritten to protect audit ledger integrity.
@@ -109,6 +118,7 @@ None. All implementations build cleanly on existing domain models, repository po
 ## 3. Verification & Quality Gates
 
 ### Automated Test Suite (`apps/api/tests/inventory-use-cases.test.ts`):
+
 - **23 dedicated test cases** passing:
   - 4 tests for `GetWarehouseBalancesUseCase` (basic query, crate breakdown formatting, branch validation, empty list)
   - 7 tests for `RecordStockAdjustmentUseCase` (positive adjustment, existing deduction, non-existent subtraction rejection, overdraft rejection, reservation breach rejection, missing variant rejection, inactive branch rejection)
@@ -118,6 +128,7 @@ None. All implementations build cleanly on existing domain models, repository po
   - 3 tests for `InitializeOpeningBalanceUseCase` (initial onboarding, overwrite protection rejection, empty manifest validation)
 
 ### Monorepo Quality Gates Summary:
+
 - **Lint**: PASSED — 0 warnings, 0 errors across 5 workspace tasks (`pnpm run lint`).
 - **Typecheck**: PASSED — 7/7 packages clean (`pnpm run typecheck`).
 - **Tests**: PASSED — **250/250 tests passing** across all 12 test suites (`pnpm run test`).
@@ -130,6 +141,7 @@ None. All implementations build cleanly on existing domain models, repository po
 **Slice 5 is completed and verified.** The system is stopped.
 
 **Next Slice:**
+
 - **Slice 6 — Presentation Controller & Routes (`apps/api`)**:
   - Target: `apps/api/src/modules/inventory/presentation/`
   - Components:

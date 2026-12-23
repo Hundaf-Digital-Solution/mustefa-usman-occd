@@ -1,10 +1,12 @@
 # Milestone 4: Vehicle Fleet & Mobile Inventory Loading
+
 ## Slice 3 Implementation & Verification Report
 
 **Status:** COMPLETE & FULLY VERIFIED  
 **Date:** September 9, 2026  
 **Scope:** Slice 3 — Fleet & Vehicle Inventory Domain Layer & Application Ports (`apps/api/src/modules/fleet/`)  
 **Previous Slices:**
+
 - Slice 1 — Discovery & Architecture Planning (Approved & Authoritative)
 - Slice 2 — Shared Contracts (Completed & Verified)
 
@@ -15,6 +17,7 @@
 In accordance with the approved Milestone 4 Discovery & Architecture Report, **Slice 3 — Domain Layer & Application Ports** establishes the pure domain entities, business invariants, and Clean Architecture port interfaces for fleet vehicle management, driver assignments, vehicle mobile inventory balances, vehicle loading documents, evening return reconciliation, and inter-module access.
 
 All domain components adhere strictly to Clean/Hexagonal Architecture:
+
 1. **Zero Framework/ORM Dependencies:** Domain entities and ports depend only on core language features, `@occd/config`, `@occd/contracts`, and application error primitives (`ValidationError`, `BusinessRuleError`).
 2. **Base Units & Projection Invariants:** Mobile stock balances are stored in integer Base Units (bottles/pieces) with strictly enforced non-negative guards (overdraft prevention). Crate breakdowns are projected dynamically.
 3. **Vehicle Operational Lifecycle Invariants:** Vehicles cannot transition to `MAINTENANCE` or `RETIRED` status (nor be deactivated) while holding positive inventory on hand.
@@ -27,11 +30,13 @@ All domain components adhere strictly to Clean/Hexagonal Architecture:
 ### 2. Delivered Components
 
 #### A. Domain Types & Pure Calculations (`apps/api/src/modules/fleet/domain/fleet.types.ts`)
+
 - **Persistence Primitives:** `VehiclePrimitive`, `DriverPrimitive`, `VehicleBalancePrimitive`, `VehicleLoadingLinePrimitive`, `VehicleLoadingDocumentPrimitive`, `VehicleReturnLinePrimitive`, `VehicleReturnDocumentPrimitive`.
 - **Query & Filter Options:** `VehicleFilterOptions`, `DriverFilterOptions`, `VehicleBalanceFilterOptions`, `VehicleLoadingFilterOptions`, `VehicleReturnFilterOptions`.
 - **Domain Calculations:** Pure functions `calculateCrateBreakdown(totalUnits, unitsPerCrate)` and `toBaseUnits(input, unitsPerCrate)` enforcing non-negative integer base unit calculations.
 
 #### B. Domain Entities (`apps/api/src/modules/fleet/domain/`)
+
 - **`VehicleEntity` (`vehicle.entity.ts`)**:
   - Encapsulates vehicle code, plate number, physical crate capacity (`capacityCrates`), operational status (`ACTIVE`, `MAINTENANCE`, `RETIRED`), and active flag.
   - Invariants: `validateCanBeLoaded()`, `validateCrateCapacity(crates)`, `changeStatus(newStatus, currentOnHandUnits)` (guards against maintenance/retirement with non-zero stock), `deactivate(currentOnHandUnits)`.
@@ -50,6 +55,7 @@ All domain components adhere strictly to Clean/Hexagonal Architecture:
 - **Domain Index (`apps/api/src/modules/fleet/domain/index.ts`)**: Barrel export of all fleet domain primitives, calculation rules, and entities.
 
 #### C. Application Ports (`apps/api/src/modules/fleet/application/ports/`)
+
 - **`VehicleRepositoryPort` (`vehicle-repository.port.ts`)**:
   - Methods: `findById`, `findByCode`, `findByPlateNumber`, `list`, `save`, `exists`.
 - **`DriverRepositoryPort` (`driver-repository.port.ts`)**:
@@ -70,7 +76,9 @@ All domain components adhere strictly to Clean/Hexagonal Architecture:
 ### 3. Automated Verification & Quality Gates
 
 #### A. Dedicated Domain Unit Tests (`apps/api/tests/fleet-domain.test.ts`)
+
 A comprehensive test suite of **33 test cases** was implemented and executed via Vitest, verifying:
+
 - **Calculation Rules (4 tests):** Exact crate partition, loose units handling, zero handling, invalid input validation, base unit conversion.
 - **Vehicle Invariants (9 tests):** Valid creation, reconstitution, UUID/code/plate/capacity validation, profile updates, status transition with 0 stock, transition blocking with positive stock on hand, deactivation stock checks, loadability validation, crate capacity validation.
 - **Driver Invariants (7 tests):** Profile creation, reconstitution, vehicle assignment with matching branch, cross-branch assignment rejection, inactive/maintenance vehicle rejection, expired license rejection, deactivation guards.
@@ -80,12 +88,12 @@ A comprehensive test suite of **33 test cases** was implemented and executed via
 
 #### B. Full Monorepo Quality Gates Summary
 
-| Quality Gate | Command | Result | Details |
-|---|---|:---:|---|
-| **Workspace Linter** | `pnpm run lint` | **PASSED** | 0 warnings, 0 errors across 7 packages |
-| **Workspace Typecheck** | `pnpm run typecheck` | **PASSED** | 7/7 packages clean, 0 type errors |
-| **Full Test Suite** | `pnpm turbo run test --force` | **PASSED** | **344 / 344 tests passed** across 16 test suites (including 33 fleet domain tests + 22 fleet contract tests) |
-| **Production Build** | `pnpm run build` | **PASSED** | All packages, Next.js web portal, and public website built successfully |
+| Quality Gate            | Command                       |   Result   | Details                                                                                                      |
+| ----------------------- | ----------------------------- | :--------: | ------------------------------------------------------------------------------------------------------------ |
+| **Workspace Linter**    | `pnpm run lint`               | **PASSED** | 0 warnings, 0 errors across 7 packages                                                                       |
+| **Workspace Typecheck** | `pnpm run typecheck`          | **PASSED** | 7/7 packages clean, 0 type errors                                                                            |
+| **Full Test Suite**     | `pnpm turbo run test --force` | **PASSED** | **344 / 344 tests passed** across 16 test suites (including 33 fleet domain tests + 22 fleet contract tests) |
+| **Production Build**    | `pnpm run build`              | **PASSED** | All packages, Next.js web portal, and public website built successfully                                      |
 
 ---
 

@@ -17,7 +17,9 @@ export interface ListSuppliersResponse {
 export class ListSuppliersUseCase {
   constructor(private readonly supplierRepo: SupplierRepositoryPort) {}
 
-  async execute(query: ListSuppliersQueryInput): Promise<ListSuppliersResponse> {
+  async execute(
+    query: ListSuppliersQueryInput,
+  ): Promise<ListSuppliersResponse> {
     const validated = ListSuppliersQuerySchema.parse(query);
     const page = validated.page ?? 1;
     const limit = validated.limit ?? 20;

@@ -11,7 +11,7 @@ export interface VehicleBalanceRepositoryPort {
    */
   findByVehicleAndVariant(
     vehicleId: string,
-    variantId: string
+    variantId: string,
   ): Promise<VehicleInventoryBalanceEntity | null>;
 
   /**
@@ -20,7 +20,7 @@ export interface VehicleBalanceRepositoryPort {
    */
   findByVehicleAndVariantForUpdate(
     vehicleId: string,
-    variantId: string
+    variantId: string,
   ): Promise<VehicleInventoryBalanceEntity | null>;
 
   /**
@@ -28,7 +28,7 @@ export interface VehicleBalanceRepositoryPort {
    */
   findManyByVehicleAndVariantsForUpdate(
     vehicleId: string,
-    variantIds: string[]
+    variantIds: string[],
   ): Promise<Map<string, VehicleInventoryBalanceEntity>>;
 
   /**
@@ -36,7 +36,7 @@ export interface VehicleBalanceRepositoryPort {
    */
   listByVehicle(
     vehicleId: string,
-    filter?: VehicleBalanceFilterOptions
+    filter?: VehicleBalanceFilterOptions,
   ): Promise<VehicleInventoryBalanceEntity[]>;
 
   /**
@@ -47,12 +47,14 @@ export interface VehicleBalanceRepositoryPort {
   /**
    * Persists or updates a vehicle inventory balance record
    */
-  save(balance: VehicleInventoryBalanceEntity): Promise<VehicleInventoryBalanceEntity>;
+  save(
+    balance: VehicleInventoryBalanceEntity,
+  ): Promise<VehicleInventoryBalanceEntity>;
 
   /**
    * Batch persists or updates multiple vehicle inventory balance records
    */
   saveBatch(
-    balances: VehicleInventoryBalanceEntity[]
+    balances: VehicleInventoryBalanceEntity[],
   ): Promise<VehicleInventoryBalanceEntity[]>;
 }

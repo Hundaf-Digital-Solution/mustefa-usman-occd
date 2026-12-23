@@ -7,7 +7,11 @@ import { type AccountRepositoryPort } from "../../../finance/application/ports/a
 import { STANDARD_ACCOUNTS } from "../../../finance/domain/standard-accounts.js";
 import { Account } from "../../../finance/domain/account.entity.js";
 import { Money } from "@occd/contracts";
-import { NotFoundError, BusinessRuleError, AuthorizationError } from "../../../../shared/errors/app-error.js";
+import {
+  NotFoundError,
+  BusinessRuleError,
+  AuthorizationError,
+} from "../../../../shared/errors/app-error.js";
 import { JOURNAL_SOURCE_MODULES, SYSTEM_ROLES } from "@occd/config";
 
 export interface ApplyCustomerAdvanceInput {
@@ -19,10 +23,13 @@ export class ApplyCustomerAdvanceUseCase {
   constructor(
     private readonly db: DatabaseInstance,
     private readonly postJournalEntryUseCase?: PostJournalEntryUseCase,
-    private readonly accountRepo?: AccountRepositoryPort
+    private readonly accountRepo?: AccountRepositoryPort,
   ) {}
 
-  private async getOrCreateAccount(code: string, client?: unknown): Promise<Account> {
+  private async getOrCreateAccount(
+    code: string,
+    client?: unknown,
+  ): Promise<Account> {
     if (!this.accountRepo) {
       throw new Error("Account repository required for GL posting.");
     }
@@ -31,7 +38,9 @@ export class ApplyCustomerAdvanceUseCase {
 
     const def = Object.values(STANDARD_ACCOUNTS).find((d) => d.code === code);
     if (!def) {
-      throw new BusinessRuleError(`Standard account definition for code '${code}' not found.`);
+      throw new BusinessRuleError(
+        `Standard account definition for code '${code}' not found.`,
+      );
     }
 
     const account = Account.create({
@@ -49,8 +58,12 @@ export class ApplyCustomerAdvanceUseCase {
     input: ApplyCustomerAdvanceInput,
     appliedByUserId: string,
     operatorBranchId?: string,
-    userRole?: string
-  ): Promise<{ appliedAmount: string; remainingOutstanding: string; remainingAdvance: string }> {
+    userRole?: string,
+  ): Promise<{
+    appliedAmount: string;
+    remainingOutstanding: string;
+    remainingAdvance: string;
+  }> {
     return this.db.transaction(async (tx) => {
       const saleRepo = new DrizzleSaleRepository(tx);
       const customerRepo = new DrizzleCustomerRepository(tx);
@@ -62,46 +75,64 @@ export class ApplyCustomerAdvanceUseCase {
         throw new NotFoundError(`Sale with ID '${input.saleId}' not found.`);
       }
 
-      if (userRole === SYSTEM_ROLES.BRANCH_ADMIN && operatorBranchId && sale.branchId !== operatorBranchId) {
-        throw new AuthorizationError("Cannot apply advance to a sale belonging to another branch.");
+      if (
+        userRole === SYSTEM_ROLES.BRANCH_ADMIN &&
+        operatorBranchId &&
+        sale.branchId !== operatorBranchId
+      ) {
+        throw new AuthorizationError(
+          "Cannot apply advance to a sale belonging to another branch.",
+        );
       }
 
       const outstanding = parseFloat(sale.outstandingAmount);
       if (outstanding <= 0.001) {
-        throw new BusinessRuleError(`Sale '${sale.saleNumber}' is already fully settled.`);
+        throw new BusinessRuleError(
+          `Sale '${sale.saleNumber}' is already fully settled.`,
+        );
       }
 
       // 2. Lock Customer
-      const customer = await customerRepo.findByIdForUpdate(sale.customerId, tx);
+      const customer = await customerRepo.findByIdForUpdate(
+        sale.customerId,
+        tx,
+      );
       if (!customer) {
         throw new NotFoundError(`Customer '${sale.customerId}' not found.`);
       }
 
       // 3. Lock Active Customer Advances (FIFO)
-      const activeAdvances = await advanceRepo.findActiveByCustomerIdForUpdate(customer.id, tx);
+      const activeAdvances = await advanceRepo.findActiveByCustomerIdForUpdate(
+        customer.id,
+        tx,
+      );
       if (activeAdvances.length === 0) {
-        throw new BusinessRuleError(`Customer '${customer.name}' has no available advance balance.`);
+        throw new BusinessRuleError(
+          `Customer '${customer.name}' has no available advance balance.`,
+        );
       }
 
       const totalAvail = activeAdvances.reduce(
         (sum, a) => sum.add(Money.fromDecimal(a.remainingAmount)),
-        Money.zero()
+        Money.zero(),
       );
 
       let targetAmount: number;
       if (input.amount) {
         const parsed = parseFloat(input.amount);
         if (isNaN(parsed) || parsed <= 0) {
-          throw new BusinessRuleError("Applied amount must be strictly greater than zero.");
+          throw new BusinessRuleError(
+            "Applied amount must be strictly greater than zero.",
+          );
         }
         if (parsed > outstanding + 0.001) {
           throw new BusinessRuleError(
-            `Requested amount (${parsed.toFixed(2)} ETB) exceeds sale outstanding balance (${outstanding.toFixed(2)} ETB).`
+            `Requested amount (${parsed.toFixed(2)} ETB) exceeds sale outstanding balance (${outstanding.toFixed(2)} ETB).`,
           );
         }
         if (parsed > parseFloat(totalAvail.toFixed(2)) + 0.001) {
           throw new BusinessRuleError(
-            `Requested amount (${parsed.toFixed(2)} ETB) exceeds customer available advance (${totalAvail.toFixed(2)} ETB).`
+            `Requested amount (${parsed.toFixed(2)} ETB) exceeds customer available advance (${totalAvail.toFixed(2)} ETB).`,
           );
         }
         targetAmount = parsed;
@@ -126,7 +157,7 @@ export class ApplyCustomerAdvanceUseCase {
               appliedAmount: toDeduct.toFixed(2),
               appliedByUserId,
             },
-            tx
+            tx,
           );
           actuallyApplied += toDeduct;
           needed -= toDeduct;
@@ -143,8 +174,14 @@ export class ApplyCustomerAdvanceUseCase {
 
       // 6. Post GL Journal: Debit 2020 Customer Advances, Credit 1030 Accounts Receivable
       if (this.postJournalEntryUseCase && this.accountRepo) {
-        const advanceAccount = await this.getOrCreateAccount(STANDARD_ACCOUNTS.CUSTOMER_ADVANCE.code, tx);
-        const arAccount = await this.getOrCreateAccount(STANDARD_ACCOUNTS.ACCOUNTS_RECEIVABLE.code, tx);
+        const advanceAccount = await this.getOrCreateAccount(
+          STANDARD_ACCOUNTS.CUSTOMER_ADVANCE.code,
+          tx,
+        );
+        const arAccount = await this.getOrCreateAccount(
+          STANDARD_ACCOUNTS.ACCOUNTS_RECEIVABLE.code,
+          tx,
+        );
 
         const curDateStr = new Date().toISOString().slice(0, 10);
         await this.postJournalEntryUseCase.execute(
@@ -174,7 +211,7 @@ export class ApplyCustomerAdvanceUseCase {
             ],
           },
           appliedByUserId,
-          tx
+          tx,
         );
       }
 

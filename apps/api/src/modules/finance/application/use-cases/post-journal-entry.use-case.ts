@@ -2,10 +2,20 @@ import { JournalEntry } from "../../domain/journal-entry.entity.js";
 import { type JournalRepositoryPort } from "../ports/journal.repository.port.js";
 import { type AccountRepositoryPort } from "../ports/account.repository.port.js";
 import { type PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import { accountingPeriodsTable, branchesTable } from "../../../../infrastructure/database/schema/index.js";
+import {
+  accountingPeriodsTable,
+  branchesTable,
+} from "../../../../infrastructure/database/schema/index.js";
 import { eq, and, lte, gte } from "drizzle-orm";
-import { type CreateJournalEntryInput, type JournalEntryDto, Money } from "@occd/contracts";
-import { BusinessRuleError, NotFoundError } from "../../../../shared/errors/app-error.js";
+import {
+  type CreateJournalEntryInput,
+  type JournalEntryDto,
+  Money,
+} from "@occd/contracts";
+import {
+  BusinessRuleError,
+  NotFoundError,
+} from "../../../../shared/errors/app-error.js";
 
 type DbClient = PostgresJsDatabase<Record<string, unknown>>;
 
@@ -13,13 +23,13 @@ export class PostJournalEntryUseCase {
   constructor(
     private readonly defaultDb: DbClient,
     private readonly journalRepo: JournalRepositoryPort,
-    private readonly accountRepo: AccountRepositoryPort
+    private readonly accountRepo: AccountRepositoryPort,
   ) {}
 
   async execute(
     input: CreateJournalEntryInput,
     userId: string,
-    existingClient?: unknown
+    existingClient?: unknown,
   ): Promise<JournalEntryDto> {
     const runInTx = async (tx: DbClient): Promise<JournalEntryDto> => {
       // 1. Resolve Accounting Period
@@ -29,13 +39,13 @@ export class PostJournalEntryUseCase {
         .where(
           and(
             lte(accountingPeriodsTable.startDate, input.entryDate),
-            gte(accountingPeriodsTable.endDate, input.entryDate)
-          )
+            gte(accountingPeriodsTable.endDate, input.entryDate),
+          ),
         );
 
       if (periods.length === 0) {
         throw new BusinessRuleError(
-          `No accounting period defined for entry date ${input.entryDate}. Cannot post financial transaction.`
+          `No accounting period defined for entry date ${input.entryDate}. Cannot post financial transaction.`,
         );
       }
 
@@ -43,14 +53,16 @@ export class PostJournalEntryUseCase {
       const nonOpenPeriod = periods.find((p) => p.status !== "OPEN");
       if (nonOpenPeriod) {
         throw new BusinessRuleError(
-          `Accounting period "${nonOpenPeriod.name}" is ${nonOpenPeriod.status}. Cannot post financial transactions to closed or locked periods.`
+          `Accounting period "${nonOpenPeriod.name}" is ${nonOpenPeriod.status}. Cannot post financial transactions to closed or locked periods.`,
         );
       }
 
       // Prioritize most specific period (shortest duration)
       periods.sort((a, b) => {
-        const durA = new Date(a.endDate).getTime() - new Date(a.startDate).getTime();
-        const durB = new Date(b.endDate).getTime() - new Date(b.startDate).getTime();
+        const durA =
+          new Date(a.endDate).getTime() - new Date(a.startDate).getTime();
+        const durB =
+          new Date(b.endDate).getTime() - new Date(b.startDate).getTime();
         return durA - durB;
       });
 
@@ -66,7 +78,9 @@ export class PostJournalEntryUseCase {
           .limit(1);
 
         if (!branch) {
-          throw new NotFoundError(`Branch with ID ${input.branchId} not found.`);
+          throw new NotFoundError(
+            `Branch with ID ${input.branchId} not found.`,
+          );
         }
         branchCode = branch.code;
       }
@@ -86,10 +100,14 @@ export class PostJournalEntryUseCase {
       for (const line of input.lines) {
         const account = await this.accountRepo.findById(line.accountId, tx);
         if (!account) {
-          throw new NotFoundError(`Account with ID ${line.accountId} not found.`);
+          throw new NotFoundError(
+            `Account with ID ${line.accountId} not found.`,
+          );
         }
         if (!account.isActive) {
-          throw new BusinessRuleError(`Account "${account.code} - ${account.name}" is inactive. Cannot post to inactive accounts.`);
+          throw new BusinessRuleError(
+            `Account "${account.code} - ${account.name}" is inactive. Cannot post to inactive accounts.`,
+          );
         }
 
         resolvedLines.push({
@@ -105,7 +123,10 @@ export class PostJournalEntryUseCase {
       }
 
       // 4. Generate next atomic journal number
-      const entryNumber = await this.journalRepo.generateNextJournalNumber(branchCode, tx);
+      const entryNumber = await this.journalRepo.generateNextJournalNumber(
+        branchCode,
+        tx,
+      );
 
       // 5. Build JournalEntry Entity (validates double-entry mathematical balance: Σ Debits == Σ Credits)
       const entryDate = new Date(input.entryDate);
@@ -131,11 +152,14 @@ export class PostJournalEntryUseCase {
         const debit = Money.fromDecimal(line.debitAmount);
         const credit = Money.fromDecimal(line.creditAmount);
         const lineNet = debit.subtract(credit);
-        const existing = balanceDeltasByAccountId.get(line.accountId) ?? Money.zero();
+        const existing =
+          balanceDeltasByAccountId.get(line.accountId) ?? Money.zero();
         balanceDeltasByAccountId.set(line.accountId, existing.add(lineNet));
       }
 
-      const sortedAccountIds = Array.from(balanceDeltasByAccountId.keys()).sort();
+      const sortedAccountIds = Array.from(
+        balanceDeltasByAccountId.keys(),
+      ).sort();
       for (const accountId of sortedAccountIds) {
         const delta = balanceDeltasByAccountId.get(accountId)!;
         if (!delta.isZero()) {

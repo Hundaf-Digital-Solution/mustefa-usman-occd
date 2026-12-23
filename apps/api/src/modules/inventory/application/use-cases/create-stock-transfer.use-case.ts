@@ -35,10 +35,12 @@ export class CreateStockTransferUseCase {
   constructor(
     private readonly transferRepo: StockTransferRepositoryPort,
     private readonly productReadPort: ProductReadPort,
-    private readonly branchReadPort: BranchReadPort
+    private readonly branchReadPort: BranchReadPort,
   ) {}
 
-  async execute(command: CreateStockTransferCommand): Promise<StockTransferDto> {
+  async execute(
+    command: CreateStockTransferCommand,
+  ): Promise<StockTransferDto> {
     const sourceBranchId = command.sourceBranchId?.trim();
     const destinationBranchId = command.destinationBranchId?.trim();
 
@@ -49,35 +51,53 @@ export class CreateStockTransferUseCase {
       throw new ValidationError("Destination branch ID is required");
     }
     if (sourceBranchId === destinationBranchId) {
-      throw new ValidationError("Source and destination branches cannot be the same");
+      throw new ValidationError(
+        "Source and destination branches cannot be the same",
+      );
     }
     if (!Array.isArray(command.items) || command.items.length === 0) {
-      throw new ValidationError("Transfer manifest must contain at least one item");
+      throw new ValidationError(
+        "Transfer manifest must contain at least one item",
+      );
     }
 
-    const sourceBranch = await this.branchReadPort.getBranchById(sourceBranchId);
+    const sourceBranch =
+      await this.branchReadPort.getBranchById(sourceBranchId);
     if (!sourceBranch) {
-      throw new NotFoundError(`Source branch with ID ${sourceBranchId} not found`);
+      throw new NotFoundError(
+        `Source branch with ID ${sourceBranchId} not found`,
+      );
     }
     if (!sourceBranch.isActive) {
-      throw new BusinessRuleError(`Source branch ${sourceBranch.name} is inactive`);
+      throw new BusinessRuleError(
+        `Source branch ${sourceBranch.name} is inactive`,
+      );
     }
 
-    const destinationBranch = await this.branchReadPort.getBranchById(destinationBranchId);
+    const destinationBranch =
+      await this.branchReadPort.getBranchById(destinationBranchId);
     if (!destinationBranch) {
-      throw new NotFoundError(`Destination branch with ID ${destinationBranchId} not found`);
+      throw new NotFoundError(
+        `Destination branch with ID ${destinationBranchId} not found`,
+      );
     }
     if (!destinationBranch.isActive) {
-      throw new BusinessRuleError(`Destination branch ${destinationBranch.name} is inactive`);
+      throw new BusinessRuleError(
+        `Destination branch ${destinationBranch.name} is inactive`,
+      );
     }
 
-    const variantIds = Array.from(new Set(command.items.map((i) => i.variantId.trim())));
+    const variantIds = Array.from(
+      new Set(command.items.map((i) => i.variantId.trim())),
+    );
     const variants = await this.productReadPort.getVariantsByIds(variantIds);
     const variantMap = new Map(variants.map((v) => [v.variantId, v]));
 
     for (const item of command.items) {
       if (!variantMap.has(item.variantId.trim())) {
-        throw new NotFoundError(`Product variant with ID ${item.variantId} not found in catalog`);
+        throw new NotFoundError(
+          `Product variant with ID ${item.variantId} not found in catalog`,
+        );
       }
     }
 
@@ -89,12 +109,12 @@ export class CreateStockTransferUseCase {
           crates: item.crates,
           looseUnits: item.looseUnits,
         },
-        variant.unitsPerCrate
+        variant.unitsPerCrate,
       );
 
       if (units <= 0) {
         throw new ValidationError(
-          `Requested transfer quantity for variant ${variant.sku} must be greater than zero`
+          `Requested transfer quantity for variant ${variant.sku} must be greater than zero`,
         );
       }
 
@@ -106,8 +126,13 @@ export class CreateStockTransferUseCase {
       };
     });
 
-    const transferNumber = await this.transferRepo.generateTransferNumber(sourceBranch.code);
-    const status = command.submitDirectly !== false ? STOCK_TRANSFER_STATUS.REQUESTED : STOCK_TRANSFER_STATUS.DRAFT;
+    const transferNumber = await this.transferRepo.generateTransferNumber(
+      sourceBranch.code,
+    );
+    const status =
+      command.submitDirectly !== false
+        ? STOCK_TRANSFER_STATUS.REQUESTED
+        : STOCK_TRANSFER_STATUS.DRAFT;
 
     const transfer = StockTransferEntity.create({
       transferNumber,
@@ -126,7 +151,9 @@ export class CreateStockTransferUseCase {
 
     const detailed = await this.transferRepo.findByIdWithDetails(transfer.id);
     if (!detailed) {
-      throw new BusinessRuleError("Failed to retrieve created transfer details");
+      throw new BusinessRuleError(
+        "Failed to retrieve created transfer details",
+      );
     }
 
     return detailed;

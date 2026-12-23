@@ -92,7 +92,12 @@ export function CustomerTable({
             value={creditFilter}
             onChange={(e) =>
               setCreditFilter(
-                e.target.value as "ALL" | "WITH_DEBT" | "WITH_BOTTLES" | "NEAR_LIMIT" | "ZERO_DEBT"
+                e.target.value as
+                  | "ALL"
+                  | "WITH_DEBT"
+                  | "WITH_BOTTLES"
+                  | "NEAR_LIMIT"
+                  | "ZERO_DEBT",
               )
             }
             className="bg-slate-800/80 border border-slate-700/80 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white outline-none transition cursor-pointer"
@@ -194,7 +199,9 @@ export function CustomerTable({
                           </span>
                         </div>
                         {c.businessName && (
-                          <div className="text-xs text-slate-400">{c.businessName}</div>
+                          <div className="text-xs text-slate-400">
+                            {c.businessName}
+                          </div>
                         )}
                         {c.address && (
                           <div className="text-[10px] text-slate-500 truncate max-w-xs">
@@ -204,7 +211,9 @@ export function CustomerTable({
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <div className="font-mono text-slate-300">{c.phone}</div>
+                        <div className="font-mono text-slate-300">
+                          {c.phone}
+                        </div>
                         {c.alternatePhone && (
                           <div className="text-[10px] text-slate-500 font-mono">
                             Alt: {c.alternatePhone}

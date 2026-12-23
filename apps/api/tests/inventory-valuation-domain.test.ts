@@ -121,7 +121,7 @@ describe("Milestone 7 - Slice 7: Inventory Valuation & AVCO Engine", () => {
     });
 
     expect(() => valuation.recordIssuance(51)).toThrow(
-      "Insufficient inventory for valuation issuance. Available: 50, Requested: 51"
+      "Insufficient inventory for valuation issuance. Available: 50, Requested: 51",
     );
   });
 
@@ -134,17 +134,17 @@ describe("Milestone 7 - Slice 7: Inventory Valuation & AVCO Engine", () => {
       averageUnitCost: "40.0000",
     });
 
-    expect(() => valuation.recordIntake(0, Money.fromDecimal("100.00"))).toThrow(
-      "Intake quantity must be greater than zero"
-    );
-    expect(() => valuation.recordIntake(-5, Money.fromDecimal("100.00"))).toThrow(
-      "Intake quantity must be greater than zero"
-    );
+    expect(() =>
+      valuation.recordIntake(0, Money.fromDecimal("100.00")),
+    ).toThrow("Intake quantity must be greater than zero");
+    expect(() =>
+      valuation.recordIntake(-5, Money.fromDecimal("100.00")),
+    ).toThrow("Intake quantity must be greater than zero");
     expect(() => valuation.recordIssuance(0)).toThrow(
-      "Issued quantity must be greater than zero"
+      "Issued quantity must be greater than zero",
     );
     expect(() => valuation.recordIssuance(-10)).toThrow(
-      "Issued quantity must be greater than zero"
+      "Issued quantity must be greater than zero",
     );
   });
 });

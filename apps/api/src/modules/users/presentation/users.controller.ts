@@ -22,7 +22,7 @@ export class UsersController {
     private readonly getUserByIdUseCase: GetUserByIdUseCase,
     private readonly createUserUseCase: CreateUserUseCase,
     private readonly updateUserUseCase: UpdateUserUseCase,
-    private readonly resetUserPasswordUseCase: ResetUserPasswordUseCase
+    private readonly resetUserPasswordUseCase: ResetUserPasswordUseCase,
   ) {}
 
   private getCaller(req: AppRequest) {
@@ -37,7 +37,11 @@ export class UsersController {
     };
   }
 
-  listUsers = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  listUsers = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const caller = this.getCaller(req);
       const query = ListUsersQuerySchema.parse(req.query);
@@ -61,10 +65,17 @@ export class UsersController {
     }
   };
 
-  getUserById = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  getUserById = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const caller = this.getCaller(req);
-      const user = await this.getUserByIdUseCase.execute(caller, req.params.id as string);
+      const user = await this.getUserByIdUseCase.execute(
+        caller,
+        req.params.id as string,
+      );
 
       res.status(200).json({
         success: true,
@@ -75,7 +86,11 @@ export class UsersController {
     }
   };
 
-  createUser = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  createUser = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const caller = this.getCaller(req);
       const input = CreateUserSchema.parse(req.body);
@@ -91,14 +106,18 @@ export class UsersController {
     }
   };
 
-  updateUser = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  updateUser = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const caller = this.getCaller(req);
       const input = UpdateUserSchema.parse(req.body);
       const updated = await this.updateUserUseCase.execute(
         caller,
         req.params.id as string,
-        input
+        input,
       );
 
       res.status(200).json({
@@ -111,14 +130,18 @@ export class UsersController {
     }
   };
 
-  resetPassword = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  resetPassword = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const caller = this.getCaller(req);
       const input = ResetPasswordSchema.parse(req.body);
       await this.resetUserPasswordUseCase.execute(
         caller,
         req.params.id as string,
-        input
+        input,
       );
 
       res.status(200).json({

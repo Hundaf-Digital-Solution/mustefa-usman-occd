@@ -11,7 +11,13 @@ interface OnPageCardProps {
   children: React.ReactNode;
 }
 
-export function OnPageCard({ title, subtitle, icon: Icon, onClose, children }: OnPageCardProps) {
+export function OnPageCard({
+  title,
+  subtitle,
+  icon: Icon,
+  onClose,
+  children,
+}: OnPageCardProps) {
   return (
     <div className="bg-slate-900/90 border border-red-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 relative overflow-hidden transition-all duration-300">
       {/* Subtle top ambient glow */}
@@ -26,8 +32,12 @@ export function OnPageCard({ title, subtitle, icon: Icon, onClose, children }: O
             </div>
           )}
           <div>
-            <h2 className="text-lg font-black text-white tracking-tight">{title}</h2>
-            {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
+            <h2 className="text-lg font-black text-white tracking-tight">
+              {title}
+            </h2>
+            {subtitle && (
+              <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>
+            )}
           </div>
         </div>
 

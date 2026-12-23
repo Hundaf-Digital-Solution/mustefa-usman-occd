@@ -57,24 +57,34 @@ export default function FinanceDashboardPage() {
   // Core Finance State
   const [accounts, setAccounts] = useState<AccountDto[]>([]);
   const [journals, setJournals] = useState<JournalEntryDto[]>([]);
-  const [financialAccounts, setFinancialAccounts] = useState<FinancialAccountDto[]>([]);
+  const [financialAccounts, setFinancialAccounts] = useState<
+    FinancialAccountDto[]
+  >([]);
   const [transfers, setTransfers] = useState<FinancialTransferDto[]>([]);
   const [expenses, setExpenses] = useState<ExpenseDto[]>([]);
-  const [reconciliations, setReconciliations] = useState<ReconciliationDto[]>([]);
+  const [reconciliations, setReconciliations] = useState<ReconciliationDto[]>(
+    [],
+  );
   const [fiscalYears, setFiscalYears] = useState<FiscalYearDto[]>([]);
-  const [trialBalance, setTrialBalance] = useState<TrialBalanceReportDto | null>(null);
+  const [trialBalance, setTrialBalance] =
+    useState<TrialBalanceReportDto | null>(null);
 
   // Loading States
   const [loadingAccounts, setLoadingAccounts] = useState(false);
   const [loadingJournals, setLoadingJournals] = useState(false);
-  const [loadingFinancialAccounts, setLoadingFinancialAccounts] = useState(false);
+  const [loadingFinancialAccounts, setLoadingFinancialAccounts] =
+    useState(false);
   const [loadingExpenses, setLoadingExpenses] = useState(false);
   const [loadingReconciliations, setLoadingReconciliations] = useState(false);
   const [loadingTrialBalance, setLoadingTrialBalance] = useState(false);
 
   // Filter States for Trial Balance
-  const [tbAsOfDate, setTbAsOfDate] = useState(new Date().toISOString().slice(0, 10));
-  const [tbBranchId, setTbBranchId] = useState<string | undefined>(branch?.id || undefined);
+  const [tbAsOfDate, setTbAsOfDate] = useState(
+    new Date().toISOString().slice(0, 10),
+  );
+  const [tbBranchId, setTbBranchId] = useState<string | undefined>(
+    branch?.id || undefined,
+  );
 
   const showToast = (text: string, type: "success" | "error" = "success") => {
     if (type === "error") {
@@ -91,7 +101,7 @@ export default function FinanceDashboardPage() {
       const res = await fetchApi<{ items: AccountDto[] }>(
         "/finance/accounts?limit=200",
         {},
-        accessToken
+        accessToken,
       );
       setAccounts(res.items || []);
     } catch {
@@ -107,7 +117,7 @@ export default function FinanceDashboardPage() {
       const res = await fetchApi<{ items: JournalEntryDto[] }>(
         "/finance/journals?limit=100",
         {},
-        accessToken
+        accessToken,
       );
       setJournals(res.items || []);
     } catch {
@@ -124,9 +134,13 @@ export default function FinanceDashboardPage() {
         fetchApi<{ items: FinancialAccountDto[] }>(
           "/finance/financial-accounts?limit=100",
           {},
-          accessToken
+          accessToken,
         ),
-        fetchApi<{ items: FinancialTransferDto[] }>("/finance/transfers?limit=50", {}, accessToken),
+        fetchApi<{ items: FinancialTransferDto[] }>(
+          "/finance/transfers?limit=50",
+          {},
+          accessToken,
+        ),
       ]);
       setFinancialAccounts(accRes.items || []);
       setTransfers(trfRes.items || []);
@@ -140,7 +154,11 @@ export default function FinanceDashboardPage() {
   const loadExpenses = useCallback(async () => {
     try {
       setLoadingExpenses(true);
-      const res = await fetchApi<{ items: ExpenseDto[] }>("/finance/expenses?limit=100", {}, accessToken);
+      const res = await fetchApi<{ items: ExpenseDto[] }>(
+        "/finance/expenses?limit=100",
+        {},
+        accessToken,
+      );
       setExpenses(res.items || []);
     } catch {
       // Ignored
@@ -155,7 +173,7 @@ export default function FinanceDashboardPage() {
       const res = await fetchApi<{ items: ReconciliationDto[] }>(
         "/finance/reconciliations?limit=50",
         {},
-        accessToken
+        accessToken,
       );
       setReconciliations(res.items || []);
     } catch {
@@ -170,7 +188,7 @@ export default function FinanceDashboardPage() {
       const res = await fetchApi<{ items: FiscalYearDto[] }>(
         "/finance/fiscal-years?limit=10",
         {},
-        accessToken
+        accessToken,
       );
       setFiscalYears(res.items || []);
     } catch {
@@ -188,7 +206,7 @@ export default function FinanceDashboardPage() {
       const res = await fetchApi<TrialBalanceReportDto>(
         `/finance/reports/trial-balance?${queryParams.toString()}`,
         {},
-        accessToken
+        accessToken,
       );
       setTrialBalance(res);
     } catch {
@@ -221,7 +239,9 @@ export default function FinanceDashboardPage() {
   ]);
 
   // Flatten periods from fiscal years
-  const allPeriods: AccountingPeriodDto[] = fiscalYears.flatMap((fy) => fy.periods || []);
+  const allPeriods: AccountingPeriodDto[] = fiscalYears.flatMap(
+    (fy) => fy.periods || [],
+  );
 
   // 2. Action Handlers
   const handleCreateAccount = async (data: {
@@ -237,7 +257,7 @@ export default function FinanceDashboardPage() {
         method: "POST",
         body: JSON.stringify(data),
       },
-      accessToken
+      accessToken,
     );
     showToast(`Account ${data.code} created successfully!`);
     await loadAccounts();
@@ -261,7 +281,7 @@ export default function FinanceDashboardPage() {
         method: "POST",
         body: JSON.stringify(input),
       },
-      accessToken
+      accessToken,
     );
     showToast("Journal entry posted and verified against General Ledger!");
     await Promise.all([loadJournals(), loadAccounts(), loadTrialBalance()]);
@@ -274,7 +294,7 @@ export default function FinanceDashboardPage() {
         method: "POST",
         body: JSON.stringify({ reason }),
       },
-      accessToken
+      accessToken,
     );
     showToast("Compensating reversal entry posted successfully!");
     await Promise.all([loadJournals(), loadAccounts(), loadTrialBalance()]);
@@ -296,7 +316,7 @@ export default function FinanceDashboardPage() {
           branchId: branch?.id || null,
         }),
       },
-      accessToken
+      accessToken,
     );
     showToast(`Financial account ${input.name} initialized.`);
     await loadFinancialAccounts();
@@ -316,19 +336,25 @@ export default function FinanceDashboardPage() {
         method: "POST",
         body: JSON.stringify(input),
       },
-      accessToken
+      accessToken,
     );
-    showToast(`Transferred ETB ${input.amount} with synchronized double-entry GL posting!`);
-    await Promise.all([loadFinancialAccounts(), loadJournals(), loadAccounts()]);
+    showToast(
+      `Transferred ETB ${input.amount} with synchronized double-entry GL posting!`,
+    );
+    await Promise.all([
+      loadFinancialAccounts(),
+      loadJournals(),
+      loadAccounts(),
+    ]);
   };
 
   const fetchAccountTransactions = async (
-    id: string
+    id: string,
   ): Promise<FinancialAccountTransactionDto[]> => {
     const res = await fetchApi<{ items: FinancialAccountTransactionDto[] }>(
       `/finance/financial-accounts/${id}/transactions?limit=100`,
       {},
-      accessToken
+      accessToken,
     );
     return res.items || [];
   };
@@ -348,7 +374,7 @@ export default function FinanceDashboardPage() {
         method: "POST",
         body: JSON.stringify(input),
       },
-      accessToken
+      accessToken,
     );
     showToast("Operating expense recorded. Pending approval.");
     await loadExpenses();
@@ -361,10 +387,15 @@ export default function FinanceDashboardPage() {
         method: "POST",
         body: JSON.stringify({ notes }),
       },
-      accessToken
+      accessToken,
     );
     showToast("Expense approved! Funds disbursed and GL journal posted.");
-    await Promise.all([loadExpenses(), loadFinancialAccounts(), loadJournals(), loadAccounts()]);
+    await Promise.all([
+      loadExpenses(),
+      loadFinancialAccounts(),
+      loadJournals(),
+      loadAccounts(),
+    ]);
   };
 
   const handleRejectExpense = async (id: string, reason: string) => {
@@ -374,7 +405,7 @@ export default function FinanceDashboardPage() {
         method: "POST",
         body: JSON.stringify({ notes: reason }),
       },
-      accessToken
+      accessToken,
     );
     showToast("Expense request rejected.");
     await loadExpenses();
@@ -393,7 +424,7 @@ export default function FinanceDashboardPage() {
         method: "POST",
         body: JSON.stringify(input),
       },
-      accessToken
+      accessToken,
     );
     showToast("Bank statement reconciliation registered.");
     await loadReconciliations();
@@ -404,7 +435,9 @@ export default function FinanceDashboardPage() {
     .filter((a) => a.isActive)
     .reduce((acc, curr) => acc + parseFloat(curr.currentBalance || "0"), 0);
 
-  const pendingExpensesCount = expenses.filter((e) => e.status === "PENDING").length;
+  const pendingExpensesCount = expenses.filter(
+    (e) => e.status === "PENDING",
+  ).length;
   const pendingExpensesAmount = expenses
     .filter((e) => e.status === "PENDING")
     .reduce((acc, curr) => acc + parseFloat(curr.amount || "0"), 0);
@@ -429,7 +462,9 @@ export default function FinanceDashboardPage() {
       ]}
     >
       <AppShell
-        title={isCashier ? "Cashier & Cash Desk Management" : "Finance & Accounting"}
+        title={
+          isCashier ? "Cashier & Cash Desk Management" : "Finance & Accounting"
+        }
         subtitle={
           isCashier
             ? `Daily cash custody, counter collections, driver route handovers & customer debt receipts • ${branch?.name || "Bale Robe Regional Depot"}`
@@ -437,12 +472,15 @@ export default function FinanceDashboardPage() {
         }
       >
         <div className="space-y-6">
-
           {/* Navigation Tabs */}
           <div className="border-b border-slate-800 pb-3 overflow-x-auto">
             <div className="flex items-center gap-2 py-1">
               {[
-                { id: "overview", label: isCashier ? "Cash Desk Overview" : "Overview", icon: LayoutDashboard },
+                {
+                  id: "overview",
+                  label: isCashier ? "Cash Desk Overview" : "Overview",
+                  icon: LayoutDashboard,
+                },
                 {
                   id: "financial-accounts",
                   label: isCashier ? "Cash Safe & Banks" : "Cash & Banks",
@@ -455,9 +493,23 @@ export default function FinanceDashboardPage() {
                   icon: Receipt,
                   alertCount: pendingExpensesCount,
                 },
-                { id: "accounts", label: "Chart of Accounts", icon: BookOpen, count: accounts.length },
-                { id: "journals", label: "Journals & GL", icon: Receipt, count: journals.length },
-                { id: "reconciliation", label: "Bank Reconciliation", icon: Landmark },
+                {
+                  id: "accounts",
+                  label: "Chart of Accounts",
+                  icon: BookOpen,
+                  count: accounts.length,
+                },
+                {
+                  id: "journals",
+                  label: "Journals & GL",
+                  icon: Receipt,
+                  count: journals.length,
+                },
+                {
+                  id: "reconciliation",
+                  label: "Bank Reconciliation",
+                  icon: Landmark,
+                },
                 { id: "trial-balance", label: "Trial Balance", icon: Scale },
               ].map((tab) => {
                 const Icon = tab.icon;
@@ -477,7 +529,9 @@ export default function FinanceDashboardPage() {
                     {typeof tab.count === "number" && (
                       <span
                         className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                          isActive ? "bg-white/20 text-white" : "bg-slate-800 text-slate-400"
+                          isActive
+                            ? "bg-white/20 text-white"
+                            : "bg-slate-800 text-slate-400"
                         }`}
                       >
                         {tab.count}
@@ -501,13 +555,17 @@ export default function FinanceDashboardPage() {
                 <div className="bg-white dark:bg-gradient-to-r dark:from-emerald-950/40 dark:via-slate-900 dark:to-cyan-950/40 border border-slate-200 dark:border-emerald-500/20 rounded-3xl p-6 sm:p-8 relative overflow-hidden backdrop-blur shadow-sm dark:shadow-none">
                   <div className="max-w-2xl space-y-2">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20 text-xs font-semibold">
-                      <Wallet className="w-3.5 h-3.5" /> Cash Desk & Custody Portal
+                      <Wallet className="w-3.5 h-3.5" /> Cash Desk & Custody
+                      Portal
                     </div>
                     <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
                       Mustefa Usman Depot Cash Desk
                     </h1>
                     <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                      Daily frontline cash custody: track counter POS cash collected by Sales staff, route collections from Drivers, customer credit debt settlements, and depot petty cash expenses.
+                      Daily frontline cash custody: track counter POS cash
+                      collected by Sales staff, route collections from Drivers,
+                      customer credit debt settlements, and depot petty cash
+                      expenses.
                     </p>
                   </div>
                 </div>
@@ -515,14 +573,16 @@ export default function FinanceDashboardPage() {
                 <div className="bg-white dark:bg-gradient-to-r dark:from-purple-950/40 dark:via-slate-900 dark:to-indigo-950/40 border border-slate-200 dark:border-purple-500/20 rounded-3xl p-6 sm:p-8 relative overflow-hidden backdrop-blur shadow-sm dark:shadow-none">
                   <div className="max-w-2xl space-y-2">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-500/20 text-xs font-semibold">
-                      <Scale className="w-3.5 h-3.5" /> Double-Entry General Ledger (M6 Complete)
+                      <Scale className="w-3.5 h-3.5" /> Double-Entry General
+                      Ledger (M6 Complete)
                     </div>
                     <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
                       Mustefa Usman Financial Command Center
                     </h1>
                     <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                      Integrated accounting platform synchronizing Counter Sales, Route Deliveries,
-                      Multi-invoice AR Allocations, Operating Expenses, and Inter-account Transfers into
+                      Integrated accounting platform synchronizing Counter
+                      Sales, Route Deliveries, Multi-invoice AR Allocations,
+                      Operating Expenses, and Inter-account Transfers into
                       atomic double-entry General Ledger journals.
                     </p>
                   </div>
@@ -572,7 +632,11 @@ export default function FinanceDashboardPage() {
 
                 <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-5 backdrop-blur relative overflow-hidden shadow-sm dark:shadow-none">
                   <div className="text-xs text-slate-500 dark:text-slate-400 font-medium flex items-center justify-between">
-                    <span>{isCashier ? "Cash Register Status" : "Trial Balance Invariant"}</span>
+                    <span>
+                      {isCashier
+                        ? "Cash Register Status"
+                        : "Trial Balance Invariant"}
+                    </span>
                     {isCashier ? (
                       <Wallet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     ) : (
@@ -584,7 +648,9 @@ export default function FinanceDashboardPage() {
                     <span>{isCashier ? "Active & Ready" : "Balanced"}</span>
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-mono">
-                    {isCashier ? (branch?.name || "Bale Robe Depot Safe") : "∑ Debits = ∑ Credits"}
+                    {isCashier
+                      ? branch?.name || "Bale Robe Depot Safe"
+                      : "∑ Debits = ∑ Credits"}
                   </div>
                 </div>
               </div>
@@ -592,7 +658,9 @@ export default function FinanceDashboardPage() {
               {/* Quick Actions Bar */}
               <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-5 backdrop-blur space-y-3 shadow-sm dark:shadow-none">
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {isCashier ? "Cashier Daily Tasks & Workflows" : "Financial Workflows & Quick Actions"}
+                  {isCashier
+                    ? "Cashier Daily Tasks & Workflows"
+                    : "Financial Workflows & Quick Actions"}
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <button
@@ -673,7 +741,9 @@ export default function FinanceDashboardPage() {
                         className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 flex items-center justify-between text-xs"
                       >
                         <div>
-                          <div className="font-mono font-bold text-slate-900 dark:text-white">{j.entryNumber}</div>
+                          <div className="font-mono font-bold text-slate-900 dark:text-white">
+                            {j.entryNumber}
+                          </div>
                           <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-xs">
                             {j.narration}
                           </div>
@@ -682,7 +752,9 @@ export default function FinanceDashboardPage() {
                           <div className="font-bold text-emerald-600 dark:text-emerald-400">
                             ETB {formatETB(j.totalDebit)}
                           </div>
-                          <div className="text-[10px] text-slate-500">{j.entryDate}</div>
+                          <div className="text-[10px] text-slate-500">
+                            {j.entryDate}
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -711,14 +783,21 @@ export default function FinanceDashboardPage() {
                         className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 flex items-center justify-between text-xs"
                       >
                         <div>
-                          <div className="font-mono font-bold text-slate-900 dark:text-white">{t.transferNumber}</div>
+                          <div className="font-mono font-bold text-slate-900 dark:text-white">
+                            {t.transferNumber}
+                          </div>
                           <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                            {t.sourceAccountName} &rarr; {t.destinationAccountName}
+                            {t.sourceAccountName} &rarr;{" "}
+                            {t.destinationAccountName}
                           </div>
                         </div>
                         <div className="text-right font-mono">
-                          <div className="font-bold text-slate-900 dark:text-white">ETB {formatETB(t.amount)}</div>
-                          <div className="text-[10px] text-slate-500">{t.transferDate}</div>
+                          <div className="font-bold text-slate-900 dark:text-white">
+                            ETB {formatETB(t.amount)}
+                          </div>
+                          <div className="text-[10px] text-slate-500">
+                            {t.transferDate}
+                          </div>
                         </div>
                       </div>
                     ))}

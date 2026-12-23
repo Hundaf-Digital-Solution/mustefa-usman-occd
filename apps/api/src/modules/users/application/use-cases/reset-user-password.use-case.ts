@@ -17,13 +17,13 @@ export interface ResetPasswordCaller {
 export class ResetUserPasswordUseCase {
   constructor(
     private readonly userRepository: UserRepositoryPort,
-    private readonly passwordHasher: PasswordHasherPort
+    private readonly passwordHasher: PasswordHasherPort,
   ) {}
 
   async execute(
     caller: ResetPasswordCaller,
     targetUserId: string,
-    input: ResetPasswordInput
+    input: ResetPasswordInput,
   ): Promise<void> {
     const existing = await this.userRepository.findById(targetUserId);
     if (!existing) {
@@ -36,7 +36,9 @@ export class ResetUserPasswordUseCase {
       // Super admin can reset any password
     } else if (caller.role === SYSTEM_ROLES.BRANCH_ADMIN) {
       if (existing.branchId !== caller.branchId) {
-        throw new ForbiddenError("Cannot reset password for users from other branches");
+        throw new ForbiddenError(
+          "Cannot reset password for users from other branches",
+        );
       }
       if (
         existing.role === SYSTEM_ROLES.SUPER_ADMIN ||
@@ -45,7 +47,9 @@ export class ResetUserPasswordUseCase {
         throw new ForbiddenError("Cannot reset password for administrators");
       }
     } else {
-      throw new ForbiddenError("You do not have permission to reset staff passwords");
+      throw new ForbiddenError(
+        "You do not have permission to reset staff passwords",
+      );
     }
 
     if (!input.newPassword || input.newPassword.length < 8) {

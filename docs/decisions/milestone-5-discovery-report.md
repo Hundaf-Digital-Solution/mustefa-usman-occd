@@ -1,11 +1,12 @@
 # Milestone 5 — Sales Workflows & Customer Credit Management
+
 ## Slice 1: Discovery & Architecture Planning Report
 
 **Project:** Mustefa Usman OCCD Soft Drinks Distribution System  
 **Milestone:** Milestone 5 — Sales Workflows & Customer Credit Management  
 **Date:** 2026-09-09  
 **Status:** ARCHITECTURE DESIGN COMPLETED & FROZEN  
-**Author:** Antigravity AI Engineering Pair  
+**Author:** Antigravity AI Engineering Pair
 
 ---
 
@@ -37,6 +38,7 @@ Mustefa Usman OCCD distributes soft drinks across the Bale Robe and Ginir territ
 ### 2. Domain Entities & Invariants
 
 #### A. Sale & Sale Items
+
 - **Channel Isolation:**
   - `VEHICLE`: Requires `vehicleId` and `driverId`. Deducts from `inventory_vehicle_balances`.
   - `BRANCH_COUNTER`: Forbids `vehicleId` and `driverId`. Deducts from `inventory_warehouse_balances`.
@@ -55,11 +57,13 @@ Mustefa Usman OCCD distributes soft drinks across the Bale Robe and Ginir territ
   - `unitPrice` is snapshotted onto `sale_items` at transaction time, preserving historic ledger integrity even if catalog prices change later.
 
 #### B. Customer Credit Invariant
+
 - `current_credit_balance >= 0` (cannot be negative; overpayments tracked or credited).
 - `current_credit_balance <= credit_limit` (strictly enforced unless explicit administrative bypass or limit update).
 - Atomic credit balance adjustments using database row-level locking (`.for("update")`).
 
 #### C. Payment Receipts
+
 - Unique sequential identifier: `PAY-${branchCode}-{seq}` (or `REC-${branchCode}-{seq}`).
 - Supported methods: `CASH`, `CREDIT`, `BANK_TRANSFER`, `MOBILE_TRANSFER` (Telebirr / CBE Birr).
 - Linkage: Can be linked directly to a specific `saleId` or applied as a general customer account balance settlement.

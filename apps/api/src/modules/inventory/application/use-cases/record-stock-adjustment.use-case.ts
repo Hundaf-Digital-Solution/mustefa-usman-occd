@@ -34,10 +34,12 @@ export class RecordStockAdjustmentUseCase {
   constructor(
     private readonly transactionPort: InventoryTransactionPort,
     private readonly productReadPort: ProductReadPort,
-    private readonly branchReadPort?: BranchReadPort
+    private readonly branchReadPort?: BranchReadPort,
   ) {}
 
-  async execute(command: RecordStockAdjustmentCommand): Promise<StockAdjustmentResultDto> {
+  async execute(
+    command: RecordStockAdjustmentCommand,
+  ): Promise<StockAdjustmentResultDto> {
     const branchId = command.branchId?.trim();
     const variantId = command.variantId?.trim();
     const reason = command.reason?.trim();
@@ -49,10 +51,17 @@ export class RecordStockAdjustmentUseCase {
       throw new ValidationError("Variant ID is required");
     }
     if (!reason || reason.length < 2) {
-      throw new ValidationError("Adjustment reason is required (minimum 2 characters)");
+      throw new ValidationError(
+        "Adjustment reason is required (minimum 2 characters)",
+      );
     }
-    if (command.adjustmentType !== "ADJUSTMENT_ADD" && command.adjustmentType !== "ADJUSTMENT_SUBTRACT") {
-      throw new ValidationError("Adjustment type must be ADJUSTMENT_ADD or ADJUSTMENT_SUBTRACT");
+    if (
+      command.adjustmentType !== "ADJUSTMENT_ADD" &&
+      command.adjustmentType !== "ADJUSTMENT_SUBTRACT"
+    ) {
+      throw new ValidationError(
+        "Adjustment type must be ADJUSTMENT_ADD or ADJUSTMENT_SUBTRACT",
+      );
     }
 
     let branch: BranchReadModel | null = null;
@@ -62,7 +71,9 @@ export class RecordStockAdjustmentUseCase {
         throw new NotFoundError(`Branch with ID ${branchId} not found`);
       }
       if (!branch.isActive) {
-        throw new BusinessRuleError(`Cannot adjust stock for inactive branch ${branch.name}`);
+        throw new BusinessRuleError(
+          `Cannot adjust stock for inactive branch ${branch.name}`,
+        );
       }
     }
 
@@ -77,22 +88,28 @@ export class RecordStockAdjustmentUseCase {
         crates: command.crates,
         looseUnits: command.looseUnits,
       },
-      variant.unitsPerCrate
+      variant.unitsPerCrate,
     );
 
     if (baseUnits <= 0) {
-      throw new ValidationError("Adjustment quantity must be greater than zero");
+      throw new ValidationError(
+        "Adjustment quantity must be greater than zero",
+      );
     }
 
-    const signedDelta = command.adjustmentType === "ADJUSTMENT_ADD" ? baseUnits : -baseUnits;
+    const signedDelta =
+      command.adjustmentType === "ADJUSTMENT_ADD" ? baseUnits : -baseUnits;
 
     return await this.transactionPort.runInTransaction(async (uow) => {
-      let balance = await uow.warehouseBalances.findByBranchAndVariantForUpdate(branchId, variantId);
+      let balance = await uow.warehouseBalances.findByBranchAndVariantForUpdate(
+        branchId,
+        variantId,
+      );
 
       if (!balance) {
         if (signedDelta < 0) {
           throw new BusinessRuleError(
-            `Cannot subtract ${baseUnits} units from non-existent inventory balance for ${variant.sku}`
+            `Cannot subtract ${baseUnits} units from non-existent inventory balance for ${variant.sku}`,
           );
         }
         balance = WarehouseInventoryBalanceEntity.create({
@@ -130,11 +147,19 @@ export class RecordStockAdjustmentUseCase {
       const savedMovement = await uow.movements.save(movement);
 
       return {
-        balance: InventoryDtoMapper.toWarehouseBalanceDto(savedBalance, variant, branch),
-        movement: InventoryDtoMapper.toInventoryMovementDto(savedMovement, variant, {
-          destinationBranch: signedDelta > 0 ? branch : null,
-          sourceBranch: signedDelta < 0 ? branch : null,
-        }),
+        balance: InventoryDtoMapper.toWarehouseBalanceDto(
+          savedBalance,
+          variant,
+          branch,
+        ),
+        movement: InventoryDtoMapper.toInventoryMovementDto(
+          savedMovement,
+          variant,
+          {
+            destinationBranch: signedDelta > 0 ? branch : null,
+            sourceBranch: signedDelta < 0 ? branch : null,
+          },
+        ),
       };
     });
   }

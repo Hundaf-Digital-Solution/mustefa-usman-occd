@@ -6,7 +6,14 @@ import { Footer } from "@/components/footer/Footer";
 import { BrandMarquee } from "@/components/ui/BrandMarquee";
 import { BranchNetwork } from "@/sections/BranchNetwork";
 import { Container } from "@/components/ui/Container";
-import { MapPin, Warehouse, Truck, Clock, ArrowRight, ShieldCheck } from "lucide-react";
+import {
+  MapPin,
+  Warehouse,
+  Truck,
+  Clock,
+  ArrowRight,
+  ShieldCheck,
+} from "lucide-react";
 
 export const metadata = {
   title: "Branch Network | Mustefa Usman OCCD",
@@ -44,7 +51,10 @@ export default function BranchesPage() {
             </h1>
 
             <p className="text-base sm:text-lg md:text-xl text-white/90 max-w-2xl mx-auto leading-relaxed font-medium">
-              Strategically positioned warehouse fulfillment infrastructure designed for high-frequency replenishment across key commercial zones in Oromia, with modular capacity ready for regional expansion.
+              Strategically positioned warehouse fulfillment infrastructure
+              designed for high-frequency replenishment across key commercial
+              zones in Oromia, with modular capacity ready for regional
+              expansion.
             </p>
 
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -85,7 +95,8 @@ export default function BranchesPage() {
                     Palletized Warehousing & Staging
                   </span>
                   <p className="text-sm font-semibold text-white/95">
-                    Ensuring product authenticity, temperature-protected storage, and high-velocity empty bottle circularity.
+                    Ensuring product authenticity, temperature-protected
+                    storage, and high-velocity empty bottle circularity.
                   </p>
                 </div>
               </div>
@@ -100,7 +111,11 @@ export default function BranchesPage() {
                 </h2>
 
                 <p className="text-slate-600 leading-relaxed text-base">
-                  Both our Bale Robe and Ginir facilities operate as dual-purpose hubs: receiving high-volume truckloads from bottling plants and dispatching daily delivery routes while serving walk-in wholesale buyers at dedicated customer service counters.
+                  Both our Bale Robe and Ginir facilities operate as
+                  dual-purpose hubs: receiving high-volume truckloads from
+                  bottling plants and dispatching daily delivery routes while
+                  serving walk-in wholesale buyers at dedicated customer service
+                  counters.
                 </p>
 
                 <div className="space-y-4 pt-2">
@@ -109,9 +124,12 @@ export default function BranchesPage() {
                       <Warehouse className="w-5 h-5" />
                     </div>
                     <div>
-                      <h4 className="text-base font-bold text-slate-900">Palletized Stock Management</h4>
+                      <h4 className="text-base font-bold text-slate-900">
+                        Palletized Stock Management
+                      </h4>
                       <p className="text-xs text-slate-500 leading-relaxed">
-                        FIFO inventory rotation, batch verification, and clean warehousing maintaining carbonation integrity.
+                        FIFO inventory rotation, batch verification, and clean
+                        warehousing maintaining carbonation integrity.
                       </p>
                     </div>
                   </div>
@@ -121,9 +139,12 @@ export default function BranchesPage() {
                       <Truck className="w-5 h-5" />
                     </div>
                     <div>
-                      <h4 className="text-base font-bold text-slate-900">Staged Fleet Loading Bays</h4>
+                      <h4 className="text-base font-bold text-slate-900">
+                        Staged Fleet Loading Bays
+                      </h4>
                       <p className="text-xs text-slate-500 leading-relaxed">
-                        Dedicated vehicle loading docks ensuring early morning departure and predictable route delivery times.
+                        Dedicated vehicle loading docks ensuring early morning
+                        departure and predictable route delivery times.
                       </p>
                     </div>
                   </div>
@@ -133,9 +154,12 @@ export default function BranchesPage() {
                       <ShieldCheck className="w-5 h-5" />
                     </div>
                     <div>
-                      <h4 className="text-base font-bold text-slate-900">1:1 Empty Glass Exchange</h4>
+                      <h4 className="text-base font-bold text-slate-900">
+                        1:1 Empty Glass Exchange
+                      </h4>
                       <p className="text-xs text-slate-500 leading-relaxed">
-                        Dedicated returnable bottle sorting yard guaranteeing fast deposit credit and environmental circularity.
+                        Dedicated returnable bottle sorting yard guaranteeing
+                        fast deposit credit and environmental circularity.
                       </p>
                     </div>
                   </div>
@@ -155,7 +179,9 @@ export default function BranchesPage() {
               Operating Hours & Depot Visits
             </h2>
             <p className="text-slate-300 text-base leading-relaxed">
-              Our branch counters are open Monday through Saturday from <strong>7:30 AM to 6:00 PM</strong> for direct crate purchasing, empty bottle drop-off, and account reconciliation.
+              Our branch counters are open Monday through Saturday from{" "}
+              <strong>7:30 AM to 6:00 PM</strong> for direct crate purchasing,
+              empty bottle drop-off, and account reconciliation.
             </p>
             <div className="pt-2">
               <Link

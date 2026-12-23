@@ -34,10 +34,13 @@ export class PaymentAllocationEngine {
     singleSaleId?: string | null;
     explicitAllocations?: ExplicitAllocationInput[];
   }): AllocationResult {
-    const { paymentAmount, candidateSales, singleSaleId, explicitAllocations } = params;
+    const { paymentAmount, candidateSales, singleSaleId, explicitAllocations } =
+      params;
 
     if (paymentAmount.isNegative() || paymentAmount.isZero()) {
-      throw new BusinessRuleError("Payment amount must be strictly greater than zero.");
+      throw new BusinessRuleError(
+        "Payment amount must be strictly greater than zero.",
+      );
     }
 
     // 1. Explicit Allocation Mode
@@ -47,17 +50,21 @@ export class PaymentAllocationEngine {
 
       for (const req of explicitAllocations) {
         if (req.amount.isNegative() || req.amount.isZero()) {
-          throw new BusinessRuleError("Allocation amount must be strictly positive.");
+          throw new BusinessRuleError(
+            "Allocation amount must be strictly positive.",
+          );
         }
 
         const sale = candidateSales.find((s) => s.saleId === req.saleId);
         if (!sale) {
-          throw new BusinessRuleError(`Sale '${req.saleId}' is not an eligible outstanding invoice for this customer.`);
+          throw new BusinessRuleError(
+            `Sale '${req.saleId}' is not an eligible outstanding invoice for this customer.`,
+          );
         }
 
         if (req.amount.greaterThan(sale.outstandingAmount)) {
           throw new BusinessRuleError(
-            `Allocated amount (${req.amount.toFixed(2)} ETB) exceeds sale ${sale.saleNumber} outstanding balance (${sale.outstandingAmount.toFixed(2)} ETB).`
+            `Allocated amount (${req.amount.toFixed(2)} ETB) exceeds sale ${sale.saleNumber} outstanding balance (${sale.outstandingAmount.toFixed(2)} ETB).`,
           );
         }
 
@@ -75,7 +82,7 @@ export class PaymentAllocationEngine {
 
       if (totalAllocated.greaterThan(paymentAmount)) {
         throw new BusinessRuleError(
-          `Sum of allocations (${totalAllocated.toFixed(2)} ETB) exceeds payment amount (${paymentAmount.toFixed(2)} ETB).`
+          `Sum of allocations (${totalAllocated.toFixed(2)} ETB) exceeds payment amount (${paymentAmount.toFixed(2)} ETB).`,
         );
       }
 
@@ -91,12 +98,14 @@ export class PaymentAllocationEngine {
     if (singleSaleId) {
       const sale = candidateSales.find((s) => s.saleId === singleSaleId);
       if (!sale) {
-        throw new BusinessRuleError(`Sale '${singleSaleId}' is not an eligible outstanding invoice for this customer.`);
+        throw new BusinessRuleError(
+          `Sale '${singleSaleId}' is not an eligible outstanding invoice for this customer.`,
+        );
       }
 
       if (paymentAmount.greaterThan(sale.outstandingAmount)) {
         throw new BusinessRuleError(
-          `Payment amount (${paymentAmount.toFixed(2)} ETB) exceeds sale ${sale.saleNumber} outstanding balance (${sale.outstandingAmount.toFixed(2)} ETB).`
+          `Payment amount (${paymentAmount.toFixed(2)} ETB) exceeds sale ${sale.saleNumber} outstanding balance (${sale.outstandingAmount.toFixed(2)} ETB).`,
         );
       }
 
@@ -120,7 +129,7 @@ export class PaymentAllocationEngine {
     // 3. FIFO Automatic Allocation Mode
     // Sort candidate sales oldest first
     const sorted = [...candidateSales].sort(
-      (a, b) => (a.createdAt?.getTime() ?? 0) - (b.createdAt?.getTime() ?? 0)
+      (a, b) => (a.createdAt?.getTime() ?? 0) - (b.createdAt?.getTime() ?? 0),
     );
     let remainingPayment = paymentAmount;
     let totalAllocated = Money.zero();

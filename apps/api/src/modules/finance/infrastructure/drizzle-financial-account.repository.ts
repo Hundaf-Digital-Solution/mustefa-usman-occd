@@ -23,7 +23,10 @@ export class DrizzleFinancialAccountRepository implements FinancialAccountReposi
     return (client as DbClient) ?? this.defaultDb;
   }
 
-  async save(account: FinancialAccount, client?: unknown): Promise<FinancialAccount> {
+  async save(
+    account: FinancialAccount,
+    client?: unknown,
+  ): Promise<FinancialAccount> {
     const db = this.getClient(client);
     const props = account.toProps();
 
@@ -55,7 +58,10 @@ export class DrizzleFinancialAccountRepository implements FinancialAccountReposi
     return account;
   }
 
-  async findById(id: string, client?: unknown): Promise<FinancialAccount | null> {
+  async findById(
+    id: string,
+    client?: unknown,
+  ): Promise<FinancialAccount | null> {
     const db = this.getClient(client);
     const rows = await db
       .select({
@@ -64,16 +70,29 @@ export class DrizzleFinancialAccountRepository implements FinancialAccountReposi
         glAccountName: chartOfAccountsTable.name,
       })
       .from(financialAccountsTable)
-      .leftJoin(branchesTable, eq(financialAccountsTable.branchId, branchesTable.id))
-      .leftJoin(chartOfAccountsTable, eq(financialAccountsTable.glAccountId, chartOfAccountsTable.id))
+      .leftJoin(
+        branchesTable,
+        eq(financialAccountsTable.branchId, branchesTable.id),
+      )
+      .leftJoin(
+        chartOfAccountsTable,
+        eq(financialAccountsTable.glAccountId, chartOfAccountsTable.id),
+      )
       .where(eq(financialAccountsTable.id, id))
       .limit(1);
 
     if (rows.length === 0 || !rows[0]) return null;
-    return this.mapToEntity(rows[0].account, rows[0].branchName, rows[0].glAccountName);
+    return this.mapToEntity(
+      rows[0].account,
+      rows[0].branchName,
+      rows[0].glAccountName,
+    );
   }
 
-  async findByIdForUpdate(id: string, client?: unknown): Promise<FinancialAccount | null> {
+  async findByIdForUpdate(
+    id: string,
+    client?: unknown,
+  ): Promise<FinancialAccount | null> {
     const db = this.getClient(client);
     const [row] = await db
       .select()
@@ -86,7 +105,10 @@ export class DrizzleFinancialAccountRepository implements FinancialAccountReposi
     return this.mapToEntity(row);
   }
 
-  async findByGlAccountId(glAccountId: string, client?: unknown): Promise<FinancialAccount | null> {
+  async findByGlAccountId(
+    glAccountId: string,
+    client?: unknown,
+  ): Promise<FinancialAccount | null> {
     const db = this.getClient(client);
     const rows = await db
       .select({
@@ -95,16 +117,29 @@ export class DrizzleFinancialAccountRepository implements FinancialAccountReposi
         glAccountName: chartOfAccountsTable.name,
       })
       .from(financialAccountsTable)
-      .leftJoin(branchesTable, eq(financialAccountsTable.branchId, branchesTable.id))
-      .leftJoin(chartOfAccountsTable, eq(financialAccountsTable.glAccountId, chartOfAccountsTable.id))
+      .leftJoin(
+        branchesTable,
+        eq(financialAccountsTable.branchId, branchesTable.id),
+      )
+      .leftJoin(
+        chartOfAccountsTable,
+        eq(financialAccountsTable.glAccountId, chartOfAccountsTable.id),
+      )
       .where(eq(financialAccountsTable.glAccountId, glAccountId))
       .limit(1);
 
     if (rows.length === 0 || !rows[0]) return null;
-    return this.mapToEntity(rows[0].account, rows[0].branchName, rows[0].glAccountName);
+    return this.mapToEntity(
+      rows[0].account,
+      rows[0].branchName,
+      rows[0].glAccountName,
+    );
   }
 
-  async findBranchCashDrawer(branchId: string, client?: unknown): Promise<FinancialAccount | null> {
+  async findBranchCashDrawer(
+    branchId: string,
+    client?: unknown,
+  ): Promise<FinancialAccount | null> {
     const db = this.getClient(client);
     const rows = await db
       .select({
@@ -113,24 +148,34 @@ export class DrizzleFinancialAccountRepository implements FinancialAccountReposi
         glAccountName: chartOfAccountsTable.name,
       })
       .from(financialAccountsTable)
-      .leftJoin(branchesTable, eq(financialAccountsTable.branchId, branchesTable.id))
-      .leftJoin(chartOfAccountsTable, eq(financialAccountsTable.glAccountId, chartOfAccountsTable.id))
+      .leftJoin(
+        branchesTable,
+        eq(financialAccountsTable.branchId, branchesTable.id),
+      )
+      .leftJoin(
+        chartOfAccountsTable,
+        eq(financialAccountsTable.glAccountId, chartOfAccountsTable.id),
+      )
       .where(
         and(
           eq(financialAccountsTable.branchId, branchId),
           eq(financialAccountsTable.accountType, "CASH_DRAWER"),
-          eq(financialAccountsTable.isActive, true)
-        )
+          eq(financialAccountsTable.isActive, true),
+        ),
       )
       .limit(1);
 
     if (rows.length === 0 || !rows[0]) return null;
-    return this.mapToEntity(rows[0].account, rows[0].branchName, rows[0].glAccountName);
+    return this.mapToEntity(
+      rows[0].account,
+      rows[0].branchName,
+      rows[0].glAccountName,
+    );
   }
 
   async list(
     params: ListFinancialAccountsFilters,
-    client?: unknown
+    client?: unknown,
   ): Promise<{ accounts: FinancialAccount[]; total: number }> {
     const db = this.getClient(client);
     const limit = Math.min(100, Math.max(1, params.limit ?? 50));
@@ -141,7 +186,9 @@ export class DrizzleFinancialAccountRepository implements FinancialAccountReposi
       conditions.push(eq(financialAccountsTable.branchId, params.branchId));
     }
     if (params.accountType) {
-      conditions.push(eq(financialAccountsTable.accountType, params.accountType));
+      conditions.push(
+        eq(financialAccountsTable.accountType, params.accountType),
+      );
     }
     if (params.isActive !== undefined) {
       conditions.push(eq(financialAccountsTable.isActive, params.isActive));
@@ -163,18 +210,30 @@ export class DrizzleFinancialAccountRepository implements FinancialAccountReposi
         glAccountName: chartOfAccountsTable.name,
       })
       .from(financialAccountsTable)
-      .leftJoin(branchesTable, eq(financialAccountsTable.branchId, branchesTable.id))
-      .leftJoin(chartOfAccountsTable, eq(financialAccountsTable.glAccountId, chartOfAccountsTable.id))
+      .leftJoin(
+        branchesTable,
+        eq(financialAccountsTable.branchId, branchesTable.id),
+      )
+      .leftJoin(
+        chartOfAccountsTable,
+        eq(financialAccountsTable.glAccountId, chartOfAccountsTable.id),
+      )
       .where(whereClause)
       .orderBy(desc(financialAccountsTable.createdAt))
       .limit(limit)
       .offset(offset);
 
-    const accounts = rows.map((r) => this.mapToEntity(r.account, r.branchName, r.glAccountName));
+    const accounts = rows.map((r) =>
+      this.mapToEntity(r.account, r.branchName, r.glAccountName),
+    );
     return { accounts, total };
   }
 
-  async updateBalance(id: string, newBalance: Money, client?: unknown): Promise<void> {
+  async updateBalance(
+    id: string,
+    newBalance: Money,
+    client?: unknown,
+  ): Promise<void> {
     const db = this.getClient(client);
 
     await db
@@ -187,7 +246,7 @@ export class DrizzleFinancialAccountRepository implements FinancialAccountReposi
 
   async recordTransaction(
     tx: FinancialAccountTransaction,
-    client?: unknown
+    client?: unknown,
   ): Promise<FinancialAccountTransaction> {
     const db = this.getClient(client);
     const props = tx.toProps();
@@ -211,7 +270,7 @@ export class DrizzleFinancialAccountRepository implements FinancialAccountReposi
   async listTransactions(
     financialAccountId: string,
     params: { limit?: number; offset?: number },
-    client?: unknown
+    client?: unknown,
   ): Promise<{ transactions: FinancialAccountTransaction[]; total: number }> {
     const db = this.getClient(client);
     const limit = Math.min(100, Math.max(1, params.limit ?? 50));
@@ -220,14 +279,24 @@ export class DrizzleFinancialAccountRepository implements FinancialAccountReposi
     const [countResult] = await db
       .select({ val: count() })
       .from(financialAccountTransactionsTable)
-      .where(eq(financialAccountTransactionsTable.financialAccountId, financialAccountId));
+      .where(
+        eq(
+          financialAccountTransactionsTable.financialAccountId,
+          financialAccountId,
+        ),
+      );
 
     const total = Number(countResult?.val ?? 0);
 
     const rows = await db
       .select()
       .from(financialAccountTransactionsTable)
-      .where(eq(financialAccountTransactionsTable.financialAccountId, financialAccountId))
+      .where(
+        eq(
+          financialAccountTransactionsTable.financialAccountId,
+          financialAccountId,
+        ),
+      )
       .orderBy(desc(financialAccountTransactionsTable.createdAt))
       .limit(limit)
       .offset(offset);
@@ -239,7 +308,7 @@ export class DrizzleFinancialAccountRepository implements FinancialAccountReposi
   private mapToEntity(
     row: typeof financialAccountsTable.$inferSelect,
     branchName?: string | null,
-    glAccountName?: string | null
+    glAccountName?: string | null,
   ): FinancialAccount {
     return new FinancialAccount({
       id: row.id,
@@ -260,7 +329,7 @@ export class DrizzleFinancialAccountRepository implements FinancialAccountReposi
   }
 
   private mapToTxEntity(
-    row: typeof financialAccountTransactionsTable.$inferSelect
+    row: typeof financialAccountTransactionsTable.$inferSelect,
   ): FinancialAccountTransaction {
     return new FinancialAccountTransaction({
       id: row.id,

@@ -17,16 +17,22 @@ export class ApproveStockAllocationUseCase {
 
   async execute(
     input: ApproveStockAllocationCommand,
-    reviewedByUserId: string
+    reviewedByUserId: string,
   ): Promise<StockAllocationRequestDto> {
     const allocationRepo = new DrizzleStockAllocationRepository(this.db);
     const request = await allocationRepo.findById(input.id);
 
     if (!request) {
-      throw new NotFoundError(`Stock allocation request with ID '${input.id}' not found.`);
+      throw new NotFoundError(
+        `Stock allocation request with ID '${input.id}' not found.`,
+      );
     }
 
-    request.approve(reviewedByUserId, input.allocations, input.notes ?? undefined);
+    request.approve(
+      reviewedByUserId,
+      input.allocations,
+      input.notes ?? undefined,
+    );
     const saved = await allocationRepo.save(request);
     return toStockAllocationRequestDto(saved);
   }

@@ -18,9 +18,19 @@ import {
 import { financeRoutes } from "../modules/finance/presentation/finance.routes.js";
 import { procurementRoutes } from "../modules/procurement/presentation/procurement.routes.js";
 import { settingsRoutes } from "../modules/settings/presentation/settings.routes.js";
-
+import {
+  auditLogRoutes,
+  auditTrailMiddleware,
+} from "../modules/audit/presentation/audit.routes.js";
 
 const apiV1Router: Router = Router();
+
+// Immutable audit trail: records every state-changing API request.
+// Mounted first so it wraps all downstream routes; writes are fail-safe.
+apiV1Router.use(auditTrailMiddleware);
+
+// Mount Audit Trail query endpoint (/api/v1/audit-logs)
+apiV1Router.use("/audit-logs", auditLogRoutes);
 
 // Mount Health Check endpoint (/api/v1/health)
 apiV1Router.use("/", healthRoutes);
@@ -60,6 +70,3 @@ apiV1Router.use("/procurement", procurementRoutes);
 apiV1Router.use("/settings", settingsRoutes);
 
 export const v1Router: Router = apiV1Router;
-
-
-

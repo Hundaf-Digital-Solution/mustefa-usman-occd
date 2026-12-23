@@ -45,7 +45,11 @@ import { ListReconciliationsUseCase } from "../application/use-cases/list-reconc
 import { GetReconciliationUseCase } from "../application/use-cases/get-reconciliation.use-case.js";
 import { type AccountRepositoryPort } from "../application/ports/account.repository.port.js";
 import { type JournalRepositoryPort } from "../application/ports/journal.repository.port.js";
-import { ValidationError, NotFoundError, AuthorizationError } from "../../../shared/errors/app-error.js";
+import {
+  ValidationError,
+  NotFoundError,
+  AuthorizationError,
+} from "../../../shared/errors/app-error.js";
 import { SYSTEM_ROLES } from "@occd/config";
 
 export class FinanceController {
@@ -76,12 +80,19 @@ export class FinanceController {
     private readonly listTransfersUseCase: ListTransfersUseCase,
     private readonly submitReconciliationUseCase: SubmitReconciliationUseCase,
     private readonly listReconciliationsUseCase: ListReconciliationsUseCase,
-    private readonly getReconciliationUseCase: GetReconciliationUseCase
+    private readonly getReconciliationUseCase: GetReconciliationUseCase,
   ) {}
 
   private getUserInfo(req: AppRequest) {
     const resolved = req.user?.resolved;
-    const fallback = req.user as { role?: string; branchId?: string | null; id?: string; userId?: string } | undefined;
+    const fallback = req.user as
+      | {
+          role?: string;
+          branchId?: string | null;
+          id?: string;
+          userId?: string;
+        }
+      | undefined;
     return {
       id: resolved?.id || req.user?.userId || fallback?.id || "",
       role: resolved?.role || fallback?.role,
@@ -100,7 +111,11 @@ export class FinanceController {
   // Chart of Accounts Handlers
   // ==========================================
 
-  createAccount = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  createAccount = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const input = CreateAccountInputSchema.parse(req.body);
       const result = await this.createAccountUseCase.execute(input);
@@ -114,7 +129,11 @@ export class FinanceController {
     }
   };
 
-  listAccounts = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  listAccounts = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const query = ListAccountsQuerySchema.parse(req.query);
       const result = await this.listAccountsUseCase.execute(query);
@@ -128,7 +147,11 @@ export class FinanceController {
     }
   };
 
-  getAccountById = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  getAccountById = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const id = this.getParamId(req);
       const account = await this.accountRepo.findById(id);
@@ -149,7 +172,11 @@ export class FinanceController {
   // Journal Entry & General Ledger Handlers
   // ==========================================
 
-  postJournal = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  postJournal = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
       const input = CreateJournalEntryInputSchema.parse(req.body);
@@ -164,17 +191,28 @@ export class FinanceController {
     }
   };
 
-  listJournals = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  listJournals = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
       const query = ListJournalsQuerySchema.parse(req.query);
 
-      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN || user.role === SYSTEM_ROLES.CASHIER) {
+      if (
+        user.role === SYSTEM_ROLES.BRANCH_ADMIN ||
+        user.role === SYSTEM_ROLES.CASHIER
+      ) {
         if (!user.branchId) {
-          throw new AuthorizationError("Branch user must be assigned to a branch.");
+          throw new AuthorizationError(
+            "Branch user must be assigned to a branch.",
+          );
         }
         if (query.branchId && query.branchId !== user.branchId) {
-          throw new AuthorizationError("Cannot list journals for another branch.");
+          throw new AuthorizationError(
+            "Cannot list journals for another branch.",
+          );
         }
         query.branchId = user.branchId;
       }
@@ -226,7 +264,11 @@ export class FinanceController {
     }
   };
 
-  getJournalById = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  getJournalById = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
       const id = this.getParamId(req);
@@ -234,9 +276,14 @@ export class FinanceController {
       if (!journal) {
         throw new NotFoundError(`Journal entry with ID ${id} not found.`);
       }
-      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN || user.role === SYSTEM_ROLES.CASHIER) {
+      if (
+        user.role === SYSTEM_ROLES.BRANCH_ADMIN ||
+        user.role === SYSTEM_ROLES.CASHIER
+      ) {
         if (journal.branchId && journal.branchId !== user.branchId) {
-          throw new AuthorizationError("Cannot view journal entry belonging to another branch.");
+          throw new AuthorizationError(
+            "Cannot view journal entry belonging to another branch.",
+          );
         }
       }
       const response: ApiResponse<typeof journal> = {
@@ -249,12 +296,20 @@ export class FinanceController {
     }
   };
 
-  reverseJournal = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  reverseJournal = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
       const id = this.getParamId(req);
       const input = ReverseJournalInputSchema.parse(req.body);
-      const result = await this.reverseJournalEntryUseCase.execute(id, input, user.id);
+      const result = await this.reverseJournalEntryUseCase.execute(
+        id,
+        input,
+        user.id,
+      );
       const response: ApiResponse<typeof result> = {
         success: true,
         data: result,
@@ -269,7 +324,11 @@ export class FinanceController {
   // Fiscal Calendar Handlers
   // ==========================================
 
-  createFiscalYear = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  createFiscalYear = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const input = CreateFiscalYearInputSchema.parse(req.body);
       const result = await this.createFiscalYearUseCase.execute(input);
@@ -283,7 +342,11 @@ export class FinanceController {
     }
   };
 
-  listFiscalYears = async (_req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  listFiscalYears = async (
+    _req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const result = await this.listFiscalYearsUseCase.execute();
       const response: ApiResponse<typeof result> = {
@@ -296,7 +359,11 @@ export class FinanceController {
     }
   };
 
-  getFiscalYearById = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  getFiscalYearById = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const id = this.getParamId(req);
       const result = await this.getFiscalYearUseCase.execute(id);
@@ -310,11 +377,18 @@ export class FinanceController {
     }
   };
 
-  closePeriod = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  closePeriod = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
       const id = this.getParamId(req);
-      const result = await this.closeAccountingPeriodUseCase.execute(id, user.id);
+      const result = await this.closeAccountingPeriodUseCase.execute(
+        id,
+        user.id,
+      );
       const response: ApiResponse<typeof result> = {
         success: true,
         data: result,
@@ -325,11 +399,18 @@ export class FinanceController {
     }
   };
 
-  lockPeriod = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  lockPeriod = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
       const id = this.getParamId(req);
-      const result = await this.lockAccountingPeriodUseCase.execute(id, user.id);
+      const result = await this.lockAccountingPeriodUseCase.execute(
+        id,
+        user.id,
+      );
       const response: ApiResponse<typeof result> = {
         success: true,
         data: result,
@@ -340,7 +421,11 @@ export class FinanceController {
     }
   };
 
-  reopenPeriod = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  reopenPeriod = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const id = this.getParamId(req);
       const result = await this.reopenAccountingPeriodUseCase.execute(id);
@@ -358,7 +443,11 @@ export class FinanceController {
   // Financial Accounts Handlers
   // ==========================================
 
-  createFinancialAccount = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  createFinancialAccount = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const input = CreateFinancialAccountInputSchema.parse(req.body);
       const result = await this.createFinancialAccountUseCase.execute(input);
@@ -372,17 +461,28 @@ export class FinanceController {
     }
   };
 
-  listFinancialAccounts = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  listFinancialAccounts = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
       const query = ListFinancialAccountsQuerySchema.parse(req.query);
 
-      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN || user.role === SYSTEM_ROLES.CASHIER) {
+      if (
+        user.role === SYSTEM_ROLES.BRANCH_ADMIN ||
+        user.role === SYSTEM_ROLES.CASHIER
+      ) {
         if (!user.branchId) {
-          throw new AuthorizationError("Branch user must be assigned to a branch.");
+          throw new AuthorizationError(
+            "Branch user must be assigned to a branch.",
+          );
         }
         if (query.branchId && query.branchId !== user.branchId) {
-          throw new AuthorizationError("Cannot list financial accounts for another branch.");
+          throw new AuthorizationError(
+            "Cannot list financial accounts for another branch.",
+          );
         }
         query.branchId = user.branchId;
       }
@@ -398,15 +498,24 @@ export class FinanceController {
     }
   };
 
-  getFinancialAccountById = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  getFinancialAccountById = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
       const id = this.getParamId(req);
       const result = await this.getFinancialAccountUseCase.execute(id);
 
-      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN || user.role === SYSTEM_ROLES.CASHIER) {
+      if (
+        user.role === SYSTEM_ROLES.BRANCH_ADMIN ||
+        user.role === SYSTEM_ROLES.CASHIER
+      ) {
         if (result.branchId && result.branchId !== user.branchId) {
-          throw new AuthorizationError("Cannot access financial account belonging to another branch.");
+          throw new AuthorizationError(
+            "Cannot access financial account belonging to another branch.",
+          );
         }
       }
 
@@ -420,12 +529,19 @@ export class FinanceController {
     }
   };
 
-  listTransactions = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  listTransactions = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const id = this.getParamId(req);
       const limit = Number(req.query.limit) || 20;
       const page = Number(req.query.page) || 1;
-      const result = await this.listFinancialAccountTransactionsUseCase.execute(id, { limit, page });
+      const result = await this.listFinancialAccountTransactionsUseCase.execute(
+        id,
+        { limit, page },
+      );
       const response: ApiResponse<typeof result> = {
         success: true,
         data: result,
@@ -440,25 +556,41 @@ export class FinanceController {
   // Operating Expenses Handlers
   // ==========================================
 
-  createExpense = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  createExpense = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
       const input = CreateExpenseInputSchema.parse(req.body);
 
-      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN || user.role === SYSTEM_ROLES.CASHIER) {
+      if (
+        user.role === SYSTEM_ROLES.BRANCH_ADMIN ||
+        user.role === SYSTEM_ROLES.CASHIER
+      ) {
         if (!user.branchId) {
-          throw new AuthorizationError("Branch user must be assigned to a branch.");
+          throw new AuthorizationError(
+            "Branch user must be assigned to a branch.",
+          );
         }
         if (input.branchId && input.branchId !== user.branchId) {
-          throw new AuthorizationError("Cannot create expense for another branch.");
+          throw new AuthorizationError(
+            "Cannot create expense for another branch.",
+          );
         }
         input.branchId = user.branchId;
       }
 
-      const result = await this.createExpenseUseCase.execute(input, user.id, undefined, {
-        role: user.role,
-        branchId: user.branchId ?? undefined,
-      });
+      const result = await this.createExpenseUseCase.execute(
+        input,
+        user.id,
+        undefined,
+        {
+          role: user.role,
+          branchId: user.branchId ?? undefined,
+        },
+      );
       const response: ApiResponse<typeof result> = {
         success: true,
         data: result,
@@ -469,15 +601,27 @@ export class FinanceController {
     }
   };
 
-  approveExpense = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  approveExpense = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
       const id = this.getParamId(req);
-      const input = req.body ? ApproveExpenseInputSchema.parse(req.body) : undefined;
-      const result = await this.approveExpenseUseCase.execute(id, user.id, input, undefined, {
-        role: user.role,
-        branchId: user.branchId ?? undefined,
-      });
+      const input = req.body
+        ? ApproveExpenseInputSchema.parse(req.body)
+        : undefined;
+      const result = await this.approveExpenseUseCase.execute(
+        id,
+        user.id,
+        input,
+        undefined,
+        {
+          role: user.role,
+          branchId: user.branchId ?? undefined,
+        },
+      );
       const response: ApiResponse<typeof result> = {
         success: true,
         data: result,
@@ -488,14 +632,23 @@ export class FinanceController {
     }
   };
 
-  rejectExpense = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  rejectExpense = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
       const id = this.getParamId(req);
-      const result = await this.rejectExpenseUseCase.execute(id, user.id, undefined, {
-        role: user.role,
-        branchId: user.branchId ?? undefined,
-      });
+      const result = await this.rejectExpenseUseCase.execute(
+        id,
+        user.id,
+        undefined,
+        {
+          role: user.role,
+          branchId: user.branchId ?? undefined,
+        },
+      );
       const response: ApiResponse<typeof result> = {
         success: true,
         data: result,
@@ -506,17 +659,28 @@ export class FinanceController {
     }
   };
 
-  listExpenses = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  listExpenses = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
       const query = ListExpensesQuerySchema.parse(req.query);
 
-      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN || user.role === SYSTEM_ROLES.CASHIER) {
+      if (
+        user.role === SYSTEM_ROLES.BRANCH_ADMIN ||
+        user.role === SYSTEM_ROLES.CASHIER
+      ) {
         if (!user.branchId) {
-          throw new AuthorizationError("Branch user must be assigned to a branch.");
+          throw new AuthorizationError(
+            "Branch user must be assigned to a branch.",
+          );
         }
         if (query.branchId && query.branchId !== user.branchId) {
-          throw new AuthorizationError("Cannot list expenses for another branch.");
+          throw new AuthorizationError(
+            "Cannot list expenses for another branch.",
+          );
         }
         query.branchId = user.branchId;
       }
@@ -542,15 +706,24 @@ export class FinanceController {
     }
   };
 
-  getExpenseById = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  getExpenseById = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
       const id = this.getParamId(req);
       const result = await this.getExpenseUseCase.execute(id);
 
-      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN || user.role === SYSTEM_ROLES.CASHIER) {
+      if (
+        user.role === SYSTEM_ROLES.BRANCH_ADMIN ||
+        user.role === SYSTEM_ROLES.CASHIER
+      ) {
         if (result.branchId !== user.branchId) {
-          throw new AuthorizationError("Cannot access expense belonging to another branch.");
+          throw new AuthorizationError(
+            "Cannot access expense belonging to another branch.",
+          );
         }
       }
 
@@ -568,14 +741,23 @@ export class FinanceController {
   // Financial Transfers Handlers
   // ==========================================
 
-  createTransfer = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  createTransfer = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
       const input = CreateTransferInputSchema.parse(req.body);
-      const result = await this.transferFundsUseCase.execute(input, user.id, undefined, {
-        role: user.role,
-        branchId: user.branchId ?? undefined,
-      });
+      const result = await this.transferFundsUseCase.execute(
+        input,
+        user.id,
+        undefined,
+        {
+          role: user.role,
+          branchId: user.branchId ?? undefined,
+        },
+      );
       const response: ApiResponse<typeof result> = {
         success: true,
         data: result,
@@ -586,11 +768,18 @@ export class FinanceController {
     }
   };
 
-  listTransfers = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  listTransfers = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const limit = Number(req.query.limit) || 20;
       const offset = Number(req.query.offset) || 0;
-      const { transfers, total } = await this.listTransfersUseCase.execute({ limit, offset });
+      const { transfers, total } = await this.listTransfersUseCase.execute({
+        limit,
+        offset,
+      });
       const response = {
         success: true,
         data: {
@@ -613,11 +802,18 @@ export class FinanceController {
   // Bank Reconciliation Handlers
   // ==========================================
 
-  submitReconciliation = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  submitReconciliation = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
       const input = SubmitReconciliationInputSchema.parse(req.body);
-      const result = await this.submitReconciliationUseCase.execute(input, user.id);
+      const result = await this.submitReconciliationUseCase.execute(
+        input,
+        user.id,
+      );
       const response: ApiResponse<typeof result> = {
         success: true,
         data: result,
@@ -628,7 +824,11 @@ export class FinanceController {
     }
   };
 
-  listReconciliations = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  listReconciliations = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const finId = req.query.financialAccountId as string | undefined;
       const result = await this.listReconciliationsUseCase.execute(finId);
@@ -642,7 +842,11 @@ export class FinanceController {
     }
   };
 
-  getReconciliationById = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  getReconciliationById = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const id = this.getParamId(req);
       const result = await this.getReconciliationUseCase.execute(id);
@@ -660,18 +864,30 @@ export class FinanceController {
   // Financial Reporting Handlers
   // ==========================================
 
-  getTrialBalance = async (req: AppRequest, res: Response, next: NextFunction): Promise<void> => {
+  getTrialBalance = async (
+    req: AppRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = this.getUserInfo(req);
-      const asOfDate = (req.query.asOfDate as string) || new Date().toISOString().slice(0, 10);
+      const asOfDate =
+        (req.query.asOfDate as string) || new Date().toISOString().slice(0, 10);
       let branchId = req.query.branchId as string | undefined;
 
-      if (user.role === SYSTEM_ROLES.BRANCH_ADMIN || user.role === SYSTEM_ROLES.CASHIER) {
+      if (
+        user.role === SYSTEM_ROLES.BRANCH_ADMIN ||
+        user.role === SYSTEM_ROLES.CASHIER
+      ) {
         if (!user.branchId) {
-          throw new AuthorizationError("Branch user must be assigned to a branch.");
+          throw new AuthorizationError(
+            "Branch user must be assigned to a branch.",
+          );
         }
         if (branchId && branchId !== user.branchId) {
-          throw new AuthorizationError("Cannot request trial balance for another branch.");
+          throw new AuthorizationError(
+            "Cannot request trial balance for another branch.",
+          );
         }
         branchId = user.branchId;
       }
@@ -682,7 +898,7 @@ export class FinanceController {
         {
           role: user.role,
           branchId: user.branchId ?? undefined,
-        }
+        },
       );
       const response: ApiResponse<typeof result> = {
         success: true,

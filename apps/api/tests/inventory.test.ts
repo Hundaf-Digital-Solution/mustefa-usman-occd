@@ -3,8 +3,14 @@ import request from "supertest";
 import { randomUUID } from "node:crypto";
 import { inArray } from "drizzle-orm";
 import { createApp } from "../src/app/app.js";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
-import { branchesTable, BranchRow } from "../src/infrastructure/database/schema/branches.schema.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
+import {
+  branchesTable,
+  BranchRow,
+} from "../src/infrastructure/database/schema/branches.schema.js";
 import {
   productCategoriesTable,
   brandsTable,
@@ -63,7 +69,9 @@ describe("Milestone 3: Slice 7 — End-to-End Warehouse Inventory Management & R
     const timestamp = Date.now();
 
     // 1. Resolve or create two operational branches
-    const existingBranches = await db.query.branchesTable.findMany({ limit: 2 });
+    const existingBranches = await db.query.branchesTable.findMany({
+      limit: 2,
+    });
     if (existingBranches.length >= 2) {
       branch1 = existingBranches[0]!;
       branch2 = existingBranches[1]!;
@@ -107,7 +115,10 @@ describe("Milestone 3: Slice 7 — End-to-End Warehouse Inventory Management & R
       })
       .returning();
     cleanup.userIds.push(superUser!.id);
-    superAdminToken = tokenService.signAccessToken({ sub: superUser!.id, sid: randomUUID() });
+    superAdminToken = tokenService.signAccessToken({
+      sub: superUser!.id,
+      sid: randomUUID(),
+    });
 
     const [b1AdminUser] = await db
       .insert(usersTable)
@@ -122,7 +133,10 @@ describe("Milestone 3: Slice 7 — End-to-End Warehouse Inventory Management & R
       })
       .returning();
     cleanup.userIds.push(b1AdminUser!.id);
-    branch1AdminToken = tokenService.signAccessToken({ sub: b1AdminUser!.id, sid: randomUUID() });
+    branch1AdminToken = tokenService.signAccessToken({
+      sub: b1AdminUser!.id,
+      sid: randomUUID(),
+    });
 
     const [b2AdminUser] = await db
       .insert(usersTable)
@@ -137,7 +151,10 @@ describe("Milestone 3: Slice 7 — End-to-End Warehouse Inventory Management & R
       })
       .returning();
     cleanup.userIds.push(b2AdminUser!.id);
-    branch2AdminToken = tokenService.signAccessToken({ sub: b2AdminUser!.id, sid: randomUUID() });
+    branch2AdminToken = tokenService.signAccessToken({
+      sub: b2AdminUser!.id,
+      sid: randomUUID(),
+    });
 
     const [driverUser] = await db
       .insert(usersTable)
@@ -152,7 +169,10 @@ describe("Milestone 3: Slice 7 — End-to-End Warehouse Inventory Management & R
       })
       .returning();
     cleanup.userIds.push(driverUser!.id);
-    driverToken = tokenService.signAccessToken({ sub: driverUser!.id, sid: randomUUID() });
+    driverToken = tokenService.signAccessToken({
+      sub: driverUser!.id,
+      sid: randomUUID(),
+    });
 
     const [financeUser] = await db
       .insert(usersTable)
@@ -167,7 +187,10 @@ describe("Milestone 3: Slice 7 — End-to-End Warehouse Inventory Management & R
       })
       .returning();
     cleanup.userIds.push(financeUser!.id);
-    financeToken = tokenService.signAccessToken({ sub: financeUser!.id, sid: randomUUID() });
+    financeToken = tokenService.signAccessToken({
+      sub: financeUser!.id,
+      sid: randomUUID(),
+    });
 
     // 3. Create test product catalog hierarchy
     const [category] = await db
@@ -235,7 +258,9 @@ describe("Milestone 3: Slice 7 — End-to-End Warehouse Inventory Management & R
 
     // Delete in reverse foreign key order
     if (cleanup.movementIds.length > 0) {
-      await db.delete(inventoryMovementsTable).where(inArray(inventoryMovementsTable.id, cleanup.movementIds));
+      await db
+        .delete(inventoryMovementsTable)
+        .where(inArray(inventoryMovementsTable.id, cleanup.movementIds));
     }
     // Clean up any movements created in the test for these variants
     if (cleanup.variantIds.length > 0) {
@@ -247,28 +272,45 @@ describe("Milestone 3: Slice 7 — End-to-End Warehouse Inventory Management & R
     if (cleanup.variantIds.length > 0) {
       await db
         .delete(inventoryWarehouseBalancesTable)
-        .where(inArray(inventoryWarehouseBalancesTable.variantId, cleanup.variantIds));
+        .where(
+          inArray(
+            inventoryWarehouseBalancesTable.variantId,
+            cleanup.variantIds,
+          ),
+        );
     }
     // Clean up product catalog entities
     if (cleanup.variantIds.length > 0) {
-      await db.delete(productVariantsTable).where(inArray(productVariantsTable.id, cleanup.variantIds));
+      await db
+        .delete(productVariantsTable)
+        .where(inArray(productVariantsTable.id, cleanup.variantIds));
     }
     if (cleanup.productIds.length > 0) {
-      await db.delete(productsTable).where(inArray(productsTable.id, cleanup.productIds));
+      await db
+        .delete(productsTable)
+        .where(inArray(productsTable.id, cleanup.productIds));
     }
     if (cleanup.brandIds.length > 0) {
-      await db.delete(brandsTable).where(inArray(brandsTable.id, cleanup.brandIds));
+      await db
+        .delete(brandsTable)
+        .where(inArray(brandsTable.id, cleanup.brandIds));
     }
     if (cleanup.categoryIds.length > 0) {
-      await db.delete(productCategoriesTable).where(inArray(productCategoriesTable.id, cleanup.categoryIds));
+      await db
+        .delete(productCategoriesTable)
+        .where(inArray(productCategoriesTable.id, cleanup.categoryIds));
     }
     // Clean up test branches if created
     if (cleanup.branchIds.length > 0) {
-      await db.delete(branchesTable).where(inArray(branchesTable.id, cleanup.branchIds));
+      await db
+        .delete(branchesTable)
+        .where(inArray(branchesTable.id, cleanup.branchIds));
     }
     // Clean up test users
     if (cleanup.userIds.length > 0) {
-      await db.delete(usersTable).where(inArray(usersTable.id, cleanup.userIds));
+      await db
+        .delete(usersTable)
+        .where(inArray(usersTable.id, cleanup.userIds));
     }
   });
 
@@ -501,13 +543,17 @@ describe("Milestone 3: Slice 7 — End-to-End Warehouse Inventory Management & R
 
       // Verify updated balances:
       // Variant 1: 240 + 120 = 360 units (15 crates, 0 units)
-      const v1Bal = data.updatedBalances.find((b) => b.variantId === variant1Id)!;
+      const v1Bal = data.updatedBalances.find(
+        (b) => b.variantId === variant1Id,
+      )!;
       expect(v1Bal.quantityOnHand).toBe(360);
       expect(v1Bal.crates).toBe(15);
       expect(v1Bal.looseUnits).toBe(0);
 
       // Variant 2: 0 + 54 = 54 units (2 crates, 6 units)
-      const v2Bal = data.updatedBalances.find((b) => b.variantId === variant2Id)!;
+      const v2Bal = data.updatedBalances.find(
+        (b) => b.variantId === variant2Id,
+      )!;
       expect(v2Bal.quantityOnHand).toBe(54);
       expect(v2Bal.crates).toBe(2);
       expect(v2Bal.looseUnits).toBe(6);
@@ -540,7 +586,9 @@ describe("Milestone 3: Slice 7 — End-to-End Warehouse Inventory Management & R
       expect(data.balance.quantityOnHand).toBe(366);
       expect(data.balance.crates).toBe(15);
       expect(data.balance.looseUnits).toBe(6);
-      expect(data.movement.movementType).toBe(STOCK_MOVEMENT_TYPES.ADJUSTMENT_ADD);
+      expect(data.movement.movementType).toBe(
+        STOCK_MOVEMENT_TYPES.ADJUSTMENT_ADD,
+      );
       expect(data.movement.quantityDelta).toBe(6);
       cleanup.movementIds.push(data.movement.id);
     });
@@ -564,7 +612,9 @@ describe("Milestone 3: Slice 7 — End-to-End Warehouse Inventory Management & R
       expect(data.balance.quantityOnHand).toBe(348);
       expect(data.balance.crates).toBe(14);
       expect(data.balance.looseUnits).toBe(12);
-      expect(data.movement.movementType).toBe(STOCK_MOVEMENT_TYPES.ADJUSTMENT_SUBTRACT);
+      expect(data.movement.movementType).toBe(
+        STOCK_MOVEMENT_TYPES.ADJUSTMENT_SUBTRACT,
+      );
       expect(data.movement.quantityDelta).toBe(-18);
       cleanup.movementIds.push(data.movement.id);
     });
@@ -613,12 +663,16 @@ describe("Milestone 3: Slice 7 — End-to-End Warehouse Inventory Management & R
       expect(data.totalUnitsTransferred).toBe(48);
 
       expect(data.sourceMovements).toHaveLength(1);
-      expect(data.sourceMovements[0]!.movementType).toBe(STOCK_MOVEMENT_TYPES.TRANSFER_OUT);
+      expect(data.sourceMovements[0]!.movementType).toBe(
+        STOCK_MOVEMENT_TYPES.TRANSFER_OUT,
+      );
       expect(data.sourceMovements[0]!.quantityDelta).toBe(-48);
       cleanup.movementIds.push(data.sourceMovements[0]!.id);
 
       expect(data.destinationMovements).toHaveLength(1);
-      expect(data.destinationMovements[0]!.movementType).toBe(STOCK_MOVEMENT_TYPES.TRANSFER_IN);
+      expect(data.destinationMovements[0]!.movementType).toBe(
+        STOCK_MOVEMENT_TYPES.TRANSFER_IN,
+      );
       expect(data.destinationMovements[0]!.quantityDelta).toBe(48);
       cleanup.movementIds.push(data.destinationMovements[0]!.id);
 
@@ -681,7 +735,9 @@ describe("Milestone 3: Slice 7 — End-to-End Warehouse Inventory Management & R
       expect(movements.length).toBeGreaterThanOrEqual(4); // Opening, Receipt, Add, Subtract, TransferOut
 
       // Validate delta crate breakdown projection on movements
-      const transferOut = movements.find((m) => m.movementType === STOCK_MOVEMENT_TYPES.TRANSFER_OUT)!;
+      const transferOut = movements.find(
+        (m) => m.movementType === STOCK_MOVEMENT_TYPES.TRANSFER_OUT,
+      )!;
       expect(transferOut).toBeDefined();
       expect(transferOut.quantityDelta).toBe(-48);
       expect(transferOut.deltaCrates).toBe(-2);
@@ -691,7 +747,9 @@ describe("Milestone 3: Slice 7 — End-to-End Warehouse Inventory Management & R
 
     it("Step 6b: Filters movements by movementType=PURCHASE_RECEIPT", async () => {
       const res = await request(app)
-        .get(`/api/v1/inventory/movements?movementType=${STOCK_MOVEMENT_TYPES.PURCHASE_RECEIPT}`)
+        .get(
+          `/api/v1/inventory/movements?movementType=${STOCK_MOVEMENT_TYPES.PURCHASE_RECEIPT}`,
+        )
         .set("Authorization", `Bearer ${branch1AdminToken}`);
 
       expect(res.status).toBe(200);

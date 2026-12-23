@@ -35,14 +35,14 @@ describe("Milestone 7: Supplier Domain Entity & Subledger Unit Tests", () => {
         Supplier.create({
           ...validProps,
           code: "A", // too short (< 2)
-        })
+        }),
       ).toThrow("Supplier code must be at least 2 characters");
 
       expect(() =>
         Supplier.create({
           ...validProps,
           name: " ", // empty
-        })
+        }),
       ).toThrow("Supplier name must be at least 2 characters");
     });
 
@@ -51,7 +51,7 @@ describe("Milestone 7: Supplier Domain Entity & Subledger Unit Tests", () => {
         Supplier.create({
           ...validProps,
           phone: "123",
-        })
+        }),
       ).toThrow("Supplier phone must be at least 6 characters");
     });
 
@@ -60,14 +60,14 @@ describe("Milestone 7: Supplier Domain Entity & Subledger Unit Tests", () => {
         Supplier.create({
           ...validProps,
           creditLimit: "-100.00",
-        })
+        }),
       ).toThrow("Credit limit cannot be negative");
 
       expect(() =>
         Supplier.create({
           ...validProps,
           paymentTermsDays: -5,
-        })
+        }),
       ).toThrow("Payment terms days cannot be negative");
     });
   });
@@ -86,8 +86,12 @@ describe("Milestone 7: Supplier Domain Entity & Subledger Unit Tests", () => {
 
     it("should reject non-positive payable amounts", () => {
       const supplier = Supplier.create(validProps);
-      expect(() => supplier.recordPayable(Money.zero())).toThrow("Payable amount must be positive");
-      expect(() => supplier.recordPayable(Money.fromDecimal("-50.00"))).toThrow("Payable amount must be positive");
+      expect(() => supplier.recordPayable(Money.zero())).toThrow(
+        "Payable amount must be positive",
+      );
+      expect(() => supplier.recordPayable(Money.fromDecimal("-50.00"))).toThrow(
+        "Payable amount must be positive",
+      );
     });
 
     it("should settle payable liabilities without rounding loss", () => {
@@ -109,8 +113,10 @@ describe("Milestone 7: Supplier Domain Entity & Subledger Unit Tests", () => {
         currentPayableBalance: "5000.00",
       });
 
-      expect(() => supplier.settlePayable(Money.fromDecimal("5000.01"))).toThrow(
-        "Settlement amount (5000.01) cannot exceed current payable balance (5000.00)"
+      expect(() =>
+        supplier.settlePayable(Money.fromDecimal("5000.01")),
+      ).toThrow(
+        "Settlement amount (5000.01) cannot exceed current payable balance (5000.00)",
       );
     });
   });
@@ -143,8 +149,10 @@ describe("Milestone 7: Supplier Domain Entity & Subledger Unit Tests", () => {
         advanceBalance: "10000.00",
       });
 
-      expect(() => supplier.consumeAdvance(Money.fromDecimal("10000.01"))).toThrow(
-        "Consumed amount (10000.01) cannot exceed advance balance (10000.00)"
+      expect(() =>
+        supplier.consumeAdvance(Money.fromDecimal("10000.01")),
+      ).toThrow(
+        "Consumed amount (10000.01) cannot exceed advance balance (10000.00)",
       );
     });
   });

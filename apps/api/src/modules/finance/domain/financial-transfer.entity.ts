@@ -32,12 +32,16 @@ export class FinancialTransfer {
 
   static create(input: CreateFinancialTransferEntityInput): FinancialTransfer {
     if (input.sourceAccountId === input.destinationAccountId) {
-      throw new BusinessRuleError("Source and destination financial accounts must be distinct.");
+      throw new BusinessRuleError(
+        "Source and destination financial accounts must be distinct.",
+      );
     }
 
     const moneyAmount = Money.fromDecimal(input.amount);
     if (!moneyAmount.isPositive()) {
-      throw new BusinessRuleError("Transfer amount must be strictly greater than zero.");
+      throw new BusinessRuleError(
+        "Transfer amount must be strictly greater than zero.",
+      );
     }
 
     return new FinancialTransfer({

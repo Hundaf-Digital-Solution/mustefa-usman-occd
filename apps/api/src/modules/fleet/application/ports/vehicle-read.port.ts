@@ -28,7 +28,7 @@ export interface VehicleBalanceReadDto {
 
 /**
  * Inter-Module Read Port: Vehicle & Mobile Inventory
- * 
+ *
  * Provides safe, decoupled read access to fleet and vehicle stock for downstream
  * contexts (Sales, Mobile Reconciliation, Branch Reporting) without leaking persistence concerns.
  */
@@ -61,5 +61,7 @@ export interface VehicleReadPort {
   /**
    * Checks whether a vehicle is currently eligible and active for stock loading
    */
-  isVehicleAvailableForLoading(vehicleId: string): Promise<{ available: boolean; reason?: string }>;
+  isVehicleAvailableForLoading(
+    vehicleId: string,
+  ): Promise<{ available: boolean; reason?: string }>;
 }

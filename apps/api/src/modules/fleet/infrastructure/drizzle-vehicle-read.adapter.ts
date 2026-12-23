@@ -1,13 +1,7 @@
 import { eq, and } from "drizzle-orm";
-import {
-  vehiclesTable,
-} from "../../../infrastructure/database/schema/vehicles.schema.js";
-import {
-  driversTable,
-} from "../../../infrastructure/database/schema/drivers.schema.js";
-import {
-  inventoryVehicleBalancesTable,
-} from "../../../infrastructure/database/schema/inventory.schema.js";
+import { vehiclesTable } from "../../../infrastructure/database/schema/vehicles.schema.js";
+import { driversTable } from "../../../infrastructure/database/schema/drivers.schema.js";
+import { inventoryVehicleBalancesTable } from "../../../infrastructure/database/schema/inventory.schema.js";
 import {
   VehicleReadPort,
   VehicleReadDto,
@@ -19,7 +13,7 @@ import { type DbClient } from "./fleet-infrastructure.types.js";
 
 /**
  * Inter-Module Read Adapter: Vehicle & Mobile Inventory
- * 
+ *
  * Provides safe, decoupled read access to vehicle and mobile stock data for other modules
  * (Sales, Distribution, Mobile Reconciliation) without leaking internal fleet details.
  */
@@ -84,15 +78,18 @@ export class DrizzleVehicleReadAdapter implements VehicleReadPort {
     return rows[0]!;
   }
 
-  async getVehicleBalance(vehicleId: string, variantId: string): Promise<number> {
+  async getVehicleBalance(
+    vehicleId: string,
+    variantId: string,
+  ): Promise<number> {
     const rows = await this.db
       .select({ quantityOnHand: inventoryVehicleBalancesTable.quantityOnHand })
       .from(inventoryVehicleBalancesTable)
       .where(
         and(
           eq(inventoryVehicleBalancesTable.vehicleId, vehicleId),
-          eq(inventoryVehicleBalancesTable.variantId, variantId)
-        )
+          eq(inventoryVehicleBalancesTable.variantId, variantId),
+        ),
       )
       .limit(1);
 
@@ -100,7 +97,9 @@ export class DrizzleVehicleReadAdapter implements VehicleReadPort {
     return rows[0]!.quantityOnHand;
   }
 
-  async getVehicleBalances(vehicleId: string): Promise<VehicleBalanceReadDto[]> {
+  async getVehicleBalances(
+    vehicleId: string,
+  ): Promise<VehicleBalanceReadDto[]> {
     const rows = await this.db
       .select({
         variantId: inventoryVehicleBalancesTable.variantId,
@@ -112,7 +111,9 @@ export class DrizzleVehicleReadAdapter implements VehicleReadPort {
     return rows;
   }
 
-  async isVehicleAvailableForLoading(vehicleId: string): Promise<{ available: boolean; reason?: string }> {
+  async isVehicleAvailableForLoading(
+    vehicleId: string,
+  ): Promise<{ available: boolean; reason?: string }> {
     const vehicle = await this.getVehicleById(vehicleId);
 
     if (!vehicle) {
@@ -122,7 +123,10 @@ export class DrizzleVehicleReadAdapter implements VehicleReadPort {
       return { available: false, reason: "Vehicle is marked as inactive" };
     }
     if (vehicle.status !== VEHICLE_STATUS.ACTIVE) {
-      return { available: false, reason: `Vehicle is in status '${vehicle.status}', must be ACTIVE` };
+      return {
+        available: false,
+        reason: `Vehicle is in status '${vehicle.status}', must be ACTIVE`,
+      };
     }
 
     return { available: true };

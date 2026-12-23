@@ -24,26 +24,36 @@ export class LoginUseCase {
     private readonly userRepository: AuthUserRepositoryPort,
     private readonly passwordHasher: PasswordHasherPort,
     private readonly tokenService: TokenServicePort,
-    private readonly sessionRepository: AuthSessionRepositoryPort
+    private readonly sessionRepository: AuthSessionRepositoryPort,
   ) {}
 
-  async execute(dto: LoginRequest, context?: LoginContext): Promise<LoginResult> {
+  async execute(
+    dto: LoginRequest,
+    context?: LoginContext,
+  ): Promise<LoginResult> {
     const identifier = dto.identifier.trim();
     const user = await this.userRepository.findByUsernameOrEmail(identifier);
 
     if (!user) {
       // Execute dummy verify to prevent timing discrimination of valid vs invalid usernames
-      await this.passwordHasher.verify(dto.password, LoginUseCase.DUMMY_HASH).catch(() => {});
+      await this.passwordHasher
+        .verify(dto.password, LoginUseCase.DUMMY_HASH)
+        .catch(() => {});
       throw new AuthenticationError("Invalid username/email or password");
     }
 
-    const isPasswordValid = await this.passwordHasher.verify(dto.password, user.passwordHash);
+    const isPasswordValid = await this.passwordHasher.verify(
+      dto.password,
+      user.passwordHash,
+    );
     if (!isPasswordValid) {
       throw new AuthenticationError("Invalid username/email or password");
     }
 
     if (!user.isActive) {
-      throw new AuthenticationError("Account is inactive. Please contact your administrator.");
+      throw new AuthenticationError(
+        "Account is inactive. Please contact your administrator.",
+      );
     }
 
     // Generate and Hash Refresh Token for persistence

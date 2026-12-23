@@ -19,11 +19,14 @@ type DbClient = typeof db;
 export class DrizzleSupplierAdvanceRepository implements SupplierAdvanceRepositoryPort {
   constructor(private readonly defaultDb: DbClient) {}
 
-  private getClient(client?: any): DbClient {
+  private getClient(client?: unknown): DbClient {
     return (client as DbClient) ?? this.defaultDb;
   }
 
-  async generateAdvanceNumber(branchCode: string, client?: any): Promise<string> {
+  async generateAdvanceNumber(
+    branchCode: string,
+    client?: unknown,
+  ): Promise<string> {
     const db = this.getClient(client);
 
     const [seq] = await db
@@ -35,7 +38,10 @@ export class DrizzleSupplierAdvanceRepository implements SupplierAdvanceReposito
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({
-        target: [documentSequencesTable.branchCode, documentSequencesTable.documentType],
+        target: [
+          documentSequencesTable.branchCode,
+          documentSequencesTable.documentType,
+        ],
         set: {
           currentValue: sql`${documentSequencesTable.currentValue} + 1`,
           updatedAt: new Date(),
@@ -47,7 +53,7 @@ export class DrizzleSupplierAdvanceRepository implements SupplierAdvanceReposito
     return `SADV-${branchCode.toUpperCase()}-${padded}`;
   }
 
-  async findById(id: string, client?: any): Promise<SupplierAdvance | null> {
+  async findById(id: string, client?: unknown): Promise<SupplierAdvance | null> {
     const db = this.getClient(client);
 
     const [row] = await db
@@ -57,8 +63,14 @@ export class DrizzleSupplierAdvanceRepository implements SupplierAdvanceReposito
         branchName: branchesTable.name,
       })
       .from(supplierAdvancesTable)
-      .innerJoin(suppliersTable, eq(supplierAdvancesTable.supplierId, suppliersTable.id))
-      .innerJoin(branchesTable, eq(supplierAdvancesTable.branchId, branchesTable.id))
+      .innerJoin(
+        suppliersTable,
+        eq(supplierAdvancesTable.supplierId, suppliersTable.id),
+      )
+      .innerJoin(
+        branchesTable,
+        eq(supplierAdvancesTable.branchId, branchesTable.id),
+      )
       .where(eq(supplierAdvancesTable.id, id))
       .limit(1);
 
@@ -66,7 +78,7 @@ export class DrizzleSupplierAdvanceRepository implements SupplierAdvanceReposito
     return this.mapToEntity(row);
   }
 
-  async save(advance: SupplierAdvance, client?: any): Promise<SupplierAdvance> {
+  async save(advance: SupplierAdvance, client?: unknown): Promise<SupplierAdvance> {
     const db = this.getClient(client);
     const json = advance.toJSON();
 
@@ -98,7 +110,10 @@ export class DrizzleSupplierAdvanceRepository implements SupplierAdvanceReposito
     return advance;
   }
 
-  async saveApplication(params: SaveSupplierAdvanceApplicationParams, client?: any): Promise<void> {
+  async saveApplication(
+    params: SaveSupplierAdvanceApplicationParams,
+    client?: unknown,
+  ): Promise<void> {
     const db = this.getClient(client);
 
     await db.insert(supplierAdvanceApplicationsTable).values({
@@ -111,7 +126,10 @@ export class DrizzleSupplierAdvanceRepository implements SupplierAdvanceReposito
     });
   }
 
-  async listActiveBySupplier(supplierId: string, client?: any): Promise<SupplierAdvance[]> {
+  async listActiveBySupplier(
+    supplierId: string,
+    client?: unknown,
+  ): Promise<SupplierAdvance[]> {
     const db = this.getClient(client);
 
     const rows = await db
@@ -121,13 +139,19 @@ export class DrizzleSupplierAdvanceRepository implements SupplierAdvanceReposito
         branchName: branchesTable.name,
       })
       .from(supplierAdvancesTable)
-      .innerJoin(suppliersTable, eq(supplierAdvancesTable.supplierId, suppliersTable.id))
-      .innerJoin(branchesTable, eq(supplierAdvancesTable.branchId, branchesTable.id))
+      .innerJoin(
+        suppliersTable,
+        eq(supplierAdvancesTable.supplierId, suppliersTable.id),
+      )
+      .innerJoin(
+        branchesTable,
+        eq(supplierAdvancesTable.branchId, branchesTable.id),
+      )
       .where(
         and(
           eq(supplierAdvancesTable.supplierId, supplierId),
-          eq(supplierAdvancesTable.status, "ACTIVE")
-        )
+          eq(supplierAdvancesTable.status, "ACTIVE"),
+        ),
       )
       .orderBy(supplierAdvancesTable.createdAt);
 

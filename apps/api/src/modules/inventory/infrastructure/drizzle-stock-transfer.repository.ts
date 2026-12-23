@@ -21,11 +21,14 @@ type DbClient = typeof db;
 export class DrizzleStockTransferRepository implements StockTransferRepositoryPort {
   constructor(private readonly defaultDb: DbClient = db) {}
 
-  private getClient(client?: any): DbClient {
+  private getClient(client?: unknown): DbClient {
     return (client as DbClient) ?? this.defaultDb;
   }
 
-  async generateTransferNumber(branchCode: string, client?: any): Promise<string> {
+  async generateTransferNumber(
+    branchCode: string,
+    client?: unknown,
+  ): Promise<string> {
     const clientDb = this.getClient(client);
 
     const [seq] = await clientDb
@@ -36,7 +39,10 @@ export class DrizzleStockTransferRepository implements StockTransferRepositoryPo
         currentValue: 1,
       })
       .onConflictDoUpdate({
-        target: [documentSequencesTable.branchCode, documentSequencesTable.documentType],
+        target: [
+          documentSequencesTable.branchCode,
+          documentSequencesTable.documentType,
+        ],
         set: {
           currentValue: sql`${documentSequencesTable.currentValue} + 1`,
           updatedAt: new Date(),
@@ -48,7 +54,10 @@ export class DrizzleStockTransferRepository implements StockTransferRepositoryPo
     return `TRF-${branchCode.toUpperCase()}-${padded}`;
   }
 
-  async findById(id: string, client?: any): Promise<StockTransferEntity | null> {
+  async findById(
+    id: string,
+    client?: unknown,
+  ): Promise<StockTransferEntity | null> {
     const clientDb = this.getClient(client);
 
     const [row] = await clientDb
@@ -68,7 +77,7 @@ export class DrizzleStockTransferRepository implements StockTransferRepositoryPo
       transferNumber: row.transferNumber,
       sourceBranchId: row.sourceBranchId,
       destinationBranchId: row.destinationBranchId,
-      status: row.status as any,
+      status: row.status as Parameters<typeof StockTransferEntity.create>[0]["status"],
       vehicleId: row.vehicleId,
       driverId: row.driverId,
       notes: row.notes,
@@ -98,7 +107,10 @@ export class DrizzleStockTransferRepository implements StockTransferRepositoryPo
     });
   }
 
-  async findByTransferNumber(transferNumber: string, client?: any): Promise<StockTransferEntity | null> {
+  async findByTransferNumber(
+    transferNumber: string,
+    client?: unknown,
+  ): Promise<StockTransferEntity | null> {
     const clientDb = this.getClient(client);
 
     const [row] = await clientDb
@@ -111,7 +123,10 @@ export class DrizzleStockTransferRepository implements StockTransferRepositoryPo
     return this.findById(row.id, client);
   }
 
-  async findByIdWithDetails(id: string, client?: any): Promise<StockTransferDto | null> {
+  async findByIdWithDetails(
+    id: string,
+    client?: unknown,
+  ): Promise<StockTransferDto | null> {
     const clientDb = this.getClient(client);
 
     const transferAlias = stockTransfersTable;
@@ -128,15 +143,36 @@ export class DrizzleStockTransferRepository implements StockTransferRepositoryPo
         receivedByName: sql<string>`rec_user.full_name`,
       })
       .from(transferAlias)
-      .leftJoin(sql`branches AS src_branch`, sql`src_branch.id = ${transferAlias.sourceBranchId}`)
-      .leftJoin(sql`branches AS dest_branch`, sql`dest_branch.id = ${transferAlias.destinationBranchId}`)
+      .leftJoin(
+        sql`branches AS src_branch`,
+        sql`src_branch.id = ${transferAlias.sourceBranchId}`,
+      )
+      .leftJoin(
+        sql`branches AS dest_branch`,
+        sql`dest_branch.id = ${transferAlias.destinationBranchId}`,
+      )
       .leftJoin(vehiclesTable, eq(transferAlias.vehicleId, vehiclesTable.id))
       .leftJoin(driversTable, eq(transferAlias.driverId, driversTable.id))
-      .leftJoin(sql`users AS driver_user`, sql`driver_user.id = ${driversTable.userId}`)
-      .leftJoin(sql`users AS req_user`, sql`req_user.id = ${transferAlias.requestedByUserId}`)
-      .leftJoin(sql`users AS app_user`, sql`app_user.id = ${transferAlias.approvedByUserId}`)
-      .leftJoin(sql`users AS disp_user`, sql`disp_user.id = ${transferAlias.dispatchedByUserId}`)
-      .leftJoin(sql`users AS rec_user`, sql`rec_user.id = ${transferAlias.receivedByUserId}`)
+      .leftJoin(
+        sql`users AS driver_user`,
+        sql`driver_user.id = ${driversTable.userId}`,
+      )
+      .leftJoin(
+        sql`users AS req_user`,
+        sql`req_user.id = ${transferAlias.requestedByUserId}`,
+      )
+      .leftJoin(
+        sql`users AS app_user`,
+        sql`app_user.id = ${transferAlias.approvedByUserId}`,
+      )
+      .leftJoin(
+        sql`users AS disp_user`,
+        sql`disp_user.id = ${transferAlias.dispatchedByUserId}`,
+      )
+      .leftJoin(
+        sql`users AS rec_user`,
+        sql`rec_user.id = ${transferAlias.receivedByUserId}`,
+      )
       .where(eq(transferAlias.id, id));
 
     if (!row) return null;
@@ -150,8 +186,14 @@ export class DrizzleStockTransferRepository implements StockTransferRepositoryPo
         unitsPerCrate: productVariantsTable.unitsPerCrate,
       })
       .from(stockTransferItemsTable)
-      .innerJoin(productVariantsTable, eq(stockTransferItemsTable.variantId, productVariantsTable.id))
-      .innerJoin(productsTable, eq(productVariantsTable.productId, productsTable.id))
+      .innerJoin(
+        productVariantsTable,
+        eq(stockTransferItemsTable.variantId, productVariantsTable.id),
+      )
+      .innerJoin(
+        productsTable,
+        eq(productVariantsTable.productId, productsTable.id),
+      )
       .where(eq(stockTransferItemsTable.transferId, id));
 
     const itemDtos: StockTransferItemDto[] = items.map((i) => ({
@@ -179,7 +221,7 @@ export class DrizzleStockTransferRepository implements StockTransferRepositoryPo
       sourceBranchName: row.sourceBranchName ?? undefined,
       destinationBranchId: row.transfer.destinationBranchId,
       destinationBranchName: row.destinationBranchName ?? undefined,
-      status: row.transfer.status as any,
+      status: row.transfer.status as StockTransferDto["status"],
       vehicleId: row.transfer.vehicleId,
       vehiclePlateNumber: row.vehiclePlate ?? undefined,
       driverId: row.transfer.driverId,
@@ -198,16 +240,31 @@ export class DrizzleStockTransferRepository implements StockTransferRepositoryPo
       dispatchedAt: row.transfer.dispatchedAt,
       receivedAt: row.transfer.receivedAt,
       items: itemDtos,
-      totalRequestedUnits: itemDtos.reduce((sum, i) => sum + i.quantityRequested, 0),
-      totalDispatchedUnits: itemDtos.reduce((sum, i) => sum + i.quantityDispatched, 0),
-      totalReceivedUnits: itemDtos.reduce((sum, i) => sum + i.quantityReceived, 0),
-      totalDamagedUnits: itemDtos.reduce((sum, i) => sum + i.quantityDamaged, 0),
+      totalRequestedUnits: itemDtos.reduce(
+        (sum, i) => sum + i.quantityRequested,
+        0,
+      ),
+      totalDispatchedUnits: itemDtos.reduce(
+        (sum, i) => sum + i.quantityDispatched,
+        0,
+      ),
+      totalReceivedUnits: itemDtos.reduce(
+        (sum, i) => sum + i.quantityReceived,
+        0,
+      ),
+      totalDamagedUnits: itemDtos.reduce(
+        (sum, i) => sum + i.quantityDamaged,
+        0,
+      ),
       createdAt: row.transfer.createdAt,
       updatedAt: row.transfer.updatedAt,
     };
   }
 
-  async save(transfer: StockTransferEntity, client?: any): Promise<StockTransferEntity> {
+  async save(
+    transfer: StockTransferEntity,
+    client?: unknown,
+  ): Promise<StockTransferEntity> {
     const clientDb = this.getClient(client);
 
     await clientDb
@@ -284,7 +341,7 @@ export class DrizzleStockTransferRepository implements StockTransferRepositoryPo
 
   async list(
     filters: StockTransferFilterOptions,
-    client?: any
+    client?: unknown,
   ): Promise<{ transfers: StockTransferDto[]; total: number }> {
     const clientDb = this.getClient(client);
 
@@ -294,18 +351,30 @@ export class DrizzleStockTransferRepository implements StockTransferRepositoryPo
       conditions.push(
         or(
           eq(stockTransfersTable.sourceBranchId, filters.branchId),
-          eq(stockTransfersTable.destinationBranchId, filters.branchId)
-        )
+          eq(stockTransfersTable.destinationBranchId, filters.branchId),
+        ),
       );
     }
     if (filters.sourceBranchId) {
-      conditions.push(eq(stockTransfersTable.sourceBranchId, filters.sourceBranchId));
+      conditions.push(
+        eq(stockTransfersTable.sourceBranchId, filters.sourceBranchId),
+      );
     }
     if (filters.destinationBranchId) {
-      conditions.push(eq(stockTransfersTable.destinationBranchId, filters.destinationBranchId));
+      conditions.push(
+        eq(
+          stockTransfersTable.destinationBranchId,
+          filters.destinationBranchId,
+        ),
+      );
     }
     if (filters.status) {
-      conditions.push(eq(stockTransfersTable.status, filters.status as any));
+      conditions.push(
+        eq(
+          stockTransfersTable.status,
+          filters.status as typeof stockTransfersTable.$inferSelect.status,
+        ),
+      );
     }
     if (filters.startDate) {
       conditions.push(gte(stockTransfersTable.createdAt, filters.startDate));

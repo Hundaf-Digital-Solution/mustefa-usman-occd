@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   usersTable,
@@ -89,22 +92,29 @@ describe("Milestone 6 Slice 9: Financial Reversals & Corrections Integration Tes
       .returning();
     testFiscalYearId = fy!.id;
 
-    await db
-      .insert(accountingPeriodsTable)
-      .values({
-        fiscalYearId: testFiscalYearId,
-        periodNumber: 1,
-        name: `REV-P01-${suffix}`,
-        startDate: `${curYear}-01-01`,
-        endDate: `${curYear}-12-31`,
-        status: PERIOD_STATUS.OPEN,
-      });
+    await db.insert(accountingPeriodsTable).values({
+      fiscalYearId: testFiscalYearId,
+      periodNumber: 1,
+      name: `REV-P01-${suffix}`,
+      startDate: `${curYear}-01-01`,
+      endDate: `${curYear}-12-31`,
+      status: PERIOD_STATUS.OPEN,
+    });
 
     // 4. Repos & Use Cases
     accountRepo = new DrizzleAccountRepository(db);
     journalRepo = new DrizzleJournalRepository(db);
-    postJournalEntryUseCase = new PostJournalEntryUseCase(db, journalRepo, accountRepo);
-    reverseJournalEntryUseCase = new ReverseJournalEntryUseCase(db, journalRepo, accountRepo, postJournalEntryUseCase);
+    postJournalEntryUseCase = new PostJournalEntryUseCase(
+      db,
+      journalRepo,
+      accountRepo,
+    );
+    reverseJournalEntryUseCase = new ReverseJournalEntryUseCase(
+      db,
+      journalRepo,
+      accountRepo,
+      postJournalEntryUseCase,
+    );
     getTrialBalanceUseCase = new GetTrialBalanceUseCase(db);
 
     // 5. Seed Accounts
@@ -157,7 +167,7 @@ describe("Milestone 6 Slice 9: Financial Reversals & Corrections Integration Tes
           },
         ],
       },
-      testUserId
+      testUserId,
     );
 
     expect(originalEntry.status).toBe("POSTED");
@@ -168,7 +178,9 @@ describe("Milestone 6 Slice 9: Financial Reversals & Corrections Integration Tes
       branchId: testBranchId,
     });
     const cashBefore = tbBefore.rows.find((r) => r.accountId === cashAccountId);
-    const revBefore = tbBefore.rows.find((r) => r.accountId === revenueAccountId);
+    const revBefore = tbBefore.rows.find(
+      (r) => r.accountId === revenueAccountId,
+    );
     expect(cashBefore!.balance).toBe("7500.00");
     expect(revBefore!.balance).toBe("7500.00");
 
@@ -176,7 +188,7 @@ describe("Milestone 6 Slice 9: Financial Reversals & Corrections Integration Tes
     const reversalDto = await reverseJournalEntryUseCase.execute(
       originalEntry.id,
       { reason: "Erroneous duplicate entry entered by operator" },
-      testUserId
+      testUserId,
     );
 
     expect(reversalDto.id).toBeDefined();
@@ -188,8 +200,12 @@ describe("Milestone 6 Slice 9: Financial Reversals & Corrections Integration Tes
     // Lines should be swapped:
     // Cash: DR 0.00, CR 7,500.00
     // Revenue: DR 7,500.00, CR 0.00
-    const cashLine = reversalDto.lines.find((l) => l.accountId === cashAccountId);
-    const revLine = reversalDto.lines.find((l) => l.accountId === revenueAccountId);
+    const cashLine = reversalDto.lines.find(
+      (l) => l.accountId === cashAccountId,
+    );
+    const revLine = reversalDto.lines.find(
+      (l) => l.accountId === revenueAccountId,
+    );
 
     expect(cashLine).toBeDefined();
     expect(cashLine!.debitAmount).toBe("0.00");
@@ -209,8 +225,12 @@ describe("Milestone 6 Slice 9: Financial Reversals & Corrections Integration Tes
       asOfDate: curDate,
       branchId: testBranchId,
     });
-    const cashAfterReversal = tbAfter.rows.find((r) => r.accountId === cashAccountId);
-    const revAfterReversal = tbAfter.rows.find((r) => r.accountId === revenueAccountId);
+    const cashAfterReversal = tbAfter.rows.find(
+      (r) => r.accountId === cashAccountId,
+    );
+    const revAfterReversal = tbAfter.rows.find(
+      (r) => r.accountId === revenueAccountId,
+    );
     expect(cashAfterReversal!.balance).toBe("0.00");
     expect(revAfterReversal!.balance).toBe("0.00");
   });
@@ -240,14 +260,14 @@ describe("Milestone 6 Slice 9: Financial Reversals & Corrections Integration Tes
           },
         ],
       },
-      testUserId
+      testUserId,
     );
 
     // First reversal succeeds
     await reverseJournalEntryUseCase.execute(
       entry.id,
       { reason: "First legitimate reversal" },
-      testUserId
+      testUserId,
     );
 
     // Second reversal must fail
@@ -255,8 +275,8 @@ describe("Milestone 6 Slice 9: Financial Reversals & Corrections Integration Tes
       reverseJournalEntryUseCase.execute(
         entry.id,
         { reason: "Second illicit duplicate reversal" },
-        testUserId
-      )
+        testUserId,
+      ),
     ).rejects.toThrow(/Cannot reverse journal entry in status "REVERSED"/);
   });
 
@@ -267,8 +287,8 @@ describe("Milestone 6 Slice 9: Financial Reversals & Corrections Integration Tes
       reverseJournalEntryUseCase.execute(
         crypto.randomUUID(),
         { reason: "Nonexistent entry reversal test" },
-        testUserId
-      )
+        testUserId,
+      ),
     ).rejects.toThrow(NotFoundError);
   });
 

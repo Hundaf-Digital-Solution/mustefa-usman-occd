@@ -54,7 +54,9 @@ describe("Milestone 5: Sales Domain Layer & Invariants", () => {
         isActive: true,
       });
 
-      expect(() => customer.increaseCredit(10000.01)).toThrow("Credit limit exceeded");
+      expect(() => customer.increaseCredit(10000.01)).toThrow(
+        "Credit limit exceeded",
+      );
     });
 
     it("should decrease credit balance upon payment settlement and reject over-decrease", () => {
@@ -76,7 +78,9 @@ describe("Milestone 5: Sales Domain Layer & Invariants", () => {
       expect(customer.currentCreditBalance).toBe("0.00");
 
       // Over-decrease throws rather than silently clamping
-      expect(() => customer.decreaseCredit(100)).toThrow("exceeds outstanding debt");
+      expect(() => customer.decreaseCredit(100)).toThrow(
+        "exceeds outstanding debt",
+      );
     });
 
     it("should correctly record payment with overpayment converted to advance", () => {
@@ -121,7 +125,7 @@ describe("Milestone 5: Sales Domain Layer & Invariants", () => {
           variantId: "22222222-2222-4222-8222-222222222222",
           quantity: -5,
           unitPrice: "40.00",
-        })
+        }),
       ).toThrow("SaleItem quantity must be a positive integer");
     });
   });
@@ -206,7 +210,7 @@ describe("Milestone 5: Sales Domain Layer & Invariants", () => {
           soldByUserId: "66666666-6666-4666-8666-666666666666",
           customerId: "77777777-7777-4777-8777-777777777777",
           items: [defaultItem],
-        })
+        }),
       ).toThrow("Vehicle ID is required for vehicle route sales");
     });
 
@@ -269,7 +273,7 @@ describe("Milestone 5: Sales Domain Layer & Invariants", () => {
           paymentMethod: PAYMENT_METHODS.CASH,
           transactionReference: null,
           notes: null,
-        })
+        }),
       ).toThrow("Payment amount must be greater than zero");
     });
   });

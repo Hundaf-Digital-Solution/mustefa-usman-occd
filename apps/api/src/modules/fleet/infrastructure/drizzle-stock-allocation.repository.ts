@@ -36,11 +36,15 @@ export class DrizzleStockAllocationRepository implements StockAllocationReposito
     return this.mapToEntity(requestRows[0]!, lineRows);
   }
 
-  async findByRequestNumber(requestNumber: string): Promise<StockAllocationRequestEntity | null> {
+  async findByRequestNumber(
+    requestNumber: string,
+  ): Promise<StockAllocationRequestEntity | null> {
     const requestRows = await this.db
       .select()
       .from(stockAllocationRequestsTable)
-      .where(eq(stockAllocationRequestsTable.requestNumber, requestNumber.trim()))
+      .where(
+        eq(stockAllocationRequestsTable.requestNumber, requestNumber.trim()),
+      )
       .limit(1);
 
     if (requestRows.length === 0) return null;
@@ -53,7 +57,9 @@ export class DrizzleStockAllocationRepository implements StockAllocationReposito
     return this.mapToEntity(requestRows[0]!, lineRows);
   }
 
-  async list(filter?: StockAllocationFilterOptions): Promise<PaginatedStockAllocations> {
+  async list(
+    filter?: StockAllocationFilterOptions,
+  ): Promise<PaginatedStockAllocations> {
     const page = Math.max(1, filter?.page || 1);
     const limit = Math.min(100, Math.max(1, filter?.limit || 20));
     const offset = (page - 1) * limit;
@@ -61,16 +67,24 @@ export class DrizzleStockAllocationRepository implements StockAllocationReposito
     const conditions = [];
 
     if (filter?.sessionId) {
-      conditions.push(eq(stockAllocationRequestsTable.sessionId, filter.sessionId));
+      conditions.push(
+        eq(stockAllocationRequestsTable.sessionId, filter.sessionId),
+      );
     }
     if (filter?.branchId) {
-      conditions.push(eq(stockAllocationRequestsTable.branchId, filter.branchId));
+      conditions.push(
+        eq(stockAllocationRequestsTable.branchId, filter.branchId),
+      );
     }
     if (filter?.vehicleId) {
-      conditions.push(eq(stockAllocationRequestsTable.vehicleId, filter.vehicleId));
+      conditions.push(
+        eq(stockAllocationRequestsTable.vehicleId, filter.vehicleId),
+      );
     }
     if (filter?.driverId) {
-      conditions.push(eq(stockAllocationRequestsTable.driverId, filter.driverId));
+      conditions.push(
+        eq(stockAllocationRequestsTable.driverId, filter.driverId),
+      );
     }
     if (filter?.status) {
       conditions.push(eq(stockAllocationRequestsTable.status, filter.status));
@@ -112,7 +126,7 @@ export class DrizzleStockAllocationRepository implements StockAllocationReposito
     }
 
     const items = requestRows.map((req) =>
-      this.mapToEntity(req, linesByRequestId.get(req.id) ?? [])
+      this.mapToEntity(req, linesByRequestId.get(req.id) ?? []),
     );
 
     return {
@@ -124,7 +138,9 @@ export class DrizzleStockAllocationRepository implements StockAllocationReposito
     };
   }
 
-  async save(request: StockAllocationRequestEntity): Promise<StockAllocationRequestEntity> {
+  async save(
+    request: StockAllocationRequestEntity,
+  ): Promise<StockAllocationRequestEntity> {
     await this.db
       .insert(stockAllocationRequestsTable)
       .values({
@@ -176,7 +192,7 @@ export class DrizzleStockAllocationRepository implements StockAllocationReposito
           requestedLooseUnits: l.requestedLooseUnits,
           requestedTotalUnits: l.requestedTotalUnits,
           approvedTotalUnits: l.approvedTotalUnits,
-        }))
+        })),
       );
     }
 
@@ -191,7 +207,12 @@ export class DrizzleStockAllocationRepository implements StockAllocationReposito
     const [result] = await this.db
       .select({ total: count() })
       .from(stockAllocationRequestsTable)
-      .where(gte(stockAllocationRequestsTable.createdAt, new Date(now.setHours(0, 0, 0, 0))));
+      .where(
+        gte(
+          stockAllocationRequestsTable.createdAt,
+          new Date(now.setHours(0, 0, 0, 0)),
+        ),
+      );
 
     const nextSeq = ((result?.total || 0) + 1).toString().padStart(4, "0");
     return `${prefix}${nextSeq}`;
@@ -199,7 +220,7 @@ export class DrizzleStockAllocationRepository implements StockAllocationReposito
 
   private mapToEntity(
     reqRow: StockAllocationRequestRow,
-    lineRows: StockAllocationLineRow[]
+    lineRows: StockAllocationLineRow[],
   ): StockAllocationRequestEntity {
     return StockAllocationRequestEntity.create({
       id: reqRow.id,
@@ -228,7 +249,7 @@ export class DrizzleStockAllocationRepository implements StockAllocationReposito
           requestedLooseUnits: l.requestedLooseUnits,
           requestedTotalUnits: l.requestedTotalUnits,
           approvedTotalUnits: l.approvedTotalUnits,
-        })
+        }),
       ),
     });
   }

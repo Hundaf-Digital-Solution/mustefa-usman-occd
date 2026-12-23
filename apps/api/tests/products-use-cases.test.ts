@@ -1,12 +1,25 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { CategoryRepositoryPort, CategoryFilterOptions } from "../src/modules/products/application/ports/category-repository.port.js";
-import { BrandRepositoryPort, BrandFilterOptions } from "../src/modules/products/application/ports/brand-repository.port.js";
-import { ProductRepositoryPort, ProductAggregate } from "../src/modules/products/application/ports/product-repository.port.js";
+import {
+  CategoryRepositoryPort,
+  CategoryFilterOptions,
+} from "../src/modules/products/application/ports/category-repository.port.js";
+import {
+  BrandRepositoryPort,
+  BrandFilterOptions,
+} from "../src/modules/products/application/ports/brand-repository.port.js";
+import {
+  ProductRepositoryPort,
+  ProductAggregate,
+} from "../src/modules/products/application/ports/product-repository.port.js";
 import { CategoryEntity } from "../src/modules/products/domain/category.entity.js";
 import { BrandEntity } from "../src/modules/products/domain/brand.entity.js";
 import { ProductEntity } from "../src/modules/products/domain/product.entity.js";
 import { ProductVariantEntity } from "../src/modules/products/domain/product-variant.entity.js";
-import { ProductFilterOptions, PaginatedResult, PACKAGING_TYPES } from "../src/modules/products/domain/product.types.js";
+import {
+  ProductFilterOptions,
+  PaginatedResult,
+  PACKAGING_TYPES,
+} from "../src/modules/products/domain/product.types.js";
 import { CreateCategoryUseCase } from "../src/modules/products/application/use-cases/create-category.use-case.js";
 import { ListCategoriesUseCase } from "../src/modules/products/application/use-cases/list-categories.use-case.js";
 import { CreateBrandUseCase } from "../src/modules/products/application/use-cases/create-brand.use-case.js";
@@ -17,7 +30,11 @@ import { ListProductsUseCase } from "../src/modules/products/application/use-cas
 import { UpdateProductUseCase } from "../src/modules/products/application/use-cases/update-product.use-case.js";
 import { CreateVariantUseCase } from "../src/modules/products/application/use-cases/create-variant.use-case.js";
 import { UpdateVariantUseCase } from "../src/modules/products/application/use-cases/update-variant.use-case.js";
-import { NotFoundError, ConflictError, ValidationError } from "../src/shared/errors/app-error.js";
+import {
+  NotFoundError,
+  ConflictError,
+  ValidationError,
+} from "../src/shared/errors/app-error.js";
 
 /**
  * In-memory fake implementations for fast, deterministic unit testing of use-case orchestration
@@ -43,7 +60,11 @@ class InMemoryCategoryRepository implements CategoryRepositoryPort {
     }
     if (filter?.search) {
       const term = filter.search.toLowerCase();
-      list = list.filter((c) => c.name.toLowerCase().includes(term) || c.code.toLowerCase().includes(term));
+      list = list.filter(
+        (c) =>
+          c.name.toLowerCase().includes(term) ||
+          c.code.toLowerCase().includes(term),
+      );
     }
     return list;
   }
@@ -80,7 +101,11 @@ class InMemoryBrandRepository implements BrandRepositoryPort {
     }
     if (filter?.search) {
       const term = filter.search.toLowerCase();
-      list = list.filter((b) => b.name.toLowerCase().includes(term) || b.code.toLowerCase().includes(term));
+      list = list.filter(
+        (b) =>
+          b.name.toLowerCase().includes(term) ||
+          b.code.toLowerCase().includes(term),
+      );
     }
     return list;
   }
@@ -110,8 +135,12 @@ class InMemoryProductRepository implements ProductRepositoryPort {
     const product = this.products.get(id);
     if (!product) return null;
 
-    const category = this.categoryRepo ? await this.categoryRepo.findById(product.categoryId) : null;
-    const brand = this.brandRepo ? await this.brandRepo.findById(product.brandId) : null;
+    const category = this.categoryRepo
+      ? await this.categoryRepo.findById(product.categoryId)
+      : null;
+    const brand = this.brandRepo
+      ? await this.brandRepo.findById(product.brandId)
+      : null;
     const variants = await this.listVariantsByProductId(id);
 
     return {
@@ -129,7 +158,9 @@ class InMemoryProductRepository implements ProductRepositoryPort {
     return null;
   }
 
-  async list(filter: ProductFilterOptions): Promise<PaginatedResult<ProductAggregate>> {
+  async list(
+    filter: ProductFilterOptions,
+  ): Promise<PaginatedResult<ProductAggregate>> {
     let list = Array.from(this.products.values());
     if (filter.categoryId) {
       list = list.filter((p) => p.categoryId === filter.categoryId);
@@ -143,8 +174,12 @@ class InMemoryProductRepository implements ProductRepositoryPort {
 
     const aggregates: ProductAggregate[] = [];
     for (const product of list) {
-      const category = this.categoryRepo ? await this.categoryRepo.findById(product.categoryId) : null;
-      const brand = this.brandRepo ? await this.brandRepo.findById(product.brandId) : null;
+      const category = this.categoryRepo
+        ? await this.categoryRepo.findById(product.categoryId)
+        : null;
+      const brand = this.brandRepo
+        ? await this.brandRepo.findById(product.brandId)
+        : null;
       const variants = await this.listVariantsByProductId(product.id);
       aggregates.push({ product, category, brand, variants });
     }
@@ -179,20 +214,29 @@ class InMemoryProductRepository implements ProductRepositoryPort {
     return null;
   }
 
-  async listVariantsByProductId(productId: string, filter?: { isActive?: boolean }): Promise<ProductVariantEntity[]> {
-    let list = Array.from(this.variants.values()).filter((v) => v.productId === productId);
+  async listVariantsByProductId(
+    productId: string,
+    filter?: { isActive?: boolean },
+  ): Promise<ProductVariantEntity[]> {
+    let list = Array.from(this.variants.values()).filter(
+      (v) => v.productId === productId,
+    );
     if (filter?.isActive !== undefined) {
       list = list.filter((v) => v.isActive === filter.isActive);
     }
     return list;
   }
 
-  async createVariant(variant: ProductVariantEntity): Promise<ProductVariantEntity> {
+  async createVariant(
+    variant: ProductVariantEntity,
+  ): Promise<ProductVariantEntity> {
     this.variants.set(variant.id, variant);
     return variant;
   }
 
-  async updateVariant(variant: ProductVariantEntity): Promise<ProductVariantEntity> {
+  async updateVariant(
+    variant: ProductVariantEntity,
+  ): Promise<ProductVariantEntity> {
     this.variants.set(variant.id, variant);
     return variant;
   }
@@ -225,10 +269,18 @@ describe("Milestone 2B: Product Catalog Application Use Cases", () => {
     listCategoriesUseCase = new ListCategoriesUseCase(categoryRepo);
     createBrandUseCase = new CreateBrandUseCase(brandRepo);
     listBrandsUseCase = new ListBrandsUseCase(brandRepo);
-    createProductUseCase = new CreateProductUseCase(productRepo, categoryRepo, brandRepo);
+    createProductUseCase = new CreateProductUseCase(
+      productRepo,
+      categoryRepo,
+      brandRepo,
+    );
     getProductByIdUseCase = new GetProductByIdUseCase(productRepo);
     listProductsUseCase = new ListProductsUseCase(productRepo);
-    updateProductUseCase = new UpdateProductUseCase(productRepo, categoryRepo, brandRepo);
+    updateProductUseCase = new UpdateProductUseCase(
+      productRepo,
+      categoryRepo,
+      brandRepo,
+    );
     createVariantUseCase = new CreateVariantUseCase(productRepo);
     updateVariantUseCase = new UpdateVariantUseCase(productRepo);
   });
@@ -260,13 +312,19 @@ describe("Milestone 2B: Product Catalog Application Use Cases", () => {
         createCategoryUseCase.execute({
           code: "PET",
           name: "Duplicate PET",
-        })
+        }),
       ).rejects.toThrow(ConflictError);
     });
 
     it("should delegate category listing to repository", async () => {
-      await createCategoryUseCase.execute({ code: "WATER", name: "Mineral Water" });
-      await createCategoryUseCase.execute({ code: "ENERGY", name: "Energy Drinks" });
+      await createCategoryUseCase.execute({
+        code: "WATER",
+        name: "Mineral Water",
+      });
+      await createCategoryUseCase.execute({
+        code: "ENERGY",
+        name: "Energy Drinks",
+      });
 
       const list = await listCategoriesUseCase.execute();
       expect(list.length).toBe(2);
@@ -301,7 +359,7 @@ describe("Milestone 2B: Product Catalog Application Use Cases", () => {
         createBrandUseCase.execute({
           code: "FANTA",
           name: "Fanta Duplicate",
-        })
+        }),
       ).rejects.toThrow(ConflictError);
     });
 
@@ -318,9 +376,15 @@ describe("Milestone 2B: Product Catalog Application Use Cases", () => {
     let brandId: string;
 
     beforeEach(async () => {
-      const cat = await createCategoryUseCase.execute({ code: "RGB", name: "RGB Drinks" });
+      const cat = await createCategoryUseCase.execute({
+        code: "RGB",
+        name: "RGB Drinks",
+      });
       categoryId = cat.id;
-      const brd = await createBrandUseCase.execute({ code: "COCA_COLA", name: "Coca-Cola" });
+      const brd = await createBrandUseCase.execute({
+        code: "COCA_COLA",
+        name: "Coca-Cola",
+      });
       brandId = brd.id;
     });
 
@@ -359,7 +423,7 @@ describe("Milestone 2B: Product Catalog Application Use Cases", () => {
           brandId,
           code: "CC_REG",
           name: "Coca-Cola Regular",
-        })
+        }),
       ).rejects.toThrow(NotFoundError);
     });
 
@@ -370,7 +434,7 @@ describe("Milestone 2B: Product Catalog Application Use Cases", () => {
           brandId: "99999999-9999-4999-8999-999999999999",
           code: "CC_REG",
           name: "Coca-Cola Regular",
-        })
+        }),
       ).rejects.toThrow(NotFoundError);
     });
 
@@ -388,7 +452,7 @@ describe("Milestone 2B: Product Catalog Application Use Cases", () => {
           brandId,
           code: "CC_REG",
           name: "Duplicate Coca-Cola",
-        })
+        }),
       ).rejects.toThrow(ConflictError);
     });
 
@@ -415,7 +479,7 @@ describe("Milestone 2B: Product Catalog Application Use Cases", () => {
               unitPrice: 25,
             },
           ],
-        })
+        }),
       ).rejects.toThrow(ConflictError);
     });
 
@@ -434,7 +498,7 @@ describe("Milestone 2B: Product Catalog Application Use Cases", () => {
 
     it("should throw NotFoundError when getting non-existent product", async () => {
       await expect(
-        getProductByIdUseCase.execute("00000000-0000-4000-8000-000000000000")
+        getProductByIdUseCase.execute("00000000-0000-4000-8000-000000000000"),
       ).rejects.toThrow(NotFoundError);
     });
 
@@ -468,7 +532,7 @@ describe("Milestone 2B: Product Catalog Application Use Cases", () => {
         updateProductUseCase.execute({
           id: created.product.id,
           categoryId: "99999999-9999-4999-8999-999999999999",
-        })
+        }),
       ).rejects.toThrow(NotFoundError);
     });
 
@@ -496,8 +560,14 @@ describe("Milestone 2B: Product Catalog Application Use Cases", () => {
     let productId: string;
 
     beforeEach(async () => {
-      const cat = await createCategoryUseCase.execute({ code: "RGB", name: "RGB" });
-      const brd = await createBrandUseCase.execute({ code: "COCA_COLA", name: "Coke" });
+      const cat = await createCategoryUseCase.execute({
+        code: "RGB",
+        name: "RGB",
+      });
+      const brd = await createBrandUseCase.execute({
+        code: "COCA_COLA",
+        name: "Coke",
+      });
       const prod = await createProductUseCase.execute({
         categoryId: cat.id,
         brandId: brd.id,
@@ -533,7 +603,7 @@ describe("Milestone 2B: Product Catalog Application Use Cases", () => {
           sizeVolume: "350ml",
           packagingType: PACKAGING_TYPES.RGB,
           unitPrice: 20,
-        })
+        }),
       ).rejects.toThrow(NotFoundError);
     });
 
@@ -555,7 +625,7 @@ describe("Milestone 2B: Product Catalog Application Use Cases", () => {
           sizeVolume: "350ml",
           packagingType: PACKAGING_TYPES.RGB,
           unitPrice: 22,
-        })
+        }),
       ).rejects.toThrow(ConflictError);
     });
 
@@ -589,15 +659,21 @@ describe("Milestone 2B: Product Catalog Application Use Cases", () => {
         updateVariantUseCase.execute({
           variantId: "00000000-0000-4000-8000-000000000000",
           name: "Does Not Exist",
-        })
+        }),
       ).rejects.toThrow(NotFoundError);
     });
   });
 
   describe("Business Invariant Delegation", () => {
     it("should reject invalid domain data through the domain entity rather than silently persisting", async () => {
-      const cat = await createCategoryUseCase.execute({ code: "RGB", name: "RGB" });
-      const brd = await createBrandUseCase.execute({ code: "COKE", name: "Coke" });
+      const cat = await createCategoryUseCase.execute({
+        code: "RGB",
+        name: "RGB",
+      });
+      const brd = await createBrandUseCase.execute({
+        code: "COKE",
+        name: "Coke",
+      });
       const prod = await createProductUseCase.execute({
         categoryId: cat.id,
         brandId: brd.id,
@@ -615,7 +691,7 @@ describe("Milestone 2B: Product Catalog Application Use Cases", () => {
           packagingType: PACKAGING_TYPES.RGB,
           unitsPerCrate: 0,
           unitPrice: 25,
-        })
+        }),
       ).rejects.toThrow(ValidationError);
 
       // Negative unit price rejected (domain entity invariant)
@@ -627,7 +703,7 @@ describe("Milestone 2B: Product Catalog Application Use Cases", () => {
           sizeVolume: "350ml",
           packagingType: PACKAGING_TYPES.RGB,
           unitPrice: -50,
-        })
+        }),
       ).rejects.toThrow(ValidationError);
 
       // Invalid packaging type rejected (domain entity invariant)
@@ -639,7 +715,7 @@ describe("Milestone 2B: Product Catalog Application Use Cases", () => {
           sizeVolume: "350ml",
           packagingType: "INVALID_CARTON",
           unitPrice: 25,
-        })
+        }),
       ).rejects.toThrow(ValidationError);
     });
   });

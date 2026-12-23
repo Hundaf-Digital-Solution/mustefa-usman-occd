@@ -15,12 +15,16 @@ export interface ListGoodsReceiptsResponse {
 export class ListGoodsReceiptsUseCase {
   constructor(private readonly goodsReceiptRepo: GoodsReceiptRepositoryPort) {}
 
-  async execute(params: ListGoodsReceiptsParams): Promise<ListGoodsReceiptsResponse> {
+  async execute(
+    params: ListGoodsReceiptsParams,
+  ): Promise<ListGoodsReceiptsResponse> {
     const page = params.page ?? 1;
     const limit = params.limit ?? 20;
 
     const { goodsReceipts, total } = await this.goodsReceiptRepo.list(params);
-    const data = goodsReceipts.map((grn) => GoodsReceiptDtoSchema.parse(grn.toJSON()));
+    const data = goodsReceipts.map((grn) =>
+      GoodsReceiptDtoSchema.parse(grn.toJSON()),
+    );
 
     return {
       data,

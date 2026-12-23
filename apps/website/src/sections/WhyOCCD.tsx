@@ -1,7 +1,14 @@
 "use client";
 
 import React from "react";
-import { Truck, ShieldCheck, HeartHandshake, ArrowRight, Sparkles, CheckCircle2 } from "lucide-react";
+import {
+  Truck,
+  ShieldCheck,
+  HeartHandshake,
+  ArrowRight,
+  Sparkles,
+  CheckCircle2,
+} from "lucide-react";
 import { Container } from "@/components/ui/Container";
 
 export function WhyOCCD() {
@@ -25,12 +32,16 @@ export function WhyOCCD() {
       badge: "LOCAL COMMUNITY ROOTS",
       title: "Rooted in Bale & Oromia",
       desc: "We are proudly locally owned and operated. From employing warehouse personnel and route drivers to managing closed-loop returnable glass bottle recycling, our success is shared with the communities we refresh.",
-      detail: "Twin depot hubs in Bale Robe and Ginir for instant counter pickup",
+      detail:
+        "Twin depot hubs in Bale Robe and Ginir for instant counter pickup",
     },
   ];
 
   return (
-    <section id="why-occd" className="py-20 sm:py-28 bg-gray-50/60 relative overflow-hidden">
+    <section
+      id="why-occd"
+      className="py-20 sm:py-28 bg-gray-50/60 relative overflow-hidden"
+    >
       {/* Decorative subtle background elements */}
       <div className="absolute top-1/3 -right-24 w-80 h-80 bg-red-100/40 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-10 left-10 w-72 h-72 bg-emerald-100/30 rounded-full blur-3xl pointer-events-none" />
@@ -49,7 +60,11 @@ export function WhyOCCD() {
           </h2>
 
           <p className="text-base sm:text-lg md:text-xl text-slate-600 leading-relaxed font-medium">
-            We are more than just transport. Mustefa Usman OCCD is guided by a simple mission: every neighborhood kiosk, restaurant, and hotel in our territory deserves a reliable partner that ensures cold drinks never run dry, pricing is transparent, and empty bottle exchanges are smooth and dependable.
+            We are more than just transport. Mustefa Usman OCCD is guided by a
+            simple mission: every neighborhood kiosk, restaurant, and hotel in
+            our territory deserves a reliable partner that ensures cold drinks
+            never run dry, pricing is transparent, and empty bottle exchanges
+            are smooth and dependable.
           </p>
 
           <div className="pt-2">

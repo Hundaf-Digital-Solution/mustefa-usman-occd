@@ -1,4 +1,8 @@
-import { ListPaymentsQueryInput, PaymentDto, PaginatedResponse } from "@occd/contracts";
+import {
+  ListPaymentsQueryInput,
+  PaymentDto,
+  PaginatedResponse,
+} from "@occd/contracts";
 import { PaymentRepositoryPort } from "../ports/payment-repository.port.js";
 import { CustomerRepositoryPort } from "../ports/customer-repository.port.js";
 import { SaleRepositoryPort } from "../ports/sale-repository.port.js";
@@ -9,10 +13,12 @@ export class ListPaymentsUseCase {
     private readonly paymentRepo: PaymentRepositoryPort,
     private readonly customerRepo: CustomerRepositoryPort,
     private readonly saleRepo: SaleRepositoryPort,
-    private readonly branchReadPort: BranchReadPort
+    private readonly branchReadPort: BranchReadPort,
   ) {}
 
-  async execute(query: ListPaymentsQueryInput): Promise<PaginatedResponse<PaymentDto>> {
+  async execute(
+    query: ListPaymentsQueryInput,
+  ): Promise<PaginatedResponse<PaymentDto>> {
     const page = Math.max(1, Number(query.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
 
@@ -31,9 +37,14 @@ export class ListPaymentsUseCase {
 
     const customerIds = [...new Set(payments.map((p) => p.customerId))];
     const branchIds = [...new Set(payments.map((p) => p.branchId))];
-    const saleIds = [...new Set(payments.filter((p) => p.saleId).map((p) => p.saleId!))];
+    const saleIds = [
+      ...new Set(payments.filter((p) => p.saleId).map((p) => p.saleId!)),
+    ];
 
-    const customerMap = new Map<string, { name: string; businessName: string | null }>();
+    const customerMap = new Map<
+      string,
+      { name: string; businessName: string | null }
+    >();
     const branchMap = new Map<string, { name: string; code: string }>();
     const saleMap = new Map<string, string>();
 

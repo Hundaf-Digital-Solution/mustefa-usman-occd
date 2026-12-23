@@ -1,12 +1,16 @@
 import { z } from "zod";
 
 export const UniversalCreditLimitDtoSchema = z.object({
-  universalCreditLimit: z.string().regex(/^\d+(\.\d{1,2})?$/, "Must be a valid decimal amount"),
+  universalCreditLimit: z
+    .string()
+    .regex(/^\d+(\.\d{1,2})?$/, "Must be a valid decimal amount"),
   updatedAt: z.string(),
   updatedBy: z.string().nullable().optional(),
 });
 
-export type UniversalCreditLimitDto = z.infer<typeof UniversalCreditLimitDtoSchema>;
+export type UniversalCreditLimitDto = z.infer<
+  typeof UniversalCreditLimitDtoSchema
+>;
 
 export const UpdateUniversalCreditLimitSchema = z.object({
   universalCreditLimit: z
@@ -17,4 +21,6 @@ export const UpdateUniversalCreditLimitSchema = z.object({
     }),
 });
 
-export type UpdateUniversalCreditLimitInput = z.infer<typeof UpdateUniversalCreditLimitSchema>;
+export type UpdateUniversalCreditLimitInput = z.infer<
+  typeof UpdateUniversalCreditLimitSchema
+>;

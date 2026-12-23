@@ -48,7 +48,9 @@ export class AccountingPeriod {
       throw new BusinessRuleError("Period name is required.");
     }
     if (this.props.startDate > this.props.endDate) {
-      throw new BusinessRuleError("Period start date must be before or equal to end date.");
+      throw new BusinessRuleError(
+        "Period start date must be before or equal to end date.",
+      );
     }
   }
 
@@ -91,7 +93,7 @@ export class AccountingPeriod {
   public close(userId: string): void {
     if (this.props.status !== "OPEN") {
       throw new BusinessRuleError(
-        `Cannot close accounting period "${this.props.name}". It is already ${this.props.status}.`
+        `Cannot close accounting period "${this.props.name}". It is already ${this.props.status}.`,
       );
     }
     this.props.status = "CLOSED";
@@ -102,7 +104,7 @@ export class AccountingPeriod {
   public lock(userId: string): void {
     if (this.props.status !== "CLOSED") {
       throw new BusinessRuleError(
-        `Cannot lock accounting period "${this.props.name}". Only CLOSED periods can be LOCKED (current status: ${this.props.status}).`
+        `Cannot lock accounting period "${this.props.name}". Only CLOSED periods can be LOCKED (current status: ${this.props.status}).`,
       );
     }
     this.props.status = "LOCKED";
@@ -113,12 +115,12 @@ export class AccountingPeriod {
   public reopen(): void {
     if (this.props.status === "LOCKED") {
       throw new BusinessRuleError(
-        `Cannot reopen accounting period "${this.props.name}". LOCKED periods cannot be reopened.`
+        `Cannot reopen accounting period "${this.props.name}". LOCKED periods cannot be reopened.`,
       );
     }
     if (this.props.status === "OPEN") {
       throw new BusinessRuleError(
-        `Accounting period "${this.props.name}" is already OPEN.`
+        `Accounting period "${this.props.name}" is already OPEN.`,
       );
     }
     this.props.status = "OPEN";

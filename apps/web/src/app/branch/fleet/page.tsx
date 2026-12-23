@@ -32,7 +32,9 @@ export default function BranchFleetPage() {
   const { user, branch, accessToken } = useAuth();
   const toast = useToast();
 
-  const [activeTab, setActiveTab] = useState<"vehicles" | "sessions" | "manifests">("vehicles");
+  const [activeTab, setActiveTab] = useState<
+    "vehicles" | "sessions" | "manifests"
+  >("vehicles");
   const branchId = user?.branchId || branch?.id || "";
   const branchName = branch?.name || "Bale Robe Regional Depot";
 
@@ -48,14 +50,17 @@ export default function BranchFleetPage() {
   const [isStartSessionOpen, setIsStartSessionOpen] = useState(false);
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
-  const [selectedVehicleForAssign, setSelectedVehicleForAssign] = useState<VehicleDto | null>(null);
+  const [selectedVehicleForAssign, setSelectedVehicleForAssign] =
+    useState<VehicleDto | null>(null);
 
   const [isLoadingOpen, setIsLoadingOpen] = useState(false);
   const [isReturnOpen, setIsReturnOpen] = useState(false);
-  const [targetVehicleForAction, setTargetVehicleForAction] = useState<VehicleDto | null>(null);
+  const [targetVehicleForAction, setTargetVehicleForAction] =
+    useState<VehicleDto | null>(null);
 
   const [isStockOpen, setIsStockOpen] = useState(false);
-  const [selectedVehicleForStock, setSelectedVehicleForStock] = useState<VehicleDto | null>(null);
+  const [selectedVehicleForStock, setSelectedVehicleForStock] =
+    useState<VehicleDto | null>(null);
 
   const closeAllForms = () => {
     setIsStartSessionOpen(false);
@@ -78,7 +83,7 @@ export default function BranchFleetPage() {
         const res = await fetchApi<{ data: VehicleDto[] } | VehicleDto[]>(
           `/fleet/vehicles?branchId=${branchId}`,
           {},
-          accessToken
+          accessToken,
         );
         const list = Array.isArray(res) ? res : res.data || [];
         setVehicles(list);
@@ -100,7 +105,9 @@ export default function BranchFleetPage() {
         title="Refresh Fleet Data"
         className="p-2 rounded-xl text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-700 border border-slate-700 transition cursor-pointer"
       >
-        <RefreshCw className={`w-3.5 h-3.5 ${loadingVehicles ? "animate-spin text-cyan-400" : ""}`} />
+        <RefreshCw
+          className={`w-3.5 h-3.5 ${loadingVehicles ? "animate-spin text-cyan-400" : ""}`}
+        />
       </button>
 
       <button
@@ -158,7 +165,9 @@ export default function BranchFleetPage() {
   );
 
   return (
-    <ProtectedRoute allowedRoles={[SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN]}>
+    <ProtectedRoute
+      allowedRoles={[SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN]}
+    >
       <AppShell
         title="Branch Vehicle Fleet & Loading"
         subtitle={`Depot delivery fleet, loading manifests, driver assignments & evening returns • ${branchName}`}
@@ -178,7 +187,9 @@ export default function BranchFleetPage() {
                 setIsStartSessionOpen(false);
                 setActiveTab("sessions");
                 triggerRefresh();
-                toast.success(`Morning session ${sess.sessionNumber} opened successfully.`);
+                toast.success(
+                  `Morning session ${sess.sessionNumber} opened successfully.`,
+                );
               }}
             />
           )}
@@ -193,7 +204,9 @@ export default function BranchFleetPage() {
               onSuccess={(newVehicle) => {
                 setIsRegisterOpen(false);
                 triggerRefresh();
-                toast.success(`Vehicle ${newVehicle.code} (${newVehicle.plateNumber}) registered successfully.`);
+                toast.success(
+                  `Vehicle ${newVehicle.code} (${newVehicle.plateNumber}) registered successfully.`,
+                );
               }}
             />
           )}
@@ -214,7 +227,9 @@ export default function BranchFleetPage() {
                 setIsLoadingOpen(false);
                 setTargetVehicleForAction(null);
                 triggerRefresh();
-                toast.success(`Loading Manifest ${doc.documentNumber} dispatched successfully.`);
+                toast.success(
+                  `Loading Manifest ${doc.documentNumber} dispatched successfully.`,
+                );
               }}
             />
           )}
@@ -235,7 +250,9 @@ export default function BranchFleetPage() {
                 setIsReturnOpen(false);
                 setTargetVehicleForAction(null);
                 triggerRefresh();
-                toast.success(`Return Reconciliation ${doc.documentNumber} recorded successfully.`);
+                toast.success(
+                  `Return Reconciliation ${doc.documentNumber} recorded successfully.`,
+                );
               }}
             />
           )}

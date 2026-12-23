@@ -21,7 +21,7 @@ export class DrizzleFiscalCalendarRepository implements FiscalCalendarRepository
   async createFiscalYearWithPeriods(
     fiscalYear: FiscalYear,
     periods: AccountingPeriod[],
-    client?: unknown
+    client?: unknown,
   ): Promise<FiscalYear> {
     const execute = async (tx: DbClient): Promise<FiscalYear> => {
       const fyProps = fiscalYear.toProps();
@@ -53,7 +53,7 @@ export class DrizzleFiscalCalendarRepository implements FiscalCalendarRepository
               closedAt: pProps.closedAt,
               closedByUserId: pProps.closedByUserId,
             };
-          })
+          }),
         );
       }
 
@@ -66,7 +66,10 @@ export class DrizzleFiscalCalendarRepository implements FiscalCalendarRepository
     return this.defaultDb.transaction((tx) => execute(tx as DbClient));
   }
 
-  async findFiscalYearById(id: string, client?: unknown): Promise<FiscalYear | null> {
+  async findFiscalYearById(
+    id: string,
+    client?: unknown,
+  ): Promise<FiscalYear | null> {
     const db = this.getClient(client);
     const rows = await db
       .select()
@@ -78,7 +81,10 @@ export class DrizzleFiscalCalendarRepository implements FiscalCalendarRepository
     return this.mapToYearEntity(rows[0]);
   }
 
-  async findFiscalYearByName(name: string, client?: unknown): Promise<FiscalYear | null> {
+  async findFiscalYearByName(
+    name: string,
+    client?: unknown,
+  ): Promise<FiscalYear | null> {
     const db = this.getClient(client);
     const rows = await db
       .select()
@@ -95,7 +101,7 @@ export class DrizzleFiscalCalendarRepository implements FiscalCalendarRepository
     endDate: string,
     calendarType: FiscalCalendarType,
     excludeId?: string,
-    client?: unknown
+    client?: unknown,
   ): Promise<FiscalYear | null> {
     const db = this.getClient(client);
 
@@ -119,7 +125,10 @@ export class DrizzleFiscalCalendarRepository implements FiscalCalendarRepository
     return this.mapToYearEntity(rows[0]);
   }
 
-  async findPeriodById(id: string, client?: unknown): Promise<AccountingPeriod | null> {
+  async findPeriodById(
+    id: string,
+    client?: unknown,
+  ): Promise<AccountingPeriod | null> {
     const db = this.getClient(client);
     const rows = await db
       .select()
@@ -131,7 +140,10 @@ export class DrizzleFiscalCalendarRepository implements FiscalCalendarRepository
     return this.mapToPeriodEntity(rows[0]);
   }
 
-  async findPeriodByDate(date: string, client?: unknown): Promise<AccountingPeriod | null> {
+  async findPeriodByDate(
+    date: string,
+    client?: unknown,
+  ): Promise<AccountingPeriod | null> {
     const db = this.getClient(client);
     const rows = await db
       .select()
@@ -139,8 +151,8 @@ export class DrizzleFiscalCalendarRepository implements FiscalCalendarRepository
       .where(
         and(
           lte(accountingPeriodsTable.startDate, date),
-          gte(accountingPeriodsTable.endDate, date)
-        )
+          gte(accountingPeriodsTable.endDate, date),
+        ),
       )
       .limit(1);
 
@@ -158,7 +170,10 @@ export class DrizzleFiscalCalendarRepository implements FiscalCalendarRepository
     return rows.map((r) => this.mapToYearEntity(r));
   }
 
-  async listPeriodsForYear(fiscalYearId: string, client?: unknown): Promise<AccountingPeriod[]> {
+  async listPeriodsForYear(
+    fiscalYearId: string,
+    client?: unknown,
+  ): Promise<AccountingPeriod[]> {
     const db = this.getClient(client);
     const rows = await db
       .select()
@@ -169,7 +184,10 @@ export class DrizzleFiscalCalendarRepository implements FiscalCalendarRepository
     return rows.map((r) => this.mapToPeriodEntity(r));
   }
 
-  async saveFiscalYear(fiscalYear: FiscalYear, client?: unknown): Promise<FiscalYear> {
+  async saveFiscalYear(
+    fiscalYear: FiscalYear,
+    client?: unknown,
+  ): Promise<FiscalYear> {
     const db = this.getClient(client);
     const props = fiscalYear.toProps();
 
@@ -186,7 +204,10 @@ export class DrizzleFiscalCalendarRepository implements FiscalCalendarRepository
     return fiscalYear;
   }
 
-  async savePeriod(period: AccountingPeriod, client?: unknown): Promise<AccountingPeriod> {
+  async savePeriod(
+    period: AccountingPeriod,
+    client?: unknown,
+  ): Promise<AccountingPeriod> {
     const db = this.getClient(client);
     const props = period.toProps();
 
@@ -203,7 +224,9 @@ export class DrizzleFiscalCalendarRepository implements FiscalCalendarRepository
     return period;
   }
 
-  private mapToYearEntity(row: typeof fiscalYearsTable.$inferSelect): FiscalYear {
+  private mapToYearEntity(
+    row: typeof fiscalYearsTable.$inferSelect,
+  ): FiscalYear {
     return new FiscalYear({
       id: row.id,
       name: row.name,
@@ -217,7 +240,9 @@ export class DrizzleFiscalCalendarRepository implements FiscalCalendarRepository
     });
   }
 
-  private mapToPeriodEntity(row: typeof accountingPeriodsTable.$inferSelect): AccountingPeriod {
+  private mapToPeriodEntity(
+    row: typeof accountingPeriodsTable.$inferSelect,
+  ): AccountingPeriod {
     return new AccountingPeriod({
       id: row.id,
       fiscalYearId: row.fiscalYearId,

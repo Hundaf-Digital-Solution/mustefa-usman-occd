@@ -45,10 +45,7 @@ export class DrizzleBrandRepository implements BrandRepositoryPort {
     if (filter?.search) {
       const term = `%${filter.search.trim()}%`;
       conditions.push(
-        or(
-          ilike(brandsTable.name, term),
-          ilike(brandsTable.code, term)
-        )!
+        or(ilike(brandsTable.name, term), ilike(brandsTable.code, term))!,
       );
     }
 
@@ -115,4 +112,3 @@ export class DrizzleBrandRepository implements BrandRepositoryPort {
     });
   }
 }
-

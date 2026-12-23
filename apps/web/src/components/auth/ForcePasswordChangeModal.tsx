@@ -2,10 +2,20 @@
 
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
-import { isTempPasswordUser, clearTempPasswordFlag } from "@/lib/temp-password-store";
+import {
+  isTempPasswordUser,
+  clearTempPasswordFlag,
+} from "@/lib/temp-password-store";
 import { resetUserPassword } from "@/lib/api/users";
 import { useToast } from "@/lib/toast-context";
-import { Lock, KeyRound, ShieldAlert, Eye, EyeOff, Loader2 } from "lucide-react";
+import {
+  Lock,
+  KeyRound,
+  ShieldAlert,
+  Eye,
+  EyeOff,
+  Loader2,
+} from "lucide-react";
 
 export function ForcePasswordChangeModal() {
   const { user, accessToken } = useAuth();
@@ -47,9 +57,14 @@ export function ForcePasswordChangeModal() {
       await resetUserPassword(user.id, { newPassword }, accessToken);
       clearTempPasswordFlag(user.id);
       setMustChange(false);
-      toast.success("Permanent password set successfully! Welcome to your dashboard.");
+      toast.success(
+        "Permanent password set successfully! Welcome to your dashboard.",
+      );
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to update password. Please try again.";
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Failed to update password. Please try again.";
       setError(msg);
       toast.error(msg);
     } finally {
@@ -68,7 +83,9 @@ export function ForcePasswordChangeModal() {
             <KeyRound className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-lg font-black text-white">Temporary Password Detected</h2>
+            <h2 className="text-lg font-black text-white">
+              Temporary Password Detected
+            </h2>
             <p className="text-xs text-slate-400">
               Please create a new personal permanent password to proceed
             </p>
@@ -78,7 +95,9 @@ export function ForcePasswordChangeModal() {
         <div className="p-3.5 bg-amber-500/10 border border-amber-500/20 rounded-2xl text-xs text-amber-300 flex items-start gap-2.5">
           <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
           <span>
-            An administrator issued you a temporary password. For security compliance, you must set your personal password before accessing your dashboard.
+            An administrator issued you a temporary password. For security
+            compliance, you must set your personal password before accessing
+            your dashboard.
           </span>
         </div>
 
@@ -109,7 +128,11 @@ export function ForcePasswordChangeModal() {
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
               </button>
             </div>
           </div>
@@ -137,7 +160,11 @@ export function ForcePasswordChangeModal() {
             disabled={loading}
             className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white font-bold text-xs tracking-wide transition shadow-lg shadow-amber-950/40 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
+            {loading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <KeyRound className="w-4 h-4" />
+            )}
             <span>Set Permanent Password & Enter Dashboard</span>
           </button>
         </form>

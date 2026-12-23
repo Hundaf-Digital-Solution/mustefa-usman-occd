@@ -9,7 +9,7 @@ export class ListDriversUseCase {
     private readonly driverRepo: DriverRepositoryPort,
     private readonly vehicleRepo: VehicleRepositoryPort,
     private readonly branchReadPort: BranchReadPort,
-    private readonly userReadPort: UserReadPort
+    private readonly userReadPort: UserReadPort,
   ) {}
 
   async execute(query: DriversQuery): Promise<PaginatedApiResponse<DriverDto>> {
@@ -54,7 +54,9 @@ export class ListDriversUseCase {
         let vehiclePlate: string | undefined;
 
         if (driver.assignedVehicleId) {
-          const vehicle = await this.vehicleRepo.findById(driver.assignedVehicleId);
+          const vehicle = await this.vehicleRepo.findById(
+            driver.assignedVehicleId,
+          );
           if (vehicle) {
             vehicleCode = vehicle.code;
             vehiclePlate = vehicle.plateNumber;
@@ -79,7 +81,7 @@ export class ListDriversUseCase {
           createdAt: driver.createdAt,
           updatedAt: driver.updatedAt,
         };
-      })
+      }),
     );
 
     return {

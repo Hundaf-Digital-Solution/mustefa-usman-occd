@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomUUID } from "node:crypto";
 import { inArray, eq } from "drizzle-orm";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import { branchesTable } from "../src/infrastructure/database/schema/branches.schema.js";
 import { usersTable } from "../src/infrastructure/database/schema/users.schema.js";
 import {
@@ -313,23 +316,29 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
     saleRepo = new DrizzleSaleRepository(db);
     paymentRepo = new DrizzlePaymentRepository(db);
 
-    createCustomerUseCase = new CreateCustomerUseCase(customerRepo, branchReadAdapter);
-    updateCustomerUseCase = new UpdateCustomerUseCase(customerRepo, branchReadAdapter);
-    getCustomerUseCase = new GetCustomerUseCase(customerRepo, branchReadAdapter);
+    createCustomerUseCase = new CreateCustomerUseCase(
+      customerRepo,
+      branchReadAdapter,
+    );
+    updateCustomerUseCase = new UpdateCustomerUseCase(
+      customerRepo,
+      branchReadAdapter,
+    );
+    getCustomerUseCase = new GetCustomerUseCase(
+      customerRepo,
+      branchReadAdapter,
+    );
     processCounterSaleUseCase = new ProcessCounterSaleUseCase(
       db,
       branchReadAdapter,
-      productReadAdapter
+      productReadAdapter,
     );
     processRouteSaleUseCase = new ProcessRouteSaleUseCase(
       db,
       branchReadAdapter,
-      productReadAdapter
+      productReadAdapter,
     );
-    recordPaymentUseCase = new RecordPaymentUseCase(
-      db,
-      branchReadAdapter
-    );
+    recordPaymentUseCase = new RecordPaymentUseCase(db, branchReadAdapter);
 
     // 7. Seed Test Customers
     const custA = await createCustomerUseCase.execute({
@@ -355,42 +364,80 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
 
   afterAll(async () => {
     // Teardown in dependency order
-    await db.delete(idempotencyKeysTable).where(
-      inArray(idempotencyKeysTable.branchId, [branchAId, branchBId])
-    );
-    await db.delete(documentSequencesTable).where(
-      inArray(documentSequencesTable.branchCode, [branchACode, branchBCode])
-    );
-    await db.delete(paymentsTable).where(
-      inArray(paymentsTable.branchId, [branchAId, branchBId])
-    );
+    await db
+      .delete(idempotencyKeysTable)
+      .where(inArray(idempotencyKeysTable.branchId, [branchAId, branchBId]));
+    await db
+      .delete(documentSequencesTable)
+      .where(
+        inArray(documentSequencesTable.branchCode, [branchACode, branchBCode]),
+      );
+    await db
+      .delete(paymentsTable)
+      .where(inArray(paymentsTable.branchId, [branchAId, branchBId]));
     if (createdSaleIds.length > 0) {
-      await db.delete(saleItemsTable).where(inArray(saleItemsTable.saleId, createdSaleIds));
+      await db
+        .delete(saleItemsTable)
+        .where(inArray(saleItemsTable.saleId, createdSaleIds));
       await db.delete(salesTable).where(inArray(salesTable.id, createdSaleIds));
     }
     if (createdCustomerIds.length > 0) {
-      await db.delete(customersTable).where(inArray(customersTable.id, createdCustomerIds));
+      await db
+        .delete(customersTable)
+        .where(inArray(customersTable.id, createdCustomerIds));
     }
-    await db.delete(inventoryMovementsTable).where(inArray(inventoryMovementsTable.variantId, [variantId]));
-    await db.delete(inventoryVehicleBalancesTable).where(inArray(inventoryVehicleBalancesTable.vehicleId, [vehicleAId, vehicleBId]));
-    await db.delete(inventoryWarehouseBalancesTable).where(inArray(inventoryWarehouseBalancesTable.branchId, [branchAId, branchBId]));
-    await db.delete(driversTable).where(inArray(driversTable.id, [driverAId, driverBId, unassignedDriverId]));
-    await db.delete(vehiclesTable).where(inArray(vehiclesTable.id, [vehicleAId, vehicleBId]));
-    await db.delete(productVariantsTable).where(inArray(productVariantsTable.id, [variantId]));
-    await db.delete(productsTable).where(inArray(productsTable.id, [productId]));
+    await db
+      .delete(inventoryMovementsTable)
+      .where(inArray(inventoryMovementsTable.variantId, [variantId]));
+    await db
+      .delete(inventoryVehicleBalancesTable)
+      .where(
+        inArray(inventoryVehicleBalancesTable.vehicleId, [
+          vehicleAId,
+          vehicleBId,
+        ]),
+      );
+    await db
+      .delete(inventoryWarehouseBalancesTable)
+      .where(
+        inArray(inventoryWarehouseBalancesTable.branchId, [
+          branchAId,
+          branchBId,
+        ]),
+      );
+    await db
+      .delete(driversTable)
+      .where(
+        inArray(driversTable.id, [driverAId, driverBId, unassignedDriverId]),
+      );
+    await db
+      .delete(vehiclesTable)
+      .where(inArray(vehiclesTable.id, [vehicleAId, vehicleBId]));
+    await db
+      .delete(productVariantsTable)
+      .where(inArray(productVariantsTable.id, [variantId]));
+    await db
+      .delete(productsTable)
+      .where(inArray(productsTable.id, [productId]));
     await db.delete(brandsTable).where(inArray(brandsTable.id, [brandId]));
-    await db.delete(productCategoriesTable).where(inArray(productCategoriesTable.id, [categoryId]));
-    await db.delete(usersTable).where(
-      inArray(usersTable.id, [
-        superAdminUserId,
-        branchAAdminUserId,
-        branchBAdminUserId,
-        driverAUserId,
-        driverBUserId,
-        unassignedDriverUserId,
-      ])
-    );
-    await db.delete(branchesTable).where(inArray(branchesTable.id, [branchAId, branchBId]));
+    await db
+      .delete(productCategoriesTable)
+      .where(inArray(productCategoriesTable.id, [categoryId]));
+    await db
+      .delete(usersTable)
+      .where(
+        inArray(usersTable.id, [
+          superAdminUserId,
+          branchAAdminUserId,
+          branchBAdminUserId,
+          driverAUserId,
+          driverBUserId,
+          unassignedDriverUserId,
+        ]),
+      );
+    await db
+      .delete(branchesTable)
+      .where(inArray(branchesTable.id, [branchAId, branchBId]));
   });
 
   // =========================================================================
@@ -419,7 +466,7 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
       // Execute 15 concurrent calls to generateNextSaleNumber on branchB
       const CONCURRENCY = 15;
       const promises = Array.from({ length: CONCURRENCY }, () =>
-        saleRepo.generateNextSaleNumber(branchBCode)
+        saleRepo.generateNextSaleNumber(branchBCode),
       );
 
       const results = await Promise.all(promises);
@@ -433,12 +480,17 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
         .map((num) => parseInt(num.split("-")[2]!, 10))
         .sort((a, b) => a - b);
 
-      expect(sequenceNumbers).toEqual(Array.from({ length: CONCURRENCY }, (_, i) => i + 1));
+      expect(sequenceNumbers).toEqual(
+        Array.from({ length: CONCURRENCY }, (_, i) => i + 1),
+      );
 
       // Verify the sequence table reflects the exact counter
       const seqRecord = await db.query.documentSequencesTable.findFirst({
         where: (table, { and, eq }) =>
-          and(eq(table.branchCode, branchBCode), eq(table.documentType, "SALE")),
+          and(
+            eq(table.branchCode, branchBCode),
+            eq(table.documentType, "SALE"),
+          ),
       });
       expect(seqRecord?.currentValue).toBe(CONCURRENCY);
     });
@@ -467,7 +519,7 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
         },
         driverAUserId,
         SYSTEM_ROLES.DRIVER,
-        branchAId
+        branchAId,
       );
 
       createdSaleIds.push(result.id);
@@ -488,8 +540,8 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
           },
           driverAUserId,
           SYSTEM_ROLES.DRIVER,
-          branchAId
-        )
+          branchAId,
+        ),
       ).rejects.toThrow(AuthorizationError);
     });
 
@@ -504,8 +556,8 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
           },
           driverAUserId,
           SYSTEM_ROLES.DRIVER,
-          branchAId
-        )
+          branchAId,
+        ),
       ).rejects.toThrow(AuthorizationError);
     });
 
@@ -519,8 +571,8 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
           },
           unassignedDriverUserId,
           SYSTEM_ROLES.DRIVER,
-          branchAId
-        )
+          branchAId,
+        ),
       ).rejects.toThrow(BusinessRuleError);
     });
 
@@ -535,7 +587,7 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
         },
         branchAAdminUserId,
         SYSTEM_ROLES.BRANCH_ADMIN,
-        branchAId
+        branchAId,
       );
 
       createdSaleIds.push(result.id);
@@ -558,9 +610,11 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
       };
 
       // Get current vehicle inventory balance
-      const balanceBefore = await db.query.inventoryVehicleBalancesTable.findFirst({
-        where: (t, { and, eq }) => and(eq(t.vehicleId, vehicleAId), eq(t.variantId, variantId)),
-      });
+      const balanceBefore =
+        await db.query.inventoryVehicleBalancesTable.findFirst({
+          where: (t, { and, eq }) =>
+            and(eq(t.vehicleId, vehicleAId), eq(t.variantId, variantId)),
+        });
       const stockBefore = balanceBefore?.quantityOnHand ?? 0;
 
       // 1. First execution
@@ -568,14 +622,16 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
         payload,
         driverAUserId,
         SYSTEM_ROLES.DRIVER,
-        branchAId
+        branchAId,
       );
       createdSaleIds.push(firstResult.id);
 
       // Verify stock decreased by 5
-      const balanceAfterFirst = await db.query.inventoryVehicleBalancesTable.findFirst({
-        where: (t, { and, eq }) => and(eq(t.vehicleId, vehicleAId), eq(t.variantId, variantId)),
-      });
+      const balanceAfterFirst =
+        await db.query.inventoryVehicleBalancesTable.findFirst({
+          where: (t, { and, eq }) =>
+            and(eq(t.vehicleId, vehicleAId), eq(t.variantId, variantId)),
+        });
       expect(balanceAfterFirst?.quantityOnHand).toBe(stockBefore - 5);
 
       // 2. Replay with identical idempotencyKey & payload
@@ -583,7 +639,7 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
         payload,
         driverAUserId,
         SYSTEM_ROLES.DRIVER,
-        branchAId
+        branchAId,
       );
 
       // Replay must return the identical sale DTO
@@ -591,9 +647,11 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
       expect(replayResult.saleNumber).toBe(firstResult.saleNumber);
 
       // Stock must NOT have decreased again
-      const balanceAfterReplay = await db.query.inventoryVehicleBalancesTable.findFirst({
-        where: (t, { and, eq }) => and(eq(t.vehicleId, vehicleAId), eq(t.variantId, variantId)),
-      });
+      const balanceAfterReplay =
+        await db.query.inventoryVehicleBalancesTable.findFirst({
+          where: (t, { and, eq }) =>
+            and(eq(t.vehicleId, vehicleAId), eq(t.variantId, variantId)),
+        });
       expect(balanceAfterReplay?.quantityOnHand).toBe(stockBefore - 5);
     });
 
@@ -611,7 +669,7 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
         payload,
         driverAUserId,
         SYSTEM_ROLES.DRIVER,
-        branchAId
+        branchAId,
       );
       createdSaleIds.push(firstResult.id);
 
@@ -626,8 +684,8 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
           alteredPayload,
           driverAUserId,
           SYSTEM_ROLES.DRIVER,
-          branchAId
-        )
+          branchAId,
+        ),
       ).rejects.toThrow(ConflictError);
     });
 
@@ -653,7 +711,7 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
         branchAAdminUserId,
         branchAId,
         branchAId,
-        false
+        false,
       );
       createdPaymentIds.push(firstPayment.id);
       expect(firstPayment.amount).toBe("150.00");
@@ -667,7 +725,7 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
         branchAAdminUserId,
         branchAId,
         branchAId,
-        false
+        false,
       );
 
       expect(replayedPayment.id).toBe(firstPayment.id);
@@ -689,8 +747,8 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
           branchAAdminUserId,
           branchAId,
           branchAId,
-          false
-        )
+          false,
+        ),
       ).rejects.toThrow(ConflictError);
     });
   });
@@ -705,8 +763,8 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
           customerAId, // Customer in Branch A
           { name: "Hacked Customer Name" },
           branchBId, // Operator in Branch B
-          false // Not super admin
-        )
+          false, // Not super admin
+        ),
       ).rejects.toThrow(AuthorizationError);
     });
 
@@ -715,7 +773,7 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
         customerAId,
         { name: "Legitimate SuperAdmin Update" },
         undefined,
-        true // Is super admin
+        true, // Is super admin
       );
 
       expect(updated.name).toBe("Legitimate SuperAdmin Update");
@@ -732,8 +790,8 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
           },
           branchBAdminUserId,
           branchBId,
-          SYSTEM_ROLES.BRANCH_ADMIN
-        )
+          SYSTEM_ROLES.BRANCH_ADMIN,
+        ),
       ).rejects.toThrow(BusinessRuleError);
     });
 
@@ -747,8 +805,8 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
           },
           driverAUserId,
           SYSTEM_ROLES.DRIVER,
-          branchAId // Driver in Branch A
-        )
+          branchAId, // Driver in Branch A
+        ),
       ).rejects.toThrow(BusinessRuleError);
     });
 
@@ -763,8 +821,8 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
           branchBAdminUserId, // User in Branch B
           branchBId,
           branchBId,
-          false // Non-superadmin
-        )
+          false, // Non-superadmin
+        ),
       ).rejects.toThrow(AuthorizationError);
     });
   });
@@ -786,7 +844,7 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
         },
         branchAAdminUserId,
         branchAId,
-        SYSTEM_ROLES.BRANCH_ADMIN
+        SYSTEM_ROLES.BRANCH_ADMIN,
       );
 
       testCreditSaleId = creditSale.id;
@@ -795,7 +853,10 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
 
     it("should acquire row lock via findByIdForUpdate inside transaction", async () => {
       await db.transaction(async (tx) => {
-        const lockedSale = await saleRepo.findByIdForUpdate(testCreditSaleId, tx);
+        const lockedSale = await saleRepo.findByIdForUpdate(
+          testCreditSaleId,
+          tx,
+        );
         expect(lockedSale).toBeDefined();
         expect(lockedSale?.id).toBe(testCreditSaleId);
         expect(lockedSale?.totalAmount).toBe("500.00");
@@ -816,8 +877,8 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
           branchAAdminUserId,
           branchAId,
           branchAId,
-          false
-        )
+          false,
+        ),
       ).rejects.toThrow(BusinessRuleError);
     });
 
@@ -833,7 +894,7 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
         branchAAdminUserId,
         branchAId,
         branchAId,
-        false
+        false,
       );
 
       createdPaymentIds.push(payment.id);
@@ -856,8 +917,8 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
           branchAAdminUserId,
           branchAId,
           branchAId,
-          false
-        )
+          false,
+        ),
       ).rejects.toThrow(BusinessRuleError);
 
       // Paying remaining 300.00 settles the sale
@@ -871,7 +932,7 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
         branchAAdminUserId,
         branchAId,
         branchAId,
-        false
+        false,
       );
 
       createdPaymentIds.push(finalPayment.id);
@@ -902,8 +963,8 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
           },
           driverAUserId,
           SYSTEM_ROLES.DRIVER,
-          branchAId
-        )
+          branchAId,
+        ),
       ).rejects.toThrow(AuthorizationError);
     });
 
@@ -922,7 +983,7 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
         },
         driverAUserId,
         SYSTEM_ROLES.DRIVER,
-        branchAId
+        branchAId,
       );
 
       createdSaleIds.push(sale.id);
@@ -947,7 +1008,7 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
         },
         branchAAdminUserId,
         branchAId,
-        SYSTEM_ROLES.BRANCH_ADMIN
+        SYSTEM_ROLES.BRANCH_ADMIN,
       );
 
       createdSaleIds.push(sale.id);
@@ -972,7 +1033,7 @@ describe("Milestone 5 Remediation: Sales Security, Concurrency & Idempotency Har
         },
         superAdminUserId,
         SYSTEM_ROLES.SUPER_ADMIN,
-        branchAId
+        branchAId,
       );
 
       createdSaleIds.push(sale.id);

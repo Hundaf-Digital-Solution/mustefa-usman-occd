@@ -1,7 +1,13 @@
 "use client";
 
 import React, { createContext, useContext, useState, useCallback } from "react";
-import { CheckCircle2, AlertCircle, Info, AlertTriangle, X } from "lucide-react";
+import {
+  CheckCircle2,
+  AlertCircle,
+  Info,
+  AlertTriangle,
+  X,
+} from "lucide-react";
 
 export type ToastType = "success" | "error" | "info" | "warning";
 
@@ -43,16 +49,30 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         }, duration);
       }
     },
-    [removeToast]
+    [removeToast],
   );
 
-  const success = useCallback((msg: string, dur?: number) => showToast(msg, "success", dur), [showToast]);
-  const error = useCallback((msg: string, dur?: number) => showToast(msg, "error", dur), [showToast]);
-  const info = useCallback((msg: string, dur?: number) => showToast(msg, "info", dur), [showToast]);
-  const warning = useCallback((msg: string, dur?: number) => showToast(msg, "warning", dur), [showToast]);
+  const success = useCallback(
+    (msg: string, dur?: number) => showToast(msg, "success", dur),
+    [showToast],
+  );
+  const error = useCallback(
+    (msg: string, dur?: number) => showToast(msg, "error", dur),
+    [showToast],
+  );
+  const info = useCallback(
+    (msg: string, dur?: number) => showToast(msg, "info", dur),
+    [showToast],
+  );
+  const warning = useCallback(
+    (msg: string, dur?: number) => showToast(msg, "warning", dur),
+    [showToast],
+  );
 
   return (
-    <ToastContext.Provider value={{ showToast, success, error, info, warning, removeToast }}>
+    <ToastContext.Provider
+      value={{ showToast, success, error, info, warning, removeToast }}
+    >
       {children}
 
       {/* Floating Modern Toast Stack Container - High z-index to overlay all modals and drawers */}
@@ -68,34 +88,34 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           const borderClass = isSuccess
             ? "border-emerald-500 shadow-emerald-950/70"
             : isError
-            ? "border-rose-500 shadow-rose-950/70"
-            : isWarning
-            ? "border-amber-500 shadow-amber-950/70"
-            : "border-cyan-500 shadow-cyan-950/70";
+              ? "border-rose-500 shadow-rose-950/70"
+              : isWarning
+                ? "border-amber-500 shadow-amber-950/70"
+                : "border-cyan-500 shadow-cyan-950/70";
 
           const textClass = isSuccess
             ? "text-emerald-100"
             : isError
-            ? "text-rose-100"
-            : isWarning
-            ? "text-amber-100"
-            : "text-cyan-100";
+              ? "text-rose-100"
+              : isWarning
+                ? "text-amber-100"
+                : "text-cyan-100";
 
           const IconComponent = isSuccess
             ? CheckCircle2
             : isError
-            ? AlertCircle
-            : isWarning
-            ? AlertTriangle
-            : Info;
+              ? AlertCircle
+              : isWarning
+                ? AlertTriangle
+                : Info;
 
           const iconColor = isSuccess
             ? "text-emerald-400"
             : isError
-            ? "text-rose-400"
-            : isWarning
-            ? "text-amber-400"
-            : "text-cyan-400";
+              ? "text-rose-400"
+              : isWarning
+                ? "text-amber-400"
+                : "text-cyan-400";
 
           return (
             <div
@@ -103,8 +123,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               role="alert"
               className={`pointer-events-auto flex items-start gap-3 p-4 rounded-2xl border-2 bg-slate-900 shadow-2xl transition-all duration-300 transform translate-y-0 opacity-100 animate-in fade-in slide-in-from-top-3 ${borderClass} ${textClass}`}
             >
-              <IconComponent className={`w-5 h-5 shrink-0 mt-0.5 ${iconColor}`} />
-              <div className="flex-1 text-xs font-bold leading-relaxed">{t.message}</div>
+              <IconComponent
+                className={`w-5 h-5 shrink-0 mt-0.5 ${iconColor}`}
+              />
+              <div className="flex-1 text-xs font-bold leading-relaxed">
+                {t.message}
+              </div>
               <button
                 type="button"
                 onClick={() => removeToast(t.id)}

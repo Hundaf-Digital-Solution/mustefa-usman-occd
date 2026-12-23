@@ -15,10 +15,7 @@ import {
 } from "lucide-react";
 import { fetchApiWithResponse } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
-import {
-  type WarehouseBalanceDto,
-  PACKAGING_TYPES,
-} from "@occd/contracts";
+import { type WarehouseBalanceDto, PACKAGING_TYPES } from "@occd/contracts";
 
 interface WarehouseBalanceTableProps {
   branchId?: string;
@@ -68,7 +65,7 @@ export function WarehouseBalanceTable({
       const response = await fetchApiWithResponse<WarehouseBalanceDto[]>(
         `/inventory/balances?${params.toString()}`,
         {},
-        accessToken
+        accessToken,
       );
 
       setBalances(response.data || []);
@@ -80,7 +77,10 @@ export function WarehouseBalanceTable({
         setTotalPages(1);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to load inventory balances";
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Failed to load inventory balances";
       setError(msg);
       setBalances([]);
     } finally {
@@ -137,8 +137,8 @@ export function WarehouseBalanceTable({
                 {type === "RGB"
                   ? "RGB (Returnable Glass)"
                   : type === "PET"
-                  ? "PET (Plastic Bottle)"
-                  : type}
+                    ? "PET (Plastic Bottle)"
+                    : type}
               </option>
             ))}
           </select>
@@ -182,7 +182,9 @@ export function WarehouseBalanceTable({
             className="p-2 bg-slate-950/60 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white rounded-xl transition disabled:opacity-50"
             title="Refresh Balances"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-red-400" : ""}`} />
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${loading ? "animate-spin text-red-400" : ""}`}
+            />
           </button>
         </div>
       </div>
@@ -207,8 +209,12 @@ export function WarehouseBalanceTable({
             <thead>
               <tr className="border-b border-slate-800 bg-slate-950/40 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                 <th className="py-3.5 px-4">Beverage Variant & SKU</th>
-                <th className="py-3.5 px-4 text-center">Packaging & Conversion</th>
-                <th className="py-3.5 px-4 text-right">Physical Breakdown (Crates)</th>
+                <th className="py-3.5 px-4 text-center">
+                  Packaging & Conversion
+                </th>
+                <th className="py-3.5 px-4 text-right">
+                  Physical Breakdown (Crates)
+                </th>
                 <th className="py-3.5 px-4 text-right">On Hand (Base Units)</th>
                 <th className="py-3.5 px-4 text-right">Reserved</th>
                 <th className="py-3.5 px-4 text-right">Available</th>
@@ -222,7 +228,9 @@ export function WarehouseBalanceTable({
                   <td colSpan={8} className="py-14 text-center text-slate-400">
                     <div className="flex flex-col items-center justify-center gap-3">
                       <RefreshCw className="w-6 h-6 animate-spin text-red-500" />
-                      <span className="text-xs font-medium">Loading warehouse stock balances...</span>
+                      <span className="text-xs font-medium">
+                        Loading warehouse stock balances...
+                      </span>
                     </div>
                   </td>
                 </tr>
@@ -233,29 +241,35 @@ export function WarehouseBalanceTable({
                       <div className="w-12 h-12 rounded-2xl bg-slate-800/80 flex items-center justify-center text-slate-500">
                         <Boxes className="w-6 h-6" />
                       </div>
-                      <h4 className="text-sm font-bold text-white">No Inventory Records Found</h4>
+                      <h4 className="text-sm font-bold text-white">
+                        No Inventory Records Found
+                      </h4>
                       <p className="text-xs text-slate-500 text-center leading-relaxed">
                         {search || packagingType || lowStockOnly
                           ? "No items match your active search filters. Try clearing your filters."
                           : "This branch warehouse has no recorded inventory balances yet. Initialize starting inventory or record an inbound shipment receipt."}
                       </p>
-                      {onInitializeOpeningBalance && !search && !packagingType && (
-                        <button
-                          type="button"
-                          onClick={onInitializeOpeningBalance}
-                          className="mt-2 inline-flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold transition shadow-lg shadow-red-600/20"
-                        >
-                          <PlusCircle className="w-4 h-4" />
-                          <span>Initialize Opening Stock</span>
-                        </button>
-                      )}
+                      {onInitializeOpeningBalance &&
+                        !search &&
+                        !packagingType && (
+                          <button
+                            type="button"
+                            onClick={onInitializeOpeningBalance}
+                            className="mt-2 inline-flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold transition shadow-lg shadow-red-600/20"
+                          >
+                            <PlusCircle className="w-4 h-4" />
+                            <span>Initialize Opening Stock</span>
+                          </button>
+                        )}
                     </div>
                   </td>
                 </tr>
               ) : (
                 balances.map((balance) => {
                   const isOutOfStock = balance.availableQuantity <= 0;
-                  const isLowStock = balance.availableQuantity > 0 && balance.availableQuantity < 50;
+                  const isLowStock =
+                    balance.availableQuantity > 0 &&
+                    balance.availableQuantity < 50;
                   const packaging = balance.packagingType || "RGB";
 
                   return (
@@ -267,7 +281,9 @@ export function WarehouseBalanceTable({
                       <td className="py-3.5 px-4">
                         <div className="flex flex-col">
                           <span className="font-bold text-white group-hover:text-red-400 transition">
-                            {balance.productName || balance.variantName || "Unnamed Beverage"}
+                            {balance.productName ||
+                              balance.variantName ||
+                              "Unnamed Beverage"}
                           </span>
                           <div className="flex items-center gap-2 mt-0.5">
                             <span className="text-[11px] font-mono font-medium text-slate-400 bg-slate-800/80 px-1.5 py-0.5 rounded">
@@ -295,8 +311,8 @@ export function WarehouseBalanceTable({
                               packaging === "RGB"
                                 ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
                                 : packaging === "PET"
-                                ? "bg-cyan-500/10 text-cyan-400 border border-cyan-500/20"
-                                : "bg-purple-500/10 text-purple-400 border border-purple-500/20"
+                                  ? "bg-cyan-500/10 text-cyan-400 border border-cyan-500/20"
+                                  : "bg-purple-500/10 text-purple-400 border border-purple-500/20"
                             }`}
                           >
                             <Wine className="w-3 h-3" />
@@ -319,7 +335,8 @@ export function WarehouseBalanceTable({
                             </span>
                           </div>
                           <span className="text-[10px] text-slate-500 mt-0.5 font-mono">
-                            {balance.crates || 0} full crates • {balance.looseUnits || 0} loose
+                            {balance.crates || 0} full crates •{" "}
+                            {balance.looseUnits || 0} loose
                           </span>
                         </div>
                       </td>
@@ -329,7 +346,9 @@ export function WarehouseBalanceTable({
                         <span className="font-mono font-semibold text-slate-200">
                           {balance.quantityOnHand.toLocaleString()}
                         </span>
-                        <span className="text-[10px] text-slate-500 ml-1">btl</span>
+                        <span className="text-[10px] text-slate-500 ml-1">
+                          btl
+                        </span>
                       </td>
 
                       {/* Reserved Quantity */}
@@ -350,13 +369,15 @@ export function WarehouseBalanceTable({
                             isOutOfStock
                               ? "text-red-400"
                               : isLowStock
-                              ? "text-amber-400"
-                              : "text-emerald-400"
+                                ? "text-amber-400"
+                                : "text-emerald-400"
                           }`}
                         >
                           {balance.availableQuantity.toLocaleString()}
                         </span>
-                        <span className="text-[10px] text-slate-500 ml-1">btl</span>
+                        <span className="text-[10px] text-slate-500 ml-1">
+                          btl
+                        </span>
                       </td>
 
                       {/* Status Badge */}
@@ -400,8 +421,10 @@ export function WarehouseBalanceTable({
         {/* Table Pagination Footer */}
         <div className="border-t border-slate-800 bg-slate-950/40 px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
           <div>
-            Showing <span className="font-semibold text-white">{balances.length}</span> of{" "}
-            <span className="font-semibold text-white">{total}</span> inventory items
+            Showing{" "}
+            <span className="font-semibold text-white">{balances.length}</span>{" "}
+            of <span className="font-semibold text-white">{total}</span>{" "}
+            inventory items
           </div>
 
           <div className="flex items-center gap-2">

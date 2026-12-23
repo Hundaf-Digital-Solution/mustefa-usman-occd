@@ -31,7 +31,9 @@ interface BankReconciliationViewProps {
     statementEndingBalance: string;
     matchedTransactionIds: string[];
   }) => Promise<void>;
-  fetchAccountTransactions: (accountId: string) => Promise<FinancialAccountTransactionDto[]>;
+  fetchAccountTransactions: (
+    accountId: string,
+  ) => Promise<FinancialAccountTransactionDto[]>;
 }
 
 export function BankReconciliationView({
@@ -44,9 +46,8 @@ export function BankReconciliationView({
 }: BankReconciliationViewProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedReconciliation, setSelectedReconciliation] = useState<ReconciliationDto | null>(
-    null
-  );
+  const [selectedReconciliation, setSelectedReconciliation] =
+    useState<ReconciliationDto | null>(null);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -56,7 +57,9 @@ export function BankReconciliationView({
     statementEndingBalance: "",
   });
 
-  const [transactions, setTransactions] = useState<FinancialAccountTransactionDto[]>([]);
+  const [transactions, setTransactions] = useState<
+    FinancialAccountTransactionDto[]
+  >([]);
   const [txLoading, setTxLoading] = useState(false);
   const [selectedTxIds, setSelectedTxIds] = useState<Set<string>>(new Set());
 
@@ -65,11 +68,13 @@ export function BankReconciliationView({
 
   // Only bank accounts and digital wallets are reconciled against external statements
   const reconcilableAccounts = financialAccounts.filter(
-    (acc) => acc.accountType === "BANK_ACCOUNT" || acc.accountType === "DIGITAL_WALLET"
+    (acc) =>
+      acc.accountType === "BANK_ACCOUNT" ||
+      acc.accountType === "DIGITAL_WALLET",
   );
 
   const selectedAccount = financialAccounts.find(
-    (acc) => acc.id === formData.financialAccountId
+    (acc) => acc.id === formData.financialAccountId,
   );
 
   // When account changes in modal, load its transactions
@@ -122,7 +127,9 @@ export function BankReconciliationView({
 
   // Difference Calculation
   const statementBalNum = parseFloat(formData.statementEndingBalance || "0");
-  const glBalNum = selectedAccount ? parseFloat(selectedAccount.currentBalance) : 0;
+  const glBalNum = selectedAccount
+    ? parseFloat(selectedAccount.currentBalance)
+    : 0;
   const computedDifference = statementBalNum - glBalNum;
   const isFormBalanced = Math.abs(computedDifference) < 0.001;
 
@@ -149,7 +156,9 @@ export function BankReconciliationView({
         financialAccountId: formData.financialAccountId,
         periodId: formData.periodId,
         statementDate: formData.statementDate,
-        statementEndingBalance: parseFloat(formData.statementEndingBalance).toFixed(2),
+        statementEndingBalance: parseFloat(
+          formData.statementEndingBalance,
+        ).toFixed(2),
         matchedTransactionIds: Array.from(selectedTxIds),
       });
 
@@ -162,7 +171,9 @@ export function BankReconciliationView({
       });
       setSelectedTxIds(new Set());
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : "Failed to submit reconciliation");
+      setFormError(
+        err instanceof Error ? err.message : "Failed to submit reconciliation",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -172,7 +183,11 @@ export function BankReconciliationView({
     const term = searchTerm.toLowerCase();
     const accName = r.financialAccountName?.toLowerCase() || "";
     const periodName = r.periodName?.toLowerCase() || "";
-    return accName.includes(term) || periodName.includes(term) || r.statementDate.includes(term);
+    return (
+      accName.includes(term) ||
+      periodName.includes(term) ||
+      r.statementDate.includes(term)
+    );
   });
 
   return (
@@ -233,13 +248,14 @@ export function BankReconciliationView({
               ) : filteredReconciliations.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-slate-500">
-                    No reconciliation records found. Click &quot;New Statement Reconciliation&quot; to
-                    verify bank accounts.
+                    No reconciliation records found. Click &quot;New Statement
+                    Reconciliation&quot; to verify bank accounts.
                   </td>
                 </tr>
               ) : (
                 filteredReconciliations.map((rec) => {
-                  const isZeroDiff = Math.abs(parseFloat(rec.difference)) < 0.001;
+                  const isZeroDiff =
+                    Math.abs(parseFloat(rec.difference)) < 0.001;
                   return (
                     <tr
                       key={rec.id}
@@ -317,7 +333,9 @@ export function BankReconciliationView({
             <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/50">
               <div className="flex items-center gap-2">
                 <Landmark className="w-5 h-5 text-purple-400" />
-                <h2 className="text-base font-bold text-white">Bank Statement Reconciliation</h2>
+                <h2 className="text-base font-bold text-white">
+                  Bank Statement Reconciliation
+                </h2>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -327,7 +345,10 @@ export function BankReconciliationView({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
+            <form
+              onSubmit={handleSubmit}
+              className="flex-1 overflow-y-auto p-6 space-y-5 text-xs"
+            >
               {formError && (
                 <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
@@ -339,12 +360,16 @@ export function BankReconciliationView({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-slate-400 font-medium mb-1">
-                    Financial Account (Bank / Wallet) <span className="text-rose-400">*</span>
+                    Financial Account (Bank / Wallet){" "}
+                    <span className="text-rose-400">*</span>
                   </label>
                   <select
                     value={formData.financialAccountId}
                     onChange={(e) =>
-                      setFormData((prev) => ({ ...prev, financialAccountId: e.target.value }))
+                      setFormData((prev) => ({
+                        ...prev,
+                        financialAccountId: e.target.value,
+                      }))
                     }
                     required
                     className="w-full px-3 py-2 bg-slate-950/80 border border-slate-700/80 rounded-xl text-white focus:outline-none focus:border-purple-500"
@@ -365,7 +390,10 @@ export function BankReconciliationView({
                   <select
                     value={formData.periodId}
                     onChange={(e) =>
-                      setFormData((prev) => ({ ...prev, periodId: e.target.value }))
+                      setFormData((prev) => ({
+                        ...prev,
+                        periodId: e.target.value,
+                      }))
                     }
                     required
                     className="w-full px-3 py-2 bg-slate-950/80 border border-slate-700/80 rounded-xl text-white focus:outline-none focus:border-purple-500"
@@ -384,13 +412,17 @@ export function BankReconciliationView({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-slate-400 font-medium mb-1">
-                    Bank Statement Ending Date <span className="text-rose-400">*</span>
+                    Bank Statement Ending Date{" "}
+                    <span className="text-rose-400">*</span>
                   </label>
                   <input
                     type="date"
                     value={formData.statementDate}
                     onChange={(e) =>
-                      setFormData((prev) => ({ ...prev, statementDate: e.target.value }))
+                      setFormData((prev) => ({
+                        ...prev,
+                        statementDate: e.target.value,
+                      }))
                     }
                     required
                     className="w-full px-3 py-2 bg-slate-950/80 border border-slate-700/80 rounded-xl text-white font-mono focus:outline-none focus:border-purple-500"
@@ -399,7 +431,8 @@ export function BankReconciliationView({
 
                 <div>
                   <label className="block text-slate-400 font-medium mb-1">
-                    Statement Ending Balance (ETB) <span className="text-rose-400">*</span>
+                    Statement Ending Balance (ETB){" "}
+                    <span className="text-rose-400">*</span>
                   </label>
                   <input
                     type="number"
@@ -431,11 +464,15 @@ export function BankReconciliationView({
                     <Scale className="w-5 h-5 flex-shrink-0" />
                     <div>
                       <div className="font-bold text-white">
-                        {isFormBalanced ? "Statement is Reconciled" : "Reconciliation Discrepancy"}
+                        {isFormBalanced
+                          ? "Statement is Reconciled"
+                          : "Reconciliation Discrepancy"}
                       </div>
                       <div className="text-[11px] text-slate-300">
-                        GL Balance: ETB {formatETB(selectedAccount.currentBalance)} | Statement
-                        Balance: ETB {formatETB(formData.statementEndingBalance)}
+                        GL Balance: ETB{" "}
+                        {formatETB(selectedAccount.currentBalance)} | Statement
+                        Balance: ETB{" "}
+                        {formatETB(formData.statementEndingBalance)}
                       </div>
                     </div>
                   </div>
@@ -454,8 +491,8 @@ export function BankReconciliationView({
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="text-slate-400 font-semibold">
-                    Matching Ledger Transactions ({selectedTxIds.size} of {transactions.length}{" "}
-                    selected)
+                    Matching Ledger Transactions ({selectedTxIds.size} of{" "}
+                    {transactions.length} selected)
                   </div>
                   {transactions.length > 0 && (
                     <button
@@ -463,7 +500,9 @@ export function BankReconciliationView({
                       onClick={handleSelectAllTxs}
                       className="text-xs text-purple-400 hover:text-purple-300 underline cursor-pointer"
                     >
-                      {selectedTxIds.size === transactions.length ? "Deselect All" : "Select All"}
+                      {selectedTxIds.size === transactions.length
+                        ? "Deselect All"
+                        : "Select All"}
                     </button>
                   )}
                 </div>
@@ -475,7 +514,8 @@ export function BankReconciliationView({
                     </div>
                   ) : !formData.financialAccountId ? (
                     <div className="py-8 text-center text-slate-500">
-                      Select a bank account above to review transaction postings.
+                      Select a bank account above to review transaction
+                      postings.
                     </div>
                   ) : transactions.length === 0 ? (
                     <div className="py-8 text-center text-slate-500">
@@ -485,13 +525,16 @@ export function BankReconciliationView({
                     transactions.map((tx) => {
                       const isSelected = selectedTxIds.has(tx.id);
                       const isInflow =
-                        tx.transactionType === "DEPOSIT" || tx.transactionType === "TRANSFER_IN";
+                        tx.transactionType === "DEPOSIT" ||
+                        tx.transactionType === "TRANSFER_IN";
                       return (
                         <div
                           key={tx.id}
                           onClick={() => handleToggleTx(tx.id)}
                           className={`flex items-center justify-between p-3 cursor-pointer transition ${
-                            isSelected ? "bg-purple-950/30" : "hover:bg-slate-900"
+                            isSelected
+                              ? "bg-purple-950/30"
+                              : "hover:bg-slate-900"
                           }`}
                         >
                           <div className="flex items-center gap-3">
@@ -511,8 +554,8 @@ export function BankReconciliationView({
                                 <span>{tx.sourceReference}</span>
                               </div>
                               <div className="text-[10px] text-slate-500">
-                                {new Date(tx.createdAt).toLocaleDateString()} &bull; Type:{" "}
-                                {tx.transactionType}
+                                {new Date(tx.createdAt).toLocaleDateString()}{" "}
+                                &bull; Type: {tx.transactionType}
                               </div>
                             </div>
                           </div>
@@ -592,7 +635,8 @@ export function BankReconciliationView({
                 <div className="flex justify-between items-center text-slate-400">
                   <span>Statement Ending Balance:</span>
                   <span className="font-mono text-white font-bold">
-                    ETB {formatETB(selectedReconciliation.statementEndingBalance)}
+                    ETB{" "}
+                    {formatETB(selectedReconciliation.statementEndingBalance)}
                   </span>
                 </div>
                 <div className="flex justify-between items-center text-slate-400">
@@ -605,7 +649,8 @@ export function BankReconciliationView({
                   <span className="font-bold text-white">Net Discrepancy:</span>
                   <span
                     className={`font-mono font-bold ${
-                      Math.abs(parseFloat(selectedReconciliation.difference)) < 0.001
+                      Math.abs(parseFloat(selectedReconciliation.difference)) <
+                      0.001
                         ? "text-emerald-400"
                         : "text-rose-400"
                     }`}
@@ -626,7 +671,9 @@ export function BankReconciliationView({
                   <div>
                     Reconciled At:{" "}
                     <span className="text-white">
-                      {new Date(selectedReconciliation.completedAt).toLocaleString()}
+                      {new Date(
+                        selectedReconciliation.completedAt,
+                      ).toLocaleString()}
                     </span>
                   </div>
                 )}

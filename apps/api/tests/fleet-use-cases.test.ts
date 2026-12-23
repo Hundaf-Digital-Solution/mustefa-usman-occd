@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomUUID } from "node:crypto";
 import { inArray } from "drizzle-orm";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   BranchRow,
@@ -59,7 +62,11 @@ import {
 import { WarehouseInventoryBalanceEntity } from "../src/modules/inventory/domain/warehouse-balance.entity.js";
 import { DriverEntity } from "../src/modules/fleet/domain/driver.entity.js";
 import { VehicleInventoryBalanceEntity } from "../src/modules/fleet/domain/vehicle-balance.entity.js";
-import { ConflictError, NotFoundError, BusinessRuleError } from "../src/shared/errors/app-error.js";
+import {
+  ConflictError,
+  NotFoundError,
+  BusinessRuleError,
+} from "../src/shared/errors/app-error.js";
 
 describe("Milestone 4: Fleet Application Use Cases Test Suite", () => {
   let isDbOnline = false;
@@ -79,23 +86,66 @@ describe("Milestone 4: Fleet Application Use Cases Test Suite", () => {
   const userReadPort = new DrizzleUserReadAdapter(db);
 
   // Use cases
-  const registerVehicleUC = new RegisterVehicleUseCase(vehicleRepo, branchReadPort);
-  const updateVehicleUC = new UpdateVehicleUseCase(vehicleRepo, balanceRepo, driverRepo, branchReadPort);
-  const getVehicleUC = new GetVehicleUseCase(vehicleRepo, driverRepo, branchReadPort);
-  const listVehiclesUC = new ListVehiclesUseCase(vehicleRepo, driverRepo, branchReadPort);
-  const assignDriverUC = new AssignDriverUseCase(driverRepo, vehicleRepo, branchReadPort, userReadPort);
-  const unassignDriverUC = new UnassignDriverUseCase(driverRepo, balanceRepo, branchReadPort, userReadPort);
-  const listDriversUC = new ListDriversUseCase(driverRepo, vehicleRepo, branchReadPort, userReadPort);
-  const recordLoadingUC = new RecordVehicleLoadingUseCase(db, branchReadPort, productReadPort);
-  const recordReturnUC = new RecordVehicleReturnUseCase(db, branchReadPort, productReadPort);
-  const listBalancesUC = new ListVehicleBalancesUseCase(vehicleRepo, balanceRepo, productReadPort);
+  const registerVehicleUC = new RegisterVehicleUseCase(
+    vehicleRepo,
+    branchReadPort,
+  );
+  const updateVehicleUC = new UpdateVehicleUseCase(
+    vehicleRepo,
+    balanceRepo,
+    driverRepo,
+    branchReadPort,
+  );
+  const getVehicleUC = new GetVehicleUseCase(
+    vehicleRepo,
+    driverRepo,
+    branchReadPort,
+  );
+  const listVehiclesUC = new ListVehiclesUseCase(
+    vehicleRepo,
+    driverRepo,
+    branchReadPort,
+  );
+  const assignDriverUC = new AssignDriverUseCase(
+    driverRepo,
+    vehicleRepo,
+    branchReadPort,
+    userReadPort,
+  );
+  const unassignDriverUC = new UnassignDriverUseCase(
+    driverRepo,
+    balanceRepo,
+    branchReadPort,
+    userReadPort,
+  );
+  const listDriversUC = new ListDriversUseCase(
+    driverRepo,
+    vehicleRepo,
+    branchReadPort,
+    userReadPort,
+  );
+  const recordLoadingUC = new RecordVehicleLoadingUseCase(
+    db,
+    branchReadPort,
+    productReadPort,
+  );
+  const recordReturnUC = new RecordVehicleReturnUseCase(
+    db,
+    branchReadPort,
+    productReadPort,
+  );
+  const listBalancesUC = new ListVehicleBalancesUseCase(
+    vehicleRepo,
+    balanceRepo,
+    productReadPort,
+  );
   const listLoadingsUC = new ListVehicleLoadingsUseCase(
     loadingRepo,
     vehicleRepo,
     driverRepo,
     branchReadPort,
     productReadPort,
-    userReadPort
+    userReadPort,
   );
   const listReturnsUC = new ListVehicleReturnsUseCase(
     returnRepo,
@@ -103,7 +153,7 @@ describe("Milestone 4: Fleet Application Use Cases Test Suite", () => {
     driverRepo,
     branchReadPort,
     productReadPort,
-    userReadPort
+    userReadPort,
   );
 
   const cleanup = {
@@ -235,63 +285,150 @@ describe("Milestone 4: Fleet Application Use Cases Test Suite", () => {
     // Teardown
     try {
       if (cleanup.loadingDocIds.length > 0) {
-        await db.delete(vehicleLoadingLinesTable).where(inArray(vehicleLoadingLinesTable.loadingDocumentId, cleanup.loadingDocIds));
-        await db.delete(vehicleLoadingDocumentsTable).where(inArray(vehicleLoadingDocumentsTable.id, cleanup.loadingDocIds));
+        await db
+          .delete(vehicleLoadingLinesTable)
+          .where(
+            inArray(
+              vehicleLoadingLinesTable.loadingDocumentId,
+              cleanup.loadingDocIds,
+            ),
+          );
+        await db
+          .delete(vehicleLoadingDocumentsTable)
+          .where(
+            inArray(vehicleLoadingDocumentsTable.id, cleanup.loadingDocIds),
+          );
       }
       if (cleanup.returnDocIds.length > 0) {
-        await db.delete(vehicleReturnLinesTable).where(inArray(vehicleReturnLinesTable.returnDocumentId, cleanup.returnDocIds));
-        await db.delete(vehicleReturnDocumentsTable).where(inArray(vehicleReturnDocumentsTable.id, cleanup.returnDocIds));
+        await db
+          .delete(vehicleReturnLinesTable)
+          .where(
+            inArray(
+              vehicleReturnLinesTable.returnDocumentId,
+              cleanup.returnDocIds,
+            ),
+          );
+        await db
+          .delete(vehicleReturnDocumentsTable)
+          .where(inArray(vehicleReturnDocumentsTable.id, cleanup.returnDocIds));
       }
       if (cleanup.vehicleIds.length > 0) {
-        await db.delete(vehicleReturnLinesTable).where(
-          inArray(
-            vehicleReturnLinesTable.returnDocumentId,
-            db.select({ id: vehicleReturnDocumentsTable.id }).from(vehicleReturnDocumentsTable).where(inArray(vehicleReturnDocumentsTable.vehicleId, cleanup.vehicleIds))
-          )
-        );
-        await db.delete(vehicleReturnDocumentsTable).where(inArray(vehicleReturnDocumentsTable.vehicleId, cleanup.vehicleIds));
-        await db.delete(vehicleLoadingLinesTable).where(
-          inArray(
-            vehicleLoadingLinesTable.loadingDocumentId,
-            db.select({ id: vehicleLoadingDocumentsTable.id }).from(vehicleLoadingDocumentsTable).where(inArray(vehicleLoadingDocumentsTable.vehicleId, cleanup.vehicleIds))
-          )
-        );
-        await db.delete(vehicleLoadingDocumentsTable).where(inArray(vehicleLoadingDocumentsTable.vehicleId, cleanup.vehicleIds));
+        await db
+          .delete(vehicleReturnLinesTable)
+          .where(
+            inArray(
+              vehicleReturnLinesTable.returnDocumentId,
+              db
+                .select({ id: vehicleReturnDocumentsTable.id })
+                .from(vehicleReturnDocumentsTable)
+                .where(
+                  inArray(
+                    vehicleReturnDocumentsTable.vehicleId,
+                    cleanup.vehicleIds,
+                  ),
+                ),
+            ),
+          );
+        await db
+          .delete(vehicleReturnDocumentsTable)
+          .where(
+            inArray(vehicleReturnDocumentsTable.vehicleId, cleanup.vehicleIds),
+          );
+        await db
+          .delete(vehicleLoadingLinesTable)
+          .where(
+            inArray(
+              vehicleLoadingLinesTable.loadingDocumentId,
+              db
+                .select({ id: vehicleLoadingDocumentsTable.id })
+                .from(vehicleLoadingDocumentsTable)
+                .where(
+                  inArray(
+                    vehicleLoadingDocumentsTable.vehicleId,
+                    cleanup.vehicleIds,
+                  ),
+                ),
+            ),
+          );
+        await db
+          .delete(vehicleLoadingDocumentsTable)
+          .where(
+            inArray(vehicleLoadingDocumentsTable.vehicleId, cleanup.vehicleIds),
+          );
       }
       if (cleanup.movementRefIds.length > 0) {
-        await db.delete(inventoryMovementsTable).where(inArray(inventoryMovementsTable.referenceId, cleanup.movementRefIds));
+        await db
+          .delete(inventoryMovementsTable)
+          .where(
+            inArray(
+              inventoryMovementsTable.referenceId,
+              cleanup.movementRefIds,
+            ),
+          );
       }
       if (cleanup.vehicleIds.length > 0) {
-        await db.delete(inventoryVehicleBalancesTable).where(inArray(inventoryVehicleBalancesTable.vehicleId, cleanup.vehicleIds));
-        await db.delete(driversTable).where(inArray(driversTable.assignedVehicleId, cleanup.vehicleIds));
-        await db.delete(vehiclesTable).where(inArray(vehiclesTable.id, cleanup.vehicleIds));
+        await db
+          .delete(inventoryVehicleBalancesTable)
+          .where(
+            inArray(
+              inventoryVehicleBalancesTable.vehicleId,
+              cleanup.vehicleIds,
+            ),
+          );
+        await db
+          .delete(driversTable)
+          .where(inArray(driversTable.assignedVehicleId, cleanup.vehicleIds));
+        await db
+          .delete(vehiclesTable)
+          .where(inArray(vehiclesTable.id, cleanup.vehicleIds));
       }
       if (cleanup.driverIds.length > 0) {
-        await db.delete(driversTable).where(inArray(driversTable.id, cleanup.driverIds));
+        await db
+          .delete(driversTable)
+          .where(inArray(driversTable.id, cleanup.driverIds));
       }
     } catch (e) {
       console.warn("Cleanup warning:", e);
     }
     if (cleanup.warehouseBalanceIds.length > 0) {
-      await db.delete(inventoryWarehouseBalancesTable).where(inArray(inventoryWarehouseBalancesTable.id, cleanup.warehouseBalanceIds));
+      await db
+        .delete(inventoryWarehouseBalancesTable)
+        .where(
+          inArray(
+            inventoryWarehouseBalancesTable.id,
+            cleanup.warehouseBalanceIds,
+          ),
+        );
     }
     if (cleanup.variantIds.length > 0) {
-      await db.delete(productVariantsTable).where(inArray(productVariantsTable.id, cleanup.variantIds));
+      await db
+        .delete(productVariantsTable)
+        .where(inArray(productVariantsTable.id, cleanup.variantIds));
     }
     if (cleanup.productIds.length > 0) {
-      await db.delete(productsTable).where(inArray(productsTable.id, cleanup.productIds));
+      await db
+        .delete(productsTable)
+        .where(inArray(productsTable.id, cleanup.productIds));
     }
     if (cleanup.brandIds.length > 0) {
-      await db.delete(brandsTable).where(inArray(brandsTable.id, cleanup.brandIds));
+      await db
+        .delete(brandsTable)
+        .where(inArray(brandsTable.id, cleanup.brandIds));
     }
     if (cleanup.categoryIds.length > 0) {
-      await db.delete(productCategoriesTable).where(inArray(productCategoriesTable.id, cleanup.categoryIds));
+      await db
+        .delete(productCategoriesTable)
+        .where(inArray(productCategoriesTable.id, cleanup.categoryIds));
     }
     if (cleanup.userIds.length > 0) {
-      await db.delete(usersTable).where(inArray(usersTable.id, cleanup.userIds));
+      await db
+        .delete(usersTable)
+        .where(inArray(usersTable.id, cleanup.userIds));
     }
     if (cleanup.branchIds.length > 0) {
-      await db.delete(branchesTable).where(inArray(branchesTable.id, cleanup.branchIds));
+      await db
+        .delete(branchesTable)
+        .where(inArray(branchesTable.id, cleanup.branchIds));
     }
   });
 
@@ -330,7 +467,7 @@ describe("Milestone 4: Fleet Application Use Cases Test Suite", () => {
           code, // Duplicate code
           plateNumber: `ET-DIFF-${Date.now().toString().slice(-4)}`,
           capacityCrates: 200,
-        })
+        }),
       ).rejects.toThrow(ConflictError);
     });
 
@@ -341,7 +478,7 @@ describe("Milestone 4: Fleet Application Use Cases Test Suite", () => {
           code: `TRK-DIFF-${Date.now().toString().slice(-4)}`,
           plateNumber: plate, // Duplicate plate
           capacityCrates: 200,
-        })
+        }),
       ).rejects.toThrow(ConflictError);
     });
 
@@ -352,7 +489,7 @@ describe("Milestone 4: Fleet Application Use Cases Test Suite", () => {
           code: `TRK-INV-${Date.now().toString().slice(-4)}`,
           plateNumber: `ET-INV-${Date.now().toString().slice(-4)}`,
           capacityCrates: 200,
-        })
+        }),
       ).rejects.toThrow(NotFoundError);
     });
 
@@ -427,7 +564,7 @@ describe("Milestone 4: Fleet Application Use Cases Test Suite", () => {
           branchId: testBranch.id,
           licenseNumber,
           licenseExpiry: new Date("2032-01-01"),
-        })
+        }),
       );
       driverId = d.id;
       cleanup.driverIds.push(driverId);
@@ -475,13 +612,18 @@ describe("Milestone 4: Fleet Application Use Cases Test Suite", () => {
           vehicleId,
           variantId: testVariantId1,
           quantityOnHand: 48,
-        })
+        }),
       );
 
-      await expect(unassignDriverUC.execute({ vehicleId })).rejects.toThrow(BusinessRuleError);
+      await expect(unassignDriverUC.execute({ vehicleId })).rejects.toThrow(
+        BusinessRuleError,
+      );
 
       // Reset balance to zero
-      const b = await balanceRepo.findByVehicleAndVariant(vehicleId, testVariantId1);
+      const b = await balanceRepo.findByVehicleAndVariant(
+        vehicleId,
+        testVariantId1,
+      );
       b!.debit(48);
       await balanceRepo.save(b!);
     });
@@ -522,7 +664,7 @@ describe("Milestone 4: Fleet Application Use Cases Test Suite", () => {
           branchId: testBranch.id,
           licenseNumber: `DL-MF-${Date.now().toString().slice(-4)}`,
           licenseExpiry: new Date("2030-01-01"),
-        })
+        }),
       );
       driverId = d.id;
       cleanup.driverIds.push(driverId);
@@ -549,7 +691,7 @@ describe("Milestone 4: Fleet Application Use Cases Test Suite", () => {
             },
           ],
         },
-        testUserId
+        testUserId,
       );
 
       cleanup.loadingDocIds.push(loading.id);
@@ -562,16 +704,25 @@ describe("Milestone 4: Fleet Application Use Cases Test Suite", () => {
       expect(loading.items?.length).toBe(2);
 
       // Verify mobile balance updated on vehicle
-      const mobileBal1 = await balanceRepo.findByVehicleAndVariant(vehicleId, testVariantId1);
+      const mobileBal1 = await balanceRepo.findByVehicleAndVariant(
+        vehicleId,
+        testVariantId1,
+      );
       expect(mobileBal1).not.toBeNull();
       expect(mobileBal1!.quantityOnHand).toBe(120);
 
-      const mobileBal2 = await balanceRepo.findByVehicleAndVariant(vehicleId, testVariantId2);
+      const mobileBal2 = await balanceRepo.findByVehicleAndVariant(
+        vehicleId,
+        testVariantId2,
+      );
       expect(mobileBal2).not.toBeNull();
       expect(mobileBal2!.quantityOnHand).toBe(60);
 
       // Verify warehouse balance debited
-      const wb1 = await warehouseBalanceRepo.findByBranchAndVariant(testBranch.id, testVariantId1);
+      const wb1 = await warehouseBalanceRepo.findByBranchAndVariant(
+        testBranch.id,
+        testVariantId1,
+      );
       expect(wb1!.quantityOnHand).toBe(480 - 120); // 360 units
     });
 
@@ -604,8 +755,8 @@ describe("Milestone 4: Fleet Application Use Cases Test Suite", () => {
               },
             ],
           },
-          testUserId
-        )
+          testUserId,
+        ),
       ).rejects.toThrow(BusinessRuleError);
     });
 
@@ -625,8 +776,8 @@ describe("Milestone 4: Fleet Application Use Cases Test Suite", () => {
               },
             ],
           },
-          testUserId
-        )
+          testUserId,
+        ),
       ).rejects.toThrow(BusinessRuleError);
     });
 
@@ -663,7 +814,7 @@ describe("Milestone 4: Fleet Application Use Cases Test Suite", () => {
             },
           ],
         },
-        testUserId
+        testUserId,
       );
 
       cleanup.returnDocIds.push(returnDoc.id);
@@ -675,14 +826,23 @@ describe("Milestone 4: Fleet Application Use Cases Test Suite", () => {
       expect(returnDoc.items?.length).toBe(3);
 
       // Verify vehicle balance was debited by total returned (50 units for v1, 12 units for v2)
-      const vBal1 = await balanceRepo.findByVehicleAndVariant(vehicleId, testVariantId1);
+      const vBal1 = await balanceRepo.findByVehicleAndVariant(
+        vehicleId,
+        testVariantId1,
+      );
       expect(vBal1!.quantityOnHand).toBe(120 - 50); // 70 units remaining on truck
 
-      const vBal2 = await balanceRepo.findByVehicleAndVariant(vehicleId, testVariantId2);
+      const vBal2 = await balanceRepo.findByVehicleAndVariant(
+        vehicleId,
+        testVariantId2,
+      );
       expect(vBal2!.quantityOnHand).toBe(60 - 12); // 48 units remaining on truck
 
       // Verify warehouse balance was credited ONLY for saleable units (48 units for v1)
-      const wb1 = await warehouseBalanceRepo.findByBranchAndVariant(testBranch.id, testVariantId1);
+      const wb1 = await warehouseBalanceRepo.findByBranchAndVariant(
+        testBranch.id,
+        testVariantId1,
+      );
       expect(wb1!.quantityOnHand).toBe(360 + 48); // 408 units (damaged 2 units were NOT credited to warehouse stock)
     });
 
@@ -702,8 +862,8 @@ describe("Milestone 4: Fleet Application Use Cases Test Suite", () => {
               },
             ],
           },
-          testUserId
-        )
+          testUserId,
+        ),
       ).rejects.toThrow(BusinessRuleError);
     });
 

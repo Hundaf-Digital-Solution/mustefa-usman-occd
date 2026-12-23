@@ -64,7 +64,11 @@ export const financialAccountRepo = new DrizzleFinancialAccountRepository(db);
 
 // Instantiate Services
 export const landedCostService = new LandedCostAllocationService();
-export const postJournalEntryUseCase = new PostJournalEntryUseCase(db, journalRepo, accountRepo);
+export const postJournalEntryUseCase = new PostJournalEntryUseCase(
+  db,
+  journalRepo,
+  accountRepo,
+);
 
 // Instantiate Use Cases
 export const createSupplierUseCase = new CreateSupplierUseCase(supplierRepo);
@@ -76,21 +80,31 @@ export const createPurchaseOrderUseCase = new CreatePurchaseOrderUseCase(
   purchaseOrderRepo,
   supplierRepo,
   branchReadAdapter,
-  productReadAdapter
+  productReadAdapter,
 );
-export const approvePurchaseOrderUseCase = new ApprovePurchaseOrderUseCase(purchaseOrderRepo);
-export const getPurchaseOrderUseCase = new GetPurchaseOrderUseCase(purchaseOrderRepo);
-export const listPurchaseOrdersUseCase = new ListPurchaseOrdersUseCase(purchaseOrderRepo);
+export const approvePurchaseOrderUseCase = new ApprovePurchaseOrderUseCase(
+  purchaseOrderRepo,
+);
+export const getPurchaseOrderUseCase = new GetPurchaseOrderUseCase(
+  purchaseOrderRepo,
+);
+export const listPurchaseOrdersUseCase = new ListPurchaseOrdersUseCase(
+  purchaseOrderRepo,
+);
 
 export const receiveGoodsUseCase = new ReceiveGoodsUseCase(
   goodsReceiptRepo,
   purchaseOrderRepo,
   warehouseRepo,
   movementRepo,
-  branchReadAdapter
+  branchReadAdapter,
 );
-export const getGoodsReceiptUseCase = new GetGoodsReceiptUseCase(goodsReceiptRepo);
-export const listGoodsReceiptsUseCase = new ListGoodsReceiptsUseCase(goodsReceiptRepo);
+export const getGoodsReceiptUseCase = new GetGoodsReceiptUseCase(
+  goodsReceiptRepo,
+);
+export const listGoodsReceiptsUseCase = new ListGoodsReceiptsUseCase(
+  goodsReceiptRepo,
+);
 
 export const postPurchaseInvoiceUseCase = new PostPurchaseInvoiceUseCase(
   db,
@@ -101,10 +115,14 @@ export const postPurchaseInvoiceUseCase = new PostPurchaseInvoiceUseCase(
   branchReadAdapter,
   productReadAdapter,
   postJournalEntryUseCase,
-  accountRepo
+  accountRepo,
 );
-export const getPurchaseInvoiceUseCase = new GetPurchaseInvoiceUseCase(purchaseInvoiceRepo);
-export const listPurchaseInvoicesUseCase = new ListPurchaseInvoicesUseCase(purchaseInvoiceRepo);
+export const getPurchaseInvoiceUseCase = new GetPurchaseInvoiceUseCase(
+  purchaseInvoiceRepo,
+);
+export const listPurchaseInvoicesUseCase = new ListPurchaseInvoicesUseCase(
+  purchaseInvoiceRepo,
+);
 
 export const recordSupplierPaymentUseCase = new RecordSupplierPaymentUseCase(
   db,
@@ -114,7 +132,7 @@ export const recordSupplierPaymentUseCase = new RecordSupplierPaymentUseCase(
   financialAccountRepo,
   branchReadAdapter,
   postJournalEntryUseCase,
-  accountRepo
+  accountRepo,
 );
 export const recordSupplierAdvanceUseCase = new RecordSupplierAdvanceUseCase(
   db,
@@ -124,7 +142,7 @@ export const recordSupplierAdvanceUseCase = new RecordSupplierAdvanceUseCase(
   financialAccountRepo,
   branchReadAdapter,
   postJournalEntryUseCase,
-  accountRepo
+  accountRepo,
 );
 export const applySupplierAdvanceUseCase = new ApplySupplierAdvanceUseCase(
   db,
@@ -132,27 +150,29 @@ export const applySupplierAdvanceUseCase = new ApplySupplierAdvanceUseCase(
   purchaseInvoiceRepo,
   supplierRepo,
   postJournalEntryUseCase,
-  accountRepo
+  accountRepo,
 );
 
-export const initializeOpeningValuationUseCase = new InitializeOpeningValuationUseCase(
-  db,
-  valuationRepo,
-  branchReadAdapter,
-  productReadAdapter,
-  postJournalEntryUseCase,
-  accountRepo
-);
+export const initializeOpeningValuationUseCase =
+  new InitializeOpeningValuationUseCase(
+    db,
+    valuationRepo,
+    branchReadAdapter,
+    productReadAdapter,
+    postJournalEntryUseCase,
+    accountRepo,
+  );
 export const getInventoryValuationUseCase = new GetInventoryValuationUseCase(
   valuationRepo,
   branchReadAdapter,
-  productReadAdapter
+  productReadAdapter,
 );
-export const listInventoryValuationsUseCase = new ListInventoryValuationsUseCase(
-  valuationRepo,
-  branchReadAdapter,
-  productReadAdapter
-);
+export const listInventoryValuationsUseCase =
+  new ListInventoryValuationsUseCase(
+    valuationRepo,
+    branchReadAdapter,
+    productReadAdapter,
+  );
 
 // Instantiate Controller
 export const procurementController = new ProcurementController(
@@ -175,7 +195,7 @@ export const procurementController = new ProcurementController(
   applySupplierAdvanceUseCase,
   initializeOpeningValuationUseCase,
   getInventoryValuationUseCase,
-  listInventoryValuationsUseCase
+  listInventoryValuationsUseCase,
 );
 
 // ============================================================
@@ -189,113 +209,190 @@ router.use(authMiddleware.requireAuth);
 // 1. Suppliers (/api/v1/procurement/suppliers)
 router.post(
   "/suppliers",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  procurementController.createSupplier
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  procurementController.createSupplier,
 );
 router.patch(
   "/suppliers/:id",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  procurementController.updateSupplier
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  procurementController.updateSupplier,
 );
 router.get(
   "/suppliers/:id",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  procurementController.getSupplier
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  procurementController.getSupplier,
 );
 router.get(
   "/suppliers",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  procurementController.listSuppliers
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  procurementController.listSuppliers,
 );
 
 // 2. Purchase Orders (/api/v1/procurement/purchase-orders)
 router.post(
   "/purchase-orders",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
-  procurementController.createPurchaseOrder
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
+  procurementController.createPurchaseOrder,
 );
 router.post(
   "/purchase-orders/:id/approve",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
-  procurementController.approvePurchaseOrder
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
+  procurementController.approvePurchaseOrder,
 );
 router.get(
   "/purchase-orders/:id",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  procurementController.getPurchaseOrder
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  procurementController.getPurchaseOrder,
 );
 router.get(
   "/purchase-orders",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  procurementController.listPurchaseOrders
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  procurementController.listPurchaseOrders,
 );
 
 // 3. Goods Receipts (/api/v1/procurement/goods-receipts)
 router.post(
   "/goods-receipts",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN),
-  procurementController.receiveGoods
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+  ),
+  procurementController.receiveGoods,
 );
 router.get(
   "/goods-receipts/:id",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  procurementController.getGoodsReceipt
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  procurementController.getGoodsReceipt,
 );
 router.get(
   "/goods-receipts",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  procurementController.listGoodsReceipts
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  procurementController.listGoodsReceipts,
 );
 
 // 4. Purchase Invoices (/api/v1/procurement/purchase-invoices)
 router.post(
   "/purchase-invoices",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  procurementController.postPurchaseInvoice
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  procurementController.postPurchaseInvoice,
 );
 router.get(
   "/purchase-invoices/:id",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  procurementController.getPurchaseInvoice
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  procurementController.getPurchaseInvoice,
 );
 router.get(
   "/purchase-invoices",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  procurementController.listPurchaseInvoices
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  procurementController.listPurchaseInvoices,
 );
 
 // 5. Supplier Settlements & Advances (/api/v1/procurement/supplier-payments & supplier-advances)
 router.post(
   "/supplier-payments",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  procurementController.recordSupplierPayment
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  procurementController.recordSupplierPayment,
 );
 router.post(
   "/supplier-advances",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  procurementController.recordSupplierAdvance
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  procurementController.recordSupplierAdvance,
 );
 router.post(
   "/supplier-advances/apply",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  procurementController.applySupplierAdvance
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  procurementController.applySupplierAdvance,
 );
 
 // 6. Opening Cutover & Inventory Valuations (/api/v1/procurement/inventory-valuations)
 router.post(
   "/inventory-valuations/opening",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  procurementController.initializeOpeningValuation
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  procurementController.initializeOpeningValuation,
 );
 router.get(
   "/inventory-valuations/:variantId",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  procurementController.getInventoryValuation
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  procurementController.getInventoryValuation,
 );
 router.get(
   "/inventory-valuations",
-  authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN, SYSTEM_ROLES.BRANCH_ADMIN, SYSTEM_ROLES.FINANCE),
-  procurementController.listInventoryValuations
+  authMiddleware.requireRole(
+    SYSTEM_ROLES.SUPER_ADMIN,
+    SYSTEM_ROLES.BRANCH_ADMIN,
+    SYSTEM_ROLES.FINANCE,
+  ),
+  procurementController.listInventoryValuations,
 );
 
 export const procurementRoutes: Router = router;

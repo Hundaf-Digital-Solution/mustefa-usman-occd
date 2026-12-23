@@ -13,7 +13,9 @@ import {
 import { STOCK_MOVEMENT_TYPES } from "@occd/config";
 
 export async function seedOfficialBeverageData() {
-  console.log("🌱 Starting Official Beverage Catalog, Fleet & Customer Seeding...");
+  console.log(
+    "🌱 Starting Official Beverage Catalog, Fleet & Customer Seeding...",
+  );
 
   // 1. Get branches
   const robeBranch = await db.query.branchesTable.findFirst({
@@ -24,7 +26,9 @@ export async function seedOfficialBeverageData() {
   });
 
   if (!robeBranch || !ginirBranch) {
-    throw new Error("Base branches (BALE_ROBE, GINIR) not found. Run db:seed first!");
+    throw new Error(
+      "Base branches (BALE_ROBE, GINIR) not found. Run db:seed first!",
+    );
   }
 
   // 2. Categories
@@ -32,12 +36,14 @@ export async function seedOfficialBeverageData() {
     {
       code: "CSD",
       name: "Carbonated Soft Drinks (CSD)",
-      description: "Coca-Cola, Fanta, Sprite and sparkling flavored soft drinks",
+      description:
+        "Coca-Cola, Fanta, Sprite and sparkling flavored soft drinks",
     },
     {
       code: "MINERAL_WATER",
       name: "Mineral Water & Sparkling",
-      description: "Ambo Mineral Water natural sparkling spring water & table water",
+      description:
+        "Ambo Mineral Water natural sparkling spring water & table water",
     },
     {
       code: "ENERGY_JUICE",
@@ -113,7 +119,8 @@ export async function seedOfficialBeverageData() {
       name: "Coca-Cola Original Taste",
       categoryCode: "CSD",
       brandCode: "COCA_COLA",
-      description: "The world's favorite sparkling beverage with classic refreshing cola flavor",
+      description:
+        "The world's favorite sparkling beverage with classic refreshing cola flavor",
       variants: [
         {
           sku: "CC-RGB-300",
@@ -276,7 +283,8 @@ export async function seedOfficialBeverageData() {
       name: "Ambo Mineral Water (Ambo Wuha)",
       categoryCode: "MINERAL_WATER",
       brandCode: "AMBO",
-      description: "Ethiopia's legendary natural sparkling mineral water bottled at the thermal volcanic springs of Ambo",
+      description:
+        "Ethiopia's legendary natural sparkling mineral water bottled at the thermal volcanic springs of Ambo",
       variants: [
         {
           sku: "AMBO-RGB-500",
@@ -325,7 +333,8 @@ export async function seedOfficialBeverageData() {
       name: "Predator Energy Drink",
       categoryCode: "ENERGY_JUICE",
       brandCode: "COCA_COLA",
-      description: "Affordable energy drink packed with caffeine, taurine, and B-vitamins",
+      description:
+        "Affordable energy drink packed with caffeine, taurine, and B-vitamins",
       variants: [
         {
           sku: "PRED-CAN-250",
@@ -347,7 +356,11 @@ export async function seedOfficialBeverageData() {
     },
   ];
 
-  const seededVariantList: { id: string; sku: string; unitsPerCrate: number }[] = [];
+  const seededVariantList: {
+    id: string;
+    sku: string;
+    unitsPerCrate: number;
+  }[] = [];
 
   for (const prod of productsData) {
     const categoryId = categoryMap.get(prod.categoryCode)!;
@@ -391,7 +404,11 @@ export async function seedOfficialBeverageData() {
             packagingType: v.packagingType,
             unitsPerCrate: v.unitsPerCrate,
             unitPrice: v.unitPrice,
-            supplierProductCode: v.sku.includes("RGB-300") ? "1030" : v.sku.includes("RGB-330") ? "1031" : null,
+            supplierProductCode: v.sku.includes("RGB-300")
+              ? "1030"
+              : v.sku.includes("RGB-330")
+                ? "1031"
+                : null,
             containerVolumeMl: parseInt(v.sizeVolume) || 300,
             isReturnable: isRGB,
             crateDepositPrice: isRGB ? "300.00" : "0.00",
@@ -525,7 +542,9 @@ export async function seedOfficialBeverageData() {
         capacityCrates: f.capacityCrates,
         isActive: true,
       });
-      console.log(`+ Inserted Vehicle: ${f.code} (${f.model}) - ${f.capacityCrates} Crates`);
+      console.log(
+        `+ Inserted Vehicle: ${f.code} (${f.model}) - ${f.capacityCrates} Crates`,
+      );
     }
   }
 
@@ -551,10 +570,11 @@ export async function seedOfficialBeverageData() {
 
     // Robe Branch stock
     const robeUnits = item.robeCrates * vMatch.unitsPerCrate;
-    const existingRobeBal = await db.query.inventoryWarehouseBalancesTable.findFirst({
-      where: (ib, { eq, and }) =>
-        and(eq(ib.branchId, robeBranch.id), eq(ib.variantId, vMatch.id)),
-    });
+    const existingRobeBal =
+      await db.query.inventoryWarehouseBalancesTable.findFirst({
+        where: (ib, { eq, and }) =>
+          and(eq(ib.branchId, robeBranch.id), eq(ib.variantId, vMatch.id)),
+      });
     if (!existingRobeBal) {
       await db.insert(inventoryWarehouseBalancesTable).values({
         branchId: robeBranch.id,
@@ -569,15 +589,18 @@ export async function seedOfficialBeverageData() {
         quantityDelta: robeUnits,
         notes: `Opening inventory balance for ${item.sku} at Bale Robe Depot`,
       });
-      console.log(`  📦 Initialized Robe stock for ${item.sku}: ${item.robeCrates} crates`);
+      console.log(
+        `  📦 Initialized Robe stock for ${item.sku}: ${item.robeCrates} crates`,
+      );
     }
 
     // Ginir Branch stock
     const ginirUnits = item.ginirCrates * vMatch.unitsPerCrate;
-    const existingGinirBal = await db.query.inventoryWarehouseBalancesTable.findFirst({
-      where: (ib, { eq, and }) =>
-        and(eq(ib.branchId, ginirBranch.id), eq(ib.variantId, vMatch.id)),
-    });
+    const existingGinirBal =
+      await db.query.inventoryWarehouseBalancesTable.findFirst({
+        where: (ib, { eq, and }) =>
+          and(eq(ib.branchId, ginirBranch.id), eq(ib.variantId, vMatch.id)),
+      });
     if (!existingGinirBal) {
       await db.insert(inventoryWarehouseBalancesTable).values({
         branchId: ginirBranch.id,
@@ -592,14 +615,21 @@ export async function seedOfficialBeverageData() {
         quantityDelta: ginirUnits,
         notes: `Opening inventory balance for ${item.sku} at Ginir Depot`,
       });
-      console.log(`  📦 Initialized Ginir stock for ${item.sku}: ${item.ginirCrates} crates`);
+      console.log(
+        `  📦 Initialized Ginir stock for ${item.sku}: ${item.ginirCrates} crates`,
+      );
     }
   }
 
-  console.log("✅ Official Beverage Catalog, Fleet & Customer Seeding Complete!");
+  console.log(
+    "✅ Official Beverage Catalog, Fleet & Customer Seeding Complete!",
+  );
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   seedOfficialBeverageData()
     .then(async () => {
       await closeDatabaseConnections();

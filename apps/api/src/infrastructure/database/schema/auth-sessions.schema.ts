@@ -1,4 +1,12 @@
-import { pgTable, uuid, varchar, text, boolean, timestamp, index } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  uuid,
+  varchar,
+  text,
+  boolean,
+  timestamp,
+  index,
+} from "drizzle-orm/pg-core";
 import { usersTable } from "./users.schema.js";
 
 /**
@@ -16,14 +24,18 @@ export const authSessionsTable = pgTable(
     ipAddress: varchar("ip_address", { length: 64 }),
     isRevoked: boolean("is_revoked").default(false).notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     index("idx_auth_sessions_user").on(table.userId),
     index("idx_auth_sessions_token_hash").on(table.tokenHash),
     index("idx_auth_sessions_expires_at").on(table.expiresAt),
-  ]
+  ],
 );
 
 export type AuthSessionRow = typeof authSessionsTable.$inferSelect;

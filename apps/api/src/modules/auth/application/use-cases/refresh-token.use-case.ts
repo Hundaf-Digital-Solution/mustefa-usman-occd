@@ -13,7 +13,7 @@ export class RefreshTokenUseCase {
   constructor(
     private readonly sessionRepository: AuthSessionRepositoryPort,
     private readonly userRepository: AuthUserRepositoryPort,
-    private readonly tokenService: TokenServicePort
+    private readonly tokenService: TokenServicePort,
   ) {}
 
   async execute(dto: RefreshTokenRequest): Promise<RefreshTokenResult> {
@@ -40,8 +40,12 @@ export class RefreshTokenUseCase {
 
     const user = await this.userRepository.findById(session.userId);
     if (!user || !user.isActive) {
-      await this.sessionRepository.revokeAllForUser(session.userId).catch(() => {});
-      throw new AuthenticationError("User account is inactive or no longer exists");
+      await this.sessionRepository
+        .revokeAllForUser(session.userId)
+        .catch(() => {});
+      throw new AuthenticationError(
+        "User account is inactive or no longer exists",
+      );
     }
 
     // Token rotation: Issue a new refresh token and update existing session record

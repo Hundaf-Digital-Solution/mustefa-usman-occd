@@ -2,7 +2,11 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
 import { createApp } from "../src/app/app.js";
 import { v1Router } from "../src/app/routes.js";
-import { db, closeDatabaseConnections, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  closeDatabaseConnections,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   usersTable,
@@ -156,7 +160,7 @@ describe("Milestone 2: Authentication, Password Hashing & RBAC Security Suite", 
       authMiddleware.requireRole(SYSTEM_ROLES.SUPER_ADMIN),
       (_req, res) => {
         res.json({ success: true, message: "Super admin access granted" });
-      }
+      },
     );
 
     v1Router.get(
@@ -165,7 +169,7 @@ describe("Milestone 2: Authentication, Password Hashing & RBAC Security Suite", 
       authMiddleware.requireRole(SYSTEM_ROLES.BRANCH_ADMIN),
       (_req, res) => {
         res.json({ success: true, message: "Branch admin access granted" });
-      }
+      },
     );
 
     v1Router.get(
@@ -174,7 +178,7 @@ describe("Milestone 2: Authentication, Password Hashing & RBAC Security Suite", 
       authMiddleware.requireRole(SYSTEM_ROLES.DRIVER),
       (_req, res) => {
         res.json({ success: true, message: "Driver access granted" });
-      }
+      },
     );
 
     v1Router.get(
@@ -183,27 +187,33 @@ describe("Milestone 2: Authentication, Password Hashing & RBAC Security Suite", 
       authMiddleware.requireRole(SYSTEM_ROLES.FINANCE),
       (_req, res) => {
         res.json({ success: true, message: "Finance access granted" });
-      }
+      },
     );
 
     v1Router.get(
       "/test/branches/:branchId/operations",
       authMiddleware.requireAuth,
-      authMiddleware.requireBranchAccess((req: AppRequest) => req.params.branchId as string),
+      authMiddleware.requireBranchAccess(
+        (req: AppRequest) => req.params.branchId as string,
+      ),
       (req, res) => {
         res.json({ success: true, branchId: req.params.branchId });
-      }
+      },
     );
   });
 
   afterAll(async () => {
     // Teardown created sessions, users, and branches
     if (createdUserIds.length > 0) {
-      await db.delete(authSessionsTable).where(inArray(authSessionsTable.userId, createdUserIds));
+      await db
+        .delete(authSessionsTable)
+        .where(inArray(authSessionsTable.userId, createdUserIds));
       await db.delete(usersTable).where(inArray(usersTable.id, createdUserIds));
     }
     if (createdBranchIds.length > 0) {
-      await db.delete(branchesTable).where(inArray(branchesTable.id, createdBranchIds));
+      await db
+        .delete(branchesTable)
+        .where(inArray(branchesTable.id, createdBranchIds));
     }
 
     await closeDatabaseConnections();
@@ -247,12 +257,10 @@ describe("Milestone 2: Authentication, Password Hashing & RBAC Security Suite", 
       where: (u, { eq }) => eq(u.id, superAdminId),
     });
 
-    const res = await request(app)
-      .post("/api/v1/auth/login")
-      .send({
-        identifier: superUser!.username,
-        password: passwords.superAdmin,
-      });
+    const res = await request(app).post("/api/v1/auth/login").send({
+      identifier: superUser!.username,
+      password: passwords.superAdmin,
+    });
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
@@ -264,14 +272,19 @@ describe("Milestone 2: Authentication, Password Hashing & RBAC Security Suite", 
     // Verify HttpOnly cookie per ADR 003
     const cookies = res.headers["set-cookie"];
     expect(cookies).toBeDefined();
-    const cookieHeader = Array.isArray(cookies) ? cookies.join(";") : (cookies as string);
+    const cookieHeader = Array.isArray(cookies)
+      ? cookies.join(";")
+      : (cookies as string);
     expect(cookieHeader).toContain("occd_refresh_token=");
     expect(cookieHeader.toLowerCase()).toContain("httponly");
     expect(cookieHeader.toLowerCase()).toContain("samesite=lax");
 
     // Verify minimal JWT claims: only sub, sid, iat, exp (no role, no branchId)
     const jwtLib = (await import("jsonwebtoken")).default;
-    const decoded = jwtLib.decode(res.body.data.accessToken) as Record<string, unknown>;
+    const decoded = jwtLib.decode(res.body.data.accessToken) as Record<
+      string,
+      unknown
+    >;
     expect(decoded.sub).toBe(superAdminId);
     expect(decoded.sid).toBeDefined();
     expect(decoded.role).toBeUndefined();
@@ -294,12 +307,10 @@ describe("Milestone 2: Authentication, Password Hashing & RBAC Security Suite", 
       where: (u, { eq }) => eq(u.id, superAdminId),
     });
 
-    const res = await request(app)
-      .post("/api/v1/auth/login")
-      .send({
-        identifier: superUser!.username,
-        password: "CompletelyWrongPassword!",
-      });
+    const res = await request(app).post("/api/v1/auth/login").send({
+      identifier: superUser!.username,
+      password: "CompletelyWrongPassword!",
+    });
 
     expect(res.status).toBe(401);
     expect(res.body.success).toBe(false);
@@ -311,12 +322,10 @@ describe("Milestone 2: Authentication, Password Hashing & RBAC Security Suite", 
       where: (u, { eq }) => eq(u.id, inactiveUserId),
     });
 
-    const res = await request(app)
-      .post("/api/v1/auth/login")
-      .send({
-        identifier: inactiveUser!.username,
-        password: passwords.inactive,
-      });
+    const res = await request(app).post("/api/v1/auth/login").send({
+      identifier: inactiveUser!.username,
+      password: passwords.inactive,
+    });
 
     expect(res.status).toBe(401);
     expect(res.body.success).toBe(false);
@@ -342,8 +351,9 @@ describe("Milestone 2: Authentication, Password Hashing & RBAC Security Suite", 
     const jwtLib = (await import("jsonwebtoken")).default;
     const forgedExpired = jwtLib.sign(
       { sub: superAdminId, sid: "some-session-uuid" },
-      process.env.JWT_SECRET || "default_insecure_jwt_secret_must_be_32_characters_long_min",
-      { expiresIn: -5 }
+      process.env.JWT_SECRET ||
+        "default_insecure_jwt_secret_must_be_32_characters_long_min",
+      { expiresIn: -5 },
     );
 
     const res = await request(app)
@@ -389,7 +399,9 @@ describe("Milestone 2: Authentication, Password Hashing & RBAC Security Suite", 
     // Verify cookie was rotated
     const cookies = res.headers["set-cookie"];
     expect(cookies).toBeDefined();
-    const cookieHeader = Array.isArray(cookies) ? cookies.join(";") : (cookies as string);
+    const cookieHeader = Array.isArray(cookies)
+      ? cookies.join(";")
+      : (cookies as string);
     expect(cookieHeader).toContain("occd_refresh_token=");
 
     // Extract rotated token for logout test
@@ -411,7 +423,9 @@ describe("Milestone 2: Authentication, Password Hashing & RBAC Security Suite", 
 
     // Verify cookie was cleared
     const cookies = res.headers["set-cookie"];
-    const cookieHeader = Array.isArray(cookies) ? cookies.join(";") : (cookies as string) || "";
+    const cookieHeader = Array.isArray(cookies)
+      ? cookies.join(";")
+      : (cookies as string) || "";
     expect(cookieHeader.toLowerCase()).toMatch(/max-age=0|expires=/);
   });
 
@@ -430,21 +444,43 @@ describe("Milestone 2: Authentication, Password Hashing & RBAC Security Suite", 
   // SPEC 12, 13, 14, 15, 16: ROLE-BASED ACCESS CONTROL
   // ==========================================
   it("Login helper: obtain tokens for remaining test roles", async () => {
-    const branchUser = await db.query.usersTable.findFirst({ where: (u, { eq }) => eq(u.id, branchAdminRobeId) });
-    const driverUser = await db.query.usersTable.findFirst({ where: (u, { eq }) => eq(u.id, driverRobeId) });
-    const financeUser = await db.query.usersTable.findFirst({ where: (u, { eq }) => eq(u.id, financeOfficerId) });
+    const branchUser = await db.query.usersTable.findFirst({
+      where: (u, { eq }) => eq(u.id, branchAdminRobeId),
+    });
+    const driverUser = await db.query.usersTable.findFirst({
+      where: (u, { eq }) => eq(u.id, driverRobeId),
+    });
+    const financeUser = await db.query.usersTable.findFirst({
+      where: (u, { eq }) => eq(u.id, financeOfficerId),
+    });
 
-    const bRes = await request(app).post("/api/v1/auth/login").send({ identifier: branchUser!.username, password: passwords.branchAdmin });
+    const bRes = await request(app)
+      .post("/api/v1/auth/login")
+      .send({
+        identifier: branchUser!.username,
+        password: passwords.branchAdmin,
+      });
     branchAdminToken = bRes.body.data.accessToken;
 
-    const dRes = await request(app).post("/api/v1/auth/login").send({ identifier: driverUser!.username, password: passwords.driver });
+    const dRes = await request(app)
+      .post("/api/v1/auth/login")
+      .send({ identifier: driverUser!.username, password: passwords.driver });
     driverToken = dRes.body.data.accessToken;
 
-    const fRes = await request(app).post("/api/v1/auth/login").send({ identifier: financeUser!.username, password: passwords.finance });
+    const fRes = await request(app)
+      .post("/api/v1/auth/login")
+      .send({ identifier: financeUser!.username, password: passwords.finance });
     financeToken = fRes.body.data.accessToken;
 
     // Refresh superAdminToken
-    const sRes = await request(app).post("/api/v1/auth/login").send({ identifier: (await db.query.usersTable.findFirst({ where: (u, { eq }) => eq(u.id, superAdminId) }))!.username, password: passwords.superAdmin });
+    const sRes = await request(app)
+      .post("/api/v1/auth/login")
+      .send({
+        identifier: (await db.query.usersTable.findFirst({
+          where: (u, { eq }) => eq(u.id, superAdminId),
+        }))!.username,
+        password: passwords.superAdmin,
+      });
     superAdminToken = sRes.body.data.accessToken;
   });
 
@@ -521,7 +557,9 @@ describe("Milestone 2: Authentication, Password Hashing & RBAC Security Suite", 
       .set("Authorization", `Bearer ${branchAdminToken}`);
 
     expect(forbiddenRes.status).toBe(403);
-    expect(forbiddenRes.body.error.message).toContain("not authorized to access operational data for this branch");
+    expect(forbiddenRes.body.error.message).toContain(
+      "not authorized to access operational data for this branch",
+    );
 
     // Super Admin accessing Ginir branch data -> Allowed (200, Super Admin has global scope)
     const superAccessRes = await request(app)
@@ -550,27 +588,27 @@ describe("Milestone 2: Authentication, Password Hashing & RBAC Security Suite", 
   // ==========================================
   it("19. Authentication errors do not leak whether a username exists", async () => {
     // Non-existent username
-    const resNonExistent = await request(app)
-      .post("/api/v1/auth/login")
-      .send({
-        identifier: "totally_unknown_user_never_existed_999",
-        password: "SomePassword123!",
-      });
+    const resNonExistent = await request(app).post("/api/v1/auth/login").send({
+      identifier: "totally_unknown_user_never_existed_999",
+      password: "SomePassword123!",
+    });
 
     // Existing username with wrong password
-    const superUser = await db.query.usersTable.findFirst({ where: (u, { eq }) => eq(u.id, superAdminId) });
-    const resExisting = await request(app)
-      .post("/api/v1/auth/login")
-      .send({
-        identifier: superUser!.username,
-        password: "WrongPassword999!",
-      });
+    const superUser = await db.query.usersTable.findFirst({
+      where: (u, { eq }) => eq(u.id, superAdminId),
+    });
+    const resExisting = await request(app).post("/api/v1/auth/login").send({
+      identifier: superUser!.username,
+      password: "WrongPassword999!",
+    });
 
     expect(resNonExistent.status).toBe(401);
     expect(resExisting.status).toBe(401);
 
     // Both must yield identical generic failure messages
-    expect(resNonExistent.body.error.message).toBe(resExisting.body.error.message);
+    expect(resNonExistent.body.error.message).toBe(
+      resExisting.body.error.message,
+    );
     expect(resNonExistent.body.error.code).toBe(resExisting.body.error.code);
   });
 
@@ -579,13 +617,13 @@ describe("Milestone 2: Authentication, Password Hashing & RBAC Security Suite", 
   // ==========================================
   it("21. User deactivation immediately revokes API access on requireAuth", async () => {
     // 1. Generate active token for branch admin
-    const branchUser = await db.query.usersTable.findFirst({ where: (u, { eq }) => eq(u.id, branchAdminRobeId) });
-    const bRes = await request(app)
-      .post("/api/v1/auth/login")
-      .send({
-        identifier: branchUser!.username,
-        password: passwords.branchAdmin,
-      });
+    const branchUser = await db.query.usersTable.findFirst({
+      where: (u, { eq }) => eq(u.id, branchAdminRobeId),
+    });
+    const bRes = await request(app).post("/api/v1/auth/login").send({
+      identifier: branchUser!.username,
+      password: passwords.branchAdmin,
+    });
     const activeToken = bRes.body.data.accessToken;
 
     // 2. Verify access succeeds while active
@@ -595,7 +633,10 @@ describe("Milestone 2: Authentication, Password Hashing & RBAC Security Suite", 
     expect(checkActive.status).toBe(200);
 
     // 3. Deactivate user in persistent database
-    await db.update(usersTable).set({ isActive: false }).where(inArray(usersTable.id, [branchAdminRobeId]));
+    await db
+      .update(usersTable)
+      .set({ isActive: false })
+      .where(inArray(usersTable.id, [branchAdminRobeId]));
 
     // 4. Verify request with same valid token is rejected with 401
     const checkInactive = await request(app)
@@ -605,7 +646,10 @@ describe("Milestone 2: Authentication, Password Hashing & RBAC Security Suite", 
     expect(checkInactive.body.error.message).toContain("inactive");
 
     // 5. Restore active status
-    await db.update(usersTable).set({ isActive: true }).where(inArray(usersTable.id, [branchAdminRobeId]));
+    await db
+      .update(usersTable)
+      .set({ isActive: true })
+      .where(inArray(usersTable.id, [branchAdminRobeId]));
   });
 
   // ==========================================

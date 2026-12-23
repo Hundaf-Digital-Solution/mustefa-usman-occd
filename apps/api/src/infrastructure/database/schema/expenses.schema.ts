@@ -1,4 +1,13 @@
-import { pgTable, uuid, varchar, text, date, numeric, timestamp, index } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  uuid,
+  varchar,
+  text,
+  date,
+  numeric,
+  timestamp,
+  index,
+} from "drizzle-orm/pg-core";
 import { branchesTable } from "./branches.schema.js";
 import { chartOfAccountsTable } from "./chart-of-accounts.schema.js";
 import { financialAccountsTable } from "./financial-accounts.schema.js";
@@ -27,12 +36,20 @@ export const expensesTable = pgTable(
     payee: varchar("payee", { length: 150 }).notNull(),
     description: text("description").notNull(),
     receiptReference: varchar("receipt_reference", { length: 100 }),
-    status: varchar("status", { length: 20 }).$type<ExpenseStatus>().default("PENDING").notNull(),
+    status: varchar("status", { length: 20 })
+      .$type<ExpenseStatus>()
+      .default("PENDING")
+      .notNull(),
     createdByUserId: uuid("created_by_user_id")
       .notNull()
       .references(() => usersTable.id, { onDelete: "restrict" }),
-    approvedByUserId: uuid("approved_by_user_id").references(() => usersTable.id, { onDelete: "restrict" }),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    approvedByUserId: uuid("approved_by_user_id").references(
+      () => usersTable.id,
+      { onDelete: "restrict" },
+    ),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     index("idx_expenses_branch").on(table.branchId),
@@ -40,7 +57,7 @@ export const expensesTable = pgTable(
     index("idx_expenses_category").on(table.categoryAccountId),
     index("idx_expenses_fin_account").on(table.financialAccountId),
     index("idx_expenses_created_at").on(table.createdAt),
-  ]
+  ],
 );
 
 /**
@@ -50,7 +67,9 @@ export const financialTransfersTable = pgTable(
   "financial_transfers",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    transferNumber: varchar("transfer_number", { length: 50 }).notNull().unique(),
+    transferNumber: varchar("transfer_number", { length: 50 })
+      .notNull()
+      .unique(),
     sourceAccountId: uuid("source_account_id")
       .notNull()
       .references(() => financialAccountsTable.id, { onDelete: "restrict" }),
@@ -60,17 +79,25 @@ export const financialTransfersTable = pgTable(
     amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
     transferDate: date("transfer_date").notNull(),
     referenceNumber: varchar("reference_number", { length: 100 }),
-    journalEntryId: uuid("journal_entry_id").references(() => journalEntriesTable.id, { onDelete: "restrict" }),
-    status: varchar("status", { length: 20 }).$type<TransferStatus>().default("COMPLETED").notNull(),
+    journalEntryId: uuid("journal_entry_id").references(
+      () => journalEntriesTable.id,
+      { onDelete: "restrict" },
+    ),
+    status: varchar("status", { length: 20 })
+      .$type<TransferStatus>()
+      .default("COMPLETED")
+      .notNull(),
     performedByUserId: uuid("performed_by_user_id")
       .notNull()
       .references(() => usersTable.id, { onDelete: "restrict" }),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     index("idx_transfers_source").on(table.sourceAccountId),
     index("idx_transfers_destination").on(table.destinationAccountId),
     index("idx_transfers_status").on(table.status),
     index("idx_transfers_date").on(table.transferDate),
-  ]
+  ],
 );

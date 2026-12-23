@@ -7,7 +7,7 @@ export class ListInventoryValuationsUseCase {
   constructor(
     private readonly valuationRepo: InventoryValuationRepositoryPort,
     private readonly branchReadPort: BranchReadPort,
-    private readonly productReadPort: ProductReadPort
+    private readonly productReadPort: ProductReadPort,
   ) {}
 
   async execute(branchId: string): Promise<InventoryValuationDto[]> {

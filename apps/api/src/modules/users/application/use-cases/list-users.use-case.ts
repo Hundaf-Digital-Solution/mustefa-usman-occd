@@ -1,4 +1,7 @@
-import { UserRepositoryPort, UserListFilters } from "../ports/user-repository.port.js";
+import {
+  UserRepositoryPort,
+  UserListFilters,
+} from "../ports/user-repository.port.js";
 import { type UserDto } from "@occd/contracts";
 import { SYSTEM_ROLES, type SystemRole } from "@occd/config";
 import { ForbiddenError } from "../../../../shared/errors/app-error.js";
@@ -14,7 +17,7 @@ export class ListUsersUseCase {
 
   async execute(
     caller: ListUsersCaller,
-    query: UserListFilters
+    query: UserListFilters,
   ): Promise<{ items: UserDto[]; total: number }> {
     let effectiveBranchId = query.branchId;
 
@@ -28,7 +31,9 @@ export class ListUsersUseCase {
       }
       effectiveBranchId = caller.branchId;
     } else {
-      throw new ForbiddenError("You do not have permission to view staff directories");
+      throw new ForbiddenError(
+        "You do not have permission to view staff directories",
+      );
     }
 
     return this.userRepository.findMany({

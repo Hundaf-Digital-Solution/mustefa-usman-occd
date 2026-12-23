@@ -36,10 +36,14 @@ export default function AdminFleetPage() {
   const { showToast } = useToast();
 
   // Active subtab: "vehicles" | "sessions" | "manifests"
-  const [activeTab, setActiveTab] = useState<"vehicles" | "sessions" | "manifests">("vehicles");
+  const [activeTab, setActiveTab] = useState<
+    "vehicles" | "sessions" | "manifests"
+  >("vehicles");
 
   // Selected branch
-  const [selectedBranchId, setSelectedBranchId] = useState<string>(branches[0]?.id || "");
+  const [selectedBranchId, setSelectedBranchId] = useState<string>(
+    branches[0]?.id || "",
+  );
 
   useEffect(() => {
     if (branches.length > 0) {
@@ -61,14 +65,17 @@ export default function AdminFleetPage() {
   // Embedded on-page panels
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
-  const [selectedVehicleForAssign, setSelectedVehicleForAssign] = useState<VehicleDto | null>(null);
+  const [selectedVehicleForAssign, setSelectedVehicleForAssign] =
+    useState<VehicleDto | null>(null);
 
   const [isLoadingOpen, setIsLoadingOpen] = useState(false);
   const [isReturnOpen, setIsReturnOpen] = useState(false);
-  const [targetVehicleForAction, setTargetVehicleForAction] = useState<VehicleDto | null>(null);
+  const [targetVehicleForAction, setTargetVehicleForAction] =
+    useState<VehicleDto | null>(null);
 
   const [isStockOpen, setIsStockOpen] = useState(false);
-  const [selectedVehicleForStock, setSelectedVehicleForStock] = useState<VehicleDto | null>(null);
+  const [selectedVehicleForStock, setSelectedVehicleForStock] =
+    useState<VehicleDto | null>(null);
 
   const [isStartSessionOpen, setIsStartSessionOpen] = useState(false);
 
@@ -94,7 +101,7 @@ export default function AdminFleetPage() {
         const res = await fetchApi<{ data: VehicleDto[] } | VehicleDto[]>(
           `/fleet/vehicles?branchId=${selectedBranchId}`,
           {},
-          accessToken
+          accessToken,
         );
         const list = Array.isArray(res) ? res : res.data || [];
         setVehicles(list);
@@ -204,7 +211,9 @@ export default function AdminFleetPage() {
               onSuccess={(session) => {
                 setIsStartSessionOpen(false);
                 triggerRefresh();
-                showToast(`Daily shift session ${session.sessionNumber} opened successfully.`);
+                showToast(
+                  `Daily shift session ${session.sessionNumber} opened successfully.`,
+                );
               }}
             />
           )}
@@ -219,7 +228,9 @@ export default function AdminFleetPage() {
               onSuccess={(newVehicle) => {
                 setIsRegisterOpen(false);
                 triggerRefresh();
-                showToast(`Vehicle ${newVehicle.code} (${newVehicle.plateNumber}) registered successfully.`);
+                showToast(
+                  `Vehicle ${newVehicle.code} (${newVehicle.plateNumber}) registered successfully.`,
+                );
               }}
             />
           )}
@@ -240,7 +251,9 @@ export default function AdminFleetPage() {
                 setIsLoadingOpen(false);
                 setTargetVehicleForAction(null);
                 triggerRefresh();
-                showToast(`Loading Manifest ${doc.documentNumber} dispatched successfully.`);
+                showToast(
+                  `Loading Manifest ${doc.documentNumber} dispatched successfully.`,
+                );
               }}
             />
           )}
@@ -261,7 +274,9 @@ export default function AdminFleetPage() {
                 setIsReturnOpen(false);
                 setTargetVehicleForAction(null);
                 triggerRefresh();
-                showToast(`Return Reconciliation ${doc.documentNumber} recorded successfully.`);
+                showToast(
+                  `Return Reconciliation ${doc.documentNumber} recorded successfully.`,
+                );
               }}
             />
           )}

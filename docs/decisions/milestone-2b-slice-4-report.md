@@ -1,15 +1,17 @@
 # Milestone 2B: Slice 4 Implementation Report
+
 ## Product Catalog & Master Data — Application Use Cases
 
 **Project:** Mustefa Usman OCCD Soft Drinks Distribution System  
 **Milestone:** Milestone 2B — Product Catalog & Master Data  
 **Slice:** Slice 4 — Application Use Cases  
 **Status:** Completed & Verified — **SYSTEM STOPPED**  
-**Date:** September 9, 2026  
+**Date:** September 9, 2026
 
 ---
 
 ## 1. Files Created
+
 1. `apps/api/src/modules/products/application/use-cases/list-products.use-case.ts`
 2. `apps/api/src/modules/products/application/use-cases/get-product-by-id.use-case.ts`
 3. `apps/api/src/modules/products/application/use-cases/create-product.use-case.ts`
@@ -26,23 +28,27 @@
 ---
 
 ## 2. Files Modified
-*None in this slice.* (Zero existing files modified).
+
+_None in this slice._ (Zero existing files modified).
 
 ---
 
 ## 3. Use Cases Implemented
 
 ### 1. `ListProductsUseCase`
+
 - **Responsibility:** Accepts product filter and pagination parameters and delegates to the repository.
 - **Repository Ports Used:** `ProductRepositoryPort.list(filter)`
 - **Business Rules:** Preserves pagination metadata (`page`, `limit`, `total`, `totalPages`); supports filtering by category, brand, packaging type, status, and text search.
 
 ### 2. `GetProductByIdUseCase`
+
 - **Responsibility:** Retrieves a single product with full relational details.
 - **Repository Ports Used:** `ProductRepositoryPort.findByIdWithDetails(id)`
 - **Business Rules:** Validates that ID is provided; throws `NotFoundError` if the product does not exist.
 
 ### 3. `CreateProductUseCase`
+
 - **Responsibility:** Creates a new product and optionally persists initial packaging variants.
 - **Repository Ports Used:** `ProductRepositoryPort`, `CategoryRepositoryPort`, `BrandRepositoryPort`
 - **Business Rules:**
@@ -56,6 +62,7 @@
   6. Returns the composite `ProductAggregate`.
 
 ### 4. `UpdateProductUseCase`
+
 - **Responsibility:** Updates mutable metadata, classification, and active status of an existing product.
 - **Repository Ports Used:** `ProductRepositoryPort`, `CategoryRepositoryPort`, `BrandRepositoryPort`
 - **Business Rules:**
@@ -66,6 +73,7 @@
   5. Supports soft deactivation/activation via `product.deactivate()` and `product.activate()`.
 
 ### 5. `CreateVariantUseCase`
+
 - **Responsibility:** Adds a new packaging variant / SKU under an existing product.
 - **Repository Ports Used:** `ProductRepositoryPort`
 - **Business Rules:**
@@ -74,6 +82,7 @@
   3. Enforces domain invariants (`unitsPerCrate >= 1`, non-negative `unitPrice`, valid `packagingType`).
 
 ### 6. `UpdateVariantUseCase`
+
 - **Responsibility:** Updates packaging attributes, price, and status for an existing variant.
 - **Repository Ports Used:** `ProductRepositoryPort`
 - **Business Rules:**
@@ -82,11 +91,13 @@
   3. Supports soft deactivation/activation without hard-deleting the variant.
 
 ### 7. `ListCategoriesUseCase`
+
 - **Responsibility:** Lists product categories with optional status and search filtering.
 - **Repository Ports Used:** `CategoryRepositoryPort.list(filter)`
 - **Business Rules:** Direct repository delegation; orders alphabetically by name.
 
 ### 8. `CreateCategoryUseCase`
+
 - **Responsibility:** Registers a new category.
 - **Repository Ports Used:** `CategoryRepositoryPort`
 - **Business Rules:**
@@ -94,11 +105,13 @@
   2. Enforces uppercase alphanumeric slug invariant via `CategoryEntity.create`.
 
 ### 9. `ListBrandsUseCase`
+
 - **Responsibility:** Lists beverage brands with optional filtering.
 - **Repository Ports Used:** `BrandRepositoryPort.list(filter)`
 - **Business Rules:** Direct repository delegation.
 
 ### 10. `CreateBrandUseCase`
+
 - **Responsibility:** Registers a new brand.
 - **Repository Ports Used:** `BrandRepositoryPort`
 - **Business Rules:**
@@ -112,6 +125,7 @@
 **Is `CreateProduct` with inline variants truly atomic with the current architecture?**
 
 **No, it is not fully atomic across a hardware/network crash.**
+
 - **Current Architecture State:** The `ProductRepositoryPort` interface exposes `create(product)` and `createVariant(variant)` as separate methods. In `CreateProductUseCase`, the product is inserted first, followed by sequential variant insertions.
 - **Why Drizzle Transactions Were Not Introduced in the Use Case:** In strict accordance with Hexagonal Architecture rules, the application layer MUST NOT import Drizzle or PostgreSQL transaction primitives directly (`db.transaction(...)`).
 - **Architectural Capability Missing:** To make composite operations atomic without leaking Drizzle into use cases, the architecture requires either:
@@ -124,6 +138,7 @@
 ## 5. Error Semantics & Classification
 
 All use cases uniformly utilize the established shared error hierarchy from `apps/api/src/shared/errors/app-error.ts`:
+
 - **`NotFoundError` (HTTP 404):** Thrown when a referenced category, brand, product, or variant does not exist.
 - **`ConflictError` (HTTP 409):** Thrown when a category code, brand code, product code, or variant SKU is already in use.
 - **`ValidationError` (HTTP 400):** Thrown when missing required inputs or when intrinsic domain validation fails (e.g. `unitsPerCrate < 1`, negative price, invalid slug formatting).
@@ -133,6 +148,7 @@ All use cases uniformly utilize the established shared error hierarchy from `app
 ## 6. Dependency Audit
 
 A comprehensive search across `apps/api/src/modules/products/application/use-cases/` verified **zero** imports of:
+
 - `drizzle-orm`
 - `pg`
 - `express`
@@ -166,13 +182,13 @@ The application use cases depend exclusively on application ports, domain entiti
 
 ## 8. Full Verification Matrix
 
-| Verification Step | Command | Result | Details |
-|---|---|:---:|---|
-| Contracts Package Build | `pnpm --filter @occd/contracts build` | **PASSED** | 0 errors |
-| Workspace Typecheck | `pnpm run typecheck` | **PASSED** | 7/7 packages, 0 errors |
-| Full Workspace Test Suite | `pnpm run test` | **PASSED** | **96/96 tests passed** (100% pass rate) |
-| Workspace Linter | `pnpm run lint` | **PASSED** | 0 warnings, 0 errors |
-| Workspace Production Build | `pnpm run build` | **PASSED** | All applications & packages built cleanly |
+| Verification Step          | Command                               |   Result   | Details                                   |
+| -------------------------- | ------------------------------------- | :--------: | ----------------------------------------- |
+| Contracts Package Build    | `pnpm --filter @occd/contracts build` | **PASSED** | 0 errors                                  |
+| Workspace Typecheck        | `pnpm run typecheck`                  | **PASSED** | 7/7 packages, 0 errors                    |
+| Full Workspace Test Suite  | `pnpm run test`                       | **PASSED** | **96/96 tests passed** (100% pass rate)   |
+| Workspace Linter           | `pnpm run lint`                       | **PASSED** | 0 warnings, 0 errors                      |
+| Workspace Production Build | `pnpm run build`                      | **PASSED** | All applications & packages built cleanly |
 
 ---
 

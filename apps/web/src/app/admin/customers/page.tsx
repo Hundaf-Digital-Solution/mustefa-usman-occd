@@ -5,7 +5,13 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/lib/auth-context";
 import { SYSTEM_ROLES } from "@occd/config";
-import { ShieldCheck, Edit3, Check, X as CloseIcon, Loader2 } from "lucide-react";
+import {
+  ShieldCheck,
+  Edit3,
+  Check,
+  X as CloseIcon,
+  Loader2,
+} from "lucide-react";
 import { fetchApi } from "@/lib/api-client";
 import { type CustomerDto } from "@occd/contracts";
 import { CustomerTable } from "@/components/sales/CustomerTable";
@@ -25,32 +31,40 @@ export default function AdminCustomersPage() {
   const [customers, setCustomers] = useState<CustomerDto[]>([]);
   const [selectedBranchId, setSelectedBranchId] = useState<string>("ALL");
   const [loading, setLoading] = useState(false);
-  const [detailCustomer, setDetailCustomer] = useState<CustomerDto | null>(null);
+  const [detailCustomer, setDetailCustomer] = useState<CustomerDto | null>(
+    null,
+  );
 
   // Universal Credit Limit configuration state
-  const [universalCreditLimit, setUniversalCreditLimit] = useState<string>("25000.00");
+  const [universalCreditLimit, setUniversalCreditLimit] =
+    useState<string>("25000.00");
   const [isEditingLimit, setIsEditingLimit] = useState<boolean>(false);
   const [editLimitInput, setEditLimitInput] = useState<string>("25000.00");
   const [savingLimit, setSavingLimit] = useState<boolean>(false);
 
   // Forms state
   const [isCustomerFormOpen, setIsCustomerFormOpen] = useState(false);
-  const [editingCustomer, setEditingCustomer] = useState<CustomerDto | null>(null);
+  const [editingCustomer, setEditingCustomer] = useState<CustomerDto | null>(
+    null,
+  );
 
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-  const [paymentCustomer, setPaymentCustomer] = useState<CustomerDto | null>(null);
+  const [paymentCustomer, setPaymentCustomer] = useState<CustomerDto | null>(
+    null,
+  );
 
   const [isLedgerModalOpen, setIsLedgerModalOpen] = useState(false);
-  const [ledgerCustomer, setLedgerCustomer] = useState<CustomerDto | null>(null);
+  const [ledgerCustomer, setLedgerCustomer] = useState<CustomerDto | null>(
+    null,
+  );
 
   const loadUniversalLimit = useCallback(async () => {
     if (!accessToken) return;
     try {
-      const res = await fetchApi<{ universalCreditLimit: string; updatedAt: string }>(
-        "/settings/credit-limit",
-        {},
-        accessToken
-      );
+      const res = await fetchApi<{
+        universalCreditLimit: string;
+        updatedAt: string;
+      }>("/settings/credit-limit", {}, accessToken);
       if (res?.universalCreditLimit) {
         setUniversalCreditLimit(res.universalCreditLimit);
         setEditLimitInput(res.universalCreditLimit);
@@ -68,21 +82,24 @@ export default function AdminCustomersPage() {
         selectedBranchId === "ALL"
           ? "/customers?limit=100"
           : `/customers?branchId=${selectedBranchId}&limit=100`;
-      const res = await fetchApi<{ items: CustomerDto[]; total: number } | CustomerDto[] | { data: CustomerDto[] }>(
-        endpoint,
-        {},
-        accessToken
-      );
+      const res = await fetchApi<
+        | { items: CustomerDto[]; total: number }
+        | CustomerDto[]
+        | { data: CustomerDto[] }
+      >(endpoint, {}, accessToken);
       const list = Array.isArray(res)
         ? res
-        : "items" in res && Array.isArray((res as { items: CustomerDto[] }).items)
-        ? (res as { items: CustomerDto[] }).items
-        : "data" in res && Array.isArray((res as { data: CustomerDto[] }).data)
-        ? (res as { data: CustomerDto[] }).data
-        : [];
+        : "items" in res &&
+            Array.isArray((res as { items: CustomerDto[] }).items)
+          ? (res as { items: CustomerDto[] }).items
+          : "data" in res &&
+              Array.isArray((res as { data: CustomerDto[] }).data)
+            ? (res as { data: CustomerDto[] }).data
+            : [];
       setCustomers(list);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to load customers.";
+      const msg =
+        err instanceof Error ? err.message : "Failed to load customers.";
       toast.error(msg);
     } finally {
       setLoading(false);
@@ -104,25 +121,31 @@ export default function AdminCustomersPage() {
     }
     setSavingLimit(true);
     try {
-      const res = await fetchApi<{ universalCreditLimit: string; updatedAt: string }>(
+      const res = await fetchApi<{
+        universalCreditLimit: string;
+        updatedAt: string;
+      }>(
         "/settings/credit-limit",
         {
           method: "PUT",
           body: JSON.stringify({ universalCreditLimit: num.toFixed(2) }),
         },
-        accessToken
+        accessToken,
       );
       setUniversalCreditLimit(res.universalCreditLimit);
       setEditLimitInput(res.universalCreditLimit);
       setIsEditingLimit(false);
       toast.success(
         `Universal credit limit successfully updated to ETB ${parseFloat(
-          res.universalCreditLimit
-        ).toLocaleString()} across all customer profiles!`
+          res.universalCreditLimit,
+        ).toLocaleString()} across all customer profiles!`,
       );
       loadCustomers();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to update universal credit limit.";
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Failed to update universal credit limit.";
       toast.error(msg);
     } finally {
       setSavingLimit(false);
@@ -151,11 +174,11 @@ export default function AdminCustomersPage() {
 
   const totalOutstanding = customers.reduce(
     (sum, c) => sum + parseFloat(c.currentCreditBalance || "0"),
-    0
+    0,
   );
   const totalCreditLimit = customers.reduce(
     (sum, c) => sum + parseFloat(c.creditLimit || "0"),
-    0
+    0,
   );
 
   return (
@@ -165,8 +188,6 @@ export default function AdminCustomersPage() {
         subtitle="Commercial retailer directory, credit ceiling controls & receivable risk management"
       >
         <div className="space-y-6">
-
-
           {/* On-Page Embedded Customer Form Panel */}
           {isCustomerFormOpen && (
             <CustomerModal
@@ -227,14 +248,20 @@ export default function AdminCustomersPage() {
                     </span>
                   </h3>
                   <p className="text-[11px] text-slate-400 mt-0.5 max-w-2xl">
-                    Strict flat limit applied to all retail shops across all branches. Drivers and warehouse counter staff can onboard customers and issue credit deliveries up to this ceiling without manual approval.
+                    Strict flat limit applied to all retail shops across all
+                    branches. Drivers and warehouse counter staff can onboard
+                    customers and issue credit deliveries up to this ceiling
+                    without manual approval.
                   </p>
                 </div>
               </div>
 
               <div className="shrink-0">
                 {isEditingLimit ? (
-                  <form onSubmit={handleSaveUniversalLimit} className="flex items-center gap-2">
+                  <form
+                    onSubmit={handleSaveUniversalLimit}
+                    className="flex items-center gap-2"
+                  >
                     <div className="relative">
                       <input
                         type="number"
@@ -293,7 +320,9 @@ export default function AdminCustomersPage() {
           {/* Branch Filter & KPI Bar */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4">
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-400 font-semibold">Branch Depot Filter:</span>
+              <span className="text-xs text-slate-400 font-semibold">
+                Branch Depot Filter:
+              </span>
               <select
                 value={selectedBranchId}
                 onChange={(e) => setSelectedBranchId(e.target.value)}
@@ -312,14 +341,20 @@ export default function AdminCustomersPage() {
               <div>
                 Total Debt:{" "}
                 <span className="text-amber-400 font-bold font-mono">
-                  ETB {totalOutstanding.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  ETB{" "}
+                  {totalOutstanding.toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                  })}
                 </span>
               </div>
               <div className="w-px h-4 bg-slate-800" />
               <div>
                 Total Credit Ceilings:{" "}
                 <span className="text-emerald-400 font-bold font-mono">
-                  ETB {totalCreditLimit.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  ETB{" "}
+                  {totalCreditLimit.toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                  })}
                 </span>
               </div>
             </div>

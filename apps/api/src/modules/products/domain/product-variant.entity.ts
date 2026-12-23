@@ -1,9 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { ValidationError } from "../../../shared/errors/app-error.js";
-import { ProductVariantPrimitive, VALID_PACKAGING_TYPES } from "./product.types.js";
+import {
+  ProductVariantPrimitive,
+  VALID_PACKAGING_TYPES,
+} from "./product.types.js";
 
 const SLUG_REGEX = /^[A-Z0-9_-]+$/;
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface CreateProductVariantProps {
   id?: string;
@@ -58,7 +62,7 @@ export class ProductVariantEntity {
     private _bottleDepositPrice: string,
     private _isActive: boolean,
     private readonly _createdAt: Date,
-    private _updatedAt: Date
+    private _updatedAt: Date,
   ) {}
 
   public static create(props: CreateProductVariantProps): ProductVariantEntity {
@@ -68,13 +72,26 @@ export class ProductVariantEntity {
     const name = props.name?.trim();
     const sizeVolume = props.sizeVolume?.trim();
     const packagingType = props.packagingType?.trim();
-    const unitsPerCrate = props.unitsPerCrate !== undefined ? props.unitsPerCrate : 1;
-    const normalizedPrice = ProductVariantEntity.normalizePrice(props.unitPrice);
+    const unitsPerCrate =
+      props.unitsPerCrate !== undefined ? props.unitsPerCrate : 1;
+    const normalizedPrice = ProductVariantEntity.normalizePrice(
+      props.unitPrice,
+    );
     const supplierProductCode = props.supplierProductCode?.trim() || null;
-    const containerVolumeMl = props.containerVolumeMl !== undefined && props.containerVolumeMl !== null ? props.containerVolumeMl : null;
-    const isReturnable = props.isReturnable !== undefined ? props.isReturnable : (packagingType === "RGB");
-    const crateDepositPrice = ProductVariantEntity.normalizeDepositPrice(props.crateDepositPrice);
-    const bottleDepositPrice = ProductVariantEntity.normalizeDepositPrice(props.bottleDepositPrice);
+    const containerVolumeMl =
+      props.containerVolumeMl !== undefined && props.containerVolumeMl !== null
+        ? props.containerVolumeMl
+        : null;
+    const isReturnable =
+      props.isReturnable !== undefined
+        ? props.isReturnable
+        : packagingType === "RGB";
+    const crateDepositPrice = ProductVariantEntity.normalizeDepositPrice(
+      props.crateDepositPrice,
+    );
+    const bottleDepositPrice = ProductVariantEntity.normalizeDepositPrice(
+      props.bottleDepositPrice,
+    );
     const isActive = props.isActive !== undefined ? props.isActive : true;
     const now = new Date();
 
@@ -104,11 +121,13 @@ export class ProductVariantEntity {
       bottleDepositPrice,
       isActive,
       props.createdAt || now,
-      props.updatedAt || now
+      props.updatedAt || now,
     );
   }
 
-  public static reconstitute(primitive: ProductVariantPrimitive): ProductVariantEntity {
+  public static reconstitute(
+    primitive: ProductVariantPrimitive,
+  ): ProductVariantEntity {
     return new ProductVariantEntity(
       primitive.id,
       primitive.productId,
@@ -125,7 +144,7 @@ export class ProductVariantEntity {
       primitive.bottleDepositPrice ?? "0.00",
       primitive.isActive,
       primitive.createdAt,
-      primitive.updatedAt
+      primitive.updatedAt,
     );
   }
 
@@ -238,7 +257,9 @@ export class ProductVariantEntity {
     }
 
     if (props.supplierProductCode !== undefined) {
-      this._supplierProductCode = props.supplierProductCode ? props.supplierProductCode.trim() : null;
+      this._supplierProductCode = props.supplierProductCode
+        ? props.supplierProductCode.trim()
+        : null;
     }
 
     if (props.containerVolumeMl !== undefined) {
@@ -253,11 +274,15 @@ export class ProductVariantEntity {
     }
 
     if (props.crateDepositPrice !== undefined) {
-      this._crateDepositPrice = ProductVariantEntity.normalizeDepositPrice(props.crateDepositPrice);
+      this._crateDepositPrice = ProductVariantEntity.normalizeDepositPrice(
+        props.crateDepositPrice,
+      );
     }
 
     if (props.bottleDepositPrice !== undefined) {
-      this._bottleDepositPrice = ProductVariantEntity.normalizeDepositPrice(props.bottleDepositPrice);
+      this._bottleDepositPrice = ProductVariantEntity.normalizeDepositPrice(
+        props.bottleDepositPrice,
+      );
     }
 
     this._updatedAt = new Date();
@@ -285,7 +310,9 @@ export class ProductVariantEntity {
   }
 
   // Invariant validation
-  private static validateProductId(productId?: string): asserts productId is string {
+  private static validateProductId(
+    productId?: string,
+  ): asserts productId is string {
     if (!productId || productId.length === 0) {
       throw new ValidationError("Product ID is required for variant");
     }
@@ -303,7 +330,7 @@ export class ProductVariantEntity {
     }
     if (!SLUG_REGEX.test(sku)) {
       throw new ValidationError(
-        `Variant SKU '${sku}' must be uppercase alphanumeric with dashes or underscores (e.g. CC-RGB-350)`
+        `Variant SKU '${sku}' must be uppercase alphanumeric with dashes or underscores (e.g. CC-RGB-350)`,
       );
     }
   }
@@ -317,27 +344,35 @@ export class ProductVariantEntity {
     }
   }
 
-  private static validateSizeVolume(sizeVolume?: string): asserts sizeVolume is string {
+  private static validateSizeVolume(
+    sizeVolume?: string,
+  ): asserts sizeVolume is string {
     if (!sizeVolume || sizeVolume.length === 0) {
       throw new ValidationError("Variant size volume is required");
     }
     if (sizeVolume.length > 50) {
-      throw new ValidationError("Variant size volume must not exceed 50 characters");
+      throw new ValidationError(
+        "Variant size volume must not exceed 50 characters",
+      );
     }
   }
 
-  private static validatePackagingType(packagingType?: string): asserts packagingType is string {
+  private static validatePackagingType(
+    packagingType?: string,
+  ): asserts packagingType is string {
     if (!packagingType || packagingType.length === 0) {
       throw new ValidationError("Variant packaging type is required");
     }
     if (!VALID_PACKAGING_TYPES.includes(packagingType)) {
       throw new ValidationError(
-        `Invalid packaging type '${packagingType}'. Supported types: ${VALID_PACKAGING_TYPES.join(", ")}`
+        `Invalid packaging type '${packagingType}'. Supported types: ${VALID_PACKAGING_TYPES.join(", ")}`,
       );
     }
   }
 
-  private static validateUnitsPerCrate(unitsPerCrate?: number): asserts unitsPerCrate is number {
+  private static validateUnitsPerCrate(
+    unitsPerCrate?: number,
+  ): asserts unitsPerCrate is number {
     if (unitsPerCrate === undefined || unitsPerCrate === null) {
       throw new ValidationError("Units per crate is required");
     }
@@ -345,7 +380,9 @@ export class ProductVariantEntity {
       throw new ValidationError("Units per crate must be an integer");
     }
     if (unitsPerCrate < 1) {
-      throw new ValidationError("Units per crate must be greater than or equal to 1");
+      throw new ValidationError(
+        "Units per crate must be greater than or equal to 1",
+      );
     }
   }
 

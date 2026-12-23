@@ -136,7 +136,7 @@ describe("Milestone 6: Finance Shared Contracts & Money Value Object", () => {
           name: "Invalid Code",
           category: ACCOUNT_CATEGORIES.ASSET,
           normalBalance: NORMAL_BALANCES.DEBIT,
-        })
+        }),
       ).toThrow();
     });
   });
@@ -164,7 +164,7 @@ describe("Milestone 6: Finance Shared Contracts & Money Value Object", () => {
           calendarType: FISCAL_CALENDAR_TYPES.GREGORIAN,
           startDate: "01-01-2026", // Invalid format
           endDate: "2026-12-31",
-        })
+        }),
       ).toThrow();
     });
   });
@@ -213,7 +213,7 @@ describe("Milestone 6: Finance Shared Contracts & Money Value Object", () => {
               creditAmount: "0.00",
             },
           ],
-        })
+        }),
       ).toThrow();
     });
   });
@@ -267,7 +267,7 @@ describe("Milestone 6: Finance Shared Contracts & Money Value Object", () => {
               amount: "0.00", // Invalid: must be positive
             },
           ],
-        })
+        }),
       ).toThrow();
     });
   });

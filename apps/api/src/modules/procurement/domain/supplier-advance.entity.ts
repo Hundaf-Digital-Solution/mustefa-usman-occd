@@ -17,7 +17,12 @@ export class SupplierAdvance {
   public static create(
     params: Omit<
       SupplierAdvanceProps,
-      "id" | "consumedAmount" | "remainingAmount" | "status" | "createdAt" | "updatedAt"
+      | "id"
+      | "consumedAmount"
+      | "remainingAmount"
+      | "status"
+      | "createdAt"
+      | "updatedAt"
     > & {
       id?: string;
       consumedAmount?: string;
@@ -25,7 +30,7 @@ export class SupplierAdvance {
       status?: SupplierAdvanceProps["status"];
       createdAt?: Date;
       updatedAt?: Date;
-    }
+    },
   ): SupplierAdvance {
     const id = params.id ?? crypto.randomUUID();
     const now = new Date();
@@ -83,7 +88,9 @@ export class SupplierAdvance {
     }
 
     if (!initial.equals(consumed.add(remaining))) {
-      throw new Error("Advance balance mismatch: initial !== consumed + remaining");
+      throw new Error(
+        "Advance balance mismatch: initial !== consumed + remaining",
+      );
     }
   }
 
@@ -93,13 +100,15 @@ export class SupplierAdvance {
     }
 
     if (this.props.status !== SUPPLIER_ADVANCE_STATUS.ACTIVE) {
-      throw new Error(`Cannot apply inactive advance in status '${this.props.status}'`);
+      throw new Error(
+        `Cannot apply inactive advance in status '${this.props.status}'`,
+      );
     }
 
     const currentRemaining = Money.fromDecimal(this.props.remainingAmount);
     if (amount.greaterThan(currentRemaining)) {
       throw new Error(
-        `Applied amount (${amount.toFixed(2)}) exceeds remaining advance balance (${currentRemaining.toFixed(2)})`
+        `Applied amount (${amount.toFixed(2)}) exceeds remaining advance balance (${currentRemaining.toFixed(2)})`,
       );
     }
 
@@ -118,19 +127,45 @@ export class SupplierAdvance {
   }
 
   // Getters
-  public get id(): string { return this.props.id; }
-  public get advanceNumber(): string { return this.props.advanceNumber; }
-  public get supplierId(): string { return this.props.supplierId; }
-  public get supplierName(): string | undefined { return this.props.supplierName; }
-  public get branchId(): string { return this.props.branchId; }
-  public get branchName(): string | undefined { return this.props.branchName; }
-  public get paymentId(): string { return this.props.paymentId; }
-  public get initialAmount(): string { return this.props.initialAmount; }
-  public get consumedAmount(): string { return this.props.consumedAmount; }
-  public get remainingAmount(): string { return this.props.remainingAmount; }
-  public get status(): SupplierAdvanceProps["status"] { return this.props.status; }
-  public get createdAt(): Date { return this.props.createdAt; }
-  public get updatedAt(): Date { return this.props.updatedAt; }
+  public get id(): string {
+    return this.props.id;
+  }
+  public get advanceNumber(): string {
+    return this.props.advanceNumber;
+  }
+  public get supplierId(): string {
+    return this.props.supplierId;
+  }
+  public get supplierName(): string | undefined {
+    return this.props.supplierName;
+  }
+  public get branchId(): string {
+    return this.props.branchId;
+  }
+  public get branchName(): string | undefined {
+    return this.props.branchName;
+  }
+  public get paymentId(): string {
+    return this.props.paymentId;
+  }
+  public get initialAmount(): string {
+    return this.props.initialAmount;
+  }
+  public get consumedAmount(): string {
+    return this.props.consumedAmount;
+  }
+  public get remainingAmount(): string {
+    return this.props.remainingAmount;
+  }
+  public get status(): SupplierAdvanceProps["status"] {
+    return this.props.status;
+  }
+  public get createdAt(): Date {
+    return this.props.createdAt;
+  }
+  public get updatedAt(): Date {
+    return this.props.updatedAt;
+  }
 
   public toJSON(): SupplierAdvanceProps {
     return { ...this.props };

@@ -136,7 +136,8 @@ export default function AdminDashboardPage() {
   const [stockBalances, setStockBalances] = useState<WarehouseBalanceDto[]>([]);
 
   // On-Page Inline Receipt Preview (Zero popup modals!)
-  const [selectedSaleForReceipt, setSelectedSaleForReceipt] = useState<SaleDto | null>(null);
+  const [selectedSaleForReceipt, setSelectedSaleForReceipt] =
+    useState<SaleDto | null>(null);
 
   // Staff Shift Handovers Telemetry
   const [handovers, setHandovers] = useState<ShiftHandoverItem[]>([]);
@@ -169,7 +170,11 @@ export default function AdminDashboardPage() {
       let currentBranches = branches;
       if (currentBranches.length === 0) {
         try {
-          const bRes = await fetchApi<BranchDto[]>("/branches", {}, accessToken);
+          const bRes = await fetchApi<BranchDto[]>(
+            "/branches",
+            {},
+            accessToken,
+          );
           if (Array.isArray(bRes)) {
             currentBranches = bRes.filter((b) => b.isActive !== false);
             setBranches(currentBranches);
@@ -180,25 +185,29 @@ export default function AdminDashboardPage() {
       }
 
       const canonicalDepotIds = new Set(currentBranches.map((b) => b.id));
-      const targetBranchIds = selectedBranchId === "ALL"
-        ? currentBranches.map((b) => b.id)
-        : [selectedBranchId];
+      const targetBranchIds =
+        selectedBranchId === "ALL"
+          ? currentBranches.map((b) => b.id)
+          : [selectedBranchId];
 
-      const [
-        productsRes,
-        transfersRes,
-        usersRes,
-        creditLimitRes,
-      ] = await Promise.allSettled([
-        fetchApi<ProductDto[]>("/products", {}, accessToken),
-        fetchApi<StockTransferDto[]>("/inventory/transfers", {}, accessToken),
-        fetchApi<{ data?: UserDto[] } | UserDto[]>("/users", {}, accessToken),
-        fetchApi<{ universalCreditLimit: string }>("/settings/credit-limit", {}, accessToken),
-      ]);
+      const [productsRes, transfersRes, usersRes, creditLimitRes] =
+        await Promise.allSettled([
+          fetchApi<ProductDto[]>("/products", {}, accessToken),
+          fetchApi<StockTransferDto[]>("/inventory/transfers", {}, accessToken),
+          fetchApi<{ data?: UserDto[] } | UserDto[]>("/users", {}, accessToken),
+          fetchApi<{ universalCreditLimit: string }>(
+            "/settings/credit-limit",
+            {},
+            accessToken,
+          ),
+        ]);
 
       // Products
       let productsCount = 0;
-      if (productsRes.status === "fulfilled" && Array.isArray(productsRes.value)) {
+      if (
+        productsRes.status === "fulfilled" &&
+        Array.isArray(productsRes.value)
+      ) {
         productsCount = productsRes.value.length;
       }
 
@@ -207,8 +216,12 @@ export default function AdminDashboardPage() {
       try {
         const vehicleResponses = await Promise.all(
           targetBranchIds.map((bid) =>
-            fetchApi<VehicleDto[]>(`/fleet/vehicles?branchId=${bid}`, {}, accessToken).catch(() => [])
-          )
+            fetchApi<VehicleDto[]>(
+              `/fleet/vehicles?branchId=${bid}`,
+              {},
+              accessToken,
+            ).catch(() => []),
+          ),
         );
         for (const val of vehicleResponses) {
           if (Array.isArray(val)) {
@@ -222,31 +235,42 @@ export default function AdminDashboardPage() {
       // Customers & AR Debt (aggregated strictly across target depots)
       let customersCount = 0;
       let customerDebtSum = 0;
-      let customerList: CustomerDto[] = [];
+      const customerList: CustomerDto[] = [];
       try {
         const custResponses = await Promise.all(
           targetBranchIds.map((bid) =>
-            fetchApi<{ items?: CustomerDto[] } | CustomerDto[]>(`/customers?branchId=${bid}&limit=100`, {}, accessToken).catch(() => [])
-          )
+            fetchApi<{ items?: CustomerDto[] } | CustomerDto[]>(
+              `/customers?branchId=${bid}&limit=100`,
+              {},
+              accessToken,
+            ).catch(() => []),
+          ),
         );
         for (const val of custResponses) {
           const rawCust = Array.isArray(val)
             ? val
-            : val && typeof val === "object" && "items" in val && Array.isArray(val.items)
-            ? val.items
-            : [];
+            : val &&
+                typeof val === "object" &&
+                "items" in val &&
+                Array.isArray(val.items)
+              ? val.items
+              : [];
           customerList.push(...rawCust);
         }
         customersCount = customerList.length;
         customerDebtSum = customerList.reduce(
           (acc, c) => acc + (parseFloat(c.currentCreditBalance || "0") || 0),
-          0
+          0,
         );
 
         // Top 5 Debtors
         const sortedDebtors = [...customerList]
           .filter((c) => parseFloat(c.currentCreditBalance || "0") > 0)
-          .sort((a, b) => parseFloat(b.currentCreditBalance || "0") - parseFloat(a.currentCreditBalance || "0"))
+          .sort(
+            (a, b) =>
+              parseFloat(b.currentCreditBalance || "0") -
+              parseFloat(a.currentCreditBalance || "0"),
+          )
           .slice(0, 5);
         setTopDebtors(sortedDebtors);
       } catch {
@@ -255,17 +279,25 @@ export default function AdminDashboardPage() {
 
       // Transfers (strictly scoped to OCCD canonical depots)
       let transfersCount = 0;
-      if (transfersRes.status === "fulfilled" && Array.isArray(transfersRes.value)) {
+      if (
+        transfersRes.status === "fulfilled" &&
+        Array.isArray(transfersRes.value)
+      ) {
         const rawTransfers = transfersRes.value;
-        const scopedTransfers = selectedBranchId === "ALL"
-          ? rawTransfers.filter(
-              (t) =>
-                (t.sourceBranchId && canonicalDepotIds.has(t.sourceBranchId)) ||
-                (t.destinationBranchId && canonicalDepotIds.has(t.destinationBranchId))
-            )
-          : rawTransfers.filter(
-              (t) => t.sourceBranchId === selectedBranchId || t.destinationBranchId === selectedBranchId
-            );
+        const scopedTransfers =
+          selectedBranchId === "ALL"
+            ? rawTransfers.filter(
+                (t) =>
+                  (t.sourceBranchId &&
+                    canonicalDepotIds.has(t.sourceBranchId)) ||
+                  (t.destinationBranchId &&
+                    canonicalDepotIds.has(t.destinationBranchId)),
+              )
+            : rawTransfers.filter(
+                (t) =>
+                  t.sourceBranchId === selectedBranchId ||
+                  t.destinationBranchId === selectedBranchId,
+              );
         transfersCount = scopedTransfers.length;
       }
 
@@ -275,12 +307,18 @@ export default function AdminDashboardPage() {
         const val = usersRes.value;
         const rawUsers = Array.isArray(val)
           ? val
-          : val && typeof val === "object" && "data" in val && Array.isArray(val.data)
-          ? val.data
-          : [];
-        const scopedUsers = selectedBranchId === "ALL"
-          ? rawUsers.filter((u) => !u.branchId || canonicalDepotIds.has(u.branchId))
-          : rawUsers.filter((u) => u.branchId === selectedBranchId);
+          : val &&
+              typeof val === "object" &&
+              "data" in val &&
+              Array.isArray(val.data)
+            ? val.data
+            : [];
+        const scopedUsers =
+          selectedBranchId === "ALL"
+            ? rawUsers.filter(
+                (u) => !u.branchId || canonicalDepotIds.has(u.branchId),
+              )
+            : rawUsers.filter((u) => u.branchId === selectedBranchId);
         usersCount = scopedUsers.length;
       }
 
@@ -288,29 +326,37 @@ export default function AdminDashboardPage() {
       let salesCount = 0;
       let salesRevenueSum = 0;
       let cashCollectedSum = 0;
-      let salesList: SaleDto[] = [];
+      const salesList: SaleDto[] = [];
       try {
         const salesResponses = await Promise.all(
           targetBranchIds.map((bid) =>
-            fetchApi<{ items?: SaleDto[] } | SaleDto[]>(`/sales?branchId=${bid}&limit=100`, {}, accessToken).catch(() => [])
-          )
+            fetchApi<{ items?: SaleDto[] } | SaleDto[]>(
+              `/sales?branchId=${bid}&limit=100`,
+              {},
+              accessToken,
+            ).catch(() => []),
+          ),
         );
         for (const val of salesResponses) {
           const rawSales = Array.isArray(val)
             ? val
-            : val && typeof val === "object" && "items" in val && Array.isArray(val.items)
-            ? val.items
-            : [];
+            : val &&
+                typeof val === "object" &&
+                "items" in val &&
+                Array.isArray(val.items)
+              ? val.items
+              : [];
           salesList.push(...rawSales);
         }
         salesCount = salesList.length;
         salesRevenueSum = salesList.reduce(
-          (acc, s) => acc + (parseFloat(s.netAmount || s.totalAmount || "0") || 0),
-          0
+          (acc, s) =>
+            acc + (parseFloat(s.netAmount || s.totalAmount || "0") || 0),
+          0,
         );
         cashCollectedSum = salesList.reduce(
           (acc, s) => acc + (parseFloat(s.paidAmount || "0") || 0),
-          0
+          0,
         );
         setRecentSales(salesList.slice(0, 8));
       } catch {
@@ -319,7 +365,10 @@ export default function AdminDashboardPage() {
 
       // Universal Credit Limit
       let uniLimit = "25000.00";
-      if (creditLimitRes.status === "fulfilled" && creditLimitRes.value?.universalCreditLimit) {
+      if (
+        creditLimitRes.status === "fulfilled" &&
+        creditLimitRes.value?.universalCreditLimit
+      ) {
         uniLimit = creditLimitRes.value.universalCreditLimit;
       }
 
@@ -328,15 +377,22 @@ export default function AdminDashboardPage() {
       try {
         const balanceResponses = await Promise.all(
           targetBranchIds.map((bid) =>
-            fetchApi<WarehouseBalanceDto[]>(`/inventory/balances?branchId=${bid}`, {}, accessToken).catch(() => [])
-          )
+            fetchApi<WarehouseBalanceDto[]>(
+              `/inventory/balances?branchId=${bid}`,
+              {},
+              accessToken,
+            ).catch(() => []),
+          ),
         );
         const allBalances: WarehouseBalanceDto[] = [];
         for (const res of balanceResponses) {
           if (Array.isArray(res)) allBalances.push(...res);
         }
         setStockBalances(allBalances);
-        cratesTotal = allBalances.reduce((acc, b) => acc + (Number(b.crates) || 0), 0);
+        cratesTotal = allBalances.reduce(
+          (acc, b) => acc + (Number(b.crates) || 0),
+          0,
+        );
       } catch {
         // inventory fallback
       }
@@ -358,9 +414,14 @@ export default function AdminDashboardPage() {
 
       // Load Shift Handovers Telemetry
       const allHandovers = getShiftHandovers();
-      const scopedHandovers = selectedBranchId !== "ALL"
-        ? allHandovers.filter((h) => !h.branchId || h.branchId === selectedBranchId)
-        : allHandovers.filter((h) => !h.branchId || canonicalDepotIds.has(h.branchId));
+      const scopedHandovers =
+        selectedBranchId !== "ALL"
+          ? allHandovers.filter(
+              (h) => !h.branchId || h.branchId === selectedBranchId,
+            )
+          : allHandovers.filter(
+              (h) => !h.branchId || canonicalDepotIds.has(h.branchId),
+            );
       setHandovers(scopedHandovers);
     } catch {
       setStats((s) => ({ ...s, loading: false }));
@@ -385,7 +446,7 @@ export default function AdminDashboardPage() {
           method: "PUT",
           body: JSON.stringify({ universalCreditLimit: num.toFixed(2) }),
         },
-        accessToken
+        accessToken,
       );
       setStats((s) => ({ ...s, universalCreditLimit: num.toFixed(2) }));
       setIsCreditPolicyModalOpen(false);
@@ -411,19 +472,29 @@ export default function AdminDashboardPage() {
       if (credMatch) totalBottleCreditCrates += parseInt(credMatch[1]) || 0;
     } else {
       const rgbCrates = (s.items || []).reduce((acc, it) => {
-        const isRgb = it.packagingType === "RGB" || !it.packagingType || it.packagingType.toLowerCase().includes("bottle");
-        return isRgb ? acc + Math.floor(it.quantity / (it.unitsPerCrate || 24)) : acc;
+        const isRgb =
+          it.packagingType === "RGB" ||
+          !it.packagingType ||
+          it.packagingType.toLowerCase().includes("bottle");
+        return isRgb
+          ? acc + Math.floor(it.quantity / (it.unitsPerCrate || 24))
+          : acc;
       }, 0);
       totalEmptiesSwappedCrates += rgbCrates;
     }
   });
 
-  const totalBottlesCirculation = totalEmptiesSwappedCrates + totalBottleCreditCrates;
+  const totalBottlesCirculation =
+    totalEmptiesSwappedCrates + totalBottleCreditCrates;
   const bottleReturnRate =
-    totalBottlesCirculation > 0 ? Math.round((totalEmptiesSwappedCrates / totalBottlesCirculation) * 100) : 100;
+    totalBottlesCirculation > 0
+      ? Math.round((totalEmptiesSwappedCrates / totalBottlesCirculation) * 100)
+      : 100;
 
   const cashCollectionRate =
-    stats.totalSalesVolume > 0 ? Math.round((stats.totalCashCollected / stats.totalSalesVolume) * 100) : 0;
+    stats.totalSalesVolume > 0
+      ? Math.round((stats.totalCashCollected / stats.totalSalesVolume) * 100)
+      : 0;
 
   // Group stockBalances by Brand for Executive Stock Telemetry
   const brandStockSummaries: Record<
@@ -446,19 +517,26 @@ export default function AdminDashboardPage() {
         branchBreakdown: {},
       };
     }
-    const crt = Number(bal.crates) || Math.floor((bal.availableQuantity || 0) / (bal.unitsPerCrate || 24));
+    const crt =
+      Number(bal.crates) ||
+      Math.floor((bal.availableQuantity || 0) / (bal.unitsPerCrate || 24));
     const btl = Number(bal.availableQuantity) || 0;
     brandStockSummaries[brand].crates += crt;
     brandStockSummaries[brand].bottles += btl;
 
     const bName = bal.branchName || bal.branchCode || "Central Depot";
     if (!brandStockSummaries[brand].branchBreakdown[bName]) {
-      brandStockSummaries[brand].branchBreakdown[bName] = { branchName: bName, crates: 0 };
+      brandStockSummaries[brand].branchBreakdown[bName] = {
+        branchName: bName,
+        crates: 0,
+      };
     }
     brandStockSummaries[brand].branchBreakdown[bName].crates += crt;
   });
 
-  const brandStockList = Object.values(brandStockSummaries).sort((a, b) => b.crates - a.crates);
+  const brandStockList = Object.values(brandStockSummaries).sort(
+    (a, b) => b.crates - a.crates,
+  );
 
   return (
     <ProtectedRoute allowedRoles={[SYSTEM_ROLES.SUPER_ADMIN]}>
@@ -473,7 +551,9 @@ export default function AdminDashboardPage() {
               title="Refresh Live Telemetry"
               className="p-2 rounded-xl text-slate-400 hover:text-white bg-slate-800 border border-slate-700 hover:border-slate-600 transition cursor-pointer"
             >
-              <RefreshCw className={`w-4 h-4 ${stats.loading ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`w-4 h-4 ${stats.loading ? "animate-spin" : ""}`}
+              />
             </button>
             <button
               type="button"
@@ -484,7 +564,10 @@ export default function AdminDashboardPage() {
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition cursor-pointer"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Credit Ceiling: ETB {parseFloat(stats.universalCreditLimit).toLocaleString()}</span>
+              <span>
+                Credit Ceiling: ETB{" "}
+                {parseFloat(stats.universalCreditLimit).toLocaleString()}
+              </span>
             </button>
           </div>
         }
@@ -503,7 +586,8 @@ export default function AdminDashboardPage() {
                 <div className="text-sm font-black text-white">
                   {selectedBranchId === "ALL"
                     ? "Consolidated Enterprise (All Distribution Depots)"
-                    : branches.find((b) => b.id === selectedBranchId)?.name || "Specific Depot"}
+                    : branches.find((b) => b.id === selectedBranchId)?.name ||
+                      "Specific Depot"}
                 </div>
                 <div className="text-[11px] text-slate-400 mt-0.5">
                   {selectedBranchId === "ALL"
@@ -536,7 +620,11 @@ export default function AdminDashboardPage() {
                       : "text-slate-400 hover:text-white hover:bg-slate-800/60"
                   }`}
                 >
-                  🏢 {b.name.replace("Regional Depot", "").replace("Branch", "").trim()}
+                  🏢{" "}
+                  {b.name
+                    .replace("Regional Depot", "")
+                    .replace("Branch", "")
+                    .trim()}
                 </button>
               ))}
             </div>
@@ -547,61 +635,96 @@ export default function AdminDashboardPage() {
             {/* Revenue Invoiced */}
             <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-2 shadow-lg">
               <div className="flex items-center justify-between text-slate-400">
-                <span className="text-xs font-semibold">1. Total Invoiced Sales</span>
+                <span className="text-xs font-semibold">
+                  1. Total Invoiced Sales
+                </span>
                 <TrendingUp className="w-4 h-4 text-emerald-400" />
               </div>
               <div className="text-2xl font-black font-mono text-white">
-                ETB {stats.loading ? "..." : stats.totalSalesVolume.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                ETB{" "}
+                {stats.loading
+                  ? "..."
+                  : stats.totalSalesVolume.toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                    })}
               </div>
               <div className="text-[11px] text-slate-400 flex items-center justify-between">
                 <span>Transactions Logged:</span>
-                <strong className="text-emerald-400 font-mono">{stats.totalSalesCount} Sales</strong>
+                <strong className="text-emerald-400 font-mono">
+                  {stats.totalSalesCount} Sales
+                </strong>
               </div>
             </div>
 
             {/* Cash Collected */}
             <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-2 shadow-lg">
               <div className="flex items-center justify-between text-slate-400">
-                <span className="text-xs font-semibold">2. Cash & Transfers Collected</span>
+                <span className="text-xs font-semibold">
+                  2. Cash & Transfers Collected
+                </span>
                 <DollarSign className="w-4 h-4 text-cyan-400" />
               </div>
               <div className="text-2xl font-black font-mono text-cyan-400">
-                ETB {stats.loading ? "..." : stats.totalCashCollected.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                ETB{" "}
+                {stats.loading
+                  ? "..."
+                  : stats.totalCashCollected.toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                    })}
               </div>
               <div className="text-[11px] text-slate-400 flex items-center justify-between">
                 <span>Collection Rate:</span>
-                <strong className="text-cyan-400 font-mono">{cashCollectionRate}% Collected</strong>
+                <strong className="text-cyan-400 font-mono">
+                  {cashCollectionRate}% Collected
+                </strong>
               </div>
             </div>
 
             {/* Customer AR Debt */}
             <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-2 shadow-lg">
               <div className="flex items-center justify-between text-slate-400">
-                <span className="text-xs font-semibold">3. Retailer AR Debt Exposure</span>
+                <span className="text-xs font-semibold">
+                  3. Retailer AR Debt Exposure
+                </span>
                 <Store className="w-4 h-4 text-amber-400" />
               </div>
               <div className="text-2xl font-black font-mono text-amber-400">
-                ETB {stats.loading ? "..." : stats.totalCustomerDebt.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                ETB{" "}
+                {stats.loading
+                  ? "..."
+                  : stats.totalCustomerDebt.toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                    })}
               </div>
               <div className="text-[11px] text-slate-400 flex items-center justify-between">
                 <span>Active Retailers:</span>
-                <strong className="text-amber-400 font-mono">{stats.totalCustomers} Accounts</strong>
+                <strong className="text-amber-400 font-mono">
+                  {stats.totalCustomers} Accounts
+                </strong>
               </div>
             </div>
 
             {/* Warehouse Stock */}
             <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-2 shadow-lg">
               <div className="flex items-center justify-between text-slate-400">
-                <span className="text-xs font-semibold">4. Warehouse Stock (Depots)</span>
+                <span className="text-xs font-semibold">
+                  4. Warehouse Stock (Depots)
+                </span>
                 <Warehouse className="w-4 h-4 text-purple-400" />
               </div>
               <div className="text-2xl font-black font-mono text-purple-300">
-                {stats.loading ? "..." : stats.totalWarehouseCrates.toLocaleString()}{" "}
-                <span className="text-xs font-sans text-slate-400 font-normal">Crates</span>
+                {stats.loading
+                  ? "..."
+                  : stats.totalWarehouseCrates.toLocaleString()}{" "}
+                <span className="text-xs font-sans text-slate-400 font-normal">
+                  Crates
+                </span>
               </div>
               <div className="text-[11px] text-slate-400 flex items-center justify-between">
                 <span>Delivery Fleet:</span>
-                <strong className="text-purple-300 font-mono">{stats.totalVehicles} Trucks Assigned</strong>
+                <strong className="text-purple-300 font-mono">
+                  {stats.totalVehicles} Trucks Assigned
+                </strong>
               </div>
             </div>
           </div>
@@ -623,13 +746,16 @@ export default function AdminDashboardPage() {
                 </div>
                 <div>
                   <h3 className="text-sm sm:text-base font-black text-white tracking-tight flex items-center gap-2">
-                    <span>Frontline Staff Shift Closings & Cash Office Sign-Off</span>
+                    <span>
+                      Frontline Staff Shift Closings & Cash Office Sign-Off
+                    </span>
                     <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-mono font-bold">
                       {handovers.length} Shifts Today
                     </span>
                   </h3>
                   <p className="text-xs text-slate-400">
-                    Live operational telemetry: Driver route reconciliations & counter sales cash drawer handovers
+                    Live operational telemetry: Driver route reconciliations &
+                    counter sales cash drawer handovers
                   </p>
                 </div>
               </div>
@@ -645,7 +771,9 @@ export default function AdminDashboardPage() {
 
             {handovers.length === 0 ? (
               <div className="py-6 text-center text-xs text-slate-500 bg-slate-950/40 rounded-2xl border border-slate-800/60">
-                No shift handovers logged yet today. When Route Driver Bekele or Counter Seller Abebe submits end-of-shift closing, telemetry reflects here in real time.
+                No shift handovers logged yet today. When Route Driver Bekele or
+                Counter Seller Abebe submits end-of-shift closing, telemetry
+                reflects here in real time.
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -660,18 +788,30 @@ export default function AdminDashboardPage() {
                   >
                     <div className="flex items-start justify-between gap-2 border-b border-slate-800 pb-2.5">
                       <div className="flex items-center gap-2.5">
-                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold ${
-                          h.channel === "VEHICLE"
-                            ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
-                            : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
-                        }`}>
-                          {h.channel === "VEHICLE" ? <Truck className="w-4 h-4" /> : <Store className="w-4 h-4" />}
+                        <div
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold ${
+                            h.channel === "VEHICLE"
+                              ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
+                              : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                          }`}
+                        >
+                          {h.channel === "VEHICLE" ? (
+                            <Truck className="w-4 h-4" />
+                          ) : (
+                            <Store className="w-4 h-4" />
+                          )}
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-black text-white">{h.staffName}</span>
+                            <span className="text-xs font-black text-white">
+                              {h.staffName}
+                            </span>
                             <span className="text-[10px] font-mono text-slate-400">
-                              ({h.channel === "VEHICLE" ? `Route Truck ${h.vehiclePlate || "TRK-01"}` : "Counter POS"})
+                              (
+                              {h.channel === "VEHICLE"
+                                ? `Route Truck ${h.vehiclePlate || "TRK-01"}`
+                                : "Counter POS"}
+                              )
                             </span>
                           </div>
                           <span className="text-[10px] text-slate-500 font-mono">
@@ -684,7 +824,9 @@ export default function AdminDashboardPage() {
                         {h.status === "VERIFIED" ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                             <CheckCircle2 className="w-3 h-3" />
-                            <span>Verified by {h.verifiedBy || "Cashier Tigist"}</span>
+                            <span>
+                              Verified by {h.verifiedBy || "Cashier Tigist"}
+                            </span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 animate-pulse">
@@ -698,19 +840,26 @@ export default function AdminDashboardPage() {
                     {/* Telemetry Stats */}
                     <div className="grid grid-cols-3 gap-2 text-xs">
                       <div className="bg-slate-900/80 p-2 rounded-xl border border-slate-800">
-                        <span className="text-[10px] text-slate-400 block">Products Sold</span>
+                        <span className="text-[10px] text-slate-400 block">
+                          Products Sold
+                        </span>
                         <strong className="text-white font-mono">
-                          {h.productsSold.reduce((s, p) => s + p.crates, 0)} Crates
+                          {h.productsSold.reduce((s, p) => s + p.crates, 0)}{" "}
+                          Crates
                         </strong>
                       </div>
                       <div className="bg-emerald-500/10 border border-emerald-500/20 p-2 rounded-xl">
-                        <span className="text-[10px] text-slate-400 block">Physical Cash</span>
+                        <span className="text-[10px] text-slate-400 block">
+                          Physical Cash
+                        </span>
                         <strong className="text-emerald-400 font-mono">
                           ETB {h.finance.cashCollected.toFixed(2)}
                         </strong>
                       </div>
                       <div className="bg-slate-900/80 p-2 rounded-xl border border-slate-800">
-                        <span className="text-[10px] text-slate-400 block">Empties Swapped</span>
+                        <span className="text-[10px] text-slate-400 block">
+                          Empties Swapped
+                        </span>
                         <strong className="text-cyan-400 font-mono">
                           {h.bottles.emptiesReturnedCrates} Crates
                         </strong>
@@ -737,7 +886,8 @@ export default function AdminDashboardPage() {
                     </span>
                   </h3>
                   <p className="text-xs text-slate-400">
-                    Loss prevention telemetry: Tracking physical empty crates swapped vs. bottle credit owed by shops
+                    Loss prevention telemetry: Tracking physical empty crates
+                    swapped vs. bottle credit owed by shops
                   </p>
                 </div>
               </div>
@@ -753,7 +903,8 @@ export default function AdminDashboardPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="bg-slate-950/60 p-4 rounded-2xl border border-emerald-500/20 space-y-1">
                 <span className="text-[11px] font-bold text-emerald-400 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Empties Swapped (1-to-1)
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Empties Swapped
+                  (1-to-1)
                 </span>
                 <div className="text-xl font-black font-mono text-white">
                   {totalEmptiesSwappedCrates.toLocaleString()} Crates
@@ -777,7 +928,8 @@ export default function AdminDashboardPage() {
 
               <div className="bg-slate-950/60 p-4 rounded-2xl border border-slate-800 space-y-1">
                 <span className="text-[11px] font-bold text-slate-300 flex items-center gap-1">
-                  <Boxes className="w-3.5 h-3.5 text-cyan-400" /> Total Bottle Circulation
+                  <Boxes className="w-3.5 h-3.5 text-cyan-400" /> Total Bottle
+                  Circulation
                 </span>
                 <div className="text-xl font-black font-mono text-cyan-300">
                   {totalBottlesCirculation.toLocaleString()} Crates
@@ -797,8 +949,13 @@ export default function AdminDashboardPage() {
                   <Boxes className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-white">Beverage Stock on Hand by Brand</h3>
-                  <p className="text-[11px] text-slate-400">Live crate inventory to drive factory purchase and depot replenishment</p>
+                  <h3 className="text-sm font-black text-white">
+                    Beverage Stock on Hand by Brand
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    Live crate inventory to drive factory purchase and depot
+                    replenishment
+                  </p>
                 </div>
               </div>
               <Link
@@ -826,17 +983,23 @@ export default function AdminDashboardPage() {
                       className="bg-slate-950/60 border border-slate-800/80 hover:border-slate-700 rounded-2xl p-3.5 space-y-2.5 transition"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="font-bold text-xs text-white line-clamp-1">{brand.brandName}</span>
+                        <span className="font-bold text-xs text-white line-clamp-1">
+                          {brand.brandName}
+                        </span>
                         <span
                           className={`px-2 py-0.5 rounded-full text-[9px] font-bold shrink-0 ${
                             isLow
                               ? "bg-rose-500/15 text-rose-400 border border-rose-500/30"
                               : isHealthy
-                              ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                              : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
+                                ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                                : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
                           }`}
                         >
-                          {isLow ? "Low Stock" : isHealthy ? "Optimal" : "Moderate"}
+                          {isLow
+                            ? "Low Stock"
+                            : isHealthy
+                              ? "Optimal"
+                              : "Moderate"}
                         </span>
                       </div>
 
@@ -844,7 +1007,9 @@ export default function AdminDashboardPage() {
                         <div>
                           <div className="text-lg font-black font-mono text-white">
                             {brand.crates.toLocaleString()}{" "}
-                            <span className="text-[10px] text-slate-400 font-sans font-normal">Crates</span>
+                            <span className="text-[10px] text-slate-400 font-sans font-normal">
+                              Crates
+                            </span>
                           </div>
                           <div className="text-[10px] text-slate-500 font-mono">
                             {brand.bottles.toLocaleString()} units
@@ -852,15 +1017,19 @@ export default function AdminDashboardPage() {
                         </div>
                       </div>
 
-                      {selectedBranchId === "ALL" && Object.keys(brand.branchBreakdown).length > 0 && (
-                        <div className="pt-2 border-t border-slate-800/60 text-[10px] text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-1">
-                          {Object.values(brand.branchBreakdown).map((b) => (
-                            <span key={b.branchName}>
-                              {b.branchName}: <strong className="text-slate-200 font-mono">{b.crates} crt</strong>
-                            </span>
-                          ))}
-                        </div>
-                      )}
+                      {selectedBranchId === "ALL" &&
+                        Object.keys(brand.branchBreakdown).length > 0 && (
+                          <div className="pt-2 border-t border-slate-800/60 text-[10px] text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-1">
+                            {Object.values(brand.branchBreakdown).map((b) => (
+                              <span key={b.branchName}>
+                                {b.branchName}:{" "}
+                                <strong className="text-slate-200 font-mono">
+                                  {b.crates} crt
+                                </strong>
+                              </span>
+                            ))}
+                          </div>
+                        )}
                     </div>
                   );
                 })}
@@ -878,8 +1047,12 @@ export default function AdminDashboardPage() {
                     <Store className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-white">Top Indebted Retailers (Credit Risk)</h3>
-                    <p className="text-[11px] text-slate-400">Customers with highest outstanding debt</p>
+                    <h3 className="text-sm font-black text-white">
+                      Top Indebted Retailers (Credit Risk)
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Customers with highest outstanding debt
+                    </p>
                   </div>
                 </div>
                 <Link
@@ -904,23 +1077,39 @@ export default function AdminDashboardPage() {
                   <tbody className="divide-y divide-slate-800/60">
                     {topDebtors.length === 0 ? (
                       <tr>
-                        <td colSpan={4} className="py-6 text-center text-slate-500 text-xs">
+                        <td
+                          colSpan={4}
+                          className="py-6 text-center text-slate-500 text-xs"
+                        >
                           No outstanding customer credit balances found.
                         </td>
                       </tr>
                     ) : (
                       topDebtors.map((cust) => {
-                        const debt = parseFloat(cust.currentCreditBalance || "0");
-                        const limit = parseFloat(cust.creditLimit || stats.universalCreditLimit || "25000");
-                        const usage = limit > 0 ? Math.round((debt / limit) * 100) : 0;
+                        const debt = parseFloat(
+                          cust.currentCreditBalance || "0",
+                        );
+                        const limit = parseFloat(
+                          cust.creditLimit ||
+                            stats.universalCreditLimit ||
+                            "25000",
+                        );
+                        const usage =
+                          limit > 0 ? Math.round((debt / limit) * 100) : 0;
                         const isNearLimit = usage >= 80;
 
                         return (
-                          <tr key={cust.id} className="hover:bg-slate-800/30 transition">
+                          <tr
+                            key={cust.id}
+                            className="hover:bg-slate-800/30 transition"
+                          >
                             <td className="py-3 pl-1">
-                              <div className="font-bold text-white">{cust.name}</div>
+                              <div className="font-bold text-white">
+                                {cust.name}
+                              </div>
                               <div className="text-[10px] text-slate-400 flex items-center gap-1">
-                                {cust.businessName || "Retail Shop"} • <Phone className="w-2.5 h-2.5" /> {cust.phone}
+                                {cust.businessName || "Retail Shop"} •{" "}
+                                <Phone className="w-2.5 h-2.5" /> {cust.phone}
                               </div>
                             </td>
                             <td className="py-3 text-right font-mono font-bold text-amber-400">
@@ -957,8 +1146,12 @@ export default function AdminDashboardPage() {
                     <Warehouse className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-white">Depot Network Comparison</h3>
-                    <p className="text-[11px] text-slate-400">Bale Robe Central Hub vs. Ginir Outpost</p>
+                    <h3 className="text-sm font-black text-white">
+                      Depot Network Comparison
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Bale Robe Central Hub vs. Ginir Outpost
+                    </p>
                   </div>
                 </div>
                 <Link
@@ -979,13 +1172,19 @@ export default function AdminDashboardPage() {
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <strong className="text-white text-xs font-bold">{b.name}</strong>
+                          <strong className="text-white text-xs font-bold">
+                            {b.name}
+                          </strong>
                           <span className="text-[9px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono">
                             {idx === 0 ? "Central Depot" : "Branch Depot"}
                           </span>
                         </div>
                         <div className="text-[11px] text-slate-400">
-                          Region: {b.region || "Operational"} • Universal Credit: ETB {parseFloat(stats.universalCreditLimit).toLocaleString()}
+                          Region: {b.region || "Operational"} • Universal
+                          Credit: ETB{" "}
+                          {parseFloat(
+                            stats.universalCreditLimit,
+                          ).toLocaleString()}
                         </div>
                       </div>
 
@@ -1043,8 +1242,12 @@ export default function AdminDashboardPage() {
                   <Receipt className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-white">Commercial Transactions Stream</h3>
-                  <p className="text-[11px] text-slate-400">Auditing recent route sales and counter invoices</p>
+                  <h3 className="text-sm font-black text-white">
+                    Commercial Transactions Stream
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    Auditing recent route sales and counter invoices
+                  </p>
                 </div>
               </div>
               <Link
@@ -1074,19 +1277,27 @@ export default function AdminDashboardPage() {
                 <tbody className="divide-y divide-slate-800/60">
                   {recentSales.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-8 text-center text-slate-500">
+                      <td
+                        colSpan={9}
+                        className="py-8 text-center text-slate-500"
+                      >
                         No transactions recorded in this scope.
                       </td>
                     </tr>
                   ) : (
                     recentSales.map((sale) => {
-                      const bottleMatch = sale.notes?.match(/\[BOTTLE:\s*([^\]]+)\]/);
+                      const bottleMatch = sale.notes?.match(
+                        /\[BOTTLE:\s*([^\]]+)\]/,
+                      );
                       const bInfo = bottleMatch ? bottleMatch[1] : null;
                       const isFull = bInfo?.includes("FULL_EXCHANGE");
                       const isCredit = bInfo?.includes("BOTTLE_CREDIT");
 
                       return (
-                        <tr key={sale.id} className="hover:bg-slate-800/30 transition">
+                        <tr
+                          key={sale.id}
+                          className="hover:bg-slate-800/30 transition"
+                        >
                           <td className="py-3.5 pl-2 font-mono font-bold text-white">
                             {sale.saleNumber}
                           </td>
@@ -1095,9 +1306,13 @@ export default function AdminDashboardPage() {
                           </td>
                           <td className="py-3.5">
                             {sale.channel === "VEHICLE" ? (
-                              <span className="text-blue-400 font-medium">Route Truck (Driver Bekele)</span>
+                              <span className="text-blue-400 font-medium">
+                                Route Truck (Driver Bekele)
+                              </span>
                             ) : (
-                              <span className="text-amber-400 font-medium">Counter POS (Seller Abebe)</span>
+                              <span className="text-amber-400 font-medium">
+                                Counter POS (Seller Abebe)
+                              </span>
                             )}
                           </td>
                           <td className="py-3.5">
@@ -1107,25 +1322,39 @@ export default function AdminDashboardPage() {
                                   isFull
                                     ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/20"
                                     : isCredit
-                                    ? "bg-rose-500/15 text-rose-400 border border-rose-500/20"
-                                    : "bg-amber-500/15 text-amber-400 border border-amber-500/20"
+                                      ? "bg-rose-500/15 text-rose-400 border border-rose-500/20"
+                                      : "bg-amber-500/15 text-amber-400 border border-amber-500/20"
                                 }`}
                               >
                                 <Wine className="w-3 h-3" />
-                                <span>{isFull ? "Full Swap" : isCredit ? "Bottle Debt" : "Partial"}</span>
+                                <span>
+                                  {isFull
+                                    ? "Full Swap"
+                                    : isCredit
+                                      ? "Bottle Debt"
+                                      : "Partial"}
+                                </span>
                               </span>
                             ) : (
-                              <span className="text-[10px] text-slate-500">1-to-1 Swapped</span>
+                              <span className="text-[10px] text-slate-500">
+                                1-to-1 Swapped
+                              </span>
                             )}
                           </td>
                           <td className="py-3.5 text-right font-mono font-bold text-white">
-                            ETB {parseFloat(sale.netAmount || sale.totalAmount || "0").toFixed(2)}
+                            ETB{" "}
+                            {parseFloat(
+                              sale.netAmount || sale.totalAmount || "0",
+                            ).toFixed(2)}
                           </td>
                           <td className="py-3.5 text-right font-mono text-emerald-400 font-bold">
                             ETB {parseFloat(sale.paidAmount || "0").toFixed(2)}
                           </td>
                           <td className="py-3.5 text-right font-mono text-amber-400 font-bold">
-                            ETB {parseFloat(sale.outstandingAmount || "0").toFixed(2)}
+                            ETB{" "}
+                            {parseFloat(sale.outstandingAmount || "0").toFixed(
+                              2,
+                            )}
                           </td>
                           <td className="py-3.5 text-center">
                             <span
@@ -1133,8 +1362,8 @@ export default function AdminDashboardPage() {
                                 sale.paymentStatus === "PAID"
                                   ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
                                   : sale.paymentStatus === "PARTIAL"
-                                  ? "bg-amber-500/15 text-amber-400 border border-amber-500/30"
-                                  : "bg-rose-500/15 text-rose-400 border border-rose-500/30"
+                                    ? "bg-amber-500/15 text-amber-400 border border-amber-500/30"
+                                    : "bg-rose-500/15 text-rose-400 border border-rose-500/30"
                               }`}
                             >
                               {sale.paymentStatus}
@@ -1197,7 +1426,9 @@ export default function AdminDashboardPage() {
                     </div>
                     <div className="text-[11px] text-slate-400">{p.scope}</div>
                     <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-900 font-mono text-[10px]">
-                      <span className="text-slate-500 truncate">{p.username}</span>
+                      <span className="text-slate-500 truncate">
+                        {p.username}
+                      </span>
                       <button
                         type="button"
                         onClick={() => handleSwitchPersona(p)}
@@ -1220,7 +1451,9 @@ export default function AdminDashboardPage() {
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                  <h3 className="text-sm font-black text-white">Universal Credit Policy</h3>
+                  <h3 className="text-sm font-black text-white">
+                    Universal Credit Policy
+                  </h3>
                 </div>
                 <button
                   type="button"
@@ -1232,7 +1465,9 @@ export default function AdminDashboardPage() {
               </div>
 
               <p className="text-xs text-slate-300 leading-relaxed">
-                Configure the flat universal credit limit automatically assigned to new retailers and enforced across both Bale Robe Depot and Ginir Outpost.
+                Configure the flat universal credit limit automatically assigned
+                to new retailers and enforced across both Bale Robe Depot and
+                Ginir Outpost.
               </p>
 
               <form onSubmit={handleSaveCreditLimit} className="space-y-4">

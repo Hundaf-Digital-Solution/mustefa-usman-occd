@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomUUID } from "node:crypto";
 import { inArray } from "drizzle-orm";
-import { db, checkDatabaseConnection } from "../src/infrastructure/database/client.js";
+import {
+  db,
+  checkDatabaseConnection,
+} from "../src/infrastructure/database/client.js";
 import {
   branchesTable,
   BranchRow,
@@ -154,39 +157,80 @@ describe("Milestone 4: Fleet Infrastructure Repositories & Database Persistence"
   afterAll(async () => {
     // Cleanup in reverse dependency order
     if (cleanup.loadingDocIds.length > 0) {
-      await db.delete(vehicleLoadingLinesTable).where(inArray(vehicleLoadingLinesTable.loadingDocumentId, cleanup.loadingDocIds));
-      await db.delete(vehicleLoadingDocumentsTable).where(inArray(vehicleLoadingDocumentsTable.id, cleanup.loadingDocIds));
+      await db
+        .delete(vehicleLoadingLinesTable)
+        .where(
+          inArray(
+            vehicleLoadingLinesTable.loadingDocumentId,
+            cleanup.loadingDocIds,
+          ),
+        );
+      await db
+        .delete(vehicleLoadingDocumentsTable)
+        .where(inArray(vehicleLoadingDocumentsTable.id, cleanup.loadingDocIds));
     }
     if (cleanup.returnDocIds.length > 0) {
-      await db.delete(vehicleReturnLinesTable).where(inArray(vehicleReturnLinesTable.returnDocumentId, cleanup.returnDocIds));
-      await db.delete(vehicleReturnDocumentsTable).where(inArray(vehicleReturnDocumentsTable.id, cleanup.returnDocIds));
+      await db
+        .delete(vehicleReturnLinesTable)
+        .where(
+          inArray(
+            vehicleReturnLinesTable.returnDocumentId,
+            cleanup.returnDocIds,
+          ),
+        );
+      await db
+        .delete(vehicleReturnDocumentsTable)
+        .where(inArray(vehicleReturnDocumentsTable.id, cleanup.returnDocIds));
     }
     if (cleanup.balanceVehicleIds.length > 0) {
-      await db.delete(inventoryVehicleBalancesTable).where(inArray(inventoryVehicleBalancesTable.vehicleId, cleanup.balanceVehicleIds));
+      await db
+        .delete(inventoryVehicleBalancesTable)
+        .where(
+          inArray(
+            inventoryVehicleBalancesTable.vehicleId,
+            cleanup.balanceVehicleIds,
+          ),
+        );
     }
     if (cleanup.driverIds.length > 0) {
-      await db.delete(driversTable).where(inArray(driversTable.id, cleanup.driverIds));
+      await db
+        .delete(driversTable)
+        .where(inArray(driversTable.id, cleanup.driverIds));
     }
     if (cleanup.vehicleIds.length > 0) {
-      await db.delete(vehiclesTable).where(inArray(vehiclesTable.id, cleanup.vehicleIds));
+      await db
+        .delete(vehiclesTable)
+        .where(inArray(vehiclesTable.id, cleanup.vehicleIds));
     }
     if (cleanup.variantIds.length > 0) {
-      await db.delete(productVariantsTable).where(inArray(productVariantsTable.id, cleanup.variantIds));
+      await db
+        .delete(productVariantsTable)
+        .where(inArray(productVariantsTable.id, cleanup.variantIds));
     }
     if (cleanup.productIds.length > 0) {
-      await db.delete(productsTable).where(inArray(productsTable.id, cleanup.productIds));
+      await db
+        .delete(productsTable)
+        .where(inArray(productsTable.id, cleanup.productIds));
     }
     if (cleanup.brandIds.length > 0) {
-      await db.delete(brandsTable).where(inArray(brandsTable.id, cleanup.brandIds));
+      await db
+        .delete(brandsTable)
+        .where(inArray(brandsTable.id, cleanup.brandIds));
     }
     if (cleanup.categoryIds.length > 0) {
-      await db.delete(productCategoriesTable).where(inArray(productCategoriesTable.id, cleanup.categoryIds));
+      await db
+        .delete(productCategoriesTable)
+        .where(inArray(productCategoriesTable.id, cleanup.categoryIds));
     }
     if (cleanup.userIds.length > 0) {
-      await db.delete(usersTable).where(inArray(usersTable.id, cleanup.userIds));
+      await db
+        .delete(usersTable)
+        .where(inArray(usersTable.id, cleanup.userIds));
     }
     if (cleanup.branchIds.length > 0) {
-      await db.delete(branchesTable).where(inArray(branchesTable.id, cleanup.branchIds));
+      await db
+        .delete(branchesTable)
+        .where(inArray(branchesTable.id, cleanup.branchIds));
     }
   });
 
@@ -250,7 +294,10 @@ describe("Milestone 4: Fleet Infrastructure Repositories & Database Persistence"
     });
 
     it("should update vehicle details on save", async () => {
-      testVehicle.updateDetails({ capacityCrates: 300, model: "Isuzu NPR 5-Ton Upgraded" });
+      testVehicle.updateDetails({
+        capacityCrates: 300,
+        model: "Isuzu NPR 5-Ton Upgraded",
+      });
       await vehicleRepo.save(testVehicle);
 
       const updated = await vehicleRepo.findById(testVehicle.id);
@@ -341,7 +388,8 @@ describe("Milestone 4: Fleet Infrastructure Repositories & Database Persistence"
 
       await driverRepo.save(testDriver);
 
-      const byVehicle = await driverRepo.findByAssignedVehicleId(assignedVehicleId);
+      const byVehicle =
+        await driverRepo.findByAssignedVehicleId(assignedVehicleId);
       expect(byVehicle).not.toBeNull();
       expect(byVehicle!.id).toBe(testDriver.id);
     });
@@ -391,7 +439,10 @@ describe("Milestone 4: Fleet Infrastructure Repositories & Database Persistence"
 
       await balanceRepo.save(balance);
 
-      const found = await balanceRepo.findByVehicleAndVariant(vehicleId, testVariantId);
+      const found = await balanceRepo.findByVehicleAndVariant(
+        vehicleId,
+        testVariantId,
+      );
       expect(found).not.toBeNull();
       expect(found!.quantityOnHand).toBe(144);
     });
@@ -399,7 +450,10 @@ describe("Milestone 4: Fleet Infrastructure Repositories & Database Persistence"
     it("should find balance for update inside transaction", async () => {
       await db.transaction(async (tx) => {
         const txBalanceRepo = new DrizzleVehicleBalanceRepository(tx);
-        const locked = await txBalanceRepo.findByVehicleAndVariantForUpdate(vehicleId, testVariantId);
+        const locked = await txBalanceRepo.findByVehicleAndVariantForUpdate(
+          vehicleId,
+          testVariantId,
+        );
         expect(locked).not.toBeNull();
         expect(locked!.quantityOnHand).toBe(144);
 
@@ -407,14 +461,20 @@ describe("Milestone 4: Fleet Infrastructure Repositories & Database Persistence"
         await txBalanceRepo.save(locked!);
       });
 
-      const updated = await balanceRepo.findByVehicleAndVariant(vehicleId, testVariantId);
+      const updated = await balanceRepo.findByVehicleAndVariant(
+        vehicleId,
+        testVariantId,
+      );
       expect(updated!.quantityOnHand).toBe(168);
     });
 
     it("should find multiple balances for update", async () => {
       await db.transaction(async (tx) => {
         const txBalanceRepo = new DrizzleVehicleBalanceRepository(tx);
-        const map = await txBalanceRepo.findManyByVehicleAndVariantsForUpdate(vehicleId, [testVariantId]);
+        const map = await txBalanceRepo.findManyByVehicleAndVariantsForUpdate(
+          vehicleId,
+          [testVariantId],
+        );
         expect(map.has(testVariantId)).toBe(true);
         expect(map.get(testVariantId)!.quantityOnHand).toBe(168);
       });
@@ -446,7 +506,7 @@ describe("Milestone 4: Fleet Infrastructure Repositories & Database Persistence"
           code: `TRK-LOD-${Date.now().toString().slice(-4)}`,
           plateNumber: `ET-6-${Date.now().toString().slice(-5)}`,
           capacityCrates: 200,
-        })
+        }),
       );
       vehicleId = v.id;
       cleanup.vehicleIds.push(vehicleId);
@@ -456,19 +516,25 @@ describe("Milestone 4: Fleet Infrastructure Repositories & Database Persistence"
           userId: testUserId,
           branchId: testBranch.id,
           licenseNumber: `DL-LOD-${Date.now().toString().slice(-4)}`,
-        })
+        }),
       );
       driverId = d.id;
       cleanup.driverIds.push(driverId);
     });
 
     it("should generate next loading document number", async () => {
-      const docNum = await loadingRepo.generateNextDocumentNumber(testBranch.code);
-      expect(docNum).toMatch(new RegExp(`^VLD-${testBranch.code}-\\d{8}-\\d{4}$`));
+      const docNum = await loadingRepo.generateNextDocumentNumber(
+        testBranch.code,
+      );
+      expect(docNum).toMatch(
+        new RegExp(`^VLD-${testBranch.code}-\\d{8}-\\d{4}$`),
+      );
     });
 
     it("should save loading document with lines and retrieve it", async () => {
-      const docNum = await loadingRepo.generateNextDocumentNumber(testBranch.code);
+      const docNum = await loadingRepo.generateNextDocumentNumber(
+        testBranch.code,
+      );
       const doc = VehicleLoadingDocumentEntity.create({
         documentNumber: docNum,
         branchId: testBranch.id,
@@ -502,7 +568,9 @@ describe("Milestone 4: Fleet Infrastructure Repositories & Database Persistence"
       const existing = await loadingRepo.findById(doc);
       expect(existing).not.toBeNull();
 
-      const byNum = await loadingRepo.findByDocumentNumber(existing!.documentNumber);
+      const byNum = await loadingRepo.findByDocumentNumber(
+        existing!.documentNumber,
+      );
       expect(byNum).not.toBeNull();
       expect(byNum!.id).toBe(doc);
 
@@ -529,7 +597,7 @@ describe("Milestone 4: Fleet Infrastructure Repositories & Database Persistence"
           code: `TRK-RET-${Date.now().toString().slice(-4)}`,
           plateNumber: `ET-7-${Date.now().toString().slice(-5)}`,
           capacityCrates: 200,
-        })
+        }),
       );
       vehicleId = v.id;
       cleanup.vehicleIds.push(vehicleId);
@@ -551,19 +619,25 @@ describe("Milestone 4: Fleet Infrastructure Repositories & Database Persistence"
           userId: returnDriverUser,
           branchId: testBranch.id,
           licenseNumber: `DL-RET-${Date.now().toString().slice(-4)}`,
-        })
+        }),
       );
       driverId = d.id;
       cleanup.driverIds.push(driverId);
     });
 
     it("should generate next return document number", async () => {
-      const docNum = await returnRepo.generateNextDocumentNumber(testBranch.code);
-      expect(docNum).toMatch(new RegExp(`^VRD-${testBranch.code}-\\d{8}-\\d{4}$`));
+      const docNum = await returnRepo.generateNextDocumentNumber(
+        testBranch.code,
+      );
+      expect(docNum).toMatch(
+        new RegExp(`^VRD-${testBranch.code}-\\d{8}-\\d{4}$`),
+      );
     });
 
     it("should save return document with saleable and damaged lines", async () => {
-      const docNum = await returnRepo.generateNextDocumentNumber(testBranch.code);
+      const docNum = await returnRepo.generateNextDocumentNumber(
+        testBranch.code,
+      );
       const docId = randomUUID();
 
       const lineSaleable = VehicleReturnLineEntity.create({
@@ -608,7 +682,9 @@ describe("Milestone 4: Fleet Infrastructure Repositories & Database Persistence"
       const doc = cleanup.returnDocIds[0]!;
       const existing = await returnRepo.findById(doc);
 
-      const byNum = await returnRepo.findByDocumentNumber(existing!.documentNumber);
+      const byNum = await returnRepo.findByDocumentNumber(
+        existing!.documentNumber,
+      );
       expect(byNum).not.toBeNull();
       expect(byNum!.id).toBe(doc);
 
@@ -647,7 +723,7 @@ describe("Milestone 4: Fleet Infrastructure Repositories & Database Persistence"
           code: `TRK-ADP-${Date.now().toString().slice(-4)}`,
           plateNumber: `ET-8-${Date.now().toString().slice(-5)}`,
           capacityCrates: 200,
-        })
+        }),
       );
       vehicleId = v.id;
       cleanup.vehicleIds.push(vehicleId);
@@ -659,7 +735,7 @@ describe("Milestone 4: Fleet Infrastructure Repositories & Database Persistence"
           branchId: testBranch.id,
           assignedVehicleId: vehicleId,
           licenseNumber: `DL-ADP-${Date.now().toString().slice(-4)}`,
-        })
+        }),
       );
       driverEntityId = d.id;
       cleanup.driverIds.push(driverEntityId);
@@ -670,7 +746,7 @@ describe("Milestone 4: Fleet Infrastructure Repositories & Database Persistence"
           vehicleId,
           variantId: testVariantId,
           quantityOnHand: 72,
-        })
+        }),
       );
     });
 
@@ -693,10 +769,16 @@ describe("Milestone 4: Fleet Infrastructure Repositories & Database Persistence"
     });
 
     it("should get vehicle balance for specific variant", async () => {
-      const balance = await readAdapter.getVehicleBalance(vehicleId, testVariantId);
+      const balance = await readAdapter.getVehicleBalance(
+        vehicleId,
+        testVariantId,
+      );
       expect(balance).toBe(72);
 
-      const nonExistent = await readAdapter.getVehicleBalance(vehicleId, randomUUID());
+      const nonExistent = await readAdapter.getVehicleBalance(
+        vehicleId,
+        randomUUID(),
+      );
       expect(nonExistent).toBe(0);
     });
 
@@ -708,10 +790,12 @@ describe("Milestone 4: Fleet Infrastructure Repositories & Database Persistence"
     });
 
     it("should check if vehicle is available for loading", async () => {
-      const activeCheck = await readAdapter.isVehicleAvailableForLoading(vehicleId);
+      const activeCheck =
+        await readAdapter.isVehicleAvailableForLoading(vehicleId);
       expect(activeCheck.available).toBe(true);
 
-      const missingCheck = await readAdapter.isVehicleAvailableForLoading(randomUUID());
+      const missingCheck =
+        await readAdapter.isVehicleAvailableForLoading(randomUUID());
       expect(missingCheck.available).toBe(false);
       expect(missingCheck.reason).toBe("Vehicle not found");
     });

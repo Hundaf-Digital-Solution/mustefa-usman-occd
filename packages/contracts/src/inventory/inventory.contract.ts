@@ -64,7 +64,9 @@ export const InventoryBalancesQuerySchema = PaginationQuerySchema.extend({
   lowStockOnly: z.coerce.boolean().optional(),
 });
 
-export type InventoryBalancesQuery = z.infer<typeof InventoryBalancesQuerySchema>;
+export type InventoryBalancesQuery = z.infer<
+  typeof InventoryBalancesQuerySchema
+>;
 
 /**
  * ============================================================
@@ -114,7 +116,9 @@ export const InventoryMovementsQuerySchema = PaginationQuerySchema.extend({
   performedByUserId: z.string().uuid("Invalid user UUID").optional(),
 });
 
-export type InventoryMovementsQuery = z.infer<typeof InventoryMovementsQuerySchema>;
+export type InventoryMovementsQuery = z.infer<
+  typeof InventoryMovementsQuerySchema
+>;
 
 /**
  * ============================================================
@@ -127,47 +131,79 @@ export const STOCK_ADJUSTMENT_TYPES = {
   ADJUSTMENT_SUBTRACT: "ADJUSTMENT_SUBTRACT",
 } as const;
 
-export type StockAdjustmentType = (typeof STOCK_ADJUSTMENT_TYPES)[keyof typeof STOCK_ADJUSTMENT_TYPES];
+export type StockAdjustmentType =
+  (typeof STOCK_ADJUSTMENT_TYPES)[keyof typeof STOCK_ADJUSTMENT_TYPES];
 
 export const RecordStockAdjustmentSchema = z
   .object({
     branchId: z.string().uuid("Invalid branch UUID"),
     variantId: z.string().uuid("Invalid variant UUID"),
     adjustmentType: z.enum(["ADJUSTMENT_ADD", "ADJUSTMENT_SUBTRACT"], {
-      errorMap: () => ({ message: "Adjustment type must be ADJUSTMENT_ADD or ADJUSTMENT_SUBTRACT" }),
+      errorMap: () => ({
+        message:
+          "Adjustment type must be ADJUSTMENT_ADD or ADJUSTMENT_SUBTRACT",
+      }),
     }),
-    units: z.number().int("Units must be an integer").positive("Units must be a positive integer").optional(),
-    crates: z.number().int("Crates must be an integer").nonnegative("Crates cannot be negative").optional(),
-    looseUnits: z.number().int("Loose units must be an integer").nonnegative("Loose units cannot be negative").optional(),
+    units: z
+      .number()
+      .int("Units must be an integer")
+      .positive("Units must be a positive integer")
+      .optional(),
+    crates: z
+      .number()
+      .int("Crates must be an integer")
+      .nonnegative("Crates cannot be negative")
+      .optional(),
+    looseUnits: z
+      .number()
+      .int("Loose units must be an integer")
+      .nonnegative("Loose units cannot be negative")
+      .optional(),
     reason: z
       .string()
       .trim()
       .min(2, "Adjustment reason is required (min 2 characters)")
       .max(100, "Reason must not exceed 100 characters"),
-    notes: z.string().trim().max(500, "Notes must not exceed 500 characters").optional().nullable(),
-    batchNumber: z.string().trim().max(100, "Batch number must not exceed 100 characters").optional().nullable(),
+    notes: z
+      .string()
+      .trim()
+      .max(500, "Notes must not exceed 500 characters")
+      .optional()
+      .nullable(),
+    batchNumber: z
+      .string()
+      .trim()
+      .max(100, "Batch number must not exceed 100 characters")
+      .optional()
+      .nullable(),
   })
   .refine(
     (data) => {
       const hasUnits = data.units !== undefined && data.units > 0;
       const hasCratesOrLoose =
-        (data.crates !== undefined && data.crates > 0) || (data.looseUnits !== undefined && data.looseUnits > 0);
+        (data.crates !== undefined && data.crates > 0) ||
+        (data.looseUnits !== undefined && data.looseUnits > 0);
       return hasUnits || hasCratesOrLoose;
     },
     {
-      message: "Must provide either positive units or positive crates/loose units",
+      message:
+        "Must provide either positive units or positive crates/loose units",
       path: ["units"],
-    }
+    },
   );
 
-export type RecordStockAdjustmentInput = z.infer<typeof RecordStockAdjustmentSchema>;
+export type RecordStockAdjustmentInput = z.infer<
+  typeof RecordStockAdjustmentSchema
+>;
 
 export const StockAdjustmentResultDtoSchema = z.object({
   balance: WarehouseBalanceDtoSchema,
   movement: InventoryMovementDtoSchema,
 });
 
-export type StockAdjustmentResultDto = z.infer<typeof StockAdjustmentResultDtoSchema>;
+export type StockAdjustmentResultDto = z.infer<
+  typeof StockAdjustmentResultDtoSchema
+>;
 
 /**
  * ============================================================
@@ -178,31 +214,62 @@ export type StockAdjustmentResultDto = z.infer<typeof StockAdjustmentResultDtoSc
 export const StockReceiptItemSchema = z
   .object({
     variantId: z.string().uuid("Invalid variant UUID"),
-    units: z.number().int("Units must be an integer").positive("Units must be a positive integer").optional(),
-    crates: z.number().int("Crates must be an integer").nonnegative("Crates cannot be negative").optional(),
-    looseUnits: z.number().int("Loose units must be an integer").nonnegative("Loose units cannot be negative").optional(),
-    batchNumber: z.string().trim().max(100, "Batch number must not exceed 100 characters").optional().nullable(),
+    units: z
+      .number()
+      .int("Units must be an integer")
+      .positive("Units must be a positive integer")
+      .optional(),
+    crates: z
+      .number()
+      .int("Crates must be an integer")
+      .nonnegative("Crates cannot be negative")
+      .optional(),
+    looseUnits: z
+      .number()
+      .int("Loose units must be an integer")
+      .nonnegative("Loose units cannot be negative")
+      .optional(),
+    batchNumber: z
+      .string()
+      .trim()
+      .max(100, "Batch number must not exceed 100 characters")
+      .optional()
+      .nullable(),
   })
   .refine(
     (data) => {
       const hasUnits = data.units !== undefined && data.units > 0;
       const hasCratesOrLoose =
-        (data.crates !== undefined && data.crates > 0) || (data.looseUnits !== undefined && data.looseUnits > 0);
+        (data.crates !== undefined && data.crates > 0) ||
+        (data.looseUnits !== undefined && data.looseUnits > 0);
       return hasUnits || hasCratesOrLoose;
     },
     {
-      message: "Must provide either positive units or positive crates/loose units for receipt item",
+      message:
+        "Must provide either positive units or positive crates/loose units for receipt item",
       path: ["units"],
-    }
+    },
   );
 
 export type StockReceiptItemInput = z.infer<typeof StockReceiptItemSchema>;
 
 export const RecordStockReceiptSchema = z.object({
   branchId: z.string().uuid("Invalid branch UUID"),
-  supplierReference: z.string().trim().max(100, "Supplier reference must not exceed 100 characters").optional().nullable(),
-  notes: z.string().trim().max(500, "Notes must not exceed 500 characters").optional().nullable(),
-  items: z.array(StockReceiptItemSchema).min(1, "Receipt must contain at least one item"),
+  supplierReference: z
+    .string()
+    .trim()
+    .max(100, "Supplier reference must not exceed 100 characters")
+    .optional()
+    .nullable(),
+  notes: z
+    .string()
+    .trim()
+    .max(500, "Notes must not exceed 500 characters")
+    .optional()
+    .nullable(),
+  items: z
+    .array(StockReceiptItemSchema)
+    .min(1, "Receipt must contain at least one item"),
 });
 
 export type RecordStockReceiptInput = z.infer<typeof RecordStockReceiptSchema>;
@@ -227,22 +294,41 @@ export type StockReceiptResultDto = z.infer<typeof StockReceiptResultDtoSchema>;
 export const StockTransferItemSchema = z
   .object({
     variantId: z.string().uuid("Invalid variant UUID"),
-    units: z.number().int("Units must be an integer").positive("Units must be a positive integer").optional(),
-    crates: z.number().int("Crates must be an integer").nonnegative("Crates cannot be negative").optional(),
-    looseUnits: z.number().int("Loose units must be an integer").nonnegative("Loose units cannot be negative").optional(),
-    batchNumber: z.string().trim().max(100, "Batch number must not exceed 100 characters").optional().nullable(),
+    units: z
+      .number()
+      .int("Units must be an integer")
+      .positive("Units must be a positive integer")
+      .optional(),
+    crates: z
+      .number()
+      .int("Crates must be an integer")
+      .nonnegative("Crates cannot be negative")
+      .optional(),
+    looseUnits: z
+      .number()
+      .int("Loose units must be an integer")
+      .nonnegative("Loose units cannot be negative")
+      .optional(),
+    batchNumber: z
+      .string()
+      .trim()
+      .max(100, "Batch number must not exceed 100 characters")
+      .optional()
+      .nullable(),
   })
   .refine(
     (data) => {
       const hasUnits = data.units !== undefined && data.units > 0;
       const hasCratesOrLoose =
-        (data.crates !== undefined && data.crates > 0) || (data.looseUnits !== undefined && data.looseUnits > 0);
+        (data.crates !== undefined && data.crates > 0) ||
+        (data.looseUnits !== undefined && data.looseUnits > 0);
       return hasUnits || hasCratesOrLoose;
     },
     {
-      message: "Must provide either positive units or positive crates/loose units for transfer item",
+      message:
+        "Must provide either positive units or positive crates/loose units for transfer item",
       path: ["units"],
-    }
+    },
   );
 
 export type StockTransferItemInput = z.infer<typeof StockTransferItemSchema>;
@@ -251,15 +337,24 @@ export const RecordStockTransferSchema = z
   .object({
     sourceBranchId: z.string().uuid("Invalid source branch UUID"),
     destinationBranchId: z.string().uuid("Invalid destination branch UUID"),
-    notes: z.string().trim().max(500, "Notes must not exceed 500 characters").optional().nullable(),
-    items: z.array(StockTransferItemSchema).min(1, "Transfer must contain at least one item"),
+    notes: z
+      .string()
+      .trim()
+      .max(500, "Notes must not exceed 500 characters")
+      .optional()
+      .nullable(),
+    items: z
+      .array(StockTransferItemSchema)
+      .min(1, "Transfer must contain at least one item"),
   })
   .refine((data) => data.sourceBranchId !== data.destinationBranchId, {
     message: "Source and destination branches cannot be the same",
     path: ["destinationBranchId"],
   });
 
-export type RecordStockTransferInput = z.infer<typeof RecordStockTransferSchema>;
+export type RecordStockTransferInput = z.infer<
+  typeof RecordStockTransferSchema
+>;
 
 export const StockTransferResultDtoSchema = z.object({
   transferId: z.string().uuid(),
@@ -272,7 +367,9 @@ export const StockTransferResultDtoSchema = z.object({
   createdAt: z.union([z.date(), z.string()]),
 });
 
-export type StockTransferResultDto = z.infer<typeof StockTransferResultDtoSchema>;
+export type StockTransferResultDto = z.infer<
+  typeof StockTransferResultDtoSchema
+>;
 
 /**
  * ============================================================
@@ -351,9 +448,21 @@ export type StockTransferDto = z.infer<typeof StockTransferDtoSchema>;
 export const CreateStockTransferItemSchema = z
   .object({
     variantId: z.string().uuid("Invalid variant UUID"),
-    units: z.number().int("Units must be an integer").positive("Units must be positive").optional(),
-    crates: z.number().int("Crates must be an integer").nonnegative("Crates cannot be negative").optional(),
-    looseUnits: z.number().int("Loose units must be an integer").nonnegative("Loose units cannot be negative").optional(),
+    units: z
+      .number()
+      .int("Units must be an integer")
+      .positive("Units must be positive")
+      .optional(),
+    crates: z
+      .number()
+      .int("Crates must be an integer")
+      .nonnegative("Crates cannot be negative")
+      .optional(),
+    looseUnits: z
+      .number()
+      .int("Loose units must be an integer")
+      .nonnegative("Loose units cannot be negative")
+      .optional(),
     batchNumber: z.string().trim().max(100).optional().nullable(),
     notes: z.string().trim().max(500).optional().nullable(),
   })
@@ -366,12 +475,15 @@ export const CreateStockTransferItemSchema = z
       return hasUnits || hasCratesOrLoose;
     },
     {
-      message: "Must provide either positive units or positive crates/loose units",
+      message:
+        "Must provide either positive units or positive crates/loose units",
       path: ["units"],
-    }
+    },
   );
 
-export type CreateStockTransferItemInput = z.infer<typeof CreateStockTransferItemSchema>;
+export type CreateStockTransferItemInput = z.infer<
+  typeof CreateStockTransferItemSchema
+>;
 
 export const CreateStockTransferSchema = z
   .object({
@@ -379,22 +491,33 @@ export const CreateStockTransferSchema = z
     destinationBranchId: z.string().uuid("Invalid destination branch UUID"),
     vehicleId: z.string().uuid("Invalid vehicle UUID").optional().nullable(),
     driverId: z.string().uuid("Invalid driver UUID").optional().nullable(),
-    notes: z.string().trim().max(500, "Notes must not exceed 500 characters").optional().nullable(),
+    notes: z
+      .string()
+      .trim()
+      .max(500, "Notes must not exceed 500 characters")
+      .optional()
+      .nullable(),
     submitDirectly: z.boolean().optional().default(true),
-    items: z.array(CreateStockTransferItemSchema).min(1, "Transfer must contain at least one item"),
+    items: z
+      .array(CreateStockTransferItemSchema)
+      .min(1, "Transfer must contain at least one item"),
   })
   .refine((data) => data.sourceBranchId !== data.destinationBranchId, {
     message: "Source and destination branches cannot be the same",
     path: ["destinationBranchId"],
   });
 
-export type CreateStockTransferInput = z.infer<typeof CreateStockTransferSchema>;
+export type CreateStockTransferInput = z.infer<
+  typeof CreateStockTransferSchema
+>;
 
 export const ApproveStockTransferSchema = z.object({
   notes: z.string().trim().max(500).optional().nullable(),
 });
 
-export type ApproveStockTransferInput = z.infer<typeof ApproveStockTransferSchema>;
+export type ApproveStockTransferInput = z.infer<
+  typeof ApproveStockTransferSchema
+>;
 
 export const DispatchStockTransferItemSchema = z.object({
   variantId: z.string().uuid("Invalid variant UUID"),
@@ -404,7 +527,9 @@ export const DispatchStockTransferItemSchema = z.object({
   batchNumber: z.string().trim().max(100).optional().nullable(),
 });
 
-export type DispatchStockTransferItemInput = z.infer<typeof DispatchStockTransferItemSchema>;
+export type DispatchStockTransferItemInput = z.infer<
+  typeof DispatchStockTransferItemSchema
+>;
 
 export const DispatchStockTransferSchema = z.object({
   vehicleId: z.string().uuid("Invalid vehicle UUID").optional().nullable(),
@@ -413,7 +538,9 @@ export const DispatchStockTransferSchema = z.object({
   dispatchedItems: z.array(DispatchStockTransferItemSchema).optional(),
 });
 
-export type DispatchStockTransferInput = z.infer<typeof DispatchStockTransferSchema>;
+export type DispatchStockTransferInput = z.infer<
+  typeof DispatchStockTransferSchema
+>;
 
 export const ReceiveStockTransferItemSchema = z
   .object({
@@ -430,29 +557,38 @@ export const ReceiveStockTransferItemSchema = z
     (data) => {
       const hasUnits = data.receivedUnits !== undefined;
       const hasCrates =
-        data.receivedCrates !== undefined || data.receivedLooseUnits !== undefined;
+        data.receivedCrates !== undefined ||
+        data.receivedLooseUnits !== undefined;
       return hasUnits || hasCrates;
     },
     {
       message: "Must specify received quantity in units or crates/loose units",
       path: ["receivedUnits"],
-    }
+    },
   );
 
-export type ReceiveStockTransferItemInput = z.infer<typeof ReceiveStockTransferItemSchema>;
+export type ReceiveStockTransferItemInput = z.infer<
+  typeof ReceiveStockTransferItemSchema
+>;
 
 export const ReceiveStockTransferSchema = z.object({
   notes: z.string().trim().max(500).optional().nullable(),
-  items: z.array(ReceiveStockTransferItemSchema).min(1, "Must provide received quantities for items"),
+  items: z
+    .array(ReceiveStockTransferItemSchema)
+    .min(1, "Must provide received quantities for items"),
 });
 
-export type ReceiveStockTransferInput = z.infer<typeof ReceiveStockTransferSchema>;
+export type ReceiveStockTransferInput = z.infer<
+  typeof ReceiveStockTransferSchema
+>;
 
 export const CancelStockTransferSchema = z.object({
   reason: z.string().trim().min(2, "Cancellation reason is required").max(500),
 });
 
-export type CancelStockTransferInput = z.infer<typeof CancelStockTransferSchema>;
+export type CancelStockTransferInput = z.infer<
+  typeof CancelStockTransferSchema
+>;
 
 export const ListStockTransfersQuerySchema = PaginationQuerySchema.extend({
   sourceBranchId: z.string().uuid().optional(),
@@ -462,7 +598,9 @@ export const ListStockTransfersQuerySchema = PaginationQuerySchema.extend({
   endDate: z.string().trim().optional(),
 });
 
-export type ListStockTransfersQuery = z.infer<typeof ListStockTransfersQuerySchema>;
+export type ListStockTransfersQuery = z.infer<
+  typeof ListStockTransfersQuerySchema
+>;
 
 /**
  * ============================================================
@@ -472,21 +610,47 @@ export type ListStockTransfersQuery = z.infer<typeof ListStockTransfersQuerySche
 
 export const OpeningBalanceItemSchema = z.object({
   variantId: z.string().uuid("Invalid variant UUID"),
-  units: z.number().int("Units must be an integer").nonnegative("Units cannot be negative").optional(),
-  crates: z.number().int("Crates must be an integer").nonnegative("Crates cannot be negative").optional(),
-  looseUnits: z.number().int("Loose units must be an integer").nonnegative("Loose units cannot be negative").optional(),
-  batchNumber: z.string().trim().max(100, "Batch number must not exceed 100 characters").optional().nullable(),
+  units: z
+    .number()
+    .int("Units must be an integer")
+    .nonnegative("Units cannot be negative")
+    .optional(),
+  crates: z
+    .number()
+    .int("Crates must be an integer")
+    .nonnegative("Crates cannot be negative")
+    .optional(),
+  looseUnits: z
+    .number()
+    .int("Loose units must be an integer")
+    .nonnegative("Loose units cannot be negative")
+    .optional(),
+  batchNumber: z
+    .string()
+    .trim()
+    .max(100, "Batch number must not exceed 100 characters")
+    .optional()
+    .nullable(),
 });
 
 export type OpeningBalanceItemInput = z.infer<typeof OpeningBalanceItemSchema>;
 
 export const InitializeOpeningBalanceSchema = z.object({
   branchId: z.string().uuid("Invalid branch UUID"),
-  notes: z.string().trim().max(500, "Notes must not exceed 500 characters").optional().nullable(),
-  items: z.array(OpeningBalanceItemSchema).min(1, "Must provide at least one item for opening balance"),
+  notes: z
+    .string()
+    .trim()
+    .max(500, "Notes must not exceed 500 characters")
+    .optional()
+    .nullable(),
+  items: z
+    .array(OpeningBalanceItemSchema)
+    .min(1, "Must provide at least one item for opening balance"),
 });
 
-export type InitializeOpeningBalanceInput = z.infer<typeof InitializeOpeningBalanceSchema>;
+export type InitializeOpeningBalanceInput = z.infer<
+  typeof InitializeOpeningBalanceSchema
+>;
 
 export const OpeningBalanceResultDtoSchema = z.object({
   branchId: z.string().uuid(),
@@ -495,4 +659,6 @@ export const OpeningBalanceResultDtoSchema = z.object({
   movements: z.array(InventoryMovementDtoSchema),
 });
 
-export type OpeningBalanceResultDto = z.infer<typeof OpeningBalanceResultDtoSchema>;
+export type OpeningBalanceResultDto = z.infer<
+  typeof OpeningBalanceResultDtoSchema
+>;

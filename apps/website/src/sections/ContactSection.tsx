@@ -16,14 +16,22 @@ export function ContactSection() {
     message: "",
   });
 
-  const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+  const [status, setStatus] = useState<
+    "idle" | "submitting" | "success" | "error"
+  >("idle");
   const [errorMessage, setErrorMessage] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name.trim() || !formData.contactInfo.trim() || !formData.message.trim()) {
+    if (
+      !formData.name.trim() ||
+      !formData.contactInfo.trim() ||
+      !formData.message.trim()
+    ) {
       setStatus("error");
-      setErrorMessage("Please fill in your name, contact phone/email, and inquiry details.");
+      setErrorMessage(
+        "Please fill in your name, contact phone/email, and inquiry details.",
+      );
       return;
     }
 
@@ -35,7 +43,10 @@ export function ContactSection() {
   };
 
   return (
-    <section id="contact" className="py-20 sm:py-28 bg-slate-50 relative overflow-hidden">
+    <section
+      id="contact"
+      className="py-20 sm:py-28 bg-slate-50 relative overflow-hidden"
+    >
       <Container className="relative z-10 space-y-16">
         <SectionHeading
           badge="Get in Touch"
@@ -56,14 +67,18 @@ export function ContactSection() {
                   Mustefa Usman OCCD Hubs
                 </h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Direct visits and walk-in counter purchases are welcome at both branch facilities during operating hours.
+                  Direct visits and walk-in counter purchases are welcome at
+                  both branch facilities during operating hours.
                 </p>
               </div>
 
               {/* Branch Cards */}
               <div className="space-y-3.5">
                 {BRANCHES_DATA.map((b) => (
-                  <div key={b.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                  <div
+                    key={b.id}
+                    className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1"
+                  >
                     <div className="flex items-center justify-between">
                       <h4 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
                         <MapPin className="w-4 h-4 text-occd-red-500" />
@@ -73,7 +88,9 @@ export function ContactSection() {
                         Active Hub
                       </span>
                     </div>
-                    <div className="text-xs text-slate-500 pl-5">{b.region} • {b.zone}</div>
+                    <div className="text-xs text-slate-500 pl-5">
+                      {b.region} • {b.zone}
+                    </div>
                     <div className="text-[11px] text-slate-600 pl-5 pt-0.5">
                       {b.storageType}
                     </div>
@@ -85,7 +102,9 @@ export function ContactSection() {
               <div className="pt-4 border-t border-slate-100 flex items-start gap-3 text-xs text-slate-600">
                 <Clock className="w-4 h-4 text-occd-red-500 shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold text-slate-800 block">Operating Hours:</span>
+                  <span className="font-bold text-slate-800 block">
+                    Operating Hours:
+                  </span>
                   <span>{COMPANY_CONTACT_INFO.workingHours}</span>
                 </div>
               </div>
@@ -100,7 +119,8 @@ export function ContactSection() {
                   Send a Retail Inquiry
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-500">
-                  Fill out the form below to request vehicle delivery or place a branch counter pre-order.
+                  Fill out the form below to request vehicle delivery or place a
+                  branch counter pre-order.
                 </p>
               </div>
 
@@ -111,7 +131,9 @@ export function ContactSection() {
                     Inquiry Received!
                   </h4>
                   <p className="text-xs sm:text-sm text-emerald-700 max-w-md mx-auto">
-                    Thank you for reaching out to Mustefa Usman OCCD. Our distribution team for the selected branch will review your request.
+                    Thank you for reaching out to Mustefa Usman OCCD. Our
+                    distribution team for the selected branch will review your
+                    request.
                   </p>
                   <button
                     onClick={() => {
@@ -146,7 +168,9 @@ export function ContactSection() {
                       <input
                         type="text"
                         value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        onChange={(e) =>
+                          setFormData({ ...formData, name: e.target.value })
+                        }
                         placeholder="e.g. Abebe Grocery or Hotel"
                         className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-occd-red-500 text-sm text-slate-900"
                         required
@@ -160,7 +184,12 @@ export function ContactSection() {
                       <input
                         type="text"
                         value={formData.contactInfo}
-                        onChange={(e) => setFormData({ ...formData, contactInfo: e.target.value })}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            contactInfo: e.target.value,
+                          })
+                        }
                         placeholder="e.g. +251 9... or name@email.com"
                         className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-occd-red-500 text-sm text-slate-900"
                         required
@@ -175,11 +204,17 @@ export function ContactSection() {
                       </label>
                       <select
                         value={formData.branch}
-                        onChange={(e) => setFormData({ ...formData, branch: e.target.value })}
+                        onChange={(e) =>
+                          setFormData({ ...formData, branch: e.target.value })
+                        }
                         className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-occd-red-500 text-sm text-slate-900 bg-white"
                       >
-                        <option value="Bale Robe Branch">Bale Robe Branch (Central Hub)</option>
-                        <option value="Ginir Branch">Ginir Branch (East Bale Hub)</option>
+                        <option value="Bale Robe Branch">
+                          Bale Robe Branch (Central Hub)
+                        </option>
+                        <option value="Ginir Branch">
+                          Ginir Branch (East Bale Hub)
+                        </option>
                       </select>
                     </div>
 
@@ -189,13 +224,26 @@ export function ContactSection() {
                       </label>
                       <select
                         value={formData.inquiryType}
-                        onChange={(e) => setFormData({ ...formData, inquiryType: e.target.value })}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            inquiryType: e.target.value,
+                          })
+                        }
                         className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-occd-red-500 text-sm text-slate-900 bg-white"
                       >
-                        <option value="Retail Order Delivery">Scheduled Vehicle Route Delivery</option>
-                        <option value="Branch Counter Direct Purchase">Branch Counter Walk-in / Bulk Order</option>
-                        <option value="RGB Glass Crate Exchange">RGB Glass Bottle Deposit Exchange</option>
-                        <option value="General Distribution Partnership">General Partnership Inquiry</option>
+                        <option value="Retail Order Delivery">
+                          Scheduled Vehicle Route Delivery
+                        </option>
+                        <option value="Branch Counter Direct Purchase">
+                          Branch Counter Walk-in / Bulk Order
+                        </option>
+                        <option value="RGB Glass Crate Exchange">
+                          RGB Glass Bottle Deposit Exchange
+                        </option>
+                        <option value="General Distribution Partnership">
+                          General Partnership Inquiry
+                        </option>
                       </select>
                     </div>
                   </div>
@@ -207,7 +255,9 @@ export function ContactSection() {
                     <textarea
                       rows={4}
                       value={formData.message}
-                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                      onChange={(e) =>
+                        setFormData({ ...formData, message: e.target.value })
+                      }
                       placeholder="Specify estimated crate quantities, preferred products (Coca-Cola, Sprite, Fanta, Ambo Wuha), and your store location..."
                       className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-occd-red-500 text-sm text-slate-900 resize-none"
                       required
@@ -219,7 +269,11 @@ export function ContactSection() {
                     disabled={status === "submitting"}
                     className="w-full flex items-center justify-center gap-2 px-6 py-4 rounded-full bg-occd-red-500 hover:bg-occd-red-600 disabled:opacity-50 text-white font-extrabold text-sm uppercase tracking-wider shadow-lg shadow-occd-red-500/25 transition-all"
                   >
-                    <span>{status === "submitting" ? "Submitting Inquiry..." : "Submit Inquiry to OCCD"}</span>
+                    <span>
+                      {status === "submitting"
+                        ? "Submitting Inquiry..."
+                        : "Submit Inquiry to OCCD"}
+                    </span>
                     <Send className="w-4 h-4" />
                   </button>
                 </form>

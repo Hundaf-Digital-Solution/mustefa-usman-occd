@@ -6,10 +6,11 @@ import {
   VehicleReturnLineRow,
 } from "../../../infrastructure/database/schema/fleet.schema.js";
 import { VehicleReturnRepositoryPort } from "../application/ports/vehicle-return-repository.port.js";
+import { VehicleReturnDocumentEntity } from "../domain/vehicle-return.entity.js";
 import {
-  VehicleReturnDocumentEntity,
-} from "../domain/vehicle-return.entity.js";
-import { VehicleReturnFilterOptions, PaginatedResult } from "../domain/fleet.types.js";
+  VehicleReturnFilterOptions,
+  PaginatedResult,
+} from "../domain/fleet.types.js";
 import { type DbClient } from "./fleet-infrastructure.types.js";
 
 /**
@@ -35,11 +36,15 @@ export class DrizzleVehicleReturnRepository implements VehicleReturnRepositoryPo
     return this.mapToEntity(docRows[0]!, lineRows);
   }
 
-  async findByDocumentNumber(documentNumber: string): Promise<VehicleReturnDocumentEntity | null> {
+  async findByDocumentNumber(
+    documentNumber: string,
+  ): Promise<VehicleReturnDocumentEntity | null> {
     const docRows = await this.db
       .select()
       .from(vehicleReturnDocumentsTable)
-      .where(eq(vehicleReturnDocumentsTable.documentNumber, documentNumber.trim()))
+      .where(
+        eq(vehicleReturnDocumentsTable.documentNumber, documentNumber.trim()),
+      )
       .limit(1);
 
     if (docRows.length === 0) return null;
@@ -52,7 +57,9 @@ export class DrizzleVehicleReturnRepository implements VehicleReturnRepositoryPo
     return this.mapToEntity(docRows[0]!, lineRows);
   }
 
-  async list(filter?: VehicleReturnFilterOptions): Promise<PaginatedResult<VehicleReturnDocumentEntity>> {
+  async list(
+    filter?: VehicleReturnFilterOptions,
+  ): Promise<PaginatedResult<VehicleReturnDocumentEntity>> {
     const page = Math.max(1, filter?.page || 1);
     const limit = Math.min(100, Math.max(1, filter?.limit || 20));
     const offset = (page - 1) * limit;
@@ -60,19 +67,29 @@ export class DrizzleVehicleReturnRepository implements VehicleReturnRepositoryPo
     const conditions = [];
 
     if (filter?.branchId) {
-      conditions.push(eq(vehicleReturnDocumentsTable.branchId, filter.branchId));
+      conditions.push(
+        eq(vehicleReturnDocumentsTable.branchId, filter.branchId),
+      );
     }
     if (filter?.vehicleId) {
-      conditions.push(eq(vehicleReturnDocumentsTable.vehicleId, filter.vehicleId));
+      conditions.push(
+        eq(vehicleReturnDocumentsTable.vehicleId, filter.vehicleId),
+      );
     }
     if (filter?.driverId) {
-      conditions.push(eq(vehicleReturnDocumentsTable.driverId, filter.driverId));
+      conditions.push(
+        eq(vehicleReturnDocumentsTable.driverId, filter.driverId),
+      );
     }
     if (filter?.startDate) {
-      conditions.push(gte(vehicleReturnDocumentsTable.createdAt, filter.startDate));
+      conditions.push(
+        gte(vehicleReturnDocumentsTable.createdAt, filter.startDate),
+      );
     }
     if (filter?.endDate) {
-      conditions.push(lte(vehicleReturnDocumentsTable.createdAt, filter.endDate));
+      conditions.push(
+        lte(vehicleReturnDocumentsTable.createdAt, filter.endDate),
+      );
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
@@ -111,7 +128,7 @@ export class DrizzleVehicleReturnRepository implements VehicleReturnRepositoryPo
     }
 
     const items = docRows.map((doc) =>
-      this.mapToEntity(doc, linesByDocId.get(doc.id) ?? [])
+      this.mapToEntity(doc, linesByDocId.get(doc.id) ?? []),
     );
 
     return {
@@ -123,7 +140,9 @@ export class DrizzleVehicleReturnRepository implements VehicleReturnRepositoryPo
     };
   }
 
-  async save(document: VehicleReturnDocumentEntity): Promise<VehicleReturnDocumentEntity> {
+  async save(
+    document: VehicleReturnDocumentEntity,
+  ): Promise<VehicleReturnDocumentEntity> {
     const prim = document.toPrimitives();
 
     await this.db
@@ -167,7 +186,7 @@ export class DrizzleVehicleReturnRepository implements VehicleReturnRepositoryPo
           totalUnits: l.totalUnits,
           batchNumber: l.batchNumber,
           createdAt: l.createdAt,
-        }))
+        })),
       );
     }
 
@@ -182,7 +201,12 @@ export class DrizzleVehicleReturnRepository implements VehicleReturnRepositoryPo
     const [result] = await this.db
       .select({ total: count() })
       .from(vehicleReturnDocumentsTable)
-      .where(gte(vehicleReturnDocumentsTable.createdAt, new Date(now.setHours(0, 0, 0, 0))));
+      .where(
+        gte(
+          vehicleReturnDocumentsTable.createdAt,
+          new Date(now.setHours(0, 0, 0, 0)),
+        ),
+      );
 
     const nextSeq = ((result?.total || 0) + 1).toString().padStart(4, "0");
     return `${prefix}${nextSeq}`;
@@ -190,7 +214,7 @@ export class DrizzleVehicleReturnRepository implements VehicleReturnRepositoryPo
 
   private mapToEntity(
     docRow: VehicleReturnDocumentRow,
-    lineRows: VehicleReturnLineRow[]
+    lineRows: VehicleReturnLineRow[],
   ): VehicleReturnDocumentEntity {
     return VehicleReturnDocumentEntity.reconstitute({
       id: docRow.id,

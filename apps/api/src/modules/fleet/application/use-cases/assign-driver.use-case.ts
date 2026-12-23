@@ -10,7 +10,7 @@ export class AssignDriverUseCase {
     private readonly driverRepo: DriverRepositoryPort,
     private readonly vehicleRepo: VehicleRepositoryPort,
     private readonly branchReadPort: BranchReadPort,
-    private readonly userReadPort: UserReadPort
+    private readonly userReadPort: UserReadPort,
   ) {}
 
   async execute(input: AssignDriverInput): Promise<DriverDto> {
@@ -21,11 +21,15 @@ export class AssignDriverUseCase {
 
     const vehicle = await this.vehicleRepo.findById(input.vehicleId);
     if (!vehicle) {
-      throw new NotFoundError(`Vehicle with ID '${input.vehicleId}' not found.`);
+      throw new NotFoundError(
+        `Vehicle with ID '${input.vehicleId}' not found.`,
+      );
     }
 
     // 1. If another driver was previously assigned to this vehicle, unassign them
-    const previousDriver = await this.driverRepo.findByAssignedVehicleId(vehicle.id);
+    const previousDriver = await this.driverRepo.findByAssignedVehicleId(
+      vehicle.id,
+    );
     if (previousDriver && previousDriver.id !== driver.id) {
       previousDriver.unassignVehicle();
       await this.driverRepo.save(previousDriver);

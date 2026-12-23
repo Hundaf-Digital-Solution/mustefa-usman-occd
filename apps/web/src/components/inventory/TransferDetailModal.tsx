@@ -9,10 +9,7 @@ import {
   Clock,
   Boxes,
 } from "lucide-react";
-import {
-  type StockTransferDto,
-  STOCK_TRANSFER_STATUS,
-} from "@occd/contracts";
+import { type StockTransferDto, STOCK_TRANSFER_STATUS } from "@occd/contracts";
 
 interface TransferDetailModalProps {
   isOpen: boolean;
@@ -94,11 +91,19 @@ export function TransferDetailModal({
                 <span className="font-bold flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5" /> 2. Approved
                 </span>
-                <span className={transfer.approvedAt ? "text-zinc-300 font-medium" : "text-zinc-600"}>
+                <span
+                  className={
+                    transfer.approvedAt
+                      ? "text-zinc-300 font-medium"
+                      : "text-zinc-600"
+                  }
+                >
                   {transfer.approvedByUserName || "Pending approval"}
                 </span>
                 <span className="text-[11px] text-zinc-500">
-                  {transfer.approvedAt ? new Date(transfer.approvedAt).toLocaleString() : "—"}
+                  {transfer.approvedAt
+                    ? new Date(transfer.approvedAt).toLocaleString()
+                    : "—"}
                 </span>
               </div>
 
@@ -113,11 +118,19 @@ export function TransferDetailModal({
                 <span className="font-bold flex items-center gap-1.5">
                   <Truck className="w-3.5 h-3.5" /> 3. Dispatched (Transit)
                 </span>
-                <span className={transfer.dispatchedAt ? "text-zinc-300 font-medium" : "text-zinc-600"}>
+                <span
+                  className={
+                    transfer.dispatchedAt
+                      ? "text-zinc-300 font-medium"
+                      : "text-zinc-600"
+                  }
+                >
                   {transfer.dispatchedByUserName || "Awaiting dispatch"}
                 </span>
                 <span className="text-[11px] text-zinc-500">
-                  {transfer.dispatchedAt ? new Date(transfer.dispatchedAt).toLocaleString() : "—"}
+                  {transfer.dispatchedAt
+                    ? new Date(transfer.dispatchedAt).toLocaleString()
+                    : "—"}
                 </span>
               </div>
 
@@ -132,11 +145,19 @@ export function TransferDetailModal({
                 <span className="font-bold flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5" /> 4. Received
                 </span>
-                <span className={transfer.receivedAt ? "text-zinc-300 font-medium" : "text-zinc-600"}>
+                <span
+                  className={
+                    transfer.receivedAt
+                      ? "text-zinc-300 font-medium"
+                      : "text-zinc-600"
+                  }
+                >
                   {transfer.receivedByUserName || "Pending gate arrival"}
                 </span>
                 <span className="text-[11px] text-zinc-500">
-                  {transfer.receivedAt ? new Date(transfer.receivedAt).toLocaleString() : "—"}
+                  {transfer.receivedAt
+                    ? new Date(transfer.receivedAt).toLocaleString()
+                    : "—"}
                 </span>
               </div>
             </div>
@@ -149,10 +170,16 @@ export function TransferDetailModal({
                 Route & Depots
               </span>
               <div className="font-medium text-zinc-200">
-                Origin: <span className="text-zinc-100">{transfer.sourceBranchName}</span>
+                Origin:{" "}
+                <span className="text-zinc-100">
+                  {transfer.sourceBranchName}
+                </span>
               </div>
               <div className="font-medium text-amber-400 mt-1">
-                Dest: <span className="text-amber-300">{transfer.destinationBranchName}</span>
+                Dest:{" "}
+                <span className="text-amber-300">
+                  {transfer.destinationBranchName}
+                </span>
               </div>
             </div>
 
@@ -206,9 +233,15 @@ export function TransferDetailModal({
                   {transfer.items.map((item) => {
                     const upc = item.unitsPerCrate || 24;
                     const reqCrates = Math.floor(item.quantityRequested / upc);
-                    const dispCrates = Math.floor((item.quantityDispatched || 0) / upc);
-                    const recCrates = Math.floor((item.quantityReceived || 0) / upc);
-                    const damCrates = Math.floor((item.quantityDamaged || 0) / upc);
+                    const dispCrates = Math.floor(
+                      (item.quantityDispatched || 0) / upc,
+                    );
+                    const recCrates = Math.floor(
+                      (item.quantityReceived || 0) / upc,
+                    );
+                    const damCrates = Math.floor(
+                      (item.quantityDamaged || 0) / upc,
+                    );
 
                     return (
                       <tr key={item.id} className="hover:bg-zinc-900/40">
@@ -221,19 +254,25 @@ export function TransferDetailModal({
                           </span>
                         </td>
                         <td className="py-3 px-3.5 text-right font-mono">
-                          <span className="text-zinc-200 font-medium">{reqCrates} crates</span>
+                          <span className="text-zinc-200 font-medium">
+                            {reqCrates} crates
+                          </span>
                           <span className="text-zinc-500 block text-[11px]">
                             ({item.quantityRequested} btls)
                           </span>
                         </td>
                         <td className="py-3 px-3.5 text-right font-mono">
-                          <span className="text-zinc-200 font-medium">{dispCrates} crates</span>
+                          <span className="text-zinc-200 font-medium">
+                            {dispCrates} crates
+                          </span>
                           <span className="text-zinc-500 block text-[11px]">
                             ({item.quantityDispatched} btls)
                           </span>
                         </td>
                         <td className="py-3 px-3.5 text-right font-mono text-emerald-400">
-                          <span className="font-medium">{recCrates} crates</span>
+                          <span className="font-medium">
+                            {recCrates} crates
+                          </span>
                           <span className="text-emerald-500/70 block text-[11px]">
                             ({item.quantityReceived} btls)
                           </span>
@@ -241,7 +280,9 @@ export function TransferDetailModal({
                         <td className="py-3 px-3.5 text-right font-mono text-rose-400">
                           {item.quantityDamaged > 0 ? (
                             <>
-                              <span className="font-bold">{item.quantityDamaged} btls</span>
+                              <span className="font-bold">
+                                {item.quantityDamaged} btls
+                              </span>
                               <span className="text-rose-500/70 block text-[11px]">
                                 ({damCrates} crates)
                               </span>

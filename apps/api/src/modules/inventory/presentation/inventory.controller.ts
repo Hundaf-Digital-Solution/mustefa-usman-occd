@@ -44,7 +44,10 @@ import {
   AuthorizationError,
   BusinessRuleError,
 } from "../../../shared/errors/app-error.js";
-import { BranchReadPort, BranchReadModel } from "../application/ports/branch-read.port.js";
+import {
+  BranchReadPort,
+  BranchReadModel,
+} from "../application/ports/branch-read.port.js";
 
 /**
  * Controller for Warehouse Inventory Management HTTP endpoints
@@ -64,7 +67,7 @@ export class InventoryController {
     private readonly receiveStockTransferUseCase?: ReceiveStockTransferUseCase,
     private readonly cancelStockTransferUseCase?: CancelStockTransferUseCase,
     private readonly listStockTransfersUseCase?: ListStockTransfersUseCase,
-    private readonly getStockTransferByIdUseCase?: GetStockTransferByIdUseCase
+    private readonly getStockTransferByIdUseCase?: GetStockTransferByIdUseCase,
   ) {}
 
   /**
@@ -74,10 +77,12 @@ export class InventoryController {
   listBranches = async (
     req: AppRequest,
     res: Response<ApiResponse<BranchReadModel[]>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
-      const branches = this.branchReadPort ? await this.branchReadPort.listBranches() : [];
+      const branches = this.branchReadPort
+        ? await this.branchReadPort.listBranches()
+        : [];
       res.status(200).json({
         success: true,
         data: branches,
@@ -95,26 +100,34 @@ export class InventoryController {
   /**
    * Helper: Resolves authoritative branch context for current user
    */
-  private resolveBranchId(req: AppRequest, requestedBranchId?: string | null): string {
+  private resolveBranchId(
+    req: AppRequest,
+    requestedBranchId?: string | null,
+  ): string {
     const user = req.user?.resolved;
     const isGlobal =
-      user?.role === SYSTEM_ROLES.SUPER_ADMIN || user?.role === SYSTEM_ROLES.FINANCE;
+      user?.role === SYSTEM_ROLES.SUPER_ADMIN ||
+      user?.role === SYSTEM_ROLES.FINANCE;
 
     if (isGlobal) {
       const branchId = requestedBranchId?.trim() || user?.branchId;
       if (!branchId) {
-        throw new ValidationError("Branch ID is required to query inventory balances");
+        throw new ValidationError(
+          "Branch ID is required to query inventory balances",
+        );
       }
       return branchId;
     }
 
     if (!user?.branchId) {
-      throw new AuthorizationError("User is not assigned to an operational branch");
+      throw new AuthorizationError(
+        "User is not assigned to an operational branch",
+      );
     }
 
     if (requestedBranchId && requestedBranchId.trim() !== user.branchId) {
       throw new AuthorizationError(
-        "Forbidden: You are not authorized to access operational data for another branch"
+        "Forbidden: You are not authorized to access operational data for another branch",
       );
     }
 
@@ -128,7 +141,7 @@ export class InventoryController {
   listBalances = async (
     req: AppRequest,
     res: Response<ApiResponse<WarehouseBalanceDto[]>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const query = InventoryBalancesQuerySchema.parse(req.query);
@@ -170,7 +183,7 @@ export class InventoryController {
   getBalanceByVariant = async (
     req: AppRequest,
     res: Response<ApiResponse<WarehouseBalanceDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const variantId = String(req.params.variantId || "").trim();
@@ -178,7 +191,10 @@ export class InventoryController {
         throw new ValidationError("Variant ID parameter is required");
       }
 
-      const branchId = this.resolveBranchId(req, req.query.branchId as string | undefined);
+      const branchId = this.resolveBranchId(
+        req,
+        req.query.branchId as string | undefined,
+      );
 
       const result = await this.getWarehouseBalancesUseCase.execute({
         branchId,
@@ -189,7 +205,7 @@ export class InventoryController {
 
       if (result.items.length === 0) {
         throw new NotFoundError(
-          `Warehouse inventory balance for variant ${variantId} not found in branch ${branchId}`
+          `Warehouse inventory balance for variant ${variantId} not found in branch ${branchId}`,
         );
       }
 
@@ -214,7 +230,7 @@ export class InventoryController {
   recordStockAdjustment = async (
     req: AppRequest,
     res: Response<ApiResponse<StockAdjustmentResultDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const command = RecordStockAdjustmentSchema.parse(req.body);
@@ -247,7 +263,7 @@ export class InventoryController {
   receiveStock = async (
     req: AppRequest,
     res: Response<ApiResponse<StockReceiptResultDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const command = RecordStockReceiptSchema.parse(req.body);
@@ -280,7 +296,7 @@ export class InventoryController {
   transferStock = async (
     req: AppRequest,
     res: Response<ApiResponse<StockTransferResultDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const command = RecordStockTransferSchema.parse(req.body);
@@ -313,7 +329,7 @@ export class InventoryController {
   createStockTransfer = async (
     req: AppRequest,
     res: Response<ApiResponse<StockTransferDto | StockTransferResultDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const isOrder =
@@ -324,7 +340,11 @@ export class InventoryController {
         req.path.includes("/orders");
 
       if (!isOrder || !this.createStockTransferUseCase) {
-        return this.transferStock(req, res as any, next);
+        return this.transferStock(
+          req,
+          res as Parameters<typeof this.transferStock>[1],
+          next,
+        );
       }
       const command = CreateStockTransferSchema.parse(req.body);
       const sourceBranchId = this.resolveBranchId(req, command.sourceBranchId);
@@ -356,18 +376,21 @@ export class InventoryController {
   listStockTransfers = async (
     req: AppRequest,
     res: Response<ApiResponse<StockTransferDto[]>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       if (!this.listStockTransfersUseCase) {
-        throw new BusinessRuleError("Stock transfers listing use case not configured");
+        throw new BusinessRuleError(
+          "Stock transfers listing use case not configured",
+        );
       }
       const query = ListStockTransfersQuerySchema.parse(req.query);
       const user = req.user?.resolved;
       const isGlobal =
-        user?.role === SYSTEM_ROLES.SUPER_ADMIN || user?.role === SYSTEM_ROLES.FINANCE;
+        user?.role === SYSTEM_ROLES.SUPER_ADMIN ||
+        user?.role === SYSTEM_ROLES.FINANCE;
 
-      const branchId = isGlobal ? undefined : user?.branchId ?? undefined;
+      const branchId = isGlobal ? undefined : (user?.branchId ?? undefined);
 
       const result = await this.listStockTransfersUseCase.execute({
         ...query,
@@ -402,11 +425,13 @@ export class InventoryController {
   getStockTransferById = async (
     req: AppRequest,
     res: Response<ApiResponse<StockTransferDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       if (!this.getStockTransferByIdUseCase) {
-        throw new BusinessRuleError("Get stock transfer use case not configured");
+        throw new BusinessRuleError(
+          "Get stock transfer use case not configured",
+        );
       }
       const id = String(req.params.id || "").trim();
       if (!id) {
@@ -434,11 +459,13 @@ export class InventoryController {
   approveStockTransfer = async (
     req: AppRequest,
     res: Response<ApiResponse<StockTransferDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       if (!this.approveStockTransferUseCase) {
-        throw new BusinessRuleError("Approve stock transfer use case not configured");
+        throw new BusinessRuleError(
+          "Approve stock transfer use case not configured",
+        );
       }
       const id = String(req.params.id || "").trim();
       if (!id) {
@@ -472,11 +499,13 @@ export class InventoryController {
   dispatchStockTransfer = async (
     req: AppRequest,
     res: Response<ApiResponse<StockTransferDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       if (!this.dispatchStockTransferUseCase) {
-        throw new BusinessRuleError("Dispatch stock transfer use case not configured");
+        throw new BusinessRuleError(
+          "Dispatch stock transfer use case not configured",
+        );
       }
       const id = String(req.params.id || "").trim();
       if (!id) {
@@ -513,11 +542,13 @@ export class InventoryController {
   receiveStockTransfer = async (
     req: AppRequest,
     res: Response<ApiResponse<StockTransferDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       if (!this.receiveStockTransferUseCase) {
-        throw new BusinessRuleError("Receive stock transfer use case not configured");
+        throw new BusinessRuleError(
+          "Receive stock transfer use case not configured",
+        );
       }
       const id = String(req.params.id || "").trim();
       if (!id) {
@@ -552,11 +583,13 @@ export class InventoryController {
   cancelStockTransfer = async (
     req: AppRequest,
     res: Response<ApiResponse<StockTransferDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       if (!this.cancelStockTransferUseCase) {
-        throw new BusinessRuleError("Cancel stock transfer use case not configured");
+        throw new BusinessRuleError(
+          "Cancel stock transfer use case not configured",
+        );
       }
       const id = String(req.params.id || "").trim();
       if (!id) {
@@ -590,17 +623,18 @@ export class InventoryController {
   listMovements = async (
     req: AppRequest,
     res: Response<ApiResponse<InventoryMovementDto[]>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const query = InventoryMovementsQuerySchema.parse(req.query);
       const user = req.user?.resolved;
       const isGlobal =
-        user?.role === SYSTEM_ROLES.SUPER_ADMIN || user?.role === SYSTEM_ROLES.FINANCE;
+        user?.role === SYSTEM_ROLES.SUPER_ADMIN ||
+        user?.role === SYSTEM_ROLES.FINANCE;
 
       const branchId = isGlobal
         ? query.branchId?.trim() || undefined
-        : user?.branchId ?? undefined;
+        : (user?.branchId ?? undefined);
 
       const result = await this.listMovementsUseCase.execute({
         branchId,
@@ -642,7 +676,7 @@ export class InventoryController {
   initializeOpeningBalance = async (
     req: AppRequest,
     res: Response<ApiResponse<OpeningBalanceResultDto>>,
-    next: NextFunction
+    next: NextFunction,
   ): Promise<void> => {
     try {
       const command = InitializeOpeningBalanceSchema.parse(req.body);

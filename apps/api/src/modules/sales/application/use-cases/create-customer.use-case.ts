@@ -3,13 +3,16 @@ import { CustomerRepositoryPort } from "../ports/customer-repository.port.js";
 import { BranchReadPort } from "../../../inventory/application/ports/branch-read.port.js";
 import { SystemSettingsRepositoryPort } from "../../../settings/application/ports/system-settings-repository.port.js";
 import { Customer } from "../../domain/customer.entity.js";
-import { NotFoundError, ConflictError } from "../../../../shared/errors/app-error.js";
+import {
+  NotFoundError,
+  ConflictError,
+} from "../../../../shared/errors/app-error.js";
 
 export class CreateCustomerUseCase {
   constructor(
     private readonly customerRepo: CustomerRepositoryPort,
     private readonly branchReadPort: BranchReadPort,
-    private readonly settingsRepo?: SystemSettingsRepositoryPort
+    private readonly settingsRepo?: SystemSettingsRepositoryPort,
   ) {}
 
   async execute(input: CreateCustomerInput): Promise<CustomerDto> {
@@ -20,10 +23,13 @@ export class CreateCustomerUseCase {
     }
 
     // Check duplicate phone in branch
-    const existing = await this.customerRepo.findByPhone(input.phone, input.branchId);
+    const existing = await this.customerRepo.findByPhone(
+      input.phone,
+      input.branchId,
+    );
     if (existing) {
       throw new ConflictError(
-        `A customer with phone number '${input.phone}' already exists in this branch.`
+        `A customer with phone number '${input.phone}' already exists in this branch.`,
       );
     }
 

@@ -45,7 +45,7 @@ describe("Milestone 5: Shared Contracts & Validation Schemas", () => {
           branchId: "not-a-uuid",
           name: "A",
           phone: "12345",
-        })
+        }),
       ).toThrow();
     });
 
@@ -83,14 +83,14 @@ describe("Milestone 5: Shared Contracts & Validation Schemas", () => {
         SaleItemInputSchema.parse({
           variantId: "22222222-2222-4222-8222-222222222222",
           quantity: 0,
-        })
+        }),
       ).toThrow();
 
       expect(() =>
         SaleItemInputSchema.parse({
           variantId: "22222222-2222-4222-8222-222222222222",
           quantity: 2.5,
-        })
+        }),
       ).toThrow();
     });
 
@@ -139,7 +139,7 @@ describe("Milestone 5: Shared Contracts & Validation Schemas", () => {
         CreateRouteSaleInputSchema.parse({
           customerId: "33333333-3333-4333-8333-333333333333",
           items: [],
-        })
+        }),
       ).toThrow();
     });
   });
@@ -165,7 +165,7 @@ describe("Milestone 5: Shared Contracts & Validation Schemas", () => {
           customerId: "33333333-3333-4333-8333-333333333333",
           amount: "0.00",
           paymentMethod: PAYMENT_METHODS.CASH,
-        })
+        }),
       ).toThrow();
     });
 

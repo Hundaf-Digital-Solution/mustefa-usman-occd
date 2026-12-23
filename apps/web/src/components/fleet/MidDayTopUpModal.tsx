@@ -33,7 +33,9 @@ export function MidDayTopUpModal({
   token,
   onSuccess,
 }: MidDayTopUpModalProps) {
-  const [warehouseBalances, setWarehouseBalances] = useState<WarehouseBalanceDto[]>([]);
+  const [warehouseBalances, setWarehouseBalances] = useState<
+    WarehouseBalanceDto[]
+  >([]);
   const [loadingBalances, setLoadingBalances] = useState(false);
   const [items, setItems] = useState<TopUpLine[]>([
     { variantId: "", crates: 5, looseUnits: 0 },
@@ -51,10 +53,14 @@ export function MidDayTopUpModal({
         const res = await fetchApi<
           { data?: WarehouseBalanceDto[] } | WarehouseBalanceDto[]
         >(`/inventory/balances?branchId=${branchId}&limit=100`, {}, token);
-        const list = Array.isArray(res) ? res : (res as { data?: WarehouseBalanceDto[] })?.data || [];
+        const list = Array.isArray(res)
+          ? res
+          : (res as { data?: WarehouseBalanceDto[] })?.data || [];
         setWarehouseBalances(list);
         if (list.length > 0 && items.length === 1 && !items[0].variantId) {
-          setItems([{ variantId: list[0].variantId, crates: 5, looseUnits: 0 }]);
+          setItems([
+            { variantId: list[0].variantId, crates: 5, looseUnits: 0 },
+          ]);
         }
       } catch (err: unknown) {
         console.error("Failed to load warehouse balances:", err);
@@ -83,7 +89,7 @@ export function MidDayTopUpModal({
   const handleItemChange = (
     index: number,
     field: keyof TopUpLine,
-    value: string | number
+    value: string | number,
   ) => {
     setItems((prev) => {
       const next = [...prev];
@@ -101,7 +107,11 @@ export function MidDayTopUpModal({
       return;
     }
 
-    const validItems: { variantId: string; crates: number; looseUnits: number }[] = [];
+    const validItems: {
+      variantId: string;
+      crates: number;
+      looseUnits: number;
+    }[] = [];
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       if (!item.variantId) {
@@ -109,7 +119,9 @@ export function MidDayTopUpModal({
         return;
       }
       if (item.crates <= 0 && item.looseUnits <= 0) {
-        setError(`Row ${i + 1} must have either positive crates or loose units`);
+        setError(
+          `Row ${i + 1} must have either positive crates or loose units`,
+        );
         return;
       }
       validItems.push({
@@ -131,16 +143,21 @@ export function MidDayTopUpModal({
 
       const res = await fetchApi<
         { data: StockAllocationRequestDto } | StockAllocationRequestDto
-      >("/fleet/allocations", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      }, token);
+      >(
+        "/fleet/allocations",
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+        token,
+      );
 
       const allocation = "data" in res ? res.data : res;
       onSuccess(allocation);
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to submit top-up request";
+      const msg =
+        err instanceof Error ? err.message : "Failed to submit top-up request";
       setError(msg);
     } finally {
       setSubmitting(false);
@@ -163,7 +180,10 @@ export function MidDayTopUpModal({
                 Request Mid-Day Top-Up Stock
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Session: <span className="font-mono font-bold text-slate-700 dark:text-slate-200">{sessionNumber}</span>
+                Session:{" "}
+                <span className="font-mono font-bold text-slate-700 dark:text-slate-200">
+                  {sessionNumber}
+                </span>
               </p>
             </div>
           </div>
@@ -188,10 +208,16 @@ export function MidDayTopUpModal({
             <div className="flex items-center justify-between mb-3">
               <div>
                 <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                  Beverage Replenishment Lines {loadingBalances && <span className="text-[10px] font-normal lowercase text-slate-400 animate-pulse">(loading balances...)</span>}
+                  Beverage Replenishment Lines{" "}
+                  {loadingBalances && (
+                    <span className="text-[10px] font-normal lowercase text-slate-400 animate-pulse">
+                      (loading balances...)
+                    </span>
+                  )}
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Specify crates and loose bottles needed to continue the delivery route
+                  Specify crates and loose bottles needed to continue the
+                  delivery route
                 </p>
               </div>
               <button
@@ -206,7 +232,9 @@ export function MidDayTopUpModal({
 
             <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
               {items.map((line, idx) => {
-                const bal = warehouseBalances.find((b) => b.variantId === line.variantId);
+                const bal = warehouseBalances.find(
+                  (b) => b.variantId === line.variantId,
+                );
                 return (
                   <div
                     key={idx}
@@ -215,47 +243,68 @@ export function MidDayTopUpModal({
                     <div className="flex-1 min-w-0">
                       <select
                         value={line.variantId}
-                        onChange={(e) => handleItemChange(idx, "variantId", e.target.value)}
+                        onChange={(e) =>
+                          handleItemChange(idx, "variantId", e.target.value)
+                        }
                         className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white font-medium focus:ring-1 focus:ring-amber-500 outline-none cursor-pointer"
                       >
                         <option value="">Select beverage variant...</option>
                         {warehouseBalances.map((wb) => {
-                          const crates = Math.floor(wb.quantityOnHand / (wb.unitsPerCrate || 24));
+                          const crates = Math.floor(
+                            wb.quantityOnHand / (wb.unitsPerCrate || 24),
+                          );
                           return (
                             <option key={wb.variantId} value={wb.variantId}>
-                              {wb.productName} ({wb.variantName}) — Depot has {crates} crates
+                              {wb.productName} ({wb.variantName}) — Depot has{" "}
+                              {crates} crates
                             </option>
                           );
                         })}
                       </select>
                       {bal && (
                         <div className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
-                          Stock at depot: {Math.floor(bal.quantityOnHand / (bal.unitsPerCrate || 24))} crates ({bal.quantityOnHand} units)
+                          Stock at depot:{" "}
+                          {Math.floor(
+                            bal.quantityOnHand / (bal.unitsPerCrate || 24),
+                          )}{" "}
+                          crates ({bal.quantityOnHand} units)
                         </div>
                       )}
                     </div>
 
                     <div className="flex items-center gap-2 w-full sm:w-auto">
                       <div className="w-24">
-                        <label className="block text-[10px] text-slate-400 mb-0.5">Crates</label>
+                        <label className="block text-[10px] text-slate-400 mb-0.5">
+                          Crates
+                        </label>
                         <input
                           type="number"
                           min="0"
                           value={line.crates || ""}
                           onChange={(e) =>
-                            handleItemChange(idx, "crates", parseInt(e.target.value) || 0)
+                            handleItemChange(
+                              idx,
+                              "crates",
+                              parseInt(e.target.value) || 0,
+                            )
                           }
                           className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white font-mono focus:ring-1 focus:ring-amber-500 outline-none"
                         />
                       </div>
                       <div className="w-24">
-                        <label className="block text-[10px] text-slate-400 mb-0.5">Loose Units</label>
+                        <label className="block text-[10px] text-slate-400 mb-0.5">
+                          Loose Units
+                        </label>
                         <input
                           type="number"
                           min="0"
                           value={line.looseUnits || ""}
                           onChange={(e) =>
-                            handleItemChange(idx, "looseUnits", parseInt(e.target.value) || 0)
+                            handleItemChange(
+                              idx,
+                              "looseUnits",
+                              parseInt(e.target.value) || 0,
+                            )
                           }
                           className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white font-mono focus:ring-1 focus:ring-amber-500 outline-none"
                         />

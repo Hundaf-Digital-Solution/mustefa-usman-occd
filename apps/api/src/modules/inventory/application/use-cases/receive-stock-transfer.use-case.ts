@@ -36,17 +36,25 @@ export class ReceiveStockTransferUseCase {
     private readonly transferRepo: StockTransferRepositoryPort,
     private readonly transactionPort: InventoryTransactionPort,
     private readonly productReadPort: ProductReadPort,
-    private readonly branchReadPort: BranchReadPort
+    private readonly branchReadPort: BranchReadPort,
   ) {}
 
-  async execute(command: ReceiveStockTransferCommand): Promise<StockTransferDto> {
+  async execute(
+    command: ReceiveStockTransferCommand,
+  ): Promise<StockTransferDto> {
     const transfer = await this.transferRepo.findById(command.transferId);
     if (!transfer) {
-      throw new NotFoundError(`Stock transfer with ID ${command.transferId} not found`);
+      throw new NotFoundError(
+        `Stock transfer with ID ${command.transferId} not found`,
+      );
     }
 
-    const sourceBranch = await this.branchReadPort.getBranchById(transfer.sourceBranchId);
-    const destBranch = await this.branchReadPort.getBranchById(transfer.destinationBranchId);
+    const sourceBranch = await this.branchReadPort.getBranchById(
+      transfer.sourceBranchId,
+    );
+    const destBranch = await this.branchReadPort.getBranchById(
+      transfer.destinationBranchId,
+    );
 
     const variantIds = transfer.items.map((i) => i.variantId);
     const variants = await this.productReadPort.getVariantsByIds(variantIds);
@@ -71,7 +79,7 @@ export class ReceiveStockTransferUseCase {
       const cmdItem = cmdMap.get(item.variantId);
       if (!cmdItem) {
         throw new ValidationError(
-          `Missing receiving quantities for variant ${variant.sku} in receipt command`
+          `Missing receiving quantities for variant ${variant.sku} in receipt command`,
         );
       }
 
@@ -81,7 +89,7 @@ export class ReceiveStockTransferUseCase {
           crates: cmdItem.receivedCrates,
           looseUnits: cmdItem.receivedLooseUnits,
         },
-        variant.unitsPerCrate
+        variant.unitsPerCrate,
       );
 
       const hasDamagedInput =
@@ -96,19 +104,21 @@ export class ReceiveStockTransferUseCase {
               crates: cmdItem.damagedCrates,
               looseUnits: cmdItem.damagedLooseUnits,
             },
-            variant.unitsPerCrate
+            variant.unitsPerCrate,
           )
         : 0;
 
       if (receivedUnits < 0 || damagedUnits < 0) {
-        throw new ValidationError("Received and damaged units cannot be negative");
+        throw new ValidationError(
+          "Received and damaged units cannot be negative",
+        );
       }
 
       if (receivedUnits + damagedUnits > item.quantityDispatched) {
         throw new BusinessRuleError(
           `Variant ${variant.sku}: accounted units (${receivedUnits} good + ${damagedUnits} damaged = ${
             receivedUnits + damagedUnits
-          }) cannot exceed dispatched units (${item.quantityDispatched})`
+          }) cannot exceed dispatched units (${item.quantityDispatched})`,
         );
       }
 
@@ -122,10 +132,11 @@ export class ReceiveStockTransferUseCase {
 
     // Execute in transaction: add good received stock to destination warehouse, log TRANSFER_IN and RETURN_DAMAGE, update transfer to RECEIVED
     await this.transactionPort.runInTransaction(async (uow) => {
-      const destBalances = await uow.warehouseBalances.findManyByBranchAndVariantsForUpdate(
-        transfer.destinationBranchId,
-        variantIds
-      );
+      const destBalances =
+        await uow.warehouseBalances.findManyByBranchAndVariantsForUpdate(
+          transfer.destinationBranchId,
+          variantIds,
+        );
 
       const balancesToPersist: WarehouseInventoryBalanceEntity[] = [];
       const movements: InventoryMovementEntity[] = [];
@@ -161,7 +172,7 @@ export class ReceiveStockTransferUseCase {
               referenceType: "STOCK_TRANSFER",
               referenceId: transfer.id,
               notes: `Received at ${destBranch?.name ?? "destination"} in transfer ${transfer.transferNumber} from ${sourceBranch?.name ?? "source"}`,
-            })
+            }),
           );
         }
 
@@ -178,7 +189,7 @@ export class ReceiveStockTransferUseCase {
               referenceType: "STOCK_TRANSFER",
               referenceId: transfer.id,
               notes: `Transit breakage for ${variant.sku} logged on transfer ${transfer.transferNumber} (${rec.quantityDamaged} units damaged): ${rec.notes ?? "In-transit transit damage"}`,
-            })
+            }),
           );
         }
       }
@@ -210,7 +221,9 @@ export class ReceiveStockTransferUseCase {
 
     const detailed = await this.transferRepo.findByIdWithDetails(transfer.id);
     if (!detailed) {
-      throw new BusinessRuleError("Failed to retrieve received transfer details");
+      throw new BusinessRuleError(
+        "Failed to retrieve received transfer details",
+      );
     }
 
     return detailed;

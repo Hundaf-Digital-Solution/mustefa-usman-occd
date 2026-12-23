@@ -33,17 +33,25 @@ export class DispatchStockTransferUseCase {
     private readonly transferRepo: StockTransferRepositoryPort,
     private readonly transactionPort: InventoryTransactionPort,
     private readonly productReadPort: ProductReadPort,
-    private readonly branchReadPort: BranchReadPort
+    private readonly branchReadPort: BranchReadPort,
   ) {}
 
-  async execute(command: DispatchStockTransferCommand): Promise<StockTransferDto> {
+  async execute(
+    command: DispatchStockTransferCommand,
+  ): Promise<StockTransferDto> {
     const transfer = await this.transferRepo.findById(command.transferId);
     if (!transfer) {
-      throw new NotFoundError(`Stock transfer with ID ${command.transferId} not found`);
+      throw new NotFoundError(
+        `Stock transfer with ID ${command.transferId} not found`,
+      );
     }
 
-    const sourceBranch = await this.branchReadPort.getBranchById(transfer.sourceBranchId);
-    const destBranch = await this.branchReadPort.getBranchById(transfer.destinationBranchId);
+    const sourceBranch = await this.branchReadPort.getBranchById(
+      transfer.sourceBranchId,
+    );
+    const destBranch = await this.branchReadPort.getBranchById(
+      transfer.destinationBranchId,
+    );
 
     const variantIds = transfer.items.map((i) => i.variantId);
     const variants = await this.productReadPort.getVariantsByIds(variantIds);
@@ -60,7 +68,9 @@ export class DispatchStockTransferUseCase {
       for (const cmdItem of command.dispatchedItems) {
         const variant = variantMap.get(cmdItem.variantId);
         if (!variant) {
-          throw new NotFoundError(`Variant with ID ${cmdItem.variantId} not found`);
+          throw new NotFoundError(
+            `Variant with ID ${cmdItem.variantId} not found`,
+          );
         }
         const units = toBaseUnits(
           {
@@ -68,7 +78,7 @@ export class DispatchStockTransferUseCase {
             crates: cmdItem.crates,
             looseUnits: cmdItem.looseUnits,
           },
-          variant.unitsPerCrate
+          variant.unitsPerCrate,
         );
         resolvedDispatchedItems.push({
           variantId: cmdItem.variantId,
@@ -89,10 +99,11 @@ export class DispatchStockTransferUseCase {
 
     // Execute in transaction: deduct from source warehouse, record TRANSFER_OUT movement, update transfer to IN_TRANSIT
     await this.transactionPort.runInTransaction(async (uow) => {
-      const sourceBalances = await uow.warehouseBalances.findManyByBranchAndVariantsForUpdate(
-        transfer.sourceBranchId,
-        variantIds
-      );
+      const sourceBalances =
+        await uow.warehouseBalances.findManyByBranchAndVariantsForUpdate(
+          transfer.sourceBranchId,
+          variantIds,
+        );
 
       const movements: InventoryMovementEntity[] = [];
 
@@ -100,10 +111,13 @@ export class DispatchStockTransferUseCase {
         const variant = variantMap.get(disp.variantId)!;
         const sourceBalance = sourceBalances.get(disp.variantId);
 
-        if (!sourceBalance || sourceBalance.availableQuantity < disp.quantityDispatched) {
+        if (
+          !sourceBalance ||
+          sourceBalance.availableQuantity < disp.quantityDispatched
+        ) {
           const available = sourceBalance ? sourceBalance.availableQuantity : 0;
           throw new BusinessRuleError(
-            `Insufficient available stock for ${variant.sku} at source branch ${sourceBranch?.name ?? ""}. Required to dispatch: ${disp.quantityDispatched}, Available: ${available}`
+            `Insufficient available stock for ${variant.sku} at source branch ${sourceBranch?.name ?? ""}. Required to dispatch: ${disp.quantityDispatched}, Available: ${available}`,
           );
         }
 
@@ -123,12 +137,14 @@ export class DispatchStockTransferUseCase {
             referenceId: transfer.id,
             batchNumber: disp.batchNumber ?? null,
             notes: `Dispatched in transfer ${transfer.transferNumber} to ${destBranch?.name ?? "destination"}`,
-          })
+          }),
         );
       }
 
       // Save updated source balances
-      await uow.warehouseBalances.saveBatch(Array.from(sourceBalances.values()));
+      await uow.warehouseBalances.saveBatch(
+        Array.from(sourceBalances.values()),
+      );
 
       // Save movement logs
       await uow.movements.saveBatch(movements);
@@ -152,7 +168,9 @@ export class DispatchStockTransferUseCase {
 
     const detailed = await this.transferRepo.findByIdWithDetails(transfer.id);
     if (!detailed) {
-      throw new BusinessRuleError("Failed to retrieve dispatched transfer details");
+      throw new BusinessRuleError(
+        "Failed to retrieve dispatched transfer details",
+      );
     }
 
     return detailed;

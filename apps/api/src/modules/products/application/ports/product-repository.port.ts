@@ -2,7 +2,10 @@ import { ProductEntity } from "../../domain/product.entity.js";
 import { ProductVariantEntity } from "../../domain/product-variant.entity.js";
 import { CategoryEntity } from "../../domain/category.entity.js";
 import { BrandEntity } from "../../domain/brand.entity.js";
-import { ProductFilterOptions, PaginatedResult } from "../../domain/product.types.js";
+import {
+  ProductFilterOptions,
+  PaginatedResult,
+} from "../../domain/product.types.js";
 
 /**
  * Composite Product view including related Category, Brand, and Variants
@@ -37,7 +40,9 @@ export interface ProductRepositoryPort {
   /**
    * Queries and returns a paginated list of products matching filter criteria
    */
-  list(filter: ProductFilterOptions): Promise<PaginatedResult<ProductAggregate>>;
+  list(
+    filter: ProductFilterOptions,
+  ): Promise<PaginatedResult<ProductAggregate>>;
 
   /**
    * Persists a newly created product
@@ -64,7 +69,7 @@ export interface ProductRepositoryPort {
    */
   listVariantsByProductId(
     productId: string,
-    filter?: { isActive?: boolean }
+    filter?: { isActive?: boolean },
   ): Promise<ProductVariantEntity[]>;
 
   /**

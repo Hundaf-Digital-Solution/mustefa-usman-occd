@@ -1,11 +1,12 @@
 # Milestone 4: Vehicle Fleet & Mobile Inventory Loading
+
 ## Discovery & Architecture Planning Report
 
 **Document Status:** Complete & Implementation-Ready  
 **Date:** September 9, 2026  
 **System:** Mustefa Usman OCCD Soft Drinks Distribution, Inventory & Mobile Sales Management System  
 **Milestone Focus:** Vehicle Fleet Management, Driver-Vehicle Operations, and Mobile Inventory Staging  
-**Classification:** Architecture Decision Record & Milestone Specification  
+**Classification:** Architecture Decision Record & Milestone Specification
 
 ---
 
@@ -16,6 +17,7 @@ Milestone 3 successfully established an authoritative, high-integrity warehouse 
 **Milestone 4: Vehicle Fleet & Mobile Inventory Loading** extends this foundation to the delivery fleet. In commercial soft drink distribution across regional depots (Bale Robe and Ginir), wholesale inventory does not remain stationary; it is loaded onto delivery trucks (such as Isuzu NPR and FSR vehicles) and dispatched into the field under the stewardship of sales drivers.
 
 This discovery report inspects the active codebase, evaluates architectural trade-offs, and defines the complete specification for:
+
 1. **Vehicle Asset Domain & Lifecycle Management**
 2. **Dynamic Driver-to-Vehicle Assignment Model**
 3. **Disjoint Materialized Vehicle Inventory Balances** (`inventory_vehicle_balances`)
@@ -27,6 +29,7 @@ This discovery report inspects the active codebase, evaluates architectural trad
 9. **Touch-Optimized Driver Mobile-Responsive Web Interface**
 
 All architectural decisions in this document are explicitly classified as:
+
 - `[CONFIRMED FROM EXISTING CODE]`
 - `[RECOMMENDED ARCHITECTURE]`
 - `[OPEN BUSINESS DECISION]`
@@ -37,23 +40,24 @@ All architectural decisions in this document are explicitly classified as:
 
 A rigorous inspection of the current workspace revealed the following baseline capabilities:
 
-| Component / Layer | Existing State in Codebase | Discovery Finding & Architectural Impact |
-|---|---|---|
-| **Vehicles Table** | `apps/api/.../schema/vehicles.schema.ts` | `[CONFIRMED FROM EXISTING CODE]` Table exists with `id`, `branchId` (FK to branches), `plateNumber` (unique), `model`, `capacityCrates`, `isActive`, timestamps. Lacks an explicit `code` (fleet unit #) and operational status enum. |
-| **Drivers Table** | `apps/api/.../schema/drivers.schema.ts` | `[CONFIRMED FROM EXISTING CODE]` Table exists with `id`, `userId` (unique FK to users), `branchId` (FK to branches), `assignedVehicleId` (FK to vehicles, nullable, `onDelete: set null`), `licenseNumber` (unique), `licenseExpiry`, `isActive`. |
-| **Vehicle Balances Table** | `apps/api/.../schema/inventory.schema.ts` | `[CONFIRMED FROM EXISTING CODE]` `inventory_vehicle_balances` already exists! Columns: `id`, `vehicleId`, `variantId`, `quantityOnHand`, `updatedAt`, with unique index on `(vehicleId, variantId)`. |
-| **Movement Ledger** | `apps/api/.../schema/inventory.schema.ts` | `[CONFIRMED FROM EXISTING CODE]` `inventory_movements` table already contains `sourceVehicleId` and `destinationVehicleId` nullable foreign keys, and `packages/config` already defines `LOAD_VEHICLE`, `UNLOAD_VEHICLE`, `RETURN_DAMAGE`, and `RETURN_STOCK` in `STOCK_MOVEMENT_TYPES`. |
-| **Product Isolation** | `apps/api/.../product-read.port.ts` | `[CONFIRMED FROM EXISTING CODE]` `ProductReadPort` is active and provides `getVariantById`, `getVariantsByIds`, and `getActiveCatalogVariants` with `unitsPerCrate` and catalog metadata. Downstream contexts must never query product tables directly. |
-| **Warehouse Read Port** | `apps/api/.../inventory-read.port.ts` | `[CONFIRMED FROM EXISTING CODE]` `InventoryReadPort` provides `getAvailableStock`, `checkStockAvailability`, and `getWarehouseBalances` for inter-module verification. |
-| **Transaction Architecture** | `apps/api/.../inventory-transaction.port.ts` | `[CONFIRMED FROM EXISTING CODE]` Application layer relies on `InventoryTransactionPort.runInTransaction(work: (uow) => Promise<T>)`, implemented by `DrizzleInventoryTransactionAdapter`. Repositories support `.for("update")`. |
-| **Security & Auth** | `apps/api/src/modules/auth/` | `[CONFIRMED FROM EXISTING CODE]` JWT contains minimal claims (`sub`, `sid`). `requireAuth`, `requireRole`, and `requireBranchAccess` are enforced. `DRIVER` role is canonical in `@occd/config`. |
-| **Driver Frontend** | `apps/web/src/app/driver/page.tsx` | `[CONFIRMED FROM EXISTING CODE]` Dedicated emerald-themed driver layout exists, protected by `SYSTEM_ROLES.DRIVER`. |
+| Component / Layer            | Existing State in Codebase                   | Discovery Finding & Architectural Impact                                                                                                                                                                                                                                                 |
+| ---------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Vehicles Table**           | `apps/api/.../schema/vehicles.schema.ts`     | `[CONFIRMED FROM EXISTING CODE]` Table exists with `id`, `branchId` (FK to branches), `plateNumber` (unique), `model`, `capacityCrates`, `isActive`, timestamps. Lacks an explicit `code` (fleet unit #) and operational status enum.                                                    |
+| **Drivers Table**            | `apps/api/.../schema/drivers.schema.ts`      | `[CONFIRMED FROM EXISTING CODE]` Table exists with `id`, `userId` (unique FK to users), `branchId` (FK to branches), `assignedVehicleId` (FK to vehicles, nullable, `onDelete: set null`), `licenseNumber` (unique), `licenseExpiry`, `isActive`.                                        |
+| **Vehicle Balances Table**   | `apps/api/.../schema/inventory.schema.ts`    | `[CONFIRMED FROM EXISTING CODE]` `inventory_vehicle_balances` already exists! Columns: `id`, `vehicleId`, `variantId`, `quantityOnHand`, `updatedAt`, with unique index on `(vehicleId, variantId)`.                                                                                     |
+| **Movement Ledger**          | `apps/api/.../schema/inventory.schema.ts`    | `[CONFIRMED FROM EXISTING CODE]` `inventory_movements` table already contains `sourceVehicleId` and `destinationVehicleId` nullable foreign keys, and `packages/config` already defines `LOAD_VEHICLE`, `UNLOAD_VEHICLE`, `RETURN_DAMAGE`, and `RETURN_STOCK` in `STOCK_MOVEMENT_TYPES`. |
+| **Product Isolation**        | `apps/api/.../product-read.port.ts`          | `[CONFIRMED FROM EXISTING CODE]` `ProductReadPort` is active and provides `getVariantById`, `getVariantsByIds`, and `getActiveCatalogVariants` with `unitsPerCrate` and catalog metadata. Downstream contexts must never query product tables directly.                                  |
+| **Warehouse Read Port**      | `apps/api/.../inventory-read.port.ts`        | `[CONFIRMED FROM EXISTING CODE]` `InventoryReadPort` provides `getAvailableStock`, `checkStockAvailability`, and `getWarehouseBalances` for inter-module verification.                                                                                                                   |
+| **Transaction Architecture** | `apps/api/.../inventory-transaction.port.ts` | `[CONFIRMED FROM EXISTING CODE]` Application layer relies on `InventoryTransactionPort.runInTransaction(work: (uow) => Promise<T>)`, implemented by `DrizzleInventoryTransactionAdapter`. Repositories support `.for("update")`.                                                         |
+| **Security & Auth**          | `apps/api/src/modules/auth/`                 | `[CONFIRMED FROM EXISTING CODE]` JWT contains minimal claims (`sub`, `sid`). `requireAuth`, `requireRole`, and `requireBranchAccess` are enforced. `DRIVER` role is canonical in `@occd/config`.                                                                                         |
+| **Driver Frontend**          | `apps/web/src/app/driver/page.tsx`           | `[CONFIRMED FROM EXISTING CODE]` Dedicated emerald-themed driver layout exists, protected by `SYSTEM_ROLES.DRIVER`.                                                                                                                                                                      |
 
 ---
 
 ## 3. Vehicle Domain Model
 
 ### 3.1 Entity Definition & Invariants
+
 `[RECOMMENDED ARCHITECTURE]`
 The delivery vehicle represents a physical mobile warehouse container belonging directly to a regional branch hub (e.g. Bale Robe Depot or Ginir Depot).
 
@@ -78,6 +82,7 @@ classDiagram
 ```
 
 ### 3.2 Key Fields & Invariants
+
 1. **Branch Ownership:** `[CONFIRMED FROM EXISTING CODE]`
    - Every vehicle belongs strictly to a single regional branch (`branchId` references `branches.id` with `onDelete: restrict`).
    - Vehicles never operate across branches without formal transfer/reassignment by Super Admin.
@@ -96,15 +101,17 @@ classDiagram
 ## 4. Driver Assignment Model
 
 ### 4.1 Relationship Analysis
+
 `[RECOMMENDED ARCHITECTURE]`
 We evaluated four potential relationships between Drivers and Vehicles:
 
 - **Option A (Permanent 1-to-1):** Inflexible. In real operations, drivers take sick leave, vehicles undergo mechanical servicing, and relief drivers cover routes.
 - **Option B (Dynamic 1-to-1 Active Assignment):** **RECOMMENDED.** At any given point in time, an active vehicle has at most ONE primary driver, and a driver is assigned to at most ONE active vehicle. Drivers can be reassigned when operational needs change.
 - **Option C (Multiple drivers concurrently on one vehicle):** Problematic for financial and inventory accountability. One driver must be legally and operationally accountable for the stock on the truck.
-- **Option D (Vehicle operates without an assigned driver):** Allowed during warehouse loading and staging (e.g. night-shift warehouse crew loads trucks before drivers arrive in the morning). However, a vehicle *cannot be dispatched out the gate* without an assigned driver.
+- **Option D (Vehicle operates without an assigned driver):** Allowed during warehouse loading and staging (e.g. night-shift warehouse crew loads trucks before drivers arrive in the morning). However, a vehicle _cannot be dispatched out the gate_ without an assigned driver.
 
 ### 4.2 Assignment Invariants
+
 1. **Branch Alignment Invariant:** `[RECOMMENDED ARCHITECTURE]`
    - A driver and a vehicle can be paired **ONLY IF** both belong to the exact same `branchId`:
      $$\text{driver.branchId} == \text{vehicle.branchId}$$
@@ -120,16 +127,18 @@ We evaluated four potential relationships between Drivers and Vehicles:
 ## 5. Vehicle Inventory Architecture
 
 ### 5.1 Architectural Comparison of Alternatives
+
 `[RECOMMENDED ARCHITECTURE]`
 
-| Option | Architecture Concept | Pros | Cons | Verdict |
-|---|---|---|---|---|
-| **Option A** | **Materialized Vehicle Balance Table** (`inventory_vehicle_balances`) | Instant $O(1)$ stock checks during route sales; explicit pessimistic row locking; matches existing schema; zero calculation lag. | Requires synchronized atomic updates between warehouse and vehicle. | **CHOSEN ARCHITECTURE** |
-| **Option B** | **Generic Location Balances** (`inventory_balances` with `location_id`) | Single unified balance table. | Polymorphic foreign keys; mixes warehouse reservation rules with mobile truck rules; high risk of lock contention. | REJECTED |
-| **Option C** | **Driver Inventory** (Stock tied to `driver_id`) | Follows driver identity. | Physically incorrect. Stock is physically secured in the truck bed. If relief driver steps in, stock doesn't follow the person. | REJECTED |
-| **Option D** | **Event-Sourced Ledger Summation** (No balance table) | Only append movements. | $O(N)$ query latency on every mobile sale; high risk of overdraft under poor mobile connectivity. | REJECTED |
+| Option       | Architecture Concept                                                    | Pros                                                                                                                             | Cons                                                                                                                            | Verdict                 |
+| ------------ | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| **Option A** | **Materialized Vehicle Balance Table** (`inventory_vehicle_balances`)   | Instant $O(1)$ stock checks during route sales; explicit pessimistic row locking; matches existing schema; zero calculation lag. | Requires synchronized atomic updates between warehouse and vehicle.                                                             | **CHOSEN ARCHITECTURE** |
+| **Option B** | **Generic Location Balances** (`inventory_balances` with `location_id`) | Single unified balance table.                                                                                                    | Polymorphic foreign keys; mixes warehouse reservation rules with mobile truck rules; high risk of lock contention.              | REJECTED                |
+| **Option C** | **Driver Inventory** (Stock tied to `driver_id`)                        | Follows driver identity.                                                                                                         | Physically incorrect. Stock is physically secured in the truck bed. If relief driver steps in, stock doesn't follow the person. | REJECTED                |
+| **Option D** | **Event-Sourced Ledger Summation** (No balance table)                   | Only append movements.                                                                                                           | $O(N)$ query latency on every mobile sale; high risk of overdraft under poor mobile connectivity.                               | REJECTED                |
 
 ### 5.2 Mathematical Anti-Double-Counting Invariant
+
 `[RECOMMENDED ARCHITECTURE]`
 All inventory balances are maintained in **Integer Base Units** (bottles/pieces).
 
@@ -148,6 +157,7 @@ Conservation of mass is mathematically guaranteed.
 ## 6. Vehicle Loading Workflow
 
 ### 6.1 Loading Lifecycle & Document State Machine
+
 `[RECOMMENDED ARCHITECTURE]`
 
 ```mermaid
@@ -179,6 +189,7 @@ stateDiagram-v2
 ## 7. Vehicle Return Workflow
 
 ### 7.1 Evening Reconciliation & Return Lifecycle
+
 `[RECOMMENDED ARCHITECTURE]`
 When a delivery truck returns to the depot at the end of a sales route:
 
@@ -194,6 +205,7 @@ flowchart TD
 ```
 
 ### 7.2 Return Categories
+
 1. **Saleable Full Stock:** Unsold bottles returned in sound condition.
    - $\Delta \text{VehicleBalance} = -Q$
    - $\Delta \text{WarehouseBalance} = +Q$
@@ -211,20 +223,22 @@ flowchart TD
 `[CONFIRMED FROM EXISTING CODE]`
 Milestone 4 integrates directly with the existing append-only `inventory_movements` table.
 
-| Movement Type | Source Ref | Dest Ref | Quantity Delta | Financial / Operational Intent |
-|---|---|---|---|---|
-| `LOAD_VEHICLE` | `sourceBranchId` | `destinationVehicleId` | Negative for warehouse, Positive for vehicle | Warehouse stock staged and transferred to delivery truck |
-| `UNLOAD_VEHICLE` | `sourceVehicleId` | `destinationBranchId` | Negative for vehicle, Positive for warehouse | Unsold sound stock returned from vehicle into depot warehouse |
-| `RETURN_DAMAGE` | `sourceVehicleId` | Null / Damage Bay | Negative for vehicle | Transit breakage written off from vehicle inventory |
-| `RETURN_STOCK` | `sourceVehicleId` | `destinationBranchId` | Negative for vehicle, Positive for warehouse | Customer exchange or full return to warehouse |
+| Movement Type    | Source Ref        | Dest Ref               | Quantity Delta                               | Financial / Operational Intent                                |
+| ---------------- | ----------------- | ---------------------- | -------------------------------------------- | ------------------------------------------------------------- |
+| `LOAD_VEHICLE`   | `sourceBranchId`  | `destinationVehicleId` | Negative for warehouse, Positive for vehicle | Warehouse stock staged and transferred to delivery truck      |
+| `UNLOAD_VEHICLE` | `sourceVehicleId` | `destinationBranchId`  | Negative for vehicle, Positive for warehouse | Unsold sound stock returned from vehicle into depot warehouse |
+| `RETURN_DAMAGE`  | `sourceVehicleId` | Null / Damage Bay      | Negative for vehicle                         | Transit breakage written off from vehicle inventory           |
+| `RETURN_STOCK`   | `sourceVehicleId` | `destinationBranchId`  | Negative for vehicle, Positive for warehouse | Customer exchange or full return to warehouse                 |
 
 ---
 
 ## 9. Transaction & Concurrency Strategy
 
 ### 9.1 Deadlock-Free Two-Phase Pessimistic Locking
+
 `[RECOMMENDED ARCHITECTURE]`
 Loading and return operations involve two distinct balance tables:
+
 - `inventory_warehouse_balances`
 - `inventory_vehicle_balances`
 
@@ -232,21 +246,23 @@ To guarantee that concurrent transactions never deadlock:
 
 > [!IMPORTANT]
 > **Strict Global Lock Hierarchy Rule:**
+>
 > 1. Always acquire row locks on `inventory_warehouse_balances` FIRST.
 > 2. Always acquire row locks on `inventory_vehicle_balances` SECOND.
 > 3. When locking multiple variants, ALWAYS sort `variant_ids` in ascending lexicographical order prior to executing queries.
 
 ### 9.2 Execution Pseudo-Code
+
 ```sql
 BEGIN;
   -- Phase 1: Lock Warehouse Balance
-  SELECT * FROM inventory_warehouse_balances 
-  WHERE branch_id = $branchId AND variant_id = $variantId 
+  SELECT * FROM inventory_warehouse_balances
+  WHERE branch_id = $branchId AND variant_id = $variantId
   FOR UPDATE;
 
   -- Phase 2: Lock Vehicle Balance
-  SELECT * FROM inventory_vehicle_balances 
-  WHERE vehicle_id = $vehicleId AND variant_id = $variantId 
+  SELECT * FROM inventory_vehicle_balances
+  WHERE vehicle_id = $vehicleId AND variant_id = $variantId
   FOR UPDATE;
 
   -- Verify sufficient available warehouse stock
@@ -256,13 +272,13 @@ BEGIN;
   END IF;
 
   -- Phase 3: Mutate Balances
-  UPDATE inventory_warehouse_balances 
+  UPDATE inventory_warehouse_balances
   SET quantity_on_hand = quantity_on_hand - $units, updated_at = NOW()
   WHERE id = $warehouseBalanceId;
 
   INSERT INTO inventory_vehicle_balances (vehicle_id, variant_id, quantity_on_hand, updated_at)
   VALUES ($vehicleId, $variantId, $units, NOW())
-  ON CONFLICT (vehicle_id, variant_id) DO UPDATE 
+  ON CONFLICT (vehicle_id, variant_id) DO UPDATE
   SET quantity_on_hand = inventory_vehicle_balances.quantity_on_hand + $units, updated_at = NOW();
 
   -- Phase 4: Append Audit Movements
@@ -280,18 +296,19 @@ COMMIT;
 `[CONFIRMED FROM EXISTING CODE]`
 The system enforces strict server-side branch resolution to prevent horizontal privilege escalation.
 
-| Role | Branch Access Rule | Fleet / Vehicle Scope | Loading & Inventory Actions |
-|---|---|---|---|
-| `SUPER_ADMIN` | Organization-Wide (Bale Robe, Ginir, future branches) | All vehicles and drivers | Create/edit vehicles, assign drivers across any branch, perform/view loadings and returns. |
-| `BRANCH_ADMIN` | Strictly isolated to `user.branchId` | Vehicles & drivers where `branchId == user.branchId` | Manage local branch fleet, assign local drivers, create and confirm loadings/returns for local branch depot. |
-| `DRIVER` | Strictly isolated to `user.branchId` and assigned vehicle | Only their currently assigned vehicle (`driver.assignedVehicleId`) | View vehicle mobile stock balance, review assigned loading sheets, acknowledge inbound loadings. Cannot access other vehicles. |
-| `FINANCE` | Organization-Wide Read-Only | All vehicles | Audit access to vehicle inventory balances, loading documents, and movement ledgers. No mutation allowed. |
+| Role           | Branch Access Rule                                        | Fleet / Vehicle Scope                                              | Loading & Inventory Actions                                                                                                    |
+| -------------- | --------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `SUPER_ADMIN`  | Organization-Wide (Bale Robe, Ginir, future branches)     | All vehicles and drivers                                           | Create/edit vehicles, assign drivers across any branch, perform/view loadings and returns.                                     |
+| `BRANCH_ADMIN` | Strictly isolated to `user.branchId`                      | Vehicles & drivers where `branchId == user.branchId`               | Manage local branch fleet, assign local drivers, create and confirm loadings/returns for local branch depot.                   |
+| `DRIVER`       | Strictly isolated to `user.branchId` and assigned vehicle | Only their currently assigned vehicle (`driver.assignedVehicleId`) | View vehicle mobile stock balance, review assigned loading sheets, acknowledge inbound loadings. Cannot access other vehicles. |
+| `FINANCE`      | Organization-Wide Read-Only                               | All vehicles                                                       | Audit access to vehicle inventory balances, loading documents, and movement ledgers. No mutation allowed.                      |
 
 ---
 
 ## 11. Vehicle Lifecycle
 
 ### 11.1 Lifecycle States & Transition Rules
+
 `[RECOMMENDED ARCHITECTURE]`
 
 ```mermaid
@@ -307,6 +324,7 @@ stateDiagram-v2
 ```
 
 ### 11.2 Lifecycle Invariants
+
 1. **Zero-Balance Maintenance Invariant:**
    - A vehicle **CANNOT** enter `MAINTENANCE` or `RETIRED` status if it holds stock ($\text{quantityOnHand} > 0$). All bottles must be offloaded to warehouse depot prior to status transition.
 2. **Active Status Requirement for Loading:**
@@ -317,6 +335,7 @@ stateDiagram-v2
 ## 12. Database Schema Proposal
 
 ### 12.1 Existing Tables Reused Without Breaking Changes
+
 - `branchesTable` (`branches.schema.ts`)
 - `usersTable` (`users.schema.ts`)
 - `productVariantsTable` (`products.schema.ts`)
@@ -325,6 +344,7 @@ stateDiagram-v2
 - `inventoryVehicleBalancesTable` (`inventory.schema.ts`)
 
 ### 12.2 Enhancements to Existing Tables
+
 1. **`vehiclesTable` (`vehicles.schema.ts`):** `[RECOMMENDED ARCHITECTURE]`
    - Add `code`: `varchar(50)` (e.g. `TRK-ROBE-01`), unique per branch.
    - Add `status`: `varchar(30)` default `'ACTIVE'` (`ACTIVE`, `MAINTENANCE`, `INACTIVE`, `RETIRED`).
@@ -334,9 +354,11 @@ stateDiagram-v2
    - Keep existing structure: `id`, `userId`, `branchId`, `assignedVehicleId`, `licenseNumber`, `licenseExpiry`, `isActive`.
 
 ### 12.3 New Tables Required
+
 `[RECOMMENDED ARCHITECTURE]`
 
 #### 1. `vehicle_loading_documents`
+
 - **Purpose:** Primary header document for warehouse-to-vehicle loading events.
 - **Columns:**
   - `id`: `uuid` PK defaultRandom
@@ -356,6 +378,7 @@ stateDiagram-v2
 - **Indexes:** `branchId`, `vehicleId`, `driverId`, `status`, `createdAt`.
 
 #### 2. `vehicle_loading_lines`
+
 - **Purpose:** Line items manifest for loaded product variants.
 - **Columns:**
   - `id`: `uuid` PK defaultRandom
@@ -369,6 +392,7 @@ stateDiagram-v2
 - **Indexes:** `loadingDocumentId`, `variantId`.
 
 #### 3. `vehicle_return_documents`
+
 - **Purpose:** Evening return and stock offloading header document.
 - **Columns:**
   - `id`: `uuid` PK defaultRandom
@@ -384,6 +408,7 @@ stateDiagram-v2
   - `createdAt`: `timestamp with time zone` NOT NULL DEFAULT NOW()
 
 #### 4. `vehicle_return_lines`
+
 - **Purpose:** Line items manifest for returned stock.
 - **Columns:**
   - `id`: `uuid` PK defaultRandom
@@ -403,6 +428,7 @@ stateDiagram-v2
 `[RECOMMENDED ARCHITECTURE]`
 
 ### 13.1 Fleet Management Endpoints
+
 - `GET /api/v1/fleet/vehicles`
   - **Purpose:** List fleet vehicles with optional filtering by `branchId`, `status`, `search`.
   - **Roles:** `SUPER_ADMIN`, `BRANCH_ADMIN`, `FINANCE`.
@@ -423,6 +449,7 @@ stateDiagram-v2
   - **Roles:** `SUPER_ADMIN`, `BRANCH_ADMIN`.
 
 ### 13.2 Vehicle Inventory Endpoints
+
 - `GET /api/v1/fleet/vehicles/:id/inventory`
   - **Purpose:** Get live vehicle stock balances with physical crate breakdowns.
   - **Roles:** `SUPER_ADMIN`, `BRANCH_ADMIN`, `DRIVER` (scoped to own vehicle), `FINANCE`.
@@ -431,6 +458,7 @@ stateDiagram-v2
   - **Roles:** `DRIVER`.
 
 ### 13.3 Vehicle Loading Endpoints
+
 - `GET /api/v1/fleet/loadings`
   - **Purpose:** List loading documents with branch, vehicle, and date filters.
   - **Roles:** `SUPER_ADMIN`, `BRANCH_ADMIN`, `DRIVER`, `FINANCE`.
@@ -442,6 +470,7 @@ stateDiagram-v2
   - **Roles:** `SUPER_ADMIN`, `BRANCH_ADMIN`.
 
 ### 13.4 Vehicle Return Endpoints
+
 - `GET /api/v1/fleet/returns`
   - **Purpose:** List vehicle return documents.
   - **Roles:** `SUPER_ADMIN`, `BRANCH_ADMIN`, `DRIVER`, `FINANCE`.
@@ -456,6 +485,7 @@ stateDiagram-v2
 `[RECOMMENDED ARCHITECTURE]`
 Contracts will be organized within `@occd/contracts`:
 `packages/contracts/src/fleet/`
+
 1. `vehicle.contract.ts`:
    - `VehicleDtoSchema`, `CreateVehicleInputSchema`, `UpdateVehicleInputSchema`, `AssignDriverInputSchema`
    - `VehicleStatusEnum`
@@ -470,6 +500,7 @@ Contracts will be organized within `@occd/contracts`:
 ## 15. Mobile / Driver UI Architecture
 
 `[RECOMMENDED ARCHITECTURE]`
+
 - **Target Platform:** Responsive, touch-optimized web UI under `/driver/*` inside `apps/web`.
 - **Target Resolutions:** 360px to 430px smartphone screens (Android/iOS) and 768px tablet screens.
 - **UI Design System:**
@@ -486,16 +517,16 @@ Contracts will be organized within `@occd/contracts`:
 
 `[CONFIRMED FROM EXISTING CODE]`
 
-| Operation / Endpoint | SUPER_ADMIN | BRANCH_ADMIN | DRIVER | FINANCE |
-|---|:---:|:---:|:---:|:---:|
-| List All Vehicles | YES | OWN BRANCH | OWN VEHICLE ONLY | YES (Read) |
-| Create / Edit Vehicle | YES | OWN BRANCH | NO | NO |
-| Assign / Unassign Driver | YES | OWN BRANCH | NO | NO |
-| View Vehicle Balances | YES | OWN BRANCH | OWN VEHICLE ONLY | YES (Read) |
-| Create & Confirm Loading | YES | OWN BRANCH | NO | NO |
-| Acknowledge Loading Sheet | YES | OWN BRANCH | OWN VEHICLE | NO |
-| Record Vehicle Returns | YES | OWN BRANCH | NO | NO |
-| View Movement Ledger | YES | OWN BRANCH | OWN TRUCK LOGS | YES (Read) |
+| Operation / Endpoint      | SUPER_ADMIN | BRANCH_ADMIN |      DRIVER      |  FINANCE   |
+| ------------------------- | :---------: | :----------: | :--------------: | :--------: |
+| List All Vehicles         |     YES     |  OWN BRANCH  | OWN VEHICLE ONLY | YES (Read) |
+| Create / Edit Vehicle     |     YES     |  OWN BRANCH  |        NO        |     NO     |
+| Assign / Unassign Driver  |     YES     |  OWN BRANCH  |        NO        |     NO     |
+| View Vehicle Balances     |     YES     |  OWN BRANCH  | OWN VEHICLE ONLY | YES (Read) |
+| Create & Confirm Loading  |     YES     |  OWN BRANCH  |        NO        |     NO     |
+| Acknowledge Loading Sheet |     YES     |  OWN BRANCH  |   OWN VEHICLE    |     NO     |
+| Record Vehicle Returns    |     YES     |  OWN BRANCH  |        NO        |     NO     |
+| View Movement Ledger      |     YES     |  OWN BRANCH  |  OWN TRUCK LOGS  | YES (Read) |
 
 ---
 
@@ -504,6 +535,7 @@ Contracts will be organized within `@occd/contracts`:
 `[RECOMMENDED ARCHITECTURE]`
 
 ### Unit Tests
+
 - **Vehicle Domain Invariants:**
   - Plate number format validation.
   - Positive capacity requirement.
@@ -516,6 +548,7 @@ Contracts will be organized within `@occd/contracts`:
   - Prevent loading exceeding vehicle rated capacity.
 
 ### Application Use Case Tests (with In-Memory Doubles)
+
 - Create vehicle and assign driver.
 - Confirm loading: warehouse balance decreases, vehicle balance increases, `LOAD_VEHICLE` movement logged.
 - Attempt loading exceeding warehouse stock: abort and rollback.
@@ -523,6 +556,7 @@ Contracts will be organized within `@occd/contracts`:
 - Record damage: vehicle balance decreases, warehouse balance unchanged, `RETURN_DAMAGE` movement logged.
 
 ### Concurrency & Integration Tests (PostgreSQL 16)
+
 - Concurrent loading of the same variant onto two trucks: verifies row locking and prevents negative warehouse balance.
 - Lock acquisition order verification: warehouse locked prior to vehicle.
 - RBAC and branch isolation verification.
@@ -545,41 +579,49 @@ graph TD
 ```
 
 ### Slice 1: Discovery & Architecture Planning (THIS ARTIFACT)
+
 - **Scope:** Complete analysis of existing code, domain modeling, transaction strategy, and discovery report.
 - **Deliverables:** `docs/decisions/milestone-4-discovery-report.md`.
 - **STOP Condition:** No code changes made. Awaiting authorization for Slice 2.
 
 ### Slice 2: Shared Contracts (`packages/contracts`, `packages/config`)
+
 - **Scope:** Define Zod schemas and TypeScript DTOs for vehicles, driver assignments, vehicle balances, loading manifests, and return manifests.
 - **Files:** `packages/contracts/src/fleet/`, `packages/config/src/constants.ts`.
 - **STOP Condition:** Contracts build, typecheck clean, zero errors.
 
 ### Slice 3: Fleet & Vehicle Inventory Domain Layer & Application Ports (`apps/api`)
+
 - **Scope:** Domain entities (`VehicleEntity`, `DriverEntity`, `VehicleInventoryBalanceEntity`), calculation logic, and repository ports.
 - **Files:** `apps/api/src/modules/fleet/domain/`, `apps/api/src/modules/fleet/application/ports/`.
 - **STOP Condition:** Domain unit tests passing, typecheck clean.
 
 ### Slice 4: Database Schemas & Infrastructure Repositories (`apps/api`)
+
 - **Scope:** Drizzle tables for loading documents & lines, vehicle return documents & lines, repository implementations, and transaction unit of work adapter.
 - **Files:** `apps/api/src/infrastructure/database/schema/fleet.schema.ts`, `apps/api/src/modules/fleet/infrastructure/`.
 - **STOP Condition:** Infrastructure tests passing against PostgreSQL 16 container.
 
 ### Slice 5: Vehicle Loading & Return Application Use Cases (`apps/api`)
+
 - **Scope:** Application use cases orchestrating vehicle creation, driver assignment, loading execution, and evening return processing.
 - **Files:** `apps/api/src/modules/fleet/application/use-cases/`.
 - **STOP Condition:** Application use case unit tests passing.
 
 ### Slice 6: Presentation Controllers & API Routes (`apps/api`)
+
 - **Scope:** Express controllers, route definitions, auth guards, branch context resolution, and integration into `apps/api/src/app/routes.ts`.
 - **Files:** `apps/api/src/modules/fleet/presentation/`.
 - **STOP Condition:** Presentation tests passing with 200/400/401/403/404 assertions.
 
 ### Slice 7: Automated Integration, Concurrency & RBAC Verification (`apps/api`)
+
 - **Scope:** End-to-end integration test suite verifying the complete fleet loading lifecycle, multi-truck concurrency, overdraft rejection, and role-based permissions.
 - **Files:** `apps/api/tests/fleet.test.ts`.
 - **STOP Condition:** 100% tests passing across the workspace.
 
 ### Slice 8: Frontend Fleet Management & Driver Mobile UI (`apps/web`)
+
 - **Scope:** Fleet management table, driver assignment modal, warehouse loading manifest modal, and touch-optimized driver mobile interface (`/driver/inventory`).
 - **Files:** `apps/web/src/components/fleet/`, `apps/web/src/app/admin/fleet/`, `apps/web/src/app/branch/fleet/`, `apps/web/src/app/driver/`.
 - **STOP Condition:** Production build, lint, typecheck, and test suites passing. Milestone 4 completion.
@@ -590,13 +632,13 @@ graph TD
 
 1. **Gate Pass / Security Inspection Workflow:** `[OPEN BUSINESS DECISION]`
    - Does physical depot exit require a dedicated "Gate Pass" verification step by a security officer, or is the warehouse supervisor's loading confirmation sufficient?
-   - *Recommendation for MVP:* Loading document confirmation by the warehouse supervisor serves as authoritative gate authorization.
+   - _Recommendation for MVP:_ Loading document confirmation by the warehouse supervisor serves as authoritative gate authorization.
 2. **Empty Returnable Glass Bottle (RGB) Crates Tracking:** `[OPEN BUSINESS DECISION]`
    - When full RGB crates are loaded, physical plastic crates with bottles leave the warehouse. When trucks return, do they return empty crates collected from customer retailers?
-   - *Recommendation for MVP:* Track full bottle quantities in Milestone 4; handle reverse-logistics empty shell deposit accounting in Milestone 5 (Sales & Empties Return).
+   - _Recommendation for MVP:_ Track full bottle quantities in Milestone 4; handle reverse-logistics empty shell deposit accounting in Milestone 5 (Sales & Empties Return).
 3. **Supervisor Overload Override:** `[OPEN BUSINESS DECISION]`
    - If a truck's rated capacity is 350 crates, can a supervisor override loading 360 crates for short local routes?
-   - *Recommendation for MVP:* Soft warning with optional supervisor acknowledgment.
+   - _Recommendation for MVP:_ Soft warning with optional supervisor acknowledgment.
 
 ---
 

@@ -6,9 +6,14 @@ import {
 } from "../../../infrastructure/database/schema/inventory.schema.js";
 import { WarehouseBalanceRepositoryPort } from "../application/ports/warehouse-balance-repository.port.js";
 import { WarehouseInventoryBalanceEntity } from "../domain/warehouse-balance.entity.js";
-import { WarehouseBalanceFilterOptions, PaginatedResult } from "../domain/inventory.types.js";
+import {
+  WarehouseBalanceFilterOptions,
+  PaginatedResult,
+} from "../domain/inventory.types.js";
 
-export type DbClient = DatabaseInstance | Parameters<Parameters<DatabaseInstance["transaction"]>[0]>[0];
+export type DbClient =
+  | DatabaseInstance
+  | Parameters<Parameters<DatabaseInstance["transaction"]>[0]>[0];
 
 /**
  * Drizzle ORM implementation of WarehouseBalanceRepositoryPort
@@ -19,7 +24,7 @@ export class DrizzleWarehouseBalanceRepository implements WarehouseBalanceReposi
 
   async findByBranchAndVariant(
     branchId: string,
-    variantId: string
+    variantId: string,
   ): Promise<WarehouseInventoryBalanceEntity | null> {
     const rows = await this.db
       .select()
@@ -27,8 +32,8 @@ export class DrizzleWarehouseBalanceRepository implements WarehouseBalanceReposi
       .where(
         and(
           eq(inventoryWarehouseBalancesTable.branchId, branchId),
-          eq(inventoryWarehouseBalancesTable.variantId, variantId)
-        )
+          eq(inventoryWarehouseBalancesTable.variantId, variantId),
+        ),
       )
       .limit(1);
 
@@ -38,7 +43,7 @@ export class DrizzleWarehouseBalanceRepository implements WarehouseBalanceReposi
 
   async findByBranchAndVariantForUpdate(
     branchId: string,
-    variantId: string
+    variantId: string,
   ): Promise<WarehouseInventoryBalanceEntity | null> {
     const rows = await this.db
       .select()
@@ -46,8 +51,8 @@ export class DrizzleWarehouseBalanceRepository implements WarehouseBalanceReposi
       .where(
         and(
           eq(inventoryWarehouseBalancesTable.branchId, branchId),
-          eq(inventoryWarehouseBalancesTable.variantId, variantId)
-        )
+          eq(inventoryWarehouseBalancesTable.variantId, variantId),
+        ),
       )
       .for("update")
       .limit(1);
@@ -58,7 +63,7 @@ export class DrizzleWarehouseBalanceRepository implements WarehouseBalanceReposi
 
   async findManyByBranchAndVariantsForUpdate(
     branchId: string,
-    variantIds: string[]
+    variantIds: string[],
   ): Promise<Map<string, WarehouseInventoryBalanceEntity>> {
     const map = new Map<string, WarehouseInventoryBalanceEntity>();
     if (variantIds.length === 0) return map;
@@ -69,8 +74,8 @@ export class DrizzleWarehouseBalanceRepository implements WarehouseBalanceReposi
       .where(
         and(
           eq(inventoryWarehouseBalancesTable.branchId, branchId),
-          inArray(inventoryWarehouseBalancesTable.variantId, variantIds)
-        )
+          inArray(inventoryWarehouseBalancesTable.variantId, variantIds),
+        ),
       )
       .for("update");
 
@@ -83,7 +88,7 @@ export class DrizzleWarehouseBalanceRepository implements WarehouseBalanceReposi
 
   async listByBranch(
     branchId: string,
-    filter?: WarehouseBalanceFilterOptions
+    filter?: WarehouseBalanceFilterOptions,
   ): Promise<PaginatedResult<WarehouseInventoryBalanceEntity>> {
     const page = Math.max(1, filter?.page || 1);
     const limit = Math.min(100, Math.max(1, filter?.limit || 20));
@@ -92,7 +97,9 @@ export class DrizzleWarehouseBalanceRepository implements WarehouseBalanceReposi
     const conditions = [eq(inventoryWarehouseBalancesTable.branchId, branchId)];
 
     if (filter?.variantId) {
-      conditions.push(eq(inventoryWarehouseBalancesTable.variantId, filter.variantId));
+      conditions.push(
+        eq(inventoryWarehouseBalancesTable.variantId, filter.variantId),
+      );
     }
 
     if (filter?.variantIds) {
@@ -105,7 +112,9 @@ export class DrizzleWarehouseBalanceRepository implements WarehouseBalanceReposi
           totalPages: 0,
         };
       }
-      conditions.push(inArray(inventoryWarehouseBalancesTable.variantId, filter.variantIds));
+      conditions.push(
+        inArray(inventoryWarehouseBalancesTable.variantId, filter.variantIds),
+      );
     }
 
     if (filter?.lowStockOnly) {
@@ -141,7 +150,9 @@ export class DrizzleWarehouseBalanceRepository implements WarehouseBalanceReposi
     };
   }
 
-  async save(balance: WarehouseInventoryBalanceEntity): Promise<WarehouseInventoryBalanceEntity> {
+  async save(
+    balance: WarehouseInventoryBalanceEntity,
+  ): Promise<WarehouseInventoryBalanceEntity> {
     await this.db
       .insert(inventoryWarehouseBalancesTable)
       .values({
@@ -153,7 +164,10 @@ export class DrizzleWarehouseBalanceRepository implements WarehouseBalanceReposi
         updatedAt: balance.updatedAt,
       })
       .onConflictDoUpdate({
-        target: [inventoryWarehouseBalancesTable.branchId, inventoryWarehouseBalancesTable.variantId],
+        target: [
+          inventoryWarehouseBalancesTable.branchId,
+          inventoryWarehouseBalancesTable.variantId,
+        ],
         set: {
           quantityOnHand: balance.quantityOnHand,
           quantityReserved: balance.quantityReserved,
@@ -165,7 +179,7 @@ export class DrizzleWarehouseBalanceRepository implements WarehouseBalanceReposi
   }
 
   async saveBatch(
-    balances: WarehouseInventoryBalanceEntity[]
+    balances: WarehouseInventoryBalanceEntity[],
   ): Promise<WarehouseInventoryBalanceEntity[]> {
     for (const balance of balances) {
       await this.save(balance);
@@ -173,7 +187,9 @@ export class DrizzleWarehouseBalanceRepository implements WarehouseBalanceReposi
     return balances;
   }
 
-  private mapToEntity(row: WarehouseBalanceRow): WarehouseInventoryBalanceEntity {
+  private mapToEntity(
+    row: WarehouseBalanceRow,
+  ): WarehouseInventoryBalanceEntity {
     return WarehouseInventoryBalanceEntity.reconstitute({
       id: row.id,
       branchId: row.branchId,

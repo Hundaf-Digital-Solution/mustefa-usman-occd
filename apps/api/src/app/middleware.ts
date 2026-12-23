@@ -11,9 +11,10 @@ import { AppRequest } from "../shared/types/index.js";
 export function correlationIdMiddleware(
   req: AppRequest,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ): void {
-  const correlationId = (req.headers["x-correlation-id"] as string) || randomUUID();
+  const correlationId =
+    (req.headers["x-correlation-id"] as string) || randomUUID();
   req.correlationId = correlationId;
   res.setHeader("x-correlation-id", correlationId);
   next();
@@ -43,7 +44,7 @@ export function errorHandler(
   err: Error,
   req: Request,
   res: Response,
-  _next: NextFunction
+  _next: NextFunction,
 ): void {
   const correlationId = (req as AppRequest).correlationId;
 
@@ -107,7 +108,11 @@ export function errorHandler(
 
   // Handle malformed JSON / urlencoded request bodies (body-parser errors
   // carry a numeric `status`/`statusCode` of 400)
-  const errWithStatus = err as Error & { status?: number; statusCode?: number; type?: string };
+  const errWithStatus = err as Error & {
+    status?: number;
+    statusCode?: number;
+    type?: string;
+  };
   if (
     typeof errWithStatus.status === "number" &&
     errWithStatus.status >= 400 &&
@@ -128,7 +133,10 @@ export function errorHandler(
   }
 
   // Handle uncaught / unexpected 500 errors
-  logger.error({ err, correlationId, url: req.url, method: req.method }, "Unhandled server error occurred");
+  logger.error(
+    { err, correlationId, url: req.url, method: req.method },
+    "Unhandled server error occurred",
+  );
 
   res.status(500).json({
     success: false,

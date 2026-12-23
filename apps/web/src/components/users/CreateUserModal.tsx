@@ -40,10 +40,10 @@ export function CreateUserModal({
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [role, setRole] = useState<string>(
-    isSuperAdmin ? SYSTEM_ROLES.BRANCH_ADMIN : SYSTEM_ROLES.SALES
+    isSuperAdmin ? SYSTEM_ROLES.BRANCH_ADMIN : SYSTEM_ROLES.SALES,
   );
   const [branchId, setBranchId] = useState<string>(
-    isSuperAdmin ? "" : (caller?.branchId || "")
+    isSuperAdmin ? "" : caller?.branchId || "",
   );
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -58,7 +58,9 @@ export function CreateUserModal({
     setError(null);
 
     if (!fullName.trim() || !username.trim() || !password.trim()) {
-      setError("Please fill in all required fields (Name, Username, and Password).");
+      setError(
+        "Please fill in all required fields (Name, Username, and Password).",
+      );
       return;
     }
 
@@ -84,7 +86,10 @@ export function CreateUserModal({
       onSuccess();
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to create staff account. Please verify your inputs.";
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Failed to create staff account. Please verify your inputs.";
       setError(msg);
     } finally {
       setIsLoading(false);
@@ -101,9 +106,12 @@ export function CreateUserModal({
               <UserPlus className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-slate-100">Register Staff Personnel</h2>
+              <h2 className="text-base font-semibold text-slate-100">
+                Register Staff Personnel
+              </h2>
               <p className="text-xs text-slate-400">
-                Create an operational account for warehouse, driver, or depot team
+                Create an operational account for warehouse, driver, or depot
+                team
               </p>
             </div>
           </div>
@@ -173,13 +181,23 @@ export function CreateUserModal({
                 >
                   {isSuperAdmin && (
                     <>
-                      <option value={SYSTEM_ROLES.SUPER_ADMIN}>Super Admin (Headquarters)</option>
-                      <option value={SYSTEM_ROLES.BRANCH_ADMIN}>Branch Depot Admin</option>
+                      <option value={SYSTEM_ROLES.SUPER_ADMIN}>
+                        Super Admin (Headquarters)
+                      </option>
+                      <option value={SYSTEM_ROLES.BRANCH_ADMIN}>
+                        Branch Depot Admin
+                      </option>
                     </>
                   )}
-                  <option value={SYSTEM_ROLES.SALES}>Salesperson (Counter / Direct)</option>
-                  <option value={SYSTEM_ROLES.DRIVER}>Route Driver (Mobile Sales)</option>
-                  <option value={SYSTEM_ROLES.CASHIER}>Cashier & Accountant (Finance Desk)</option>
+                  <option value={SYSTEM_ROLES.SALES}>
+                    Salesperson (Counter / Direct)
+                  </option>
+                  <option value={SYSTEM_ROLES.DRIVER}>
+                    Route Driver (Mobile Sales)
+                  </option>
+                  <option value={SYSTEM_ROLES.CASHIER}>
+                    Cashier & Accountant (Finance Desk)
+                  </option>
                 </select>
               </div>
             </div>
@@ -197,7 +215,9 @@ export function CreateUserModal({
                   disabled={!isSuperAdmin}
                   className="w-full pl-9 pr-3 py-2 text-sm bg-slate-950 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  {isSuperAdmin && <option value="">Global / Headquarters</option>}
+                  {isSuperAdmin && (
+                    <option value="">Global / Headquarters</option>
+                  )}
                   {branches.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.name} ({b.code})
@@ -212,7 +232,8 @@ export function CreateUserModal({
             {/* Email */}
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                Email Address <span className="text-slate-500 text-[10px]">(Optional)</span>
+                Email Address{" "}
+                <span className="text-slate-500 text-[10px]">(Optional)</span>
               </label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
@@ -229,7 +250,8 @@ export function CreateUserModal({
             {/* Phone */}
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                Phone Number <span className="text-slate-500 text-[10px]">(Optional)</span>
+                Phone Number{" "}
+                <span className="text-slate-500 text-[10px]">(Optional)</span>
               </label>
               <div className="relative">
                 <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
@@ -248,7 +270,9 @@ export function CreateUserModal({
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1">
               Initial Password <span className="text-rose-400">*</span>{" "}
-              <span className="text-slate-500 text-[10px]">(Min 8 characters)</span>
+              <span className="text-slate-500 text-[10px]">
+                (Min 8 characters)
+              </span>
             </label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
@@ -266,7 +290,11 @@ export function CreateUserModal({
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
               </button>
             </div>
           </div>
