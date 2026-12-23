@@ -1,32 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "services": {
-    "api": {
-      "root": "apps/api",
-      "framework": "node",
-      "entrypoint": "server.vercel.js",
-      "outputDirectory": "deploy",
-      "installCommand": "pnpm install && pnpm --filter @occd/api deploy:vercel"
-    },
-    "web": {
-      "root": "apps/web",
-      "framework": "nextjs",
-      "bindings": [
-        {
-          "type": "service",
-          "service": "api",
-          "format": "url",
-          "env": "API_URL"
-        }
-      ]
-    },
-    "website": {
-      "root": "apps/website",
-      "framework": "nextjs"
-    }
-  },
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": { "service": "api" } },
-    { "source": "/(.*)", "destination": { "service": "web" } }
-  ]
+  "version": 2,
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm --filter @occd/web build",
+  "outputDirectory": "apps/web/.next",
+  "ignoreCommand": "git diff HEAD^ HEAD --quiet -- apps/web apps/api packages"
 }

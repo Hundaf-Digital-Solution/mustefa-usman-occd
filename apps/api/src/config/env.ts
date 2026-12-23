@@ -25,7 +25,7 @@ const EnvSchema = z.object({
   CORS_ORIGIN: z
     .string()
     .default(
-      "http://localhost:3000,http://localhost:3001,https://mustefa-usman-occd-web.vercel.app",
+      "http://localhost:3000,http://localhost:3001,http://localhost:3002,https://mustefa-usman-occd-web.vercel.app,https://mustefa-usman-occd-website.vercel.app",
     ),
   DATABASE_URL: z.string().url().default(DEFAULT_DATABASE_URL),
   JWT_SECRET: z

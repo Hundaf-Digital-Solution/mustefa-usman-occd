@@ -1,74 +1,126 @@
 # Vercel Deployment Guide
 
-This monorepo is pre-configured for **Vercel Services** via the root [`vercel.json`](../../vercel.json).
+This monorepo deploys as **three separate Vercel projects**, all sharing a single pnpm workspace. The operations portal (`web`) is the primary user-facing URL. The API is an internal project whose URL is injected into the web project via an environment variable.
 
 ## Architecture
 
-| Service | Root | Framework | Routing |
-| :--- | :--- | :--- | :--- |
-| `api` | `apps/api` | Node (`server.vercel.js`) | `/api/*` |
-| `web` | `apps/web` | Next.js | `/*` (default) |
-| `website` | `apps/website` | Next.js | Dedicated marketing site |
+| Project | Root Directory (Vercel) | URL pattern | Purpose |
+|:--------|:------------------------|:------------|:--------|
+| `web`   | `apps/web`              | `mustefa-usman-occd-web.vercel.app` | Operations portal (primary URL) |
+| `api`   | `apps/api`              | `mustefa-usman-occd-api.vercel.app` | Express REST API (serverless) |
+| `website` | `apps/website`        | `mustefa-usman-occd-website.vercel.app` | Public marketing site |
 
-- **Same-origin API calls**: `apps/web/next.config.ts` automatically sets `NEXT_PUBLIC_API_URL=/api/v1` when `VERCEL=1`, so browser requests hit `/api/v1/*` and are rewritten by `vercel.json` to the `api` service without CORS issues.
-- **API bundling**: `apps/api` uses `pnpm --filter @occd/api deploy:vercel` (`build` + `flatten-node-modules.cjs` + `bundle-vercel.cjs`) to output a self-contained `deploy/` directory.
-- **Native dependencies**: `pnpm-workspace.yaml` explicitly allows `argon2`, `esbuild`, and `unrs-resolver` build scripts so native binaries compile cleanly on Vercel.
+### How the single-URL works
+
+Browser requests to the web portal (`/api/v1/*`) are proxied server-side by Next.js rewrites to the API project. The browser only ever sees one domain — no CORS headers needed.
+
+```
+Browser → https://mustefa-usman-occd-web.vercel.app/api/v1/auth/login
+         ↓ Next.js rewrite (server-side)
+         → https://mustefa-usman-occd-api.vercel.app/api/v1/auth/login
+```
+
+This proxy is configured in `apps/web/next.config.ts` via the `API_URL` environment variable.
 
 ## 1. Prerequisites
-
-Install the Vercel CLI if you haven't already:
 
 ```bash
 pnpm add -g vercel
 vercel login
-vercel link
 ```
 
-## 2. Environment Variables
+## 2. Create the three Vercel projects
 
-Set these in the Vercel Dashboard (Project Settings → Environment Variables) or via `vercel env add`:
+In the Vercel Dashboard → "Add New Project" → import this repository **three times**, once for each app:
 
-### `api` Service
+### Project: `mustefa-usman-occd-api`
+- **Root Directory**: `apps/api`
+- **Framework Preset**: Other
+- Vercel reads `apps/api/vercel.json` automatically.
 
-| Variable | Required | Description |
-| :--- | :--- | :--- |
-| `DATABASE_URL` | Yes | PostgreSQL connection string (`postgres://...`). `POSTGRES_URL` or `POSTGRES_PRISMA_URL` are also supported automatically. |
-| `JWT_SECRET` | Yes | Secret for signing JWTs (must be unique and **at least 32 characters** in production). |
-| `JWT_EXPIRES_IN` | Optional | Token expiration duration (defaults to `7d`). |
-| `NODE_ENV` | Recommended | `production` (set automatically by Vercel). |
-| `CORS_ORIGIN` | Optional | Comma-separated allowed origins (`https://mustefa-usman-occd*.vercel.app` is allowed automatically). |
+**Environment Variables (required):**
 
-### `web` Service
+| Variable | Value |
+|:---------|:------|
+| `DATABASE_URL` | Your Neon/Supabase/Vercel Postgres connection string |
+| `JWT_SECRET` | Random string, **minimum 32 characters** |
+| `NODE_ENV` | `production` |
+| `CORS_ORIGIN` | `https://mustefa-usman-occd-web.vercel.app` (or your custom domain) |
 
-- `API_URL` is automatically injected by Vercel's service binding in `vercel.json`.
-- `NEXT_PUBLIC_API_URL` defaults to `/api/v1` on Vercel.
+> Tip: attach a [Neon](https://neon.tech) database integration — `POSTGRES_URL` is then injected automatically and the API uses it as a fallback for `DATABASE_URL`.
+
+### Project: `mustefa-usman-occd-web`
+- **Root Directory**: `apps/web`
+- **Framework Preset**: Next.js
+
+**Environment Variables (required):**
+
+| Variable | Value |
+|:---------|:------|
+| `API_URL` | `https://mustefa-usman-occd-api.vercel.app` |
+
+> `NEXT_PUBLIC_API_URL` is **not** required on Vercel — it defaults to `/api/v1` (same-origin via rewrite). Only set it if you use a custom domain for the API.
+
+### Project: `mustefa-usman-occd-website`
+- **Root Directory**: `apps/website`
+- **Framework Preset**: Next.js
+
+No environment variables required for the marketing site.
 
 ## 3. Deploy
 
-From the repository root:
+Each project deploys automatically on git push. To trigger manually:
 
 ```bash
-# Deploy a preview environment
-pnpm deploy:preview
+# From the repo root — deploys whichever project is linked
+vercel --prod
 
-# Deploy to production
-pnpm deploy:prod
+# Or link and deploy individual projects
+cd apps/web && vercel --prod
+cd apps/api && vercel --prod
+cd apps/website && vercel --prod
 ```
 
-To test the API Vercel bundle locally before deploying:
+## 4. Database migrations
+
+After deploying the API project for the first time, run Drizzle migrations against your production database:
 
 ```bash
-pnpm vercel:build:api
+# Point DATABASE_URL at your production database
+DATABASE_URL=postgres://... pnpm --filter @occd/api db:migrate
+
+# Optional: seed initial data
+DATABASE_URL=postgres://... pnpm --filter @occd/api db:seed
+
+# Optional: seed demo users (login credentials shown on the login page)
+DATABASE_URL=postgres://... pnpm --filter @occd/api db:seed-demo-users
+DATABASE_URL=postgres://... pnpm --filter @occd/api db:seed-catalog
 ```
 
-## 4. Database Migrations & Seeding
+## 5. Verifying the deployment
 
-After your first deployment (with `DATABASE_URL` pointing to your production/preview database):
+1. Visit `https://mustefa-usman-occd-web.vercel.app` — you should see the OCCD login page.
+2. Click any "Quick Demo Login" button — the login should succeed.
+3. Check the browser Network tab: requests to `/api/v1/*` return JSON (not HTML).
 
-```bash
-# Run Drizzle migrations
-pnpm --filter @occd/api db:migrate
+## Troubleshooting
 
-# (Optional) Seed initial data
-pnpm --filter @occd/api db:seed
+### API returns "API_INITIALIZATION_FAILED"
+The API started but failed to connect to the database or validate environment variables. Check:
+- `DATABASE_URL` or `POSTGRES_URL` is set on the **api** project.
+- `JWT_SECRET` is set and is at least 32 characters.
+- The database is reachable from Vercel (use a hosted database, not `localhost`).
+
+### Login fails with "NETWORK_ERROR" or fetch error
+- Verify `API_URL` is set on the **web** project and matches the API project's URL.
+- Confirm the API project deployed successfully (visit `https://mustefa-usman-occd-api.vercel.app/api/v1/health`).
+
+### "Cannot find module" on API startup
+The esbuild bundle step didn't complete. Check the Vercel build logs for the **api** project. The build command is:
 ```
+cd ../.. && pnpm --filter @occd/api deploy:vercel
+```
+This runs TypeScript compilation → node_modules flattening → esbuild bundling.
+
+### Cookies not persisting after page reload
+Ensure `NODE_ENV=production` is set on the **api** project. In development mode, cookies use `SameSite=Lax` which works differently. In production, `SameSite=None; Secure` is required for the cross-service cookie to work through the Next.js rewrite proxy.

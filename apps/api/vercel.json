@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
+  "buildCommand": "cd ../.. && pnpm --filter @occd/api deploy:vercel",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/server.vercel.js" }
+  ],
+  "functions": {
+    "server.vercel.js": {
+      "maxDuration": 30
+    }
+  }
+}
